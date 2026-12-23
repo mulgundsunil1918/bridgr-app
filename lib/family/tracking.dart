@@ -1,0 +1,1079 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../app/scope.dart';
+import '../design/kit.dart';
+import '../domain/care_plan.dart';
+import '../domain/content.dart';
+import '../domain/growth.dart';
+import '../domain/models.dart';
+import '../domain/pregnancy.dart';
+import 'shared.dart';
+
+class VaccinesPage extends StatelessWidget {
+  const VaccinesPage(this.id, {super.key});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, m = s.family.member(id), c = context.c;
+    if (m == null) return const Missing(home: '/f/today');
+    final list = s.planFor(m).where((i) => i.kind == PlanKind.vaccine).toList();
+    final done = list.where((i) => i.doneOn != null).length;
+    final passed = list.where((i) => !i.from.isAfter(s.now)).length;
+    return Screen(
+      home: '/f/today',
+      title: '${m.name}’s vaccines',
+      children: [
+        ColoredBox(
+          color: c.tealTint,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+            child: SpanHero(
+              maxWidth: 320,
+              progress: list.isEmpty ? 0 : done / list.length,
+              tone: c.tone(ToneName.teal),
+              child: Column(
+                children: [
+                  Text(
+                    '$done of ${list.length}',
+                    style: T.title.copyWith(fontSize: 34, color: c.ink),
+                  ),
+                  Text(
+                    done >= passed
+                        ? 'Up to date'
+                        : '${passed - done} to catch up',
+                    style: T.small.copyWith(
+                      color: c.tealDeep,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  gap(12),
+                ],
+              ),
+            ),
+          ),
+        ),
+        gap(18),
+        Pad(
+          child: Labelled(
+            'Which schedule?',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Pick(
+                  'IAP, 2025',
+                  !s.family.governmentSchedule,
+                  () => context.act.change(
+                    () => s.family.governmentSchedule = false,
+                  ),
+                ),
+                Pick(
+                  'Government (free)',
+                  s.family.governmentSchedule,
+                  () => context.act.change(
+                    () => s.family.governmentSchedule = true,
+                  ),
+                ),
+              ],
+            ),
+            help: s.family.governmentSchedule
+                ? 'Given free at government centres.'
+                : 'Used by most private paediatricians. Includes extra vaccines.',
+          ),
+        ),
+        Rows([
+          for (final i in list)
+            Item(
+              lead: Icon(
+                i.doneOn != null
+                    ? PhFill.checkCircle
+                    : (i.stateAt(s.now) == PlanState.later
+                          ? Ph.circleDashed
+                          : Ph.circle),
+                size: 28,
+                color: i.doneOn != null
+                    ? c.action
+                    : (i.stateAt(s.now) == PlanState.overdue
+                          ? c.coral
+                          : c.faint),
+              ),
+              title: i.title,
+              sub: i.why,
+              note: window(i, s.now),
+              onTap: () => openPlanItem(context, m, i),
+              go: true,
+            ),
+        ], indent: 62),
+      ],
+    );
+  }
+}
+
+class GrowthPage extends StatefulWidget {
+  const GrowthPage(this.id, {super.key});
+  final String id;
+  @override
+  State<GrowthPage> createState() => _GrowthPageState();
+}
+
+const _kinds = {
+  'weight': ('Weight', 'kg', .5, 45.0),
+  'length': ('Height', 'cm', 30.0, 140.0),
+  'head': ('Head', 'cm', 22.0, 60.0),
+};
+
+class _GrowthPageState extends State<GrowthPage> {
+  String kind = 'weight';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, m = s.family.member(widget.id), c = context.c;
+    if (m == null || m.dob == null) return const Missing(home: '/f/today');
+    final (label, unit, _, _) = _kinds[kind]!;
+    final pts =
+        s.measures.where((x) => x.memberId == m.id && x.kind == kind).toList()
+          ..sort((a, b) => a.at.compareTo(b.at));
+    final last = pts.lastOrNull;
+    final z = last == null
+        ? null
+        : Growth.z(kind, m.sex, Growth.months(m.dob!, last.at), last.value);
+    return Screen(
+      home: '/f/today',
+      title: '${m.name}’s growth',
+      bottom: Btn('Add a measurement', () => _add(context, m), icon: Ph.plus),
+      children: [
+        PickRow([
+          for (final e in _kinds.entries)
+            Pick(e.value.$1, kind == e.key, () => setState(() => kind = e.key)),
+        ]),
+        if (last != null)
+          Pad(
+            top: 20,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${last.value} $unit',
+                  style: T.display.copyWith(color: c.ink),
+                ),
+                gap(2),
+                Text(
+                  'On ${When.full(last.at)}',
+                  style: T.small.copyWith(color: c.soft),
+                ),
+                if (z != null) ...[
+                  gap(8),
+                  Text(
+                    Growth.inWords(z),
+                    style: T.strong.copyWith(
+                      color: z.abs() > 1.88079 ? c.coralDeep : c.tealDeep,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (m.sex == Sex.unset)
+          Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Note(
+              'Choose girl or boy in ${m.name}’s details to see the growth lines.',
+              tone: ToneName.amber,
+            ),
+          )
+        else if (Growth.months(m.dob!, s.now) > 60)
+          const Padding(
+            padding: EdgeInsets.only(top: 18),
+            child: Note(
+              'These growth lines cover birth to 5 years. Your measurements are still kept, and your paediatrician uses the IAP charts from 5 to 18.',
+            ),
+          )
+        else ...[
+          gap(16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Semantics(
+              label:
+                  '$label chart for ${m.name} with ${pts.length} measurements against the WHO lines',
+              child: SizedBox(
+                height: 320,
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _GrowthPainter(kind, m, pts, s.now, c),
+                ),
+              ),
+            ),
+          ),
+          Pad(
+            top: 8,
+            child: Text(
+              'The shaded band is where most healthy children are. Following a steady line matters more than which line it is.${m.pretermWeeks != null ? ' ${m.name} was born early, so ask your paediatrician about corrected age.' : ''}',
+              style: T.small.copyWith(color: c.soft),
+            ),
+          ),
+        ],
+        Section(
+          'All measurements',
+          children: [
+            if (pts.isEmpty)
+              const Blank('None yet', 'Add one after each clinic visit.')
+            else
+              Rows([
+                for (final x in pts.reversed)
+                  Item(
+                    title: '${x.value} $unit',
+                    sub:
+                        '${When.full(x.at)}, at ${ageInWords(m.dob!, x.at).toLowerCase()}',
+                    trail: IconAct(Ph.trash, 'Remove', () {
+                      context.act.change(() => s.measures.remove(x));
+                      say(
+                        context,
+                        'Removed',
+                        undo: 'Undo',
+                        onUndo: () => s.change(() => s.measures.add(x)),
+                      );
+                    }),
+                  ),
+              ]),
+          ],
+        ),
+        gap(14),
+        Pad(
+          child: Text(
+            'Lines: WHO Child Growth Standards, 2006.',
+            style: T.small.copyWith(color: c.faint),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _add(BuildContext context, Member m) {
+    final (label, unit, lo, hi) = _kinds[kind]!;
+    final v = TextEditingController();
+    final s = context.act;
+    var at = day(s.now);
+    String? err;
+    sheet(
+      context,
+      title: 'Add $label'.replaceFirst(label, label.toLowerCase()),
+      body: (ctx, set) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Labelled(
+            label,
+            Input(
+              v,
+              label: label,
+              suffix: unit,
+              focus: true,
+              error: err,
+              type: const TextInputType.numberWithOptions(decimal: true),
+            ),
+          ),
+          Labelled(
+            'Measured on',
+            DateField(
+              at,
+              (d) => set(() => at = d),
+              first: m.dob!,
+              last: day(s.now),
+              show: When.full,
+            ),
+          ),
+          Btn(tr('Save'), () {
+            final x = double.tryParse(v.text.trim().replaceAll(',', '.'));
+            if (x == null || x < lo || x > hi) {
+              set(
+                () => err =
+                    'Enter a number between ${lo.toStringAsFixed(lo < 1 ? 1 : 0)} and ${hi.toStringAsFixed(0)} $unit',
+              );
+              return;
+            }
+            s.change(() => s.measures.add(Measure(m.id, kind, at, x)));
+            Navigator.pop(ctx);
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+class _GrowthPainter extends CustomPainter {
+  _GrowthPainter(this.kind, this.m, this.pts, this.now, this.c);
+  final String kind;
+  final Member m;
+  final List<Measure> pts;
+  final DateTime now;
+  final Palette c;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const l = 34.0, r = 34.0, t = 8.0, b = 26.0;
+    final age = Growth.months(m.dob!, now);
+    final span = [
+      6.0,
+      12.0,
+      24.0,
+      36.0,
+      60.0,
+    ].firstWhere((x) => x >= age + 1, orElse: () => 60);
+    double val(double mo, double z) => Growth.valueAt(kind, m.sex, mo, z)!;
+    var lo = val(0, -2.4), hi = val(span, 2.3);
+    for (final p in pts) {
+      lo = math.min(lo, p.value);
+      hi = math.max(hi, p.value);
+    }
+    final step = [
+      .5,
+      1.0,
+      2.0,
+      5.0,
+      10.0,
+      20.0,
+    ].firstWhere((x) => (hi - lo) / x <= 7);
+    lo = (lo / step).floor() * step;
+    hi = (hi / step).ceil() * step;
+    double x(double mo) => l + (size.width - l - r) * mo / span;
+    double y(double v) =>
+        t + (size.height - t - b) * (1 - (v - lo) / (hi - lo));
+    void text(
+      String s,
+      Offset at, {
+      Color? color,
+      bool end = false,
+      bool mid = false,
+    }) {
+      final p = TextPainter(
+        text: TextSpan(
+          text: s,
+          style: T.label.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: color ?? c.faint,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      p.paint(
+        canvas,
+        at.translate(end ? -p.width : (mid ? -p.width / 2 : 0), -p.height / 2),
+      );
+    }
+
+    for (var v = lo; v <= hi + .001; v += step) {
+      canvas.drawLine(
+        Offset(l, y(v)),
+        Offset(size.width - r, y(v)),
+        Paint()..color = c.line,
+      );
+      text(v.toStringAsFixed(step < 1 ? 1 : 0), Offset(l - 7, y(v)), end: true);
+    }
+    final gapM = span <= 6
+        ? 1
+        : (span <= 12 ? 2 : (span <= 24 ? 4 : (span <= 36 ? 6 : 12)));
+    for (var mo = 0; mo <= span; mo += gapM) {
+      text(
+        span > 36 ? '${mo ~/ 12} y' : (mo == 0 ? 'birth' : '$mo m'),
+        Offset(x(mo.toDouble()), size.height - 9),
+        mid: true,
+      );
+    }
+    Path line(double z) {
+      final p = Path();
+      for (var i = 0; i <= 60; i++) {
+        final mo = span * i / 60, o = Offset(x(mo), y(val(mo, z)));
+        i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
+      }
+      return p;
+    }
+
+    final band = Path();
+    for (var i = 0; i <= 60; i++) {
+      final mo = span * i / 60, o = Offset(x(mo), y(val(mo, 1.88079)));
+      i == 0 ? band.moveTo(o.dx, o.dy) : band.lineTo(o.dx, o.dy);
+    }
+    for (var i = 60; i >= 0; i--) {
+      final mo = span * i / 60;
+      band.lineTo(x(mo), y(val(mo, -1.88079)));
+    }
+    canvas.drawPath(band..close(), Paint()..color = c.blueTint);
+    for (final e in Growth.lines.entries) {
+      canvas.drawPath(
+        line(e.value),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = e.key == 50 ? 2 : 1
+          ..color = c.blue.withValues(alpha: e.key == 50 ? 1 : .55),
+      );
+      text(
+        '${e.key}',
+        Offset(size.width - r + 6, y(val(span, e.value))),
+        color: c.blueDeep,
+      );
+    }
+    final mine = [
+      for (final p in pts)
+        if (Growth.months(m.dob!, p.at) <= span)
+          Offset(x(Growth.months(m.dob!, p.at)), y(p.value)),
+    ];
+    if (mine.length > 1) {
+      canvas.drawPath(
+        Path()..addPolygon(mine, false),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeJoin = StrokeJoin.round
+          ..color = c.ink,
+      );
+    }
+    for (final o in mine) {
+      canvas.drawCircle(o, 6, Paint()..color = c.ground);
+      canvas.drawCircle(o, 4.5, Paint()..color = c.coral);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GrowthPainter o) => true;
+}
+
+class MilestonesPage extends StatelessWidget {
+  const MilestonesPage(this.id, {super.key});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, m = s.family.member(id), c = context.c;
+    if (m == null || m.dob == null) return const Missing(home: '/f/today');
+    // Babies born early are given until their corrected age, up to 2 years.
+    final early = m.pretermWeeks == null
+        ? 0
+        : (40 - m.pretermWeeks!) * 7 / 30.4375;
+    final real = Growth.months(m.dob!, s.now);
+    final age = real < 24 ? real - early : real;
+    final groups = {for (final x in milestones) x.month}.toList();
+    final current = groups.where((g) => g >= age).firstOrNull ?? groups.last;
+    final missing = milestones
+        .where(
+          (x) => x.month < age - 1 && !s.reached.contains('${m.id}/${x.id}'),
+        )
+        .toList();
+    return Screen(
+      home: '/f/today',
+      title: '${m.name}’s milestones',
+      lead: 'Tick what you have seen. Children reach these at different times.',
+      children: [
+        if (missing.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Panel(
+              tone: ToneName.amber,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Worth asking about',
+                    style: T.strong.copyWith(color: c.ink),
+                  ),
+                  gap(4),
+                  Text(
+                    '${missing.length == 1 ? 'One earlier step is' : '${missing.length} earlier steps are'} not ticked. If ${m.name} is not doing ${missing.length == 1 ? 'it' : 'them'} yet, a check now is better than waiting.',
+                    style: T.small.copyWith(color: c.ink),
+                  ),
+                  gap(12),
+                  Btn(
+                    'Book a check',
+                    () => context.push(
+                      '/f/find?need=${real < 12 ? 'paediatrician' : 'development'}',
+                    ),
+                    small: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        for (final g in groups.where((g) => g <= current).toList().reversed)
+          Section(
+            g < 24 ? 'By $g months' : 'By ${g ~/ 12} years',
+            top: 14,
+            children: [
+              for (final x in milestones.where((x) => x.month == g))
+                Builder(
+                  builder: (_) {
+                    final k = '${m.id}/${x.id}', on = s.reached.contains(k);
+                    return MergeSemantics(
+                      child: Semantics(
+                        checked: on,
+                        child: Item(
+                          lead: Icon(
+                            on ? PhFill.checkCircle : Ph.circle,
+                            size: 28,
+                            color: on ? c.action : c.faint,
+                          ),
+                          title: x.text,
+                          sub: x.area,
+                          onTap: () => context.act.change(
+                            () => on ? s.reached.remove(k) : s.reached.add(k),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        gap(20),
+        const Note(
+          'At any age, see a doctor soon if your child loses words or skills they had, or does not respond to sound.',
+          tone: ToneName.coral,
+        ),
+        gap(14),
+        Pad(
+          child: Text(
+            'Adapted from the AIIMS child neurology milestone card.',
+            style: T.small.copyWith(color: c.faint),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Mother's weight and blood pressure.
+class HealthPage extends StatelessWidget {
+  const HealthPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final m = s.family.mother;
+    if (m == null) return const Missing(home: '/f/today');
+    List<Measure> of(String k) =>
+        s.measures.where((x) => x.memberId == m.id && x.kind == k).toList()
+          ..sort((a, b) => b.at.compareTo(a.at));
+    final bp = of('bp'), w = of('mumWeight');
+    final high =
+        bp.isNotEmpty && (bp.first.value >= 140 || bp.first.value2! >= 90);
+    final severe =
+        bp.isNotEmpty && (bp.first.value >= 160 || bp.first.value2! >= 110);
+    return Screen(
+      home: '/f/today',
+      title: tr('Your health'),
+      lead: 'Readings you take at home, ready for your next visit.',
+      children: [
+        if (high)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Panel(
+              tone: ToneName.coral,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    severe
+                        ? 'This reading is very high. Go to hospital now.'
+                        : 'This reading is high',
+                    style: T.head.copyWith(color: c.coralDeep),
+                  ),
+                  gap(4),
+                  Text(
+                    severe
+                        ? 'Do not wait to take it again. Call 108 if you have no transport, or if you have a headache, blurred sight or pain under the ribs.'
+                        : 'Rest for 15 minutes and take it again. If it is still 140/90 or more, call your doctor today. With a headache, blurred sight or pain under the ribs, go in now.',
+                    style: T.body.copyWith(color: c.ink),
+                  ),
+                  gap(12),
+                  Btn(
+                    tr('Get help now'),
+                    () => context.push('/f/help'),
+                    danger: true,
+                    small: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Section(
+          'Blood pressure',
+          action: 'Add',
+          onAction: () => _addBp(context, m),
+          top: 16,
+          children: [
+            if (bp.isEmpty)
+              Pad(
+                child: Text(
+                  'Nothing yet.',
+                  style: T.body.copyWith(color: c.soft),
+                ),
+              )
+            else
+              Rows([
+                for (final x in bp.take(6))
+                  Item(
+                    title: '${x.value.round()}/${x.value2!.round()}',
+                    sub: When.near(x.at, s.now),
+                    trail: x.value >= 140 || x.value2! >= 90
+                        ? const Tag('High', tone: ToneName.coral)
+                        : const Tag('In range', tone: ToneName.teal),
+                  ),
+              ]),
+          ],
+        ),
+        Section(
+          'Weight',
+          action: 'Add',
+          onAction: () => _addWeight(context, m),
+          children: [
+            if (w.isEmpty)
+              Pad(
+                child: Text(
+                  'Nothing yet.',
+                  style: T.body.copyWith(color: c.soft),
+                ),
+              )
+            else
+              Rows([
+                for (final (i, x) in w.take(6).indexed)
+                  Item(
+                    title: '${x.value} kg',
+                    sub: When.near(x.at, s.now),
+                    trail: i + 1 < w.length
+                        ? Text(
+                            _diff(x.value - w[i + 1].value),
+                            style: T.small.copyWith(color: c.soft),
+                          )
+                        : null,
+                  ),
+              ]),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static String _diff(double d) => d.abs() < .05
+      ? 'No change'
+      : '${d > 0 ? '+' : '−'}${d.abs().toStringAsFixed(1)} kg';
+
+  void _addBp(BuildContext context, Member m) {
+    final a = TextEditingController(), b = TextEditingController();
+    String? err;
+    final s = context.act;
+    sheet(
+      context,
+      title: 'Add blood pressure',
+      body: (ctx, set) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Labelled(
+                  'Top number',
+                  Input(
+                    a,
+                    label: 'Top number',
+                    hint: '120',
+                    focus: true,
+                    type: TextInputType.number,
+                  ),
+                ),
+              ),
+              gap(12),
+              Expanded(
+                child: Labelled(
+                  'Bottom number',
+                  Input(
+                    b,
+                    label: 'Bottom number',
+                    hint: '80',
+                    type: TextInputType.number,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (err != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(err!, style: T.small.copyWith(color: ctx.c.danger)),
+            ),
+          Btn(tr('Save'), () {
+            final x = double.tryParse(a.text), y = double.tryParse(b.text);
+            if (x == null ||
+                y == null ||
+                x < 60 ||
+                x > 260 ||
+                y < 30 ||
+                y > 160 ||
+                y >= x) {
+              set(
+                () => err =
+                    'Check the two numbers. The top one is always bigger, like 120 and 80.',
+              );
+              return;
+            }
+            s.change(() => s.measures.add(Measure(m.id, 'bp', s.now, x, y)));
+            Navigator.pop(ctx);
+          }),
+        ],
+      ),
+    );
+  }
+
+  void _addWeight(BuildContext context, Member m) {
+    final a = TextEditingController();
+    String? err;
+    final s = context.act;
+    sheet(
+      context,
+      title: 'Add weight',
+      body: (ctx, set) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Labelled(
+            'Weight',
+            Input(
+              a,
+              label: 'Weight',
+              suffix: 'kg',
+              focus: true,
+              error: err,
+              type: const TextInputType.numberWithOptions(decimal: true),
+            ),
+          ),
+          Btn(tr('Save'), () {
+            final x = double.tryParse(a.text.trim());
+            if (x == null || x < 25 || x > 250) {
+              set(() => err = 'Enter a weight in kilograms');
+              return;
+            }
+            s.change(
+              () => s.measures.add(Measure(m.id, 'mumWeight', s.now, x)),
+            );
+            Navigator.pop(ctx);
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+/// PHQ-2. Free to use; a score of 3 or more means "talk to someone".
+class MoodPage extends StatefulWidget {
+  const MoodPage({super.key});
+  @override
+  State<MoodPage> createState() => _MoodPageState();
+}
+
+class _MoodPageState extends State<MoodPage> {
+  final a = <int?>[null, null];
+  bool shown = false;
+  static const q = [
+    'Little interest or pleasure in doing things',
+    'Feeling down, depressed or hopeless',
+  ];
+  static const o = [
+    'Not at all',
+    'Several days',
+    'More than half the days',
+    'Nearly every day',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c, s = context.store;
+    final mother = s.family.mother;
+    final score = (a[0] ?? 0) + (a[1] ?? 0);
+    if (shown) {
+      final low = score >= 3;
+      return Screen(
+        home: '/f/today',
+        width: 560,
+        title: low
+            ? 'Please talk to someone soon'
+            : 'Thank you for checking in',
+        lead: low
+            ? 'Your answers suggest you may be depressed. It is common, it is not your fault, and treatment works.'
+            : 'Your answers do not suggest depression today. Check again in two weeks, or sooner if things change.',
+        children: [
+          if (low) ...[
+            Item(
+              lead: const Glyph(Ph.phone, tone: ToneName.coral),
+              title: 'Call Tele-MANAS, 14416',
+              sub: 'Free, 24 hours, in Kannada, Hindi and English',
+              go: true,
+              onTap: () => context.push('/f/help'),
+            ),
+            Item(
+              lead: const Glyph(Ph.chatsCircle),
+              title: 'Book a counsellor',
+              sub: 'By video or in person',
+              go: true,
+              onTap: () => context.push('/f/find?need=counsellor'),
+            ),
+          ],
+          gap(16),
+          const Note(
+            'If you ever think of harming yourself or your baby, call 14416 or 112 now, and stay with someone you trust.',
+            tone: ToneName.coral,
+            icon: Ph.heart,
+          ),
+          gap(20),
+          Pad(
+            child: Btn(
+              tr('Done'),
+              () => context.canPop() ? context.pop() : context.go('/f/today'),
+              second: true,
+            ),
+          ),
+        ],
+      );
+    }
+    return Screen(
+      home: '/f/today',
+      width: 560,
+      title: 'How are you feeling?',
+      lead: 'Over the last two weeks, how often have you had these?',
+      bottom: Btn(
+        'See what this means',
+        a.contains(null)
+            ? null
+            : () {
+                if (mother != null) {
+                  context.act.change(() {
+                    s.measures.add(
+                      Measure(mother.id, 'mood', s.now, score.toDouble()),
+                    );
+                    if (mother.birthDate != null)
+                      mother.done['m.mood'] = day(s.now);
+                  });
+                }
+                setState(() => shown = true);
+              },
+      ),
+      children: [
+        for (final (i, x) in q.indexed)
+          Pad(
+            bottom: 26,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(x, style: T.head.copyWith(color: c.ink)),
+                gap(10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (j, y) in o.indexed)
+                      Pick(y, a[i] == j, () => setState(() => a[i] = j)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        Pad(
+          child: Text(
+            'Only you see this, unless you share it. Questions: PHQ-2.',
+            style: T.small.copyWith(color: c.faint),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ContractionsPage extends StatefulWidget {
+  const ContractionsPage({super.key});
+  @override
+  State<ContractionsPage> createState() => _ContractionsPageState();
+}
+
+class _ContractionsPageState extends State<ContractionsPage> {
+  Timer? tick;
+  @override
+  void initState() {
+    super.initState();
+    tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    tick?.cancel();
+    super.dispose();
+  }
+
+  static String clock(Duration d) =>
+      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final m = s.family.mother;
+    if (m == null) return const Missing(home: '/f/today');
+    final list =
+        s.diary
+            .where(
+              (e) =>
+                  e.memberId == m.id &&
+                  e.kind == DiaryKind.contraction &&
+                  s.now.difference(e.start).inHours < 12,
+            )
+            .toList()
+          ..sort((a, b) => b.start.compareTo(a.start));
+    final live = list.firstOrNull?.end == null ? list.firstOrNull : null;
+    final w = m.isPregnant ? Pregnancy.weeksAt(m.edd!, s.now) : 40;
+    final done = list.where((e) => e.end != null).toList();
+    final near = contractionsClose(done, s.now);
+    return Screen(
+      home: '/f/today',
+      width: 560,
+      title: 'Contraction timer',
+      bottom: Btn(
+        live == null ? 'It is starting' : 'It has stopped',
+        () => context.act.change(
+          () => live == null
+              ? s.diary.add(
+                  DiaryEntry(
+                    s.newId('e'),
+                    m.id,
+                    DiaryKind.contraction,
+                    s.now,
+                    null,
+                    '',
+                  ),
+                )
+              : live.end = s.now,
+        ),
+        danger: live != null,
+      ),
+      children: [
+        if (near || (w < 37 && done.length >= 2))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Panel(
+              tone: ToneName.coral,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Time to go in',
+                    style: T.head.copyWith(color: c.coralDeep),
+                  ),
+                  gap(4),
+                  Text(
+                    w < 37
+                        ? 'You are less than 37 weeks. Regular tightening this early needs to be checked now.'
+                        : 'Your contractions are about 5 minutes apart or closer. Call your hospital and set off.',
+                    style: T.body.copyWith(color: c.ink),
+                  ),
+                  gap(12),
+                  Btn(
+                    'Call an ambulance or your hospital',
+                    () => context.push('/f/help'),
+                    small: true,
+                    danger: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ColoredBox(
+          color: c.coralTint,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 26, 16, 0),
+            child: SpanHero(
+              progress: live == null
+                  ? 0
+                  : (s.now.difference(live.start).inSeconds / 60).clamp(0, 1),
+              tone: c.tone(ToneName.coral),
+              child: Column(
+                children: [
+                  Text(
+                    live == null
+                        ? (done.isEmpty
+                              ? '0:00'
+                              : clock(s.now.difference(done.first.start)))
+                        : clock(s.now.difference(live.start)),
+                    style: T.display.copyWith(
+                      fontSize: 54,
+                      color: c.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Text(
+                    live == null
+                        ? (done.isEmpty
+                              ? 'Tap when one starts'
+                              : 'since the last one began')
+                        : 'Breathe slowly',
+                    style: T.body.copyWith(color: c.coralDeep),
+                  ),
+                  gap(12),
+                ],
+              ),
+            ),
+          ),
+        ),
+        gap(12),
+        const Note(
+          'Go in straight away for bleeding, green or brown water, or less movement, whatever the timer says.',
+          tone: ToneName.coral,
+          icon: Ph.warning,
+        ),
+        if (done.isNotEmpty)
+          Section(
+            'Last 12 hours',
+            action: 'Clear',
+            onAction: () async {
+              if (await confirm(
+                context,
+                title: 'Clear all timings?',
+                text: 'This removes every contraction you have timed.',
+                yes: 'Clear',
+                danger: true,
+              )) {
+                s.change(
+                  () => s.diary.removeWhere(
+                    (e) =>
+                        e.memberId == m.id && e.kind == DiaryKind.contraction,
+                  ),
+                );
+              }
+            },
+            children: [
+              Rows([
+                for (final (i, e) in done.take(12).indexed)
+                  Item(
+                    title: 'Lasted ${clock(e.end!.difference(e.start))}',
+                    sub: When.time(e.start),
+                    trail: i + 1 < done.length
+                        ? Text(
+                            '${clock(e.start.difference(done[i + 1].start))} apart',
+                            style: T.small.copyWith(color: c.soft),
+                          )
+                        : null,
+                  ),
+              ]),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Newest first. Three or more in the last 20 minutes or so, each within six
+/// minutes of the one before.
+bool contractionsClose(List<DiaryEntry> list, DateTime now) {
+  if (list.length < 4 || now.difference(list.first.start).inMinutes > 15)
+    return false;
+  for (var i = 0; i < 3; i++) {
+    if (list[i].start.difference(list[i + 1].start).inSeconds > 360)
+      return false;
+  }
+  return true;
+}

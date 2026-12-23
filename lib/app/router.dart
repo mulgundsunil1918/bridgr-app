@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../design/kit.dart';
+import '../domain/store.dart';
+import '../family/booking.dart';
+import '../family/care.dart';
+import '../family/diary.dart';
+import '../family/journey.dart';
+import '../family/more.dart';
+import '../family/people.dart';
+import '../family/records.dart';
+import '../family/shop.dart';
+import '../family/today.dart';
+import '../family/tracking.dart';
+import '../ops/ops.dart';
+import '../practice/calendar.dart';
+import '../practice/money.dart';
+import '../practice/practice.dart';
+import '../practice/sales.dart';
+import '../practice/visit.dart';
+import '../practice/workday.dart';
+import 'shell.dart';
+import 'start.dart';
+import 'welcome.dart';
+
+GoRouter buildRouter(Store store, String? at) {
+  GoRoute page(String path, Widget Function(GoRouterState) f) => GoRoute(
+    path: path,
+    builder: (_, s) =>
+        KeyedSubtree(key: ValueKey(s.uri.toString()), child: f(s)),
+  );
+  GoRoute tab(String path, Widget Function(GoRouterState) f) => GoRoute(
+    path: path,
+    pageBuilder: (_, s) => NoTransitionPage(child: f(s)),
+  );
+  String id(GoRouterState s) => s.pathParameters['id']!;
+  String? q(GoRouterState s, String k) => s.uri.queryParameters[k];
+
+  return GoRouter(
+    initialLocation: at ?? '/',
+    refreshListenable: store,
+    redirect: (_, s) {
+      final p = s.uri.path;
+      final needed = switch (p.split('/').elementAtOrNull(1)) {
+        'f' => Role.family,
+        'p' => Role.provider,
+        'o' => Role.ops,
+        _ => null,
+      };
+      return needed != null && store.role != needed ? '/' : null;
+    },
+    errorBuilder: (context, _) => Screen(
+      title: 'This page does not exist',
+      children: [
+        Blank(
+          'Nothing here',
+          'The link may be old or mistyped.',
+          action: 'Go to the start',
+          onAction: () => context.go('/'),
+        ),
+      ],
+    ),
+    routes: [
+      page('/', (_) => const Welcome()),
+      page('/start/family', (_) => const StartFamily()),
+      page('/start/provider', (_) => const StartProvider()),
+      ShellRoute(
+        builder: (_, s, child) => Shell(path: s.uri.path, child: child),
+        routes: [
+          // Family
+          tab('/f/today', (_) => const TodayPage()),
+          tab('/f/journey', (_) => const JourneyPage()),
+          tab('/f/care', (_) => const CarePage()),
+          tab('/f/shop', (_) => const ShopPage()),
+          tab('/f/family', (_) => const FamilyPage()),
+          page(
+            '/f/find',
+            (s) => FindPage(
+              need: q(s, 'need'),
+              text: q(s, 'q') ?? '',
+              plan: q(s, 'plan'),
+            ),
+          ),
+          page(
+            '/f/provider/:id',
+            (s) => ProviderPage(id(s), plan: q(s, 'plan')),
+          ),
+          page(
+            '/f/book/:id',
+            (s) =>
+                BookPage(id(s), service: q(s, 'service'), plan: q(s, 'plan')),
+          ),
+          page('/f/bookings', (_) => const BookingsPage()),
+          page('/f/booking/:id', (s) => BookingPage(id(s))),
+          page('/f/week/:id', (s) => WeekPage(int.tryParse(id(s)) ?? 8)),
+          page('/f/arrived', (_) => const ArrivedPage()),
+          page('/f/member/:id', (s) => MemberPage(id(s))),
+          page('/f/add', (_) => const AddMemberPage()),
+          page('/f/records', (_) => const RecordsPage()),
+          page('/f/record/:id', (s) => RecordPage(id(s))),
+          page('/f/summary/:id', (s) => SummaryPage(id(s))),
+          page('/f/sharing', (_) => const SharingPage()),
+          page('/f/vaccines/:id', (s) => VaccinesPage(id(s))),
+          page('/f/growth/:id', (s) => GrowthPage(id(s))),
+          page('/f/milestones/:id', (s) => MilestonesPage(id(s))),
+          page('/f/diary/:id', (s) => DiaryPage(id(s))),
+          page('/f/health', (_) => const HealthPage()),
+          page('/f/mood', (_) => const MoodPage()),
+          page('/f/contractions', (_) => const ContractionsPage()),
+          page('/f/reminders', (_) => const RemindersPage()),
+          page('/f/product/:id', (s) => ProductPage(id(s))),
+          page('/f/cart', (_) => const CartPage()),
+          page('/f/orders', (_) => const OrdersPage()),
+          page('/f/order/:id', (s) => OrderPage(id(s))),
+          page('/f/help', (_) => const HelpPage()),
+          page('/f/learn', (_) => const LearnPage()),
+          page('/f/learn/:id', (s) => ArticlePage(id(s))),
+          page('/f/messages', (_) => const MessagesPage()),
+          page('/f/chat/:id', (s) => ChatPage(id(s))),
+          page('/f/alerts', (_) => const AlertsPage()),
+          page('/f/settings', (_) => const SettingsPage()),
+          page('/f/support', (_) => const SupportPage()),
+          // Provider
+          tab('/p/today', (_) => const WorkdayPage()),
+          tab('/p/calendar', (_) => const CalendarPage()),
+          tab('/p/patients', (_) => const PatientsPage()),
+          tab('/p/products', (_) => const ProductsPage()),
+          tab('/p/earnings', (_) => const EarningsPage()),
+          tab('/p/practice', (_) => const PracticePage()),
+          page('/p/booking/:id', (s) => VisitPage(id(s))),
+          page('/p/patient/:id', (s) => PatientPage(id(s))),
+          page('/p/order/:id', (s) => SellerOrderPage(id(s))),
+          page('/p/services', (_) => const ServicesPage()),
+          page('/p/hours', (_) => const HoursPage()),
+          page('/p/profile', (_) => const ProfilePage()),
+          page('/p/reviews', (_) => const ReviewsPage()),
+          page('/p/team', (_) => const TeamPage()),
+          page('/p/messages', (_) => const MessagesPage()),
+          page('/p/chat/:id', (s) => ChatPage(id(s))),
+          page('/p/alerts', (_) => const AlertsPage()),
+          page('/p/settings', (_) => const SettingsPage()),
+          page('/p/support', (_) => const SupportPage()),
+          // Bridgr team
+          tab('/o/overview', (_) => const OverviewPage()),
+          tab('/o/verify', (_) => const VerifyPage()),
+          tab('/o/activity', (_) => const ActivityPage()),
+          tab('/o/supply', (_) => const SupplyPage()),
+          tab('/o/rates', (_) => const RatesPage()),
+          page('/o/provider/:id', (s) => VerifyOnePage(id(s))),
+          page('/o/support', (_) => const TicketsPage()),
+          page('/o/reviews', (_) => const ModeratePage()),
+        ],
+      ),
+    ],
+  );
+}

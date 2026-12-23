@@ -1,0 +1,770 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../app/scope.dart';
+import '../design/kit.dart';
+import '../domain/content.dart';
+import '../domain/models.dart';
+import '../family/care.dart';
+import 'workday.dart';
+
+class PracticePage extends StatelessWidget {
+  const PracticePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c, me = s.me;
+    final n = needOf(me.specialty);
+    final person =
+        me.kind == ProviderKind.person || me.kind == ProviderKind.lab;
+    final revs = desk(s).expand(s.reviewsOf).toList();
+    final visits = desk(s).expand(s.earned).toList();
+    final byFamily = <String, int>{};
+    for (final b in visits) {
+      byFamily[b.familyId] = (byFamily[b.familyId] ?? 0) + 1;
+    }
+    final back = byFamily.values.where((v) => v > 1).length;
+    return Screen(
+      back: false,
+      title: tr('Practice'),
+      children: [
+        const StatusBanner(),
+        Pad(
+          bottom: 14,
+          child: Row(
+            children: [
+              ArchPortrait(
+                name: me.name,
+                tone: c.tone(n.tone),
+                size: 84,
+                icon: me.kind == ProviderKind.person ? null : n.icon,
+              ),
+              gap(16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      me.name,
+                      style: T.head.copyWith(fontSize: 22, color: c.ink),
+                    ),
+                    Text(n.label, style: T.body.copyWith(color: c.soft)),
+                    if (me.isLive)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: const Tag('Live on Bridgr', tone: ToneName.teal),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (me.kind != ProviderKind.shop)
+          Figures([
+            Figure(
+              revs.isEmpty
+                  ? '–'
+                  : (revs.fold(0, (a, r) => a + r.stars) / revs.length)
+                        .toStringAsFixed(1),
+              'rating',
+            ),
+            Figure('${byFamily.length}', 'families seen'),
+            Figure('$back', 'came back'),
+          ]),
+        gap(8),
+        Rows([
+          Item(
+            lead: const Glyph(Ph.userCircle),
+            title: 'Profile',
+            sub: 'How families see you',
+            go: true,
+            onTap: () => context.push('/p/profile'),
+          ),
+          if (person)
+            Item(
+              lead: const Glyph(Ph.listBullets, tone: ToneName.blue),
+              title: me.kind == ProviderKind.lab
+                  ? 'Tests and prices'
+                  : 'Services and prices',
+              sub: count(
+                me.services.length,
+                me.kind == ProviderKind.lab ? 'test' : 'service',
+              ),
+              go: true,
+              onTap: () => context.push('/p/services'),
+            ),
+          if (person)
+            Item(
+              lead: const Glyph(Ph.clock, tone: ToneName.amber),
+              title: 'Working hours',
+              sub: _days(me),
+              go: true,
+              onTap: () => context.push('/p/hours'),
+            ),
+          if (me.kind == ProviderKind.clinic)
+            Item(
+              lead: const Glyph(Ph.usersThree, tone: ToneName.blue),
+              title: 'Team',
+              sub:
+                  '${count(desk(s).length - 1, 'person', 'people')} working here',
+              go: true,
+              onTap: () => context.push('/p/team'),
+            ),
+          if (me.kind != ProviderKind.shop)
+            Item(
+              lead: const Glyph(Ph.star, tone: ToneName.amber),
+              title: 'Reviews',
+              sub: revs.where((r) => r.reply.isEmpty).isEmpty
+                  ? 'All answered'
+                  : '${revs.where((r) => r.reply.isEmpty).length} without a reply',
+              go: true,
+              onTap: () => context.push('/p/reviews'),
+            ),
+          Item(
+            lead: const Glyph(Ph.question, tone: ToneName.coral),
+            title: 'Ask Bridgr',
+            sub: 'Payments, bookings or your listing',
+            go: true,
+            onTap: () => context.push('/p/support'),
+          ),
+          Item(
+            lead: const Glyph(Ph.gear, tone: ToneName.plain),
+            title: tr('Settings'),
+            go: true,
+            onTap: () => context.push('/p/settings'),
+          ),
+        ], indent: 78),
+        if (const {
+          'obgyn',
+          'paediatrician',
+          'neonatologist',
+        }.contains(me.specialty)) ...[
+          gap(24),
+          Note(
+            me.specialty == 'obgyn'
+                ? 'For calculators, protocols and drug references, use ObgAid. This workspace is for your bookings and families.'
+                : 'For calculators, growth charts and drug doses, use PediAid. This workspace is for your bookings and families.',
+            tone: ToneName.blue,
+            icon: Ph.firstAidKit,
+          ),
+        ],
+      ],
+    );
+  }
+
+  static String _days(Provider p) {
+    final d = p.hours.keys.where((k) => p.hours[k]!.isNotEmpty).toList()
+      ..sort();
+    if (d.isEmpty) return 'Not set, so no one can book';
+    return d.map((x) => weekdays[x - 1].substring(0, 3)).join(', ');
+  }
+}
+
+const weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+class ServicesPage extends StatelessWidget {
+  const ServicesPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c, me = s.me;
+    final lab = me.kind == ProviderKind.lab;
+    return Screen(
+      home: '/p/practice',
+      title: lab ? 'Tests and prices' : 'Services and prices',
+      bottom: Btn(
+        lab ? 'Add a test' : 'Add a service',
+        () => _edit(context, null),
+        icon: Ph.plus,
+      ),
+      children: [
+        if (me.services.isEmpty)
+          const Blank(
+            'Nothing to book yet',
+            'Add one thing families can book.',
+          ),
+        Rows([
+          for (final x in me.services)
+            Item(
+              title: x.name,
+              sub: '${x.mode.label}, ${x.minutes} min',
+              trail: Text(
+                money(x.price),
+                style: T.strong.copyWith(color: c.ink),
+              ),
+              go: true,
+              onTap: () => _edit(context, x),
+            ),
+        ]),
+      ],
+    );
+  }
+
+  void _edit(BuildContext context, Service? x) {
+    final s = context.act, me = s.me, lab = me.kind == ProviderKind.lab;
+    final name = TextEditingController(text: x?.name),
+        price = TextEditingController(text: x == null ? '' : '${x.price}');
+    var mode = x?.mode ?? (lab ? Mode.home : Mode.clinic),
+        min = x?.minutes ?? (lab ? 15 : 20);
+    String? err;
+    sheet(
+      context,
+      title: x == null ? 'Add' : 'Edit',
+      body: (ctx, set) {
+        final p = int.tryParse(price.text) ?? 0;
+        final pct = s.rateFor(me, mode);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Labelled('Name', Input(name, label: 'Name', error: err)),
+            Labelled(
+              'Price',
+              Input(
+                price,
+                label: 'Price',
+                prefix: '₹ ',
+                type: TextInputType.number,
+                onChanged: (_) => set(() {}),
+              ),
+              help: p > 0
+                  ? 'You keep ${money(p - (p * pct / 100).round())}. Bridgr’s share is $pct%.'
+                  : null,
+            ),
+            if (!lab)
+              Labelled(
+                'Where',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final m in Mode.values)
+                      Pick(m.label, mode == m, () => set(() => mode = m)),
+                  ],
+                ),
+              ),
+            Labelled(
+              'How long',
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in {15, 20, 30, 45, 60, min})
+                    Pick('$m min', min == m, () => set(() => min = m)),
+                ],
+              ),
+            ),
+            Btn(tr('Save'), () {
+              if (name.text.trim().isEmpty || p <= 0) {
+                set(() => err = 'Add a name and a price above zero');
+                return;
+              }
+              s.change(() {
+                if (x == null) {
+                  me.services.add(
+                    Service(
+                      id: s.newId('s'),
+                      name: name.text.trim(),
+                      price: p,
+                      minutes: min,
+                      mode: mode,
+                    ),
+                  );
+                } else {
+                  x
+                    ..name = name.text.trim()
+                    ..price = p
+                    ..minutes = min
+                    ..mode = mode;
+                }
+              });
+              Navigator.pop(ctx);
+            }),
+            if (x != null) ...[
+              gap(8),
+              Btn(
+                'Remove',
+                () {
+                  s.change(() => me.services.remove(x));
+                  Navigator.pop(ctx);
+                  say(
+                    context,
+                    'Removed. Visits already booked are not affected.',
+                    undo: 'Undo',
+                    onUndo: () => s.change(() => me.services.add(x)),
+                  );
+                },
+                second: true,
+                danger: true,
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class HoursPage extends StatelessWidget {
+  const HoursPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c, me = s.me;
+    return Screen(
+      home: '/p/practice',
+      title: 'Working hours',
+      lead:
+          'Families only see times inside these hours. Close single days or times from the calendar.',
+      children: [
+        Rows([
+          for (var d = 1; d <= 7; d++)
+            Builder(
+              builder: (_) {
+                final h = me.hours[d] ?? const <int>[];
+                return Pad(
+                  top: 12,
+                  bottom: 12,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              weekdays[d - 1],
+                              style: T.strong.copyWith(
+                                color: h.isEmpty ? c.faint : c.ink,
+                              ),
+                            ),
+                          ),
+                          Semantics(
+                            label: 'Work on ${weekdays[d - 1]}',
+                            child: Switch(
+                              value: h.isNotEmpty,
+                              onChanged: (v) => context.act.change(
+                                () => v
+                                    ? me.hours[d] = [600, 780, 1020, 1200]
+                                    : me.hours.remove(d),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (h.isNotEmpty)
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            for (var i = 0; i + 1 < h.length; i += 2)
+                              Pick(
+                                '${When.minutes(h[i])} to ${When.minutes(h[i + 1])}',
+                                false,
+                                () => _edit(context, me, d, i),
+                              ),
+                            if (h.length < 6)
+                              Quiet(
+                                'Add hours',
+                                () => _edit(context, me, d, h.length),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+        ]),
+      ],
+    );
+  }
+
+  void _edit(BuildContext context, Provider me, int d, int i) {
+    final s = context.act;
+    final h = [...?me.hours[d]];
+    final fresh = i >= h.length;
+    var a = fresh ? 840 : h[i], b = fresh ? 960 : h[i + 1];
+    String? err;
+    sheet(
+      context,
+      title: weekdays[d - 1],
+      body: (ctx, set) {
+        Future<void> pick(int v, void Function(int) f) async {
+          final x = await showTimePicker(
+            context: ctx,
+            initialTime: TimeOfDay(hour: v ~/ 60, minute: v % 60),
+          );
+          if (x != null) set(() => f(x.hour * 60 + x.minute));
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Labelled(
+                    'From',
+                    Pick(
+                      When.minutes(a),
+                      false,
+                      () => pick(a, (v) => a = v),
+                      icon: Ph.clock,
+                    ),
+                  ),
+                ),
+                gap(12),
+                Expanded(
+                  child: Labelled(
+                    'To',
+                    Pick(
+                      When.minutes(b),
+                      false,
+                      () => pick(b, (v) => b = v),
+                      icon: Ph.clock,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (err != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(err!, style: T.small.copyWith(color: ctx.c.danger)),
+              ),
+            Btn(tr('Save'), () {
+              if (b - a < 15) {
+                set(() => err = 'The end must be after the start');
+                return;
+              }
+              final parts = [
+                for (var k = 0; k + 1 < h.length; k += 2)
+                  if (k != i) (h[k], h[k + 1]),
+                (a, b),
+              ]..sort((x, y) => x.$1.compareTo(y.$1));
+              for (var k = 1; k < parts.length; k++) {
+                if (parts[k].$1 < parts[k - 1].$2) {
+                  set(
+                    () => err =
+                        'These hours overlap with your other hours that day',
+                  );
+                  return;
+                }
+              }
+              s.change(
+                () => me.hours[d] = [
+                  for (final x in parts) ...[x.$1, x.$2],
+                ],
+              );
+              Navigator.pop(ctx);
+            }),
+            if (!fresh) ...[
+              gap(8),
+              Btn(
+                'Remove these hours',
+                () {
+                  h.removeRange(i, i + 2);
+                  s.change(
+                    () => h.isEmpty ? me.hours.remove(d) : me.hours[d] = h,
+                  );
+                  Navigator.pop(ctx);
+                },
+                second: true,
+                danger: true,
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  late final me = context.act.me;
+  late final name = TextEditingController(text: me.name),
+      qual = TextEditingController(text: me.qualification),
+      reg = TextEditingController(text: me.registration),
+      about = TextEditingController(text: me.about),
+      place = TextEditingController(text: me.place),
+      area = TextEditingController(text: me.area);
+  late String city = me.city;
+  late final langs = {...me.languages};
+
+  @override
+  void dispose() {
+    for (final c in [name, qual, reg, about, place, area]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.act;
+    return Screen(
+      home: '/p/practice',
+      width: 560,
+      title: 'Profile',
+      bottom: Btn(
+        me.isLive ? tr('Save') : 'Save and send for checking',
+        [name, qual, reg, area].any((t) => t.text.trim().isEmpty) ||
+                langs.isEmpty
+            ? null
+            : () {
+                final recheck =
+                    me.isLive &&
+                    (name.text.trim() != me.name ||
+                        qual.text.trim() != me.qualification ||
+                        reg.text.trim() != me.registration);
+                final send = recheck || !me.isLive;
+                s.change(() {
+                  me
+                    ..name = name.text.trim()
+                    ..qualification = qual.text.trim()
+                    ..registration = reg.text.trim()
+                    ..about = about.text.trim()
+                    ..place = place.text.trim()
+                    ..area = area.text.trim()
+                    ..city = city
+                    ..languages = langs.toList();
+                });
+                if (send) s.submit(me);
+                say(context, send ? 'Sent to Bridgr for checking' : 'Saved');
+                context.canPop() ? context.pop() : context.go('/p/practice');
+              },
+      ),
+      children: [
+        Pad(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Labelled(
+                'Name',
+                Input(name, label: 'Name', onChanged: (_) => setState(() {})),
+              ),
+              Labelled(
+                'Qualifications',
+                Input(
+                  qual,
+                  label: 'Qualifications',
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              Labelled(
+                'Registration number',
+                Input(
+                  reg,
+                  label: 'Registration number',
+                  onChanged: (_) => setState(() {}),
+                ),
+                help:
+                    'Changing your name, qualifications or registration sends your listing for checking again.',
+              ),
+              Labelled(
+                'About',
+                Input(about, label: 'About', lines: 4, max: 300),
+              ),
+              Labelled(
+                'City',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final x in cities)
+                      Pick(x, city == x, () => setState(() => city = x)),
+                  ],
+                ),
+              ),
+              Labelled(
+                'Area',
+                Input(area, label: 'Area', onChanged: (_) => setState(() {})),
+              ),
+              Labelled('Clinic or place name', Input(place, label: 'Place')),
+              Labelled(
+                'Languages',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final x in {
+                      'English',
+                      'Kannada',
+                      'Hindi',
+                      'Marathi',
+                      'Tulu',
+                      'Konkani',
+                      'Urdu',
+                      'Tamil',
+                      'Telugu',
+                      'Malayalam',
+                      ...me.languages,
+                    })
+                      Pick(
+                        x,
+                        langs.contains(x),
+                        () => setState(
+                          () => langs.contains(x)
+                              ? langs.remove(x)
+                              : langs.add(x),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ReviewsPage extends StatelessWidget {
+  const ReviewsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store,
+        list = desk(s).expand(s.reviewsOf).toList()
+          ..sort((a, b) => b.at.compareTo(a.at));
+    return Screen(
+      home: '/p/practice',
+      title: 'Reviews',
+      lead: 'Only families who completed a visit can write one.',
+      children: [
+        if (list.isEmpty)
+          const Blank(
+            'No reviews yet',
+            'They appear after your first completed visits.',
+          ),
+        Rows([
+          for (final r in list)
+            ReviewRow(
+              r,
+              trail: r.reply.isNotEmpty
+                  ? null
+                  : Transform.translate(
+                      offset: const Offset(-8, 0),
+                      child: Quiet('Reply', () {
+                        final t = TextEditingController();
+                        sheet(
+                          context,
+                          title: 'Reply to ${r.author}',
+                          body: (ctx, set) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Labelled(
+                                'Your reply',
+                                Input(
+                                  t,
+                                  label: 'Your reply',
+                                  lines: 3,
+                                  focus: true,
+                                  max: 300,
+                                ),
+                                help:
+                                    'Everyone can read this. Do not mention health details.',
+                              ),
+                              Btn('Post reply', () {
+                                if (t.text.trim().isEmpty) return;
+                                s.change(() => r.reply = t.text.trim());
+                                Navigator.pop(ctx);
+                              }),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+            ),
+        ]),
+      ],
+    );
+  }
+}
+
+class TeamPage extends StatelessWidget {
+  const TeamPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final team = s.providers.where((p) => p.clinicId == s.me.id).toList();
+    final others = s.providers
+        .where(
+          (p) =>
+              p.clinicId == null &&
+              p.kind == ProviderKind.person &&
+              p.city == s.me.city &&
+              p.isLive,
+        )
+        .toList();
+    return Screen(
+      home: '/p/practice',
+      title: 'Team',
+      lead: 'Bookings for everyone here appear on the clinic’s day list.',
+      children: [
+        if (team.isEmpty)
+          const Blank(
+            'No one yet',
+            'Add people who already have a Bridgr listing.',
+          ),
+        Rows([
+          for (final p in team)
+            Item(
+              lead: ArchPortrait(
+                name: p.name,
+                tone: c.tone(needOf(p.specialty).tone),
+              ),
+              title: p.name,
+              sub: specialtyOf(p),
+              note:
+                  '${s.bookings.where((b) => b.providerId == p.id && b.status.isOpen && daysBetween(s.now, b.start) >= 0).length} upcoming',
+              trail: IconAct(Ph.x, 'Remove ${p.name} from the team', () {
+                s.change(() => p.clinicId = null);
+                say(
+                  context,
+                  'Removed from the team',
+                  undo: 'Undo',
+                  onUndo: () => s.change(() => p.clinicId = s.me.id),
+                );
+              }),
+            ),
+        ], indent: 80),
+        if (others.isNotEmpty)
+          Section(
+            'Working nearby',
+            children: [
+              Rows([
+                for (final p in others)
+                  Item(
+                    lead: ArchPortrait(
+                      name: p.name,
+                      tone: c.tone(needOf(p.specialty).tone),
+                    ),
+                    title: p.name,
+                    sub: specialtyOf(p),
+                    trail: Btn(
+                      'Add',
+                      () => s.change(() => p.clinicId = s.me.id),
+                      small: true,
+                      second: true,
+                    ),
+                  ),
+              ], indent: 80),
+            ],
+          ),
+      ],
+    );
+  }
+}

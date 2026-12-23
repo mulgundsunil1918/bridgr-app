@@ -1,0 +1,707 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../design/kit.dart';
+import '../domain/content.dart';
+import '../domain/models.dart';
+import '../domain/pregnancy.dart';
+import 'scope.dart';
+
+/// One question at a time. Progress is drawn as spans.
+class _Steps extends StatelessWidget {
+  const _Steps({
+    required this.step,
+    required this.of,
+    required this.title,
+    this.lead,
+    required this.children,
+    required this.next,
+    required this.onNext,
+    required this.onBack,
+    this.tone = ToneName.teal,
+  });
+  final int step, of;
+  final String title, next;
+  final String? lead;
+  final List<Widget> children;
+  final VoidCallback? onNext;
+  final VoidCallback onBack;
+  final ToneName tone;
+  @override
+  Widget build(BuildContext context) => Screen(
+    width: 560,
+    back: false,
+    header: Padding(
+      padding: const EdgeInsets.fromLTRB(8, 10, gutter, 10),
+      child: Row(
+        children: [
+          IconAct(Ph.arrowLeft, 'Back', onBack),
+          gap(8),
+          SizedBox(
+            width: of * 34.0,
+            child: Semantics(
+              label: 'Step ${step + 1} of $of',
+              child: Viaduct(
+                current: step + 1,
+                progress: 0,
+                height: 19,
+                tones: List.filled(of, context.c.tone(tone).mark),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+    title: title,
+    lead: lead,
+    bottom: Btn(next, onNext),
+    children: [
+      Pad(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ],
+  );
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice(
+    this.title,
+    this.sub,
+    this.icon,
+    this.tone,
+    this.on,
+    this.onTap,
+  );
+  final String title, sub;
+  final IconData icon;
+  final ToneName tone;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        selected: on,
+        button: true,
+        child: Material(
+          color: on ? c.tone(tone).tint : c.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: on ? c.tone(tone).deep : c.line,
+              width: on ? 2 : 1.2,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Glyph(icon, tone: tone),
+                  gap(14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: T.strong.copyWith(color: c.ink)),
+                        if (sub.isNotEmpty)
+                          Text(sub, style: T.small.copyWith(color: c.soft)),
+                      ],
+                    ),
+                  ),
+                  if (on) Icon(PhFill.checkCircle, color: c.tone(tone).deep),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class StartFamily extends StatefulWidget {
+  const StartFamily({super.key});
+  @override
+  State<StartFamily> createState() => _StartFamilyState();
+}
+
+class _StartFamilyState extends State<StartFamily> {
+  int step = 0;
+  bool pregnant = false, child = false, byPeriod = false, agreed = false;
+  DateTime? date, dob;
+  Sex sex = Sex.unset;
+  final kid = TextEditingController(),
+      you = TextEditingController(),
+      phone = TextEditingController();
+  String city = cities.first;
+
+  @override
+  void dispose() {
+    for (final c in [kid, you, phone]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  DateTime? get edd =>
+      date == null ? null : (byPeriod ? Pregnancy.eddFromLmp(date!) : date);
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.store.now, today = day(now), c = context.c;
+    void back() => step == 0
+        ? (context.canPop() ? context.pop() : context.go('/'))
+        : setState(() => step--);
+    void next() => setState(() => step++);
+    return switch (step) {
+      0 => _Steps(
+        step: 0,
+        of: 3,
+        title: 'Who are we looking after?',
+        lead: 'Choose all that apply. You can add more people later.',
+        next: tr('Continue'),
+        onBack: back,
+        onNext: pregnant || child ? next : null,
+        children: [
+          _Choice(
+            'I’m pregnant',
+            'Visits, scans and tests, week by week',
+            Ph.heartbeat,
+            ToneName.teal,
+            pregnant,
+            () => setState(() => pregnant = !pregnant),
+          ),
+          _Choice(
+            'I have a child',
+            'From a newborn to a teenager',
+            Ph.baby,
+            ToneName.amber,
+            child,
+            () => setState(() => child = !child),
+          ),
+        ],
+      ),
+      1 => _Steps(
+        step: 1,
+        of: 3,
+        title: pregnant && child
+            ? 'A few dates'
+            : (pregnant
+                  ? 'When is your baby due?'
+                  : 'Tell us about your child'),
+        lead: 'Every visit, test and vaccine is planned from these dates.',
+        next: tr('Continue'),
+        onBack: back,
+        onNext:
+            (!pregnant || date != null) &&
+                (!child || (dob != null && kid.text.trim().isNotEmpty))
+            ? next
+            : null,
+        children: [
+          if (pregnant) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Pick(
+                  'I know my due date',
+                  !byPeriod,
+                  () => setState(() => (byPeriod = false, date = null)),
+                ),
+                Pick(
+                  'Use my last period',
+                  byPeriod,
+                  () => setState(() => (byPeriod = true, date = null)),
+                ),
+              ],
+            ),
+            gap(12),
+            Labelled(
+              byPeriod ? 'First day of your last period' : 'Due date',
+              DateField(
+                date,
+                (d) => setState(() => date = d),
+                key: ValueKey(byPeriod),
+                first: byPeriod ? addDays(today, -290) : addDays(today, -14),
+                last: byPeriod ? today : addDays(today, 280),
+                show: When.full,
+              ),
+            ),
+            if (edd != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Text(
+                  'You are ${count(Pregnancy.weeksAt(edd!, now), 'week')} pregnant${byPeriod ? ', due around ${When.full(edd!)}' : ''}.',
+                  style: T.strong.copyWith(color: c.tealDeep),
+                ),
+              ),
+          ],
+          if (child) ...[
+            Labelled(
+              'Child’s name',
+              Input(
+                kid,
+                label: 'Child’s name',
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            Labelled(
+              'Date of birth',
+              DateField(
+                dob,
+                (d) => setState(() => dob = d),
+                first: DateTime(now.year - 18, now.month, now.day),
+                last: today,
+                show: When.full,
+              ),
+            ),
+            Labelled(
+              'Girl or boy',
+              Wrap(
+                spacing: 8,
+                children: [
+                  Pick(
+                    'Girl',
+                    sex == Sex.girl,
+                    () => setState(() => sex = Sex.girl),
+                  ),
+                  Pick(
+                    'Boy',
+                    sex == Sex.boy,
+                    () => setState(() => sex = Sex.boy),
+                  ),
+                ],
+              ),
+              help: 'Growth charts are different for girls and boys.',
+            ),
+          ],
+        ],
+      ),
+      _ => _Steps(
+        step: 2,
+        of: 3,
+        title: 'And you?',
+        next: 'Open my plan',
+        onBack: back,
+        onNext: agreed && you.text.trim().isNotEmpty
+            ? () => _finish(context)
+            : null,
+        children: [
+          Labelled(
+            'Your name',
+            Input(you, label: 'Your name', onChanged: (_) => setState(() {})),
+          ),
+          Labelled(
+            'Phone number',
+            Input(
+              phone,
+              label: 'Phone number',
+              type: TextInputType.phone,
+              prefix: '+91 ',
+            ),
+            help: 'Optional. Providers call this number about a booking.',
+          ),
+          Labelled(
+            'City',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final x in cities)
+                  Pick(x, city == x, () => setState(() => city = x)),
+              ],
+            ),
+          ),
+          Text('Your privacy', style: T.strong.copyWith(color: c.ink)),
+          gap(4),
+          Text(
+            'Your family’s details are kept on this device. A provider sees a person’s records only when you share them, and only until the date you set. You can erase everything at any time.',
+            style: T.small.copyWith(color: c.soft),
+          ),
+          gap(6),
+          CheckboxListTile(
+            value: agreed,
+            onChanged: (v) => setState(() => agreed = v!),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            activeColor: c.action,
+            checkColor: c.onAction,
+            title: Text(
+              child
+                  ? 'I agree, and I am this child’s parent or guardian'
+                  : 'I agree',
+              style: T.body.copyWith(color: c.ink),
+            ),
+          ),
+        ],
+      ),
+    };
+  }
+
+  void _finish(BuildContext context) {
+    final s = context.act;
+    final name = you.text.trim();
+    final kidAge = dob == null ? 999 : daysBetween(dob!, s.now);
+    final f = Family(
+      id: s.newId('f'),
+      name: name,
+      phone: phone.text.trim(),
+      city: city,
+    );
+    if (pregnant || kidAge <= 90) {
+      f.members.add(
+        Member(
+          id: s.newId('m'),
+          name: name.split(' ').first,
+          role: MemberRole.mother,
+          edd: pregnant ? edd : null,
+          birthDate: !pregnant && kidAge <= 90 ? dob : null,
+        ),
+      );
+    }
+    if (child) {
+      final m = Member(
+        id: s.newId('m'),
+        name: kid.text.trim(),
+        role: MemberRole.child,
+        dob: dob,
+        sex: sex,
+      );
+      pregnant ? f.members.add(m) : f.members.insert(0, m);
+    }
+    s.families.add(f);
+    s.enterFamily(f.id);
+    context.go('/f/today');
+  }
+}
+
+class StartProvider extends StatefulWidget {
+  const StartProvider({super.key});
+  @override
+  State<StartProvider> createState() => _StartProviderState();
+}
+
+class _StartProviderState extends State<StartProvider> {
+  int step = 0;
+  String? spec;
+  final name = TextEditingController(),
+      qual = TextEditingController(),
+      reg = TextEditingController(),
+      years = TextEditingController(),
+      place = TextEditingController(),
+      area = TextEditingController(),
+      about = TextEditingController(),
+      service = TextEditingController(),
+      price = TextEditingController();
+  String city = cities.first;
+  Mode mode = Mode.clinic;
+  int minutes = 20;
+  final days = {1, 2, 3, 4, 5, 6};
+  bool truthful = false;
+
+  @override
+  void dispose() {
+    for (final c in [
+      name,
+      qual,
+      reg,
+      years,
+      place,
+      area,
+      about,
+      service,
+      price,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  ProviderKind get kind => switch (spec) {
+    'lab' => ProviderKind.lab,
+    'shop' => ProviderKind.shop,
+    'clinic' => ProviderKind.clinic,
+    _ => ProviderKind.person,
+  };
+  bool get sells => kind == ProviderKind.shop || kind == ProviderKind.clinic;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    void back() => step == 0
+        ? (context.canPop() ? context.pop() : context.go('/'))
+        : setState(() => step--);
+    void next() => setState(() => step++);
+    void re(String _) => setState(() {});
+    final of = sells ? 3 : 4;
+    if (step == 0) {
+      return _Steps(
+        tone: ToneName.coral,
+        step: 0,
+        of: of,
+        title: 'What do you offer?',
+        next: tr('Continue'),
+        onBack: back,
+        onNext: spec == null ? null : next,
+        children: [
+          for (final g in {for (final n in needs) n.group}) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 8),
+              child: Text(tr(g), style: T.label.copyWith(color: c.faint)),
+            ),
+            for (final n in needs.where((n) => n.group == g))
+              _Choice(
+                n.label,
+                '',
+                n.icon,
+                n.tone,
+                spec == n.id,
+                () => setState(() => spec = n.id),
+              ),
+          ],
+        ],
+      );
+    }
+    final license = switch (spec) {
+      'scan' => 'PCPNDT registration number',
+      'lab' => 'Laboratory registration number',
+      'shop' => 'GST or Udyam number',
+      'clinic' => 'KPME registration number',
+      'obgyn' ||
+      'paediatrician' ||
+      'neonatologist' ||
+      'specialist' => 'Medical council registration number',
+      _ => 'Registration or certificate number',
+    };
+    if (step == 1) {
+      return _Steps(
+        tone: ToneName.coral,
+        step: 1,
+        of: of,
+        title: kind == ProviderKind.person
+            ? 'About you'
+            : 'About your business',
+        lead: 'Bridgr checks these details before families can see you.',
+        next: tr('Continue'),
+        onBack: back,
+        onNext: [name, qual, reg].every((t) => t.text.trim().isNotEmpty)
+            ? next
+            : null,
+        children: [
+          Labelled(
+            kind == ProviderKind.person
+                ? 'Full name, as registered'
+                : 'Business name',
+            Input(name, label: 'Name', onChanged: re),
+          ),
+          Labelled(
+            kind == ProviderKind.person ? 'Qualifications' : 'Type of business',
+            Input(
+              qual,
+              label: 'Qualifications',
+              hint: kind == ProviderKind.person ? 'For example MBBS, MD' : null,
+              onChanged: re,
+            ),
+          ),
+          Labelled(license, Input(reg, label: license, onChanged: re)),
+          Labelled(
+            'Years of experience',
+            Input(
+              years,
+              label: 'Years of experience',
+              type: TextInputType.number,
+            ),
+          ),
+        ],
+      );
+    }
+    if (step == 2) {
+      return _Steps(
+        tone: ToneName.coral,
+        step: 2,
+        of: of,
+        title: 'Where do you work?',
+        next: sells ? 'Send for checking' : tr('Continue'),
+        onBack: back,
+        onNext: area.text.trim().isEmpty
+            ? null
+            : (sells ? () => _finish(context) : next),
+        children: [
+          Labelled(
+            'City',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final x in cities)
+                  Pick(x, city == x, () => setState(() => city = x)),
+              ],
+            ),
+          ),
+          Labelled(
+            'Area',
+            Input(
+              area,
+              label: 'Area',
+              hint: 'For example Vidyanagar',
+              onChanged: re,
+            ),
+          ),
+          Labelled(
+            'Clinic or place name',
+            Input(place, label: 'Place'),
+            help: 'Leave empty if you only visit homes or work online.',
+          ),
+          Labelled(
+            'What should families know about you?',
+            Input(about, label: 'About', lines: 3, max: 300),
+          ),
+        ],
+      );
+    }
+    final p = int.tryParse(price.text) ?? 0;
+    return _Steps(
+      tone: ToneName.coral,
+      step: 3,
+      of: 4,
+      title: 'Your first service',
+      lead: 'You can add more services and change your hours at any time.',
+      next: 'Send for checking',
+      onBack: back,
+      onNext:
+          service.text.trim().isNotEmpty && p > 0 && days.isNotEmpty && truthful
+          ? () => _finish(context)
+          : null,
+      children: [
+        Labelled(
+          'Name of the service',
+          Input(
+            service,
+            label: 'Service',
+            hint: 'For example Child visit',
+            onChanged: re,
+          ),
+        ),
+        Labelled(
+          'Price',
+          Input(
+            price,
+            label: 'Price',
+            prefix: '₹ ',
+            type: TextInputType.number,
+            onChanged: re,
+          ),
+          help: p > 0
+              ? 'You receive ${money(p - (p * (mode == Mode.home ? context.store.rates['home']! : context.store.rates['visit']!) / 100).round())} after Bridgr’s share.'
+              : null,
+        ),
+        Labelled(
+          'Where',
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in Mode.values)
+                Pick(m.label, mode == m, () => setState(() => mode = m)),
+            ],
+          ),
+        ),
+        Labelled(
+          'How long',
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in [15, 20, 30, 45, 60])
+                Pick('$m min', minutes == m, () => setState(() => minutes = m)),
+            ],
+          ),
+        ),
+        Labelled(
+          'Days you work',
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, d) in [
+                'Mon',
+                'Tue',
+                'Wed',
+                'Thu',
+                'Fri',
+                'Sat',
+                'Sun',
+              ].indexed)
+                Pick(
+                  d,
+                  days.contains(i + 1),
+                  () => setState(
+                    () => days.contains(i + 1)
+                        ? days.remove(i + 1)
+                        : days.add(i + 1),
+                  ),
+                ),
+            ],
+          ),
+          help: 'Set to 10 am to 1 pm and 5 pm to 8 pm for now.',
+        ),
+        CheckboxListTile(
+          value: truthful,
+          onChanged: (v) => setState(() => truthful = v!),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          activeColor: c.action,
+          checkColor: c.onAction,
+          title: Text(
+            spec == 'scan'
+                ? 'These details are true, and we never disclose the sex of a baby'
+                : 'These details are true and my registration is current',
+            style: T.body.copyWith(color: c.ink),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _finish(BuildContext context) {
+    final s = context.act;
+    final p = Provider(
+      id: s.newId('d'),
+      name: name.text.trim(),
+      kind: kind,
+      specialty: spec!,
+      city: city,
+      area: area.text.trim(),
+      qualification: qual.text.trim(),
+      registration: reg.text.trim(),
+      years: int.tryParse(years.text) ?? 0,
+      place: place.text.trim(),
+      about: about.text.trim(),
+      services: [
+        if (!sells)
+          Service(
+            id: s.newId('s'),
+            name: service.text.trim(),
+            price: int.parse(price.text),
+            minutes: minutes,
+            mode: mode,
+          ),
+      ],
+      hours: {
+        for (final d in days) d: [600, 780, 1020, 1200],
+      },
+    );
+    s.providers.add(p);
+    s.submit(p);
+    s.enterProvider(p.id);
+    context.go('/p/today');
+  }
+}

@@ -1,0 +1,917 @@
+import 'models.dart';
+import 'pregnancy.dart';
+
+/// The five spans in the Bridgr journey.
+enum Stage { pregnancy, birth, newborn, childhood, development }
+
+extension StageText on Stage {
+  String get label => switch (this) {
+    Stage.pregnancy => 'Pregnancy',
+    Stage.birth => 'Birth & recovery',
+    Stage.newborn => 'Newborn',
+    Stage.childhood => 'Childhood',
+    Stage.development => 'Growing up',
+  };
+  String get spanOf => switch (this) {
+    Stage.pregnancy => 'Until the birth',
+    Stage.birth => 'First 6 weeks for mother',
+    Stage.newborn => 'First 28 days',
+    Stage.childhood => '1 month to 5 years',
+    Stage.development => '5 to 18 years',
+  };
+}
+
+enum PlanKind { visit, scan, test, vaccine, check, prepare }
+
+extension PlanKindText on PlanKind {
+  String get label => switch (this) {
+    PlanKind.visit => 'Visit',
+    PlanKind.scan => 'Scan',
+    PlanKind.test => 'Test',
+    PlanKind.vaccine => 'Vaccine',
+    PlanKind.check => 'Check',
+    PlanKind.prepare => 'Get ready',
+  };
+}
+
+enum PlanState { done, overdue, now, later }
+
+class PlanItem {
+  PlanItem({
+    required this.id,
+    required this.memberId,
+    required this.title,
+    required this.why,
+    required this.kind,
+    required this.from,
+    required this.to,
+    required this.stage,
+    required this.source,
+    this.need,
+    this.doneOn,
+  });
+  final String id, memberId, title, why, source;
+  final PlanKind kind;
+  final DateTime from, to;
+  final Stage stage;
+
+  /// The kind of care to search for when booking this.
+  final String? need;
+  final DateTime? doneOn;
+
+  PlanState stateAt(DateTime now) {
+    if (doneOn != null) return PlanState.done;
+    final t = day(now);
+    if (t.isAfter(to)) return PlanState.overdue;
+    if (!t.isBefore(from)) return PlanState.now;
+    return PlanState.later;
+  }
+}
+
+class _T {
+  const _T(
+    this.id,
+    this.title,
+    this.why,
+    this.kind,
+    this.from,
+    this.to, [
+    this.need,
+    this.source = '',
+  ]);
+  final String id, title, why, source;
+  final PlanKind kind;
+  final num from, to;
+  final String? need;
+}
+
+const _who = 'WHO antenatal care, 2016';
+const _govt = 'MoHFW, Government of India';
+const _iap = 'IAP immunisation schedule, 2025';
+const _nis = 'National Immunisation Schedule';
+
+/// from / to are completed weeks of pregnancy.
+const _pregnancy = <_T>[
+  _T(
+    'p.visit1',
+    'First visit',
+    'Confirms your dates, checks your health and sets the plan for the whole pregnancy.',
+    PlanKind.visit,
+    5,
+    12,
+    'obgyn',
+    _who,
+  ),
+  _T(
+    'p.bloods',
+    'First blood and urine tests',
+    'Blood group, haemoglobin, sugar, thyroid, and infections that can be treated before they reach the baby.',
+    PlanKind.test,
+    5,
+    12,
+    'lab',
+    _govt,
+  ),
+  _T(
+    'p.nt',
+    'Early scan',
+    'Confirms the due date and checks early development. It only works between 11 and 14 weeks.',
+    PlanKind.scan,
+    11,
+    14,
+    'scan',
+    'ISUOG',
+  ),
+  _T(
+    'p.td1',
+    'Td vaccine, first dose',
+    'Protects you and your newborn from tetanus and diphtheria.',
+    PlanKind.vaccine,
+    6,
+    16,
+    'obgyn',
+    _nis,
+  ),
+  _T(
+    'p.iron',
+    'Ask about iron, folic acid and calcium',
+    'Low iron is common and treatable. Your doctor will tell you which tablets and how many.',
+    PlanKind.check,
+    13,
+    16,
+    'obgyn',
+    _govt,
+  ),
+  _T(
+    'p.td2',
+    'Td vaccine, second dose',
+    'Given four weeks after the first. One booster is enough if you had two doses in the last 3 years.',
+    PlanKind.vaccine,
+    16,
+    24,
+    'obgyn',
+    _nis,
+  ),
+  _T(
+    'p.anomaly',
+    'Detailed scan of the baby',
+    'Looks at the heart, brain, spine and other organs.',
+    PlanKind.scan,
+    18,
+    20,
+    'scan',
+    'ISUOG; FOGSI',
+  ),
+  _T(
+    'p.visit2',
+    'Visit at 20 weeks',
+    'Go through the scan together. Blood pressure, weight and urine are checked every time.',
+    PlanKind.visit,
+    19,
+    21,
+    'obgyn',
+    _who,
+  ),
+  _T(
+    'p.ogtt',
+    'Sugar test',
+    'Diabetes in pregnancy often has no symptoms. A glucose drink and one blood test finds it.',
+    PlanKind.test,
+    24,
+    28,
+    'lab',
+    _govt,
+  ),
+  _T(
+    'p.visit3',
+    'Visit at 26 weeks',
+    'Checks growth, blood pressure and haemoglobin.',
+    PlanKind.visit,
+    25,
+    27,
+    'obgyn',
+    _who,
+  ),
+  _T(
+    'p.tdap',
+    'Ask about the whooping cough vaccine (Tdap)',
+    'Given between 27 and 36 weeks, it passes protection to your baby before their own vaccines start.',
+    PlanKind.vaccine,
+    27,
+    36,
+    'obgyn',
+    'FOGSI; ACOG',
+  ),
+  _T(
+    'p.visit4',
+    'Visit at 30 weeks',
+    'Growth, blood pressure and how you are feeling.',
+    PlanKind.visit,
+    29,
+    31,
+    'obgyn',
+    _who,
+  ),
+  _T(
+    'p.class',
+    'Birth and breastfeeding class',
+    'Knowing what happens in labour, and how feeding starts, makes the first days easier.',
+    PlanKind.prepare,
+    28,
+    34,
+    'lactation',
+    _who,
+  ),
+  _T(
+    'p.visit5',
+    'Visit at 34 weeks',
+    'Baby’s position is checked and the birth is planned.',
+    PlanKind.visit,
+    33,
+    35,
+    'obgyn',
+    _who,
+  ),
+  _T(
+    'p.plan',
+    'Birth plan and hospital bag',
+    'Decide where you will deliver, how you will get there, and who can donate blood if needed.',
+    PlanKind.prepare,
+    32,
+    36,
+    null,
+    _govt,
+  ),
+  _T(
+    'p.visit6',
+    'Visit at 36 weeks',
+    'Checks position, growth and readiness for birth.',
+    PlanKind.visit,
+    35,
+    37,
+    'obgyn',
+    _who,
+  ),
+  _T(
+    'p.visit7',
+    'Visit at 38 weeks',
+    'Signs of labour, and when to go in.',
+    PlanKind.visit,
+    37,
+    39,
+    'obgyn',
+    _who,
+  ),
+  _T(
+    'p.visit8',
+    'Visit at 40 weeks',
+    'If your baby has not arrived, you agree what happens next.',
+    PlanKind.visit,
+    39,
+    41,
+    'obgyn',
+    _who,
+  ),
+];
+
+/// Days after birth, for the mother.
+const _recovery = <_T>[
+  _T(
+    'm.day3',
+    'Check in the first 3 days',
+    'Bleeding, blood pressure, stitches and how feeding is going.',
+    PlanKind.visit,
+    1,
+    3,
+    'obgyn',
+    'WHO postnatal care, 2022',
+  ),
+  _T(
+    'm.week2',
+    'Check at 1 to 2 weeks',
+    'Most problems after birth show up in these two weeks.',
+    PlanKind.visit,
+    7,
+    14,
+    'nurse',
+    'WHO postnatal care, 2022',
+  ),
+  _T(
+    'm.feed',
+    'Feeding support, if you want it',
+    'Pain or worry about milk is common, and usually fixable in one session.',
+    PlanKind.check,
+    2,
+    21,
+    'lactation',
+    'WHO postnatal care, 2022',
+  ),
+  _T(
+    'm.mood',
+    'Check how you are feeling',
+    'Low mood after birth is common and treatable. Two short questions.',
+    PlanKind.check,
+    10,
+    42,
+    null,
+    'WHO postnatal care, 2022',
+  ),
+  _T(
+    'm.week6',
+    'Visit at 6 weeks',
+    'Recovery, family planning, blood pressure and mood.',
+    PlanKind.visit,
+    35,
+    49,
+    'obgyn',
+    'WHO postnatal care, 2022',
+  ),
+  _T(
+    'm.pelvic',
+    'Pelvic floor and back check',
+    'A physiotherapist can help with leaking, back pain or a separated tummy.',
+    PlanKind.check,
+    42,
+    90,
+    'physio',
+    'FOGSI',
+  ),
+];
+
+/// Days after birth, for the baby.
+const _newborn = <_T>[
+  _T(
+    'n.day3',
+    'First check after going home',
+    'Weight, feeding and jaundice. Jaundice usually peaks between days 3 and 5.',
+    PlanKind.visit,
+    2,
+    5,
+    'paediatrician',
+    'IAP; NNF',
+  ),
+  _T(
+    'n.screen',
+    'Newborn blood screening',
+    'A heel-prick test for conditions that are treatable when found early.',
+    PlanKind.test,
+    2,
+    7,
+    'lab',
+    'IAP; NNF',
+  ),
+  _T(
+    'n.hearing',
+    'Hearing test',
+    'Quick and painless. Finding hearing loss early protects speech.',
+    PlanKind.check,
+    1,
+    30,
+    'hearing',
+    'IAP; NNF',
+  ),
+  _T(
+    'n.day14',
+    'Weight check at 2 weeks',
+    'Most babies are back to their birth weight by now.',
+    PlanKind.visit,
+    10,
+    16,
+    'paediatrician',
+    'IAP; NNF',
+  ),
+];
+
+/// Months after birth.
+const _childChecks = <_T>[
+  _T(
+    'c.6w',
+    'Check at 6 weeks',
+    'Growth, eyes, hips, heart and the first smile.',
+    PlanKind.visit,
+    1.25,
+    2,
+    'paediatrician',
+    'IAP',
+  ),
+  _T(
+    'c.6m',
+    'Starting solid food',
+    'Around 6 months, alongside breastfeeding. Talk through what to give and how.',
+    PlanKind.check,
+    5.5,
+    6.5,
+    'nutrition',
+    'WHO; IAP',
+  ),
+  _T(
+    'c.9m',
+    'Development check at 9 months',
+    'Sitting, babbling, reaching and playing.',
+    PlanKind.check,
+    8.5,
+    10.5,
+    'paediatrician',
+    'IAP',
+  ),
+  _T(
+    'c.12m',
+    'First dental and eye check',
+    'By the first birthday, before problems start.',
+    PlanKind.check,
+    11,
+    14,
+    'paediatrician',
+    'IAP',
+  ),
+  _T(
+    'c.18m',
+    'Development check at 18 months',
+    'Walking, first words, pointing. Includes a screen for autism.',
+    PlanKind.check,
+    17,
+    20,
+    'development',
+    'IAP',
+  ),
+  _T(
+    'c.24m',
+    'Development check at 2 years',
+    'Two-word phrases, running and pretend play.',
+    PlanKind.check,
+    23,
+    27,
+    'development',
+    'IAP',
+  ),
+  _T(
+    'c.36m',
+    'Yearly check at 3',
+    'Growth, speech, teeth and eyesight.',
+    PlanKind.visit,
+    35,
+    39,
+    'paediatrician',
+    'IAP',
+  ),
+  _T(
+    'c.48m',
+    'Yearly check at 4',
+    'Growth, vision, hearing and getting ready for school.',
+    PlanKind.visit,
+    47,
+    51,
+    'paediatrician',
+    'IAP',
+  ),
+  _T(
+    'c.60m',
+    'Yearly check at 5',
+    'Growth, vision and school readiness.',
+    PlanKind.visit,
+    59,
+    63,
+    'paediatrician',
+    'IAP',
+  ),
+  _T(
+    'c.10y',
+    'Check at 10 years',
+    'Growth, puberty, sleep, screens and mood.',
+    PlanKind.visit,
+    119,
+    126,
+    'paediatrician',
+    'IAP',
+  ),
+  _T(
+    'c.15y',
+    'Teen check at 15',
+    'Growth, mental health and time alone with the doctor.',
+    PlanKind.visit,
+    179,
+    192,
+    'paediatrician',
+    'IAP',
+  ),
+];
+
+/// Weeks for the first three, months after that. Doses are never shown.
+const _wk = 7 / 30.4375;
+const _iapVaccines = <_T>[
+  _T(
+    'v.birth',
+    'Birth vaccines',
+    'BCG, oral polio and hepatitis B.',
+    PlanKind.vaccine,
+    0,
+    .1,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.6w',
+    '6-week vaccines',
+    'Diphtheria, tetanus, whooping cough, Hib, hepatitis B, polio, pneumococcal and rotavirus.',
+    PlanKind.vaccine,
+    6 * _wk,
+    8 * _wk,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.10w',
+    '10-week vaccines',
+    'Second round of the 6-week vaccines.',
+    PlanKind.vaccine,
+    10 * _wk,
+    12 * _wk,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.14w',
+    '14-week vaccines',
+    'Third round of the 6-week vaccines.',
+    PlanKind.vaccine,
+    14 * _wk,
+    16 * _wk,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.6m',
+    '6-month vaccine',
+    'Flu, first dose.',
+    PlanKind.vaccine,
+    6,
+    6.9,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.7m',
+    '7-month vaccine',
+    'Flu, second dose. After this, once a year.',
+    PlanKind.vaccine,
+    7,
+    8,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.typhoid',
+    'Typhoid vaccine',
+    'One dose, between 6 and 9 months.',
+    PlanKind.vaccine,
+    6,
+    9,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.9m',
+    '9-month vaccine',
+    'Measles, mumps and rubella, first dose.',
+    PlanKind.vaccine,
+    9,
+    10,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.12m',
+    '12-month vaccine',
+    'Hepatitis A.',
+    PlanKind.vaccine,
+    12,
+    13,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.15m',
+    '15-month vaccines',
+    'Measles, mumps and rubella again, chickenpox, and the pneumococcal booster.',
+    PlanKind.vaccine,
+    15,
+    16,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.16m',
+    '16 to 18-month boosters',
+    'Diphtheria, tetanus, whooping cough, Hib and polio.',
+    PlanKind.vaccine,
+    16,
+    18,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.18m',
+    '18 to 19-month vaccines',
+    'Chickenpox second dose, and hepatitis A second dose if the first was the inactivated kind.',
+    PlanKind.vaccine,
+    18,
+    19.9,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.flu2',
+    'Yearly flu vaccine, age 2',
+    'Flu changes every year, so the vaccine does too.',
+    PlanKind.vaccine,
+    24,
+    30,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.flu3',
+    'Yearly flu vaccine, age 3',
+    'Flu changes every year, so the vaccine does too.',
+    PlanKind.vaccine,
+    36,
+    42,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.flu4',
+    'Yearly flu vaccine, age 4',
+    'Flu changes every year, so the vaccine does too.',
+    PlanKind.vaccine,
+    48,
+    54,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.4y',
+    '4 to 6-year boosters',
+    'Diphtheria, tetanus, whooping cough, polio, and measles, mumps and rubella.',
+    PlanKind.vaccine,
+    48,
+    72,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.10y',
+    '10-year booster',
+    'Tetanus, diphtheria and whooping cough (Tdap).',
+    PlanKind.vaccine,
+    120,
+    132,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.hpv',
+    'HPV vaccine',
+    'Prevents cervical and other cancers. Works best before 15.',
+    PlanKind.vaccine,
+    108,
+    180,
+    'vaccine',
+    _iap,
+  ),
+  _T(
+    'v.16y',
+    '16 to 18-year booster',
+    'Tetanus and diphtheria.',
+    PlanKind.vaccine,
+    192,
+    216,
+    'vaccine',
+    _iap,
+  ),
+];
+
+const _nisVaccines = <_T>[
+  _T(
+    'v.birth',
+    'Birth vaccines',
+    'BCG, oral polio and hepatitis B.',
+    PlanKind.vaccine,
+    0,
+    .1,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.6w',
+    '6-week vaccines',
+    'Oral and injected polio, pentavalent, rotavirus and pneumococcal.',
+    PlanKind.vaccine,
+    6 * _wk,
+    8 * _wk,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.10w',
+    '10-week vaccines',
+    'Oral polio, pentavalent and rotavirus.',
+    PlanKind.vaccine,
+    10 * _wk,
+    12 * _wk,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.14w',
+    '14-week vaccines',
+    'Oral and injected polio, pentavalent, rotavirus and pneumococcal.',
+    PlanKind.vaccine,
+    14 * _wk,
+    16 * _wk,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.9m',
+    '9 to 12-month vaccines',
+    'Measles and rubella, pneumococcal booster, vitamin A, and Japanese encephalitis in affected districts.',
+    PlanKind.vaccine,
+    9,
+    12,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.16m',
+    '16 to 24-month vaccines',
+    'Measles and rubella again, DPT and polio boosters, vitamin A, and Japanese encephalitis in affected districts.',
+    PlanKind.vaccine,
+    16,
+    24,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.5y',
+    '5 to 6-year booster',
+    'DPT, second booster.',
+    PlanKind.vaccine,
+    60,
+    72,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.10y',
+    '10-year booster',
+    'Tetanus and diphtheria (Td).',
+    PlanKind.vaccine,
+    120,
+    132,
+    'vaccine',
+    _nis,
+  ),
+  _T(
+    'v.16y',
+    '16-year booster',
+    'Tetanus and diphtheria (Td).',
+    PlanKind.vaccine,
+    192,
+    204,
+    'vaccine',
+    _nis,
+  ),
+];
+
+DateTime _months(DateTime dob, num m) {
+  if (m == m.roundToDouble()) {
+    final y = dob.year + (dob.month - 1 + m.toInt()) ~/ 12;
+    final mo = (dob.month - 1 + m.toInt()) % 12 + 1;
+    final last = DateTime(y, mo + 1, 0).day;
+    return DateTime(y, mo, dob.day > last ? last : dob.day);
+  }
+  return addDays(dob, (m * 30.4375).round());
+}
+
+abstract final class CarePlan {
+  static List<PlanItem> forMember(Member m, {required bool government}) {
+    final out = <PlanItem>[];
+    PlanItem make(_T t, DateTime a, DateTime b, Stage s) => PlanItem(
+      id: t.id,
+      memberId: m.id,
+      title: t.title,
+      why: t.why,
+      kind: t.kind,
+      from: a,
+      to: b,
+      stage: s,
+      need: t.need,
+      source: t.source,
+      doneOn: m.done[t.id],
+    );
+    if (m.isPregnant) {
+      final e = m.edd!;
+      for (final t in _pregnancy) {
+        out.add(
+          make(
+            t,
+            Pregnancy.dateOf(e, t.from.toInt()),
+            Pregnancy.dateOf(e, t.to.toInt(), 6),
+            Stage.pregnancy,
+          ),
+        );
+      }
+    }
+    if (!m.isChild && m.birthDate != null && !m.isPregnant) {
+      for (final t in _recovery) {
+        out.add(
+          make(
+            t,
+            addDays(m.birthDate!, t.from.toInt()),
+            addDays(m.birthDate!, t.to.toInt()),
+            Stage.birth,
+          ),
+        );
+      }
+    }
+    if (m.isChild && m.dob != null) {
+      final b = m.dob!;
+      for (final t in _newborn) {
+        out.add(
+          make(
+            t,
+            addDays(b, t.from.toInt()),
+            addDays(b, t.to.toInt()),
+            Stage.newborn,
+          ),
+        );
+      }
+      for (final t in [
+        ...(government ? _nisVaccines : _iapVaccines),
+        ..._childChecks,
+      ]) {
+        out.add(
+          make(
+            t,
+            _months(b, t.from),
+            _months(b, t.to),
+            t.from < .9
+                ? Stage.newborn
+                : (t.from < 60 ? Stage.childhood : Stage.development),
+          ),
+        );
+      }
+    }
+    out.sort((a, b) {
+      final c = a.from.compareTo(b.from);
+      return c != 0 ? c : a.to.compareTo(b.to);
+    });
+    return out;
+  }
+
+  /// Items passed long before the family joined are history, not failures.
+  /// Pregnancy items stop nagging three weeks after their window closes;
+  /// vaccines never do, because catching up always helps.
+  static List<PlanItem> due(List<PlanItem> all, DateTime now) {
+    final t = day(now);
+    final list = all.where((i) {
+      final s = i.stateAt(t);
+      if (s == PlanState.now) return true;
+      if (s != PlanState.overdue) return false;
+      return i.kind == PlanKind.vaccine || daysBetween(i.to, t) <= 21;
+    }).toList();
+    list.sort((a, b) => a.to.compareTo(b.to));
+    return list;
+  }
+
+  static PlanItem? next(List<PlanItem> all, DateTime now) {
+    final d = due(all, now);
+    if (d.isNotEmpty) return d.first;
+    for (final i in all) {
+      if (i.stateAt(now) == PlanState.later) return i;
+    }
+    return null;
+  }
+
+  static Stage stageOf(Member m, DateTime now) {
+    if (m.isPregnant) return Stage.pregnancy;
+    if (!m.isChild) return Stage.birth;
+    final d = m.dob == null ? 0 : daysBetween(m.dob!, now);
+    if (d <= 28) return Stage.newborn;
+    return d < 5 * 365.25 ? Stage.childhood : Stage.development;
+  }
+}
+
+String ageInWords(DateTime dob, DateTime now) {
+  final d = daysBetween(dob, now);
+  if (d < 0) return 'Not born yet';
+  if (d == 0) return 'Born today';
+  if (d < 14) return d == 1 ? '1 day' : '$d days';
+  if (d < 92) return '${d ~/ 7} weeks';
+  var m = (now.year - dob.year) * 12 + now.month - dob.month;
+  if (now.day < dob.day) m--;
+  if (m < 24) return '$m months';
+  final y = m ~/ 12, r = m % 12;
+  return r == 0 ? '$y years' : '$y years $r months';
+}

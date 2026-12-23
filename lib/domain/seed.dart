@@ -1,0 +1,1311 @@
+import 'dart:math';
+
+import 'models.dart';
+import 'store.dart';
+
+/// Sample data. Every person, clinic and price here is invented, and no
+/// registration numbers are made up: they read "Sample".
+void seed(Store s) {
+  final now = s.now, today = day(now);
+  DateTime at(int d, int h, [int m = 0]) {
+    final x = addDays(today, d);
+    return DateTime(x.year, x.month, x.day, h, m);
+  }
+
+  const split = {
+    1: [600, 780, 1020, 1200],
+    2: [600, 780, 1020, 1200],
+    3: [600, 780, 1020, 1200],
+    4: [600, 780, 1020, 1200],
+    5: [600, 780, 1020, 1200],
+    6: [600, 840],
+  };
+  const morning = {
+    1: [420, 720],
+    2: [420, 720],
+    3: [420, 720],
+    4: [420, 720],
+    5: [420, 720],
+    6: [420, 720],
+    7: [420, 660],
+  };
+  const allDay = {
+    1: [540, 1080],
+    2: [540, 1080],
+    3: [540, 1080],
+    4: [540, 1080],
+    5: [540, 1080],
+    6: [540, 1080],
+  };
+
+  var n = 0;
+  Provider add(
+    String id,
+    String name,
+    String spec,
+    String city,
+    String area,
+    int years,
+    String qual,
+    String place,
+    String about,
+    List<(String, int, int, Mode)> sv, {
+    Map<int, List<int>> hours = split,
+    ProviderKind kind = ProviderKind.person,
+    List<String> langs = const ['English', 'Kannada'],
+    String? clinic,
+    Verification status = Verification.live,
+  }) {
+    final p = Provider(
+      id: id,
+      name: name,
+      kind: kind,
+      specialty: spec,
+      city: city,
+      area: area,
+      years: years,
+      qualification: qual,
+      registration: 'Sample',
+      place: place,
+      about: about,
+      clinicId: clinic,
+      status: status,
+      sample: true,
+      languages: [...langs],
+      services: [
+        for (final (name, price, min, mode) in sv)
+          Service(
+            id: 's${n++}',
+            name: name,
+            price: price,
+            minutes: min,
+            mode: mode,
+          ),
+      ],
+      hours: {
+        for (final e in hours.entries) e.key: [...e.value],
+      },
+    );
+    s.providers.add(p);
+    return p;
+  }
+
+  const c = Mode.clinic, h = Mode.home, v = Mode.video;
+  const hub = 'Hubballi–Dharwad';
+
+  add(
+    'c1',
+    'Tungabhadra Mother & Child Clinic',
+    'clinic',
+    hub,
+    'Vidyanagar',
+    11,
+    'Clinic',
+    'Vidyanagar',
+    'An outpatient clinic with obstetric, paediatric and lactation care under one roof.',
+    [],
+    kind: ProviderKind.clinic,
+  );
+  add(
+    'd1',
+    'Dr. Ananya Kulkarni',
+    'obgyn',
+    hub,
+    'Vidyanagar',
+    14,
+    'MBBS, MS (OBG)',
+    'Tungabhadra Mother & Child Clinic',
+    'Looks after pregnancies from the first visit to six weeks after birth. Prefers to explain first and prescribe second.',
+    [
+      ('Pregnancy visit', 600, 20, c),
+      ('First visit', 800, 30, c),
+      ('Video follow-up', 400, 15, v),
+      ('Pregnancy scan', 1400, 30, c),
+    ],
+    clinic: 'c1',
+    langs: ['English', 'Kannada', 'Hindi', 'Marathi'],
+  );
+  add(
+    'd2',
+    'Dr. Vivek Hiremath',
+    'paediatrician',
+    hub,
+    'Vidyanagar',
+    12,
+    'MBBS, MD (Paediatrics)',
+    'Tungabhadra Mother & Child Clinic',
+    'General paediatrics and vaccination. Keeps the first hour each morning for newborns.',
+    [
+      ('Child visit', 500, 15, c),
+      ('Vaccination visit', 300, 15, c),
+      ('Video follow-up', 350, 15, v),
+    ],
+    clinic: 'c1',
+    langs: ['English', 'Kannada', 'Hindi'],
+  );
+  add(
+    'd3',
+    'Farah Contractor',
+    'lactation',
+    hub,
+    'Keshwapur',
+    8,
+    'IBCLC',
+    'Tungabhadra Mother & Child Clinic',
+    'Helps with latch, pain, low supply and going back to work.',
+    [
+      ('Feeding support at home', 1200, 60, h),
+      ('Feeding support on video', 700, 40, v),
+      ('Birth and feeding class', 500, 60, v),
+    ],
+    clinic: 'c1',
+    hours: allDay,
+    langs: ['English', 'Hindi', 'Urdu', 'Kannada'],
+  );
+  add(
+    'd4',
+    'Dr. Nandini Shetty',
+    'obgyn',
+    'Bengaluru',
+    'Jayanagar',
+    18,
+    'MBBS, MD (OBG)',
+    'Lalbagh Women’s Practice',
+    'High-risk pregnancy, diabetes and blood pressure in pregnancy.',
+    [('Pregnancy visit', 900, 20, c), ('Video consultation', 700, 20, v)],
+    langs: ['English', 'Kannada', 'Tulu'],
+  );
+  add(
+    'd5',
+    'Dr. Imran Qureshi',
+    'paediatrician',
+    'Bengaluru',
+    'Frazer Town',
+    9,
+    'MBBS, DNB (Paediatrics)',
+    'Coles Park Children’s Clinic',
+    'Everyday childhood illness, asthma and allergies.',
+    [
+      ('Child visit', 700, 15, c),
+      ('Vaccination visit', 400, 15, c),
+      ('Video consultation', 500, 15, v),
+    ],
+    langs: ['English', 'Urdu', 'Hindi', 'Kannada'],
+  );
+  add(
+    'd6',
+    'Dr. Shalini Rao',
+    'neonatologist',
+    'Bengaluru',
+    'Malleshwaram',
+    15,
+    'MBBS, MD, DM (Neonatology)',
+    'Sankey Newborn Follow-up',
+    'Follow-up for babies born early or who needed intensive care.',
+    [('Newborn follow-up', 1000, 30, c), ('Video follow-up', 700, 20, v)],
+  );
+  add(
+    'd7',
+    'Dr. Prakash Naik',
+    'specialist',
+    'Mangaluru',
+    'Kadri',
+    16,
+    'MBBS, MD, DM (Paediatric Neurology)',
+    'Kadri Children’s Neurology',
+    'Fits, developmental delay and headaches in children.',
+    [('Specialist visit', 1200, 30, c), ('Video consultation', 1000, 30, v)],
+    langs: ['English', 'Konkani', 'Kannada', 'Tulu'],
+  );
+  add(
+    'd8',
+    'Dr. Lakshmi Gowda',
+    'obgyn',
+    'Mysuru',
+    'Saraswathipuram',
+    21,
+    'MBBS, DGO',
+    'Kukkarahalli Women’s Clinic',
+    'Calm, unhurried pregnancy care in Kannada and English.',
+    [('Pregnancy visit', 500, 20, c), ('Video follow-up', 350, 15, v)],
+  );
+  add(
+    'd9',
+    'Dr. Arvind Patil',
+    'paediatrician',
+    'Belagavi',
+    'Tilakwadi',
+    13,
+    'MBBS, DCH',
+    'Tilakwadi Child Care',
+    'Vaccination, growth and nutrition.',
+    [('Child visit', 400, 15, c), ('Vaccination visit', 250, 15, c)],
+    langs: ['English', 'Marathi', 'Kannada', 'Hindi'],
+  );
+  add(
+    'a1',
+    'Meghana Iyer',
+    'nutrition',
+    'Bengaluru',
+    'Indiranagar',
+    7,
+    'MSc (Clinical Nutrition), RD',
+    'Online and Indiranagar',
+    'Plans built around what your kitchen already cooks. Works with diabetes and anaemia in pregnancy.',
+    [('Nutrition plan', 800, 45, v), ('Starting solids session', 600, 30, v)],
+    hours: allDay,
+    langs: ['English', 'Kannada', 'Tamil', 'Hindi'],
+  );
+  add(
+    'a2',
+    'Sushma Desai',
+    'nurse',
+    hub,
+    'Gokul Road',
+    12,
+    'BSc (Nursing), registered midwife',
+    'Home visits',
+    'Newborn bathing, stitches, blood pressure and rest for you.',
+    [
+      ('Home visit after birth', 700, 60, h),
+      ('Newborn care day', 1800, 480, h),
+    ],
+    hours: const {
+      1: [480, 1080],
+      2: [480, 1080],
+      3: [480, 1080],
+      4: [480, 1080],
+      5: [480, 1080],
+      6: [480, 1080],
+      7: [480, 1080],
+    },
+    langs: ['Kannada', 'Hindi', 'English'],
+  );
+  add(
+    'a3',
+    'Rahul Nayak',
+    'physio',
+    hub,
+    'Deshpande Nagar',
+    9,
+    'MPT (Women’s Health)',
+    'Deshpande Nagar Physiotherapy',
+    'Pelvic floor, back pain and recovery after a caesarean.',
+    [('Physiotherapy session', 600, 40, c), ('Session at home', 900, 45, h)],
+  );
+  add(
+    'a4',
+    'Tanvi Joshi',
+    'development',
+    'Bengaluru',
+    'HSR Layout',
+    10,
+    'MASLP',
+    'Little Words Therapy',
+    'Speech delay, stammering and feeding difficulties.',
+    [
+      ('Speech assessment', 1200, 45, c),
+      ('Therapy session', 800, 40, c),
+      ('Parent coaching', 700, 40, v),
+    ],
+    hours: allDay,
+    langs: ['English', 'Hindi', 'Kannada', 'Marathi'],
+  );
+  add(
+    'a5',
+    'Dr. Reena Mathew',
+    'counsellor',
+    'Mangaluru',
+    'Bejai',
+    11,
+    'PhD (Clinical Psychology), RCI',
+    'Online and Bejai',
+    'Mood after birth, anxiety, and parenting under pressure.',
+    [('Counselling session', 900, 50, v), ('Session in person', 1000, 50, c)],
+    hours: allDay,
+    langs: ['English', 'Malayalam', 'Kannada'],
+  );
+  add(
+    'l1',
+    'Unkal Diagnostics',
+    'lab',
+    hub,
+    'Unkal',
+    15,
+    'Diagnostic laboratory',
+    'Home collection across Hubballi–Dharwad',
+    'Trained collectors come to you. Reports arrive in your Bridgr records.',
+    [
+      ('First pregnancy panel', 1650, 15, h),
+      ('Sugar test in pregnancy', 250, 15, h),
+      ('Complete blood count', 300, 15, h),
+      ('Thyroid (TSH)', 350, 15, h),
+      ('Urine test', 150, 15, h),
+      ('Newborn screening', 2200, 15, h),
+    ],
+    kind: ProviderKind.lab,
+    hours: morning,
+  );
+  add(
+    'l2',
+    'Cauvery Path Labs',
+    'lab',
+    'Mysuru',
+    'Kuvempunagar',
+    9,
+    'Diagnostic laboratory',
+    'Home collection across Mysuru',
+    'Morning collection seven days a week.',
+    [
+      ('First pregnancy panel', 1500, 15, h),
+      ('Sugar test in pregnancy', 220, 15, h),
+      ('Complete blood count', 280, 15, h),
+    ],
+    kind: ProviderKind.lab,
+    hours: morning,
+  );
+  add(
+    'l3',
+    'Whitefield Diagnostics',
+    'lab',
+    'Bengaluru',
+    'Whitefield',
+    6,
+    'Diagnostic laboratory',
+    'Home collection across Bengaluru',
+    'Morning collection. Reports the same evening for most tests.',
+    [
+      ('First pregnancy panel', 1900, 15, h),
+      ('Sugar test in pregnancy', 300, 15, h),
+      ('Complete blood count', 350, 15, h),
+      ('Newborn screening', 2600, 15, h),
+    ],
+    kind: ProviderKind.lab,
+    hours: morning,
+  );
+  add(
+    'u1',
+    'Navanagar Ultrasound Centre',
+    'scan',
+    hub,
+    'Navanagar',
+    10,
+    'Ultrasound centre',
+    'Navanagar',
+    'Pregnancy scans by fetal medicine specialists. Finding out the sex of a baby before birth is illegal and is never done here.',
+    [
+      ('Early scan (11–14 weeks)', 1800, 30, c),
+      ('Detailed scan (18–20 weeks)', 2600, 45, c),
+      ('Growth scan', 1500, 30, c),
+    ],
+    hours: allDay,
+  );
+  add(
+    'u2',
+    'Richmond Fetal Scans',
+    'scan',
+    'Bengaluru',
+    'Richmond Town',
+    12,
+    'Ultrasound centre',
+    'Richmond Town',
+    'Early, detailed and growth scans. Finding out the sex of a baby before birth is illegal and is never done here.',
+    [
+      ('Early scan (11–14 weeks)', 2400, 30, c),
+      ('Detailed scan (18–20 weeks)', 3500, 45, c),
+      ('Growth scan', 1900, 30, c),
+    ],
+    hours: allDay,
+  );
+  add(
+    'h1',
+    'Shanti Audiology',
+    'hearing',
+    hub,
+    'Keshwapur',
+    8,
+    'BASLP',
+    'Keshwapur',
+    'Newborn hearing tests that take about ten minutes while your baby sleeps.',
+    [
+      ('Newborn hearing test', 600, 20, c),
+      ('Hearing test for a child', 900, 30, c),
+    ],
+    hours: allDay,
+  );
+  add(
+    'x1',
+    'Ilkal Baby Co.',
+    'shop',
+    hub,
+    'Hosur',
+    4,
+    'Seller',
+    'Hubballi',
+    'Cotton clothes, cloths and everyday care, much of it woven nearby.',
+    [],
+    kind: ProviderKind.shop,
+  );
+  add(
+    'x2',
+    'Mother’s Shelf',
+    'shop',
+    'Bengaluru',
+    'Basavanagudi',
+    6,
+    'Seller',
+    'Bengaluru',
+    'Recovery and feeding comfort for mothers.',
+    [],
+    kind: ProviderKind.shop,
+  );
+
+  // Waiting for the Bridgr team
+  add(
+    'q1',
+    'Dr. Kiran Bhat',
+    'paediatrician',
+    'Mangaluru',
+    'Bejai',
+    6,
+    'MBBS, MD (Paediatrics)',
+    'Bejai Child Clinic',
+    'General paediatrics and newborn care.',
+    [('Child visit', 500, 15, c)],
+    status: Verification.submitted,
+  ).submittedAt = at(
+    -1,
+    11,
+  );
+  add(
+    'q2',
+    'Asha Kamat',
+    'lactation',
+    'Belagavi',
+    'Camp',
+    5,
+    'Certified lactation counsellor',
+    'Home visits',
+    'Feeding support at home, in Marathi and Kannada.',
+    [('Feeding support at home', 800, 60, h)],
+    status: Verification.submitted,
+    hours: allDay,
+  ).submittedAt = at(
+    -2,
+    16,
+  );
+
+  // Shop. No formula, bottles, teats or infant food: promoting them to the
+  // public is an offence under India's IMS Act, 1992.
+  void prod(
+    String id,
+    String seller,
+    String name,
+    int price,
+    Shelf shelf,
+    String icon,
+    String about,
+    List<String> stages, [
+    List<String> inside = const [],
+  ]) => s.products.add(
+    Product(
+      id: id,
+      sellerId: seller,
+      name: name,
+      price: price,
+      shelf: shelf,
+      icon: icon,
+      about: about,
+      stages: stages,
+      inside: inside,
+    ),
+  );
+  prod(
+    'g1',
+    'x2',
+    'Maternity support belt',
+    890,
+    Shelf.mother,
+    'dress',
+    'Takes weight off the lower back and pelvis when you stand or walk. Adjustable from about 20 weeks.',
+    ['pregnancy'],
+  );
+  prod(
+    'g2',
+    'x2',
+    'Side-sleep pillow',
+    1490,
+    Shelf.mother,
+    'moon',
+    'A long C-shaped pillow for hips, back and bump. The cotton cover comes off for washing.',
+    ['pregnancy', 'birth'],
+  );
+  prod(
+    'g3',
+    'x2',
+    'Cotton nursing nightdress',
+    749,
+    Shelf.mother,
+    'dress',
+    'Opens at both sides for feeding. Soft enough for the days after stitches.',
+    ['pregnancy', 'birth'],
+  );
+  prod(
+    'g4',
+    'x2',
+    'Maternity pads, pack of 20',
+    320,
+    Shelf.mother,
+    'package',
+    'Extra long and soft, for the first weeks after birth.',
+    ['pregnancy', 'birth'],
+  );
+  prod(
+    'g5',
+    'x2',
+    'Washable breast pads, 8',
+    280,
+    Shelf.mother,
+    'drop',
+    'Bamboo cotton. They stay dry, and they last.',
+    ['birth', 'newborn'],
+  );
+  prod(
+    'g6',
+    'x1',
+    'Muslin squares, set of 6',
+    450,
+    Shelf.newborn,
+    'towel',
+    'For burping, shading and everything else. Softer with every wash.',
+    ['pregnancy', 'newborn', 'childhood'],
+  );
+  prod(
+    'g7',
+    'x1',
+    'Tie-front jhablas, set of 5',
+    575,
+    Shelf.newborn,
+    'onesie',
+    'Handloom cotton. Nothing to pull over the head.',
+    ['pregnancy', 'newborn'],
+  );
+  prod(
+    'g8',
+    'x1',
+    'Digital thermometer',
+    260,
+    Shelf.newborn,
+    'thermometer',
+    'Reads in 20 seconds with a soft tip. One for every home with a baby.',
+    ['pregnancy', 'newborn', 'childhood'],
+  );
+  prod(
+    'g9',
+    'x1',
+    'Hooded bath towel',
+    420,
+    Shelf.newborn,
+    'bath',
+    'Double-layer cotton that keeps the head warm.',
+    ['newborn', 'childhood'],
+  );
+  prod(
+    'g10',
+    'x1',
+    'Cloth nappies, set of 6',
+    1350,
+    Shelf.child,
+    'leaf',
+    'One size from 5 to 15 kg, with two inserts each.',
+    ['newborn', 'childhood'],
+  );
+  prod(
+    'g11',
+    'x1',
+    'Steel bowl and spoon',
+    340,
+    Shelf.child,
+    'bowl',
+    'Small, light and nearly unbreakable. For family food from six months.',
+    ['childhood'],
+  );
+  prod(
+    'g12',
+    'x1',
+    'First toothbrush, pair',
+    160,
+    Shelf.child,
+    'tooth',
+    'Extra-soft bristles. Start with the first tooth.',
+    ['childhood'],
+  );
+  prod(
+    'g13',
+    'x1',
+    'Kannada picture book',
+    220,
+    Shelf.child,
+    'book',
+    'Thick pages with animals, food and family. Made for pointing and naming.',
+    ['childhood', 'development'],
+  );
+  prod(
+    'g14',
+    'x1',
+    'Wooden stacking rings',
+    480,
+    Shelf.child,
+    'puzzle',
+    'Channapatna lacquerware, coloured with vegetable dyes. From 12 months.',
+    ['childhood'],
+  );
+  prod(
+    'k1',
+    'x2',
+    'Hospital bag',
+    2290,
+    Shelf.bundle,
+    'gift',
+    'Everything for two nights in hospital, packed. Order by week 34.',
+    ['pregnancy'],
+    [
+      '2 nursing nightdresses',
+      '20 maternity pads',
+      '3 jhablas and caps',
+      '4 muslin squares',
+      'Hooded towel',
+      'Folder for reports',
+    ],
+  );
+  prod(
+    'k2',
+    'x1',
+    'First month kit',
+    1890,
+    Shelf.bundle,
+    'gift',
+    'The things new parents run out for at night.',
+    ['pregnancy', 'newborn'],
+    [
+      '5 jhablas',
+      '6 muslin squares',
+      'Digital thermometer',
+      'Hooded towel',
+      'Nail file',
+      '6 cloth nappies',
+    ],
+  );
+  prod(
+    'k3',
+    'x2',
+    'Recovery kit',
+    1190,
+    Shelf.bundle,
+    'gift',
+    'For the first six weeks after birth.',
+    ['birth', 'newborn'],
+    [
+      '20 maternity pads',
+      '8 breast pads',
+      'Peri wash bottle',
+      'High-waist cotton underwear, 3',
+    ],
+  );
+
+  // Two families to look around with.
+  final kavya =
+      Member(
+          id: 'm1',
+          name: 'Kavya',
+          role: MemberRole.mother,
+          dob: DateTime(1996, 3, 12),
+          edd: addDays(today, 280 - (25 * 7 + 2)),
+          blood: 'B+',
+          allergies: 'Penicillin',
+        )
+        ..done.addAll({
+          for (final e in {
+            'p.visit1': 9,
+            'p.bloods': 9,
+            'p.td1': 12,
+            'p.nt': 12,
+            'p.iron': 14,
+            'p.td2': 17,
+            'p.anomaly': 19,
+            'p.visit2': 20,
+          }.entries)
+            e.key: addDays(today, -(25 * 7 + 2) + e.value * 7 + 2),
+        });
+  final aarav = Member(
+    id: 'm2',
+    name: 'Aarav',
+    role: MemberRole.child,
+    dob: DateTime(today.year - 2, today.month - 3, 6),
+    sex: Sex.boy,
+    blood: 'O+',
+  );
+  for (final i in s.planFor(
+    aarav,
+    Family(id: '', name: '', phone: '', city: ''),
+  )) {
+    if (i.to.isBefore(addDays(today, -40)))
+      aarav.done[i.id] = addDays(i.from, 2);
+  }
+  final kavyaFamily = Family(
+    id: 'f1',
+    name: 'Kavya Bellad',
+    phone: '98450 00001',
+    city: hub,
+    address: '14, 3rd Cross, Vidyanagar, Hubballi 580031',
+    members: [kavya, aarav],
+    caregivers: [
+      Caregiver('Rohan', 'Partner', '98450 00002', true),
+      Caregiver('Savitri', 'Grandmother', '98450 00003', false),
+    ],
+    saved: {'d1'},
+  );
+
+  final meera = Member(
+    id: 'm3',
+    name: 'Meera',
+    role: MemberRole.mother,
+    dob: DateTime(1999, 8, 2),
+    birthDate: addDays(today, -9),
+    blood: 'A+',
+  )..done['m.day3'] = addDays(today, -7);
+  final diya =
+      Member(
+          id: 'm4',
+          name: 'Diya',
+          role: MemberRole.child,
+          dob: addDays(today, -9),
+          sex: Sex.girl,
+          blood: 'A+',
+        )
+        ..done.addAll({
+          'v.birth': addDays(today, -9),
+          'n.day3': addDays(today, -6),
+          'n.screen': addDays(today, -6),
+        });
+  final meeraFamily = Family(
+    id: 'f2',
+    name: 'Meera Hegde',
+    phone: '98450 00004',
+    city: 'Bengaluru',
+    address: '7, Temple Street, Malleshwaram, Bengaluru 560003',
+    members: [diya, meera],
+  );
+  s.families.addAll([kavyaFamily, meeraFamily]);
+
+  const others = [
+    'Pooja Angadi',
+    'Zoya Khan',
+    'Deepa Prabhu',
+    'Sneha Pai',
+    'Lata Doddamani',
+    'Priya Menon',
+    'Roopa Gowda',
+    'Anita Dsouza',
+    'Bhavya Jain',
+    'Geeta Kamble',
+  ];
+  for (var i = 0; i < others.length; i++) {
+    final kid = [
+      'Ishaan',
+      'Zara',
+      'Advik',
+      'Kiara',
+      'Samarth',
+      'Niya',
+      'Vihaan',
+      'Ethan',
+      'Myra',
+      'Tejas',
+    ][i];
+    s.families.add(
+      Family(
+        id: 'z$i',
+        name: others[i],
+        phone: 'Hidden in sample',
+        city: [hub, 'Bengaluru', 'Mysuru', 'Mangaluru', 'Belagavi'][i % 5],
+        members: [
+          Member(
+            id: 'z${i}a',
+            name: others[i].split(' ').first,
+            role: MemberRole.mother,
+            edd: i.isEven ? addDays(today, 40 + i * 17) : null,
+          ),
+          Member(
+            id: 'z${i}b',
+            name: kid,
+            role: MemberRole.child,
+            dob: addDays(today, -(90 + i * 130)),
+            sex: i.isEven ? Sex.boy : Sex.girl,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Eight weeks of history, generated the same way every time.
+  final r = Random(11);
+  final bookable = s.providers
+      .where((p) => p.isLive && p.services.isNotEmpty)
+      .toList();
+  const words = [
+    'Explained everything twice without hurrying.',
+    'On time, and gentle with my son.',
+    'Wait was a bit long but worth it.',
+    'Answered all my mother-in-law’s questions too.',
+    'Clear plan and no unnecessary tests.',
+    'Came home on time and was very patient.',
+    'I finally understood my report.',
+    'Kind to a very nervous first-time mother.',
+    'Good advice. Parking is difficult.',
+  ];
+  for (var i = 0; i < 150; i++) {
+    final p = i < 60
+        ? s.provider(['d1', 'd2', 'd3', 'l1'][i % 4])!
+        : bookable[r.nextInt(bookable.length)];
+    final f = s.families[2 + r.nextInt(others.length)];
+    final sv = p.services[r.nextInt(min(3, p.services.length))];
+    final child = const {
+      'paediatrician',
+      'neonatologist',
+      'specialist',
+      'development',
+      'hearing',
+    }.contains(p.specialty);
+    final d = -1 - r.nextInt(55);
+    final roll = r.nextInt(20);
+    final st = roll == 0
+        ? BookingStatus.missed
+        : (roll < 3 ? BookingStatus.cancelled : BookingStatus.completed);
+    final start = at(d, 10 + r.nextInt(3), 20 * r.nextInt(3));
+    final b = Booking(
+      id: 'h$i',
+      familyId: f.id,
+      memberId: f.members[child ? 1 : 0].id,
+      providerId: p.id,
+      lines: [Line(sv.name, sv.price, ref: sv.id)],
+      start: start,
+      minutes: sv.minutes,
+      mode: sv.mode,
+      createdAt: addDays(start, -2),
+      status: st,
+      paid: st == BookingStatus.completed,
+      commissionPct: s.rateFor(p, sv.mode),
+    );
+    s.bookings.add(b);
+    if (st == BookingStatus.completed && r.nextInt(5) < 2) {
+      s.reviews.add(
+        Review(
+          id: 'w$i',
+          providerId: p.id,
+          bookingId: b.id,
+          author: f.name.split(' ').first,
+          stars: [5, 5, 4, 5, 4, 3][r.nextInt(6)],
+          text: words[r.nextInt(words.length)],
+          at: addDays(start, 1),
+        ),
+      );
+    }
+  }
+  s.reviews.sort((a, b) => b.at.compareTo(a.at));
+
+  // Today's list for the clinic, plus requests waiting.
+  void bk(
+    String id,
+    String f,
+    String m,
+    String p,
+    int sv,
+    DateTime start,
+    BookingStatus st, {
+    String reason = '',
+    String? plan,
+    PayWith pay = PayWith.upi,
+    String note = '',
+  }) {
+    final pr = s.provider(p)!, x = pr.services[sv];
+    s.bookings.add(
+      Booking(
+        id: id,
+        familyId: f,
+        memberId: m,
+        providerId: p,
+        lines: [Line(x.name, x.price, ref: x.id)],
+        start: start,
+        minutes: x.minutes,
+        mode: x.mode,
+        createdAt: addDays(now, -2),
+        status: st,
+        pay: pay,
+        paid: st == BookingStatus.completed || pay != PayWith.atVisit,
+        reason: reason,
+        planItem: plan,
+        commissionPct: s.rateFor(pr, x.mode),
+        visitNote: note,
+        address: x.mode == Mode.home ? s.familyBy(f)!.address : '',
+      ),
+    );
+  }
+
+  // This morning's visits are finished only once their time has passed.
+  for (final (id, f, h, note) in [
+    ('t1', 'z0', 10, 'All well.'),
+    ('t2', 'z2', 11, 'Blood pressure normal. Keep taking iron.'),
+  ]) {
+    final over = now.isAfter(at(0, h, 20));
+    bk(
+      id,
+      f,
+      '${f}a',
+      'd1',
+      0,
+      at(0, h),
+      over ? BookingStatus.completed : BookingStatus.confirmed,
+      note: over ? note : '',
+    );
+  }
+  bk(
+    't3',
+    'z4',
+    'z4a',
+    'd1',
+    2,
+    at(0, 17, 20),
+    BookingStatus.confirmed,
+    reason: 'Swollen feet in the evening',
+  );
+  bk(
+    't4',
+    'z6',
+    'z6a',
+    'd1',
+    0,
+    at(0, 18),
+    BookingStatus.confirmed,
+    pay: PayWith.atVisit,
+  );
+  bk(
+    't5',
+    'z8',
+    'z8a',
+    'd1',
+    1,
+    at(1, 11),
+    BookingStatus.requested,
+    reason: 'First pregnancy, 8 weeks',
+  );
+  bk(
+    't6',
+    'z1',
+    'z1b',
+    'd2',
+    0,
+    at(0, 17),
+    BookingStatus.confirmed,
+    reason: 'Cough for four days',
+  );
+  bk('t7', 'z3', 'z3b', 'd2', 1, at(0, 17, 40), BookingStatus.confirmed);
+  bk(
+    't8',
+    'z5',
+    'z5b',
+    'd2',
+    0,
+    at(1, 10),
+    BookingStatus.requested,
+    reason: 'Not gaining weight',
+  );
+  bk('t9', 'z7', 'z7a', 'l1', 1, at(1, 7, 30), BookingStatus.requested);
+  bk('t10', 'z0', 'z0a', 'l1', 2, at(1, 8), BookingStatus.confirmed);
+  // Move the family's next visit off Sunday, when the clinic is closed.
+  var ahead = 3;
+  while (addDays(today, ahead).weekday == 7) {
+    ahead++;
+  }
+  bk(
+    'k1',
+    'f1',
+    'm1',
+    'd1',
+    0,
+    at(ahead, 11, 20),
+    BookingStatus.confirmed,
+    plan: 'p.visit3',
+    reason: 'Backache at night',
+  );
+  bk(
+    'k2',
+    'f1',
+    'm1',
+    'u1',
+    1,
+    at(-(25 * 7 + 2) + 19 * 7 + 2, 11),
+    BookingStatus.completed,
+    plan: 'p.anomaly',
+    note:
+        'Growth matches dates. Placenta at the back, well clear of the cervix. All structures seen.',
+  );
+  bk(
+    'k3',
+    'f1',
+    'm2',
+    'd2',
+    1,
+    at(-60, 10, 30),
+    BookingStatus.completed,
+    note: 'Growing well. Next visit is the yearly flu vaccine.',
+  );
+  bk(
+    'k4',
+    'f2',
+    'm4',
+    'd6',
+    0,
+    at(-6, 11),
+    BookingStatus.completed,
+    plan: 'n.day3',
+    note:
+        'Mild jaundice of the face only. Feeding well. Weigh again at two weeks.',
+  );
+
+  s.records.addAll([
+    HealthRecord(
+      id: 'r1',
+      memberId: 'm1',
+      type: RecordType.scan,
+      title: 'Detailed scan',
+      date: s.booking('k2')!.start,
+      note: s.booking('k2')!.visitNote,
+      from: 'Navanagar Ultrasound Centre',
+    ),
+    HealthRecord(
+      id: 'r2',
+      memberId: 'm1',
+      type: RecordType.lab,
+      title: 'First pregnancy panel',
+      date: addDays(today, -(25 * 7 + 2) + 65),
+      note:
+          'Haemoglobin 11.2 g/dL. Blood group B positive. Thyroid and sugar in range.',
+      from: 'Unkal Diagnostics',
+    ),
+    HealthRecord(
+      id: 'r3',
+      memberId: 'm2',
+      type: RecordType.visit,
+      title: 'Vaccination visit',
+      date: at(-60, 10, 30),
+      note: s.booking('k3')!.visitNote,
+      from: 'Dr. Vivek Hiremath',
+    ),
+    HealthRecord(
+      id: 'r4',
+      memberId: 'm4',
+      type: RecordType.visit,
+      title: 'Newborn follow-up',
+      date: at(-6, 11),
+      note: s.booking('k4')!.visitNote,
+      from: 'Dr. Shalini Rao',
+    ),
+  ]);
+  final ad = aarav.dob!;
+  for (final (mo, w, l) in [
+    (0, 3.1, 49.5),
+    (2, 5.3, 58.0),
+    (4, 6.8, 63.5),
+    (6, 7.7, 67.2),
+    (9, 8.8, 71.8),
+    (12, 9.5, 75.4),
+    (18, 10.8, 82.0),
+    (24, 12.0, 87.4),
+  ]) {
+    final d = DateTime(ad.year, ad.month + mo, ad.day);
+    s.measures.addAll([
+      Measure('m2', 'weight', d, w),
+      Measure('m2', 'length', d, l),
+    ]);
+  }
+  s.measures.addAll([
+    Measure('m4', 'weight', diya.dob!, 2.9),
+    Measure('m4', 'weight', at(-6, 11), 2.74),
+    Measure('m4', 'weight', at(-1, 10), 2.88),
+    Measure('m4', 'length', diya.dob!, 48.6),
+    Measure('m4', 'head', diya.dob!, 33.8), //
+    Measure('m1', 'mumWeight', at(-70, 9), 58.2),
+    Measure('m1', 'mumWeight', at(-35, 9), 60.1),
+    Measure('m1', 'mumWeight', at(-7, 9), 61.8), //
+    Measure('m1', 'bp', at(-35, 9), 112, 72),
+    Measure('m1', 'bp', at(-7, 9), 116, 74), //
+  ]);
+  s.reached.addAll({
+    for (final id in [
+      '2a',
+      '2b',
+      '2c',
+      '4a',
+      '4b',
+      '4c',
+      '4d',
+      '6a',
+      '6b',
+      '6c',
+      '6d',
+      '9a',
+      '9b',
+      '9c',
+      '9d',
+      '12a',
+      '12b',
+      '12c',
+      '12d',
+      '18a',
+      '18b',
+      '18c',
+      '18d',
+      '24a',
+      '24b',
+    ])
+      'm2/$id',
+  });
+  DateTime ago(int m) => now.subtract(Duration(minutes: m));
+  s.diary.addAll([
+    // A settled second week: ten feeds, eight wet nappies, plenty of sleep.
+    for (var i = 0; i < 11; i++) ...[
+      DiaryEntry(
+        'e$i',
+        'm4',
+        DiaryKind.feed,
+        ago(95 + i * 142),
+        ago(72 + i * 142 + i % 3 * 4),
+        i.isEven ? 'Left' : 'Right',
+      ),
+      DiaryEntry(
+        'e${i}s',
+        'm4',
+        DiaryKind.sleep,
+        ago(208 + i * 142),
+        ago(106 + i * 142),
+        '',
+      ),
+      if (i % 5 != 4)
+        DiaryEntry(
+          'e${i}n',
+          'm4',
+          DiaryKind.nappy,
+          ago(66 + i * 142),
+          null,
+          i % 3 == 1 ? 'Both' : 'Wet',
+        ),
+    ],
+  ]);
+  s.reminders.addAll([
+    Reminder('q1', 'f1', 'm1', 'Iron tablet, with lemon water', 21 * 60),
+    Reminder(
+      'q2',
+      'f1',
+      'm1',
+      'Calcium, after breakfast',
+      9 * 60,
+      taken: {dayKey(today)},
+    ),
+    Reminder('q3', 'f2', 'm4', 'Vitamin D drops', 10 * 60),
+  ]);
+  s.messages.addAll([
+    Message(
+      'f1',
+      'd1',
+      true,
+      'My back hurts at night. Is that normal at this stage?',
+      at(-2, 20, 10),
+      read: true,
+    ),
+    Message(
+      'f1',
+      'd1',
+      false,
+      'Very common. Try a pillow between your knees and we will check at your visit. Come in sooner if you have fever or tightening.',
+      at(-2, 21, 5),
+    ),
+    Message(
+      'z4',
+      'd1',
+      true,
+      'Can I travel to Dharwad this weekend?',
+      at(-1, 19),
+      read: false,
+    ),
+  ]);
+  s.grants.add(Grant('f1', 'm1', 'd1', addDays(today, 24)));
+  s.referrals.add(
+    Referral(
+      'x1',
+      'f1',
+      'm1',
+      'd1',
+      'a3',
+      'Backache at night. A few sessions should help.',
+      at(-2, 21, 8),
+    ),
+  );
+  s.alerts.addAll([
+    Alert(
+      'f:f1',
+      'You have a referral',
+      'Dr. Ananya Kulkarni suggests Rahul Nayak.',
+      '/f/provider/a3',
+      at(-2, 21, 8),
+    ),
+    Alert(
+      'p:d1',
+      'New request',
+      'First visit for Bhavya',
+      '/p/booking/t5',
+      at(-1, 18),
+    ),
+    Alert('ops', 'Ready to verify', 'Dr. Kiran Bhat', '/o/verify', at(-1, 11)),
+  ]);
+
+  for (final (i, seller, items, st) in [
+    (0, 'x1', ['g6', 'g8'], OrderStatus.delivered),
+    (1, 'x1', ['k2'], OrderStatus.delivered),
+    (2, 'x2', ['k1'], OrderStatus.delivered),
+    (3, 'x1', ['g10', 'g9'], OrderStatus.delivered),
+    (4, 'x2', ['g2'], OrderStatus.shipped),
+    (5, 'x1', ['g7', 'g6'], OrderStatus.placed),
+    (6, 'x1', ['g13', 'g14'], OrderStatus.packed),
+    (7, 'x2', ['k3'], OrderStatus.placed),
+    (8, 'x1', ['g11', 'g12'], OrderStatus.delivered),
+  ]) {
+    final lines = [
+      for (final g in items)
+        Line(s.product(g)!.name, s.product(g)!.price, ref: g),
+    ];
+    final goods = lines.fold(0, (a, l) => a + l.total);
+    s.orders.add(
+      Order(
+        id: 'y$i',
+        familyId: i == 8 ? 'f1' : 'z$i',
+        sellerId: seller,
+        lines: lines,
+        address: i == 8 ? kavyaFamily.address : 'Address hidden in sample',
+        createdAt: at(st == OrderStatus.delivered ? -8 - i * 5 : -1, 15),
+        commissionPct: s.rates['shop']!,
+        status: st,
+        delivery: goods >= Store.freeDeliveryFrom ? 0 : Store.deliveryFee,
+      ),
+    );
+  }
+  s.tickets.add(
+    Ticket(
+      'i1',
+      'f:z3',
+      'Sneha Pai',
+      'The collector came an hour late. Can I choose a tighter time?',
+      at(-1, 9),
+    ),
+  );
+}

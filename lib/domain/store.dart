@@ -1,0 +1,886 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'care_plan.dart';
+import 'content.dart';
+import 'models.dart';
+import 'seed.dart';
+
+enum Role { none, family, provider, ops }
+
+String dayKey(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String slotKey(DateTime d) =>
+    '${dayKey(d)}T${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// The marketplace. Families, providers and the Bridgr team all act on this
+/// one set of data, so a booking made in one workspace is real in the others.
+class Store extends ChangeNotifier {
+  Store({this.prefs, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  static const _key = 'bridgr.v1';
+  static const freeCancelHours = 4;
+  static const freeDeliveryFrom = 499;
+  static const deliveryFee = 49;
+
+  final SharedPreferences? prefs;
+  final DateTime Function() _clock;
+  DateTime get now => _clock();
+
+  // Session
+  Role role = Role.none;
+  String familyId = '', memberId = '', providerId = '';
+  String lang = 'en';
+  bool dusk = false;
+
+  // Data
+  List<Family> families = [];
+  List<Provider> providers = [];
+  List<Booking> bookings = [];
+  List<Order> orders = [];
+  List<Product> products = [];
+  List<Review> reviews = [];
+  List<HealthRecord> records = [];
+  List<Measure> measures = [];
+  List<DiaryEntry> diary = [];
+  List<Reminder> reminders = [];
+  List<Message> messages = [];
+  List<Grant> grants = [];
+  List<Referral> referrals = [];
+  List<Alert> alerts = [];
+  List<Ticket> tickets = [];
+
+  /// family id -> product id -> quantity
+  Map<String, Map<String, int>> carts = {};
+
+  /// Milestones ticked: `memberId/milestoneId`.
+  Set<String> reached = {};
+
+  /// Percent Bridgr keeps, by kind of sale. Set by the operations team.
+  Map<String, int> rates = {'visit': 10, 'home': 15, 'test': 12, 'shop': 12};
+
+  int _seq = 0;
+  String newId(String p) =>
+      '$p${now.millisecondsSinceEpoch.toRadixString(36)}${_seq++}';
+
+  // ── Lookups ──────────────────────────────────────────────────────────────
+  Family get family => families.firstWhere(
+    (f) => f.id == familyId,
+    orElse: () => families.first,
+  );
+  Member get member =>
+      family.member(memberId) ??
+      (family.members.isEmpty
+          ? Member(id: 'none', name: 'You', role: MemberRole.mother)
+          : family.members.first);
+  Provider get me => providers.firstWhere(
+    (p) => p.id == providerId,
+    orElse: () => providers.first,
+  );
+  Family? familyBy(String id) => families.where((f) => f.id == id).firstOrNull;
+  Provider? provider(String id) =>
+      providers.where((p) => p.id == id).firstOrNull;
+  Booking? booking(String id) => bookings.where((b) => b.id == id).firstOrNull;
+  Order? order(String id) => orders.where((b) => b.id == id).firstOrNull;
+  Product? product(String id) => products.where((b) => b.id == id).firstOrNull;
+
+  void change([VoidCallback? f]) {
+    f?.call();
+    notifyListeners();
+    _saveSoon();
+  }
+
+  void _alert(String to, String title, String body, String route) =>
+      alerts.insert(0, Alert(to, title, body, route, now));
+
+  // ── Session ──────────────────────────────────────────────────────────────
+  void enterFamily(String id) => change(() {
+    role = Role.family;
+    familyId = id;
+    memberId = family.members.isEmpty ? '' : family.members.first.id;
+  });
+  void enterProvider(String id) => change(() {
+    role = Role.provider;
+    providerId = id;
+  });
+  void enterOps() => change(() => role = Role.ops);
+  void leave() => change(() => role = Role.none);
+
+  // ── Care plan ────────────────────────────────────────────────────────────
+  List<PlanItem> planFor(Member m, [Family? f]) =>
+      CarePlan.forMember(m, government: (f ?? family).governmentSchedule);
+
+  void setDone(Member m, String item, DateTime? on) =>
+      change(() => on == null ? m.done.remove(item) : m.done[item] = day(on));
+
+  /// Birth closes the pregnancy and opens two new records: recovery for the
+  /// mother and a first page for the baby.
+  Member recordBirth(
+    Member mother, {
+    required DateTime on,
+    required String name,
+    required Sex sex,
+    double? weightKg,
+  }) {
+    final weeks = mother.edd == null
+        ? 40
+        : (280 - daysBetween(on, mother.edd!)) ~/ 7;
+    final baby = Member(
+      id: newId('m'),
+      name: name.trim().isEmpty ? 'Baby' : name.trim(),
+      role: MemberRole.child,
+      dob: day(on),
+      sex: sex,
+      pretermWeeks: weeks < 37 ? weeks : null,
+    );
+    change(() {
+      mother
+        ..edd = null
+        ..birthDate = day(on)
+        ..done.removeWhere((k, _) => k.startsWith('m.'));
+      family.members.insert(1, baby);
+      if (weightKg != null) {
+        measures.add(Measure(baby.id, 'weight', day(on), weightKg));
+      }
+      memberId = baby.id;
+      _alert(
+        'f:$familyId',
+        'Welcome, ${baby.name}',
+        'Vaccines, checks and growth are now set from the date of birth.',
+        '/f/journey',
+      );
+    });
+    return baby;
+  }
+
+  // ── Marketplace: finding care ────────────────────────────────────────────
+  bool offers(Provider p, String need) =>
+      p.specialty == need ||
+      (need == 'vaccine' &&
+          p.services.any((s) => s.name.toLowerCase().contains('vaccin'))) ||
+      (need == 'scan' &&
+          p.services.any((s) => s.name.toLowerCase().contains('scan'))) ||
+      (need == 'hearing' &&
+          p.services.any((s) => s.name.toLowerCase().contains('hearing')));
+
+  List<Provider> search({
+    String text = '',
+    String? need,
+    String? city,
+    Mode? mode,
+    bool savedOnly = false,
+    String sort = 'soonest',
+  }) {
+    final q = text.trim().toLowerCase();
+    final out = providers.where((p) {
+      if (!p.isLive || p.kind == ProviderKind.shop) return false;
+      if (savedOnly && !family.saved.contains(p.id)) return false;
+      if (need != null && !offers(p, need)) return false;
+      if (city != null && p.city != city && !(p.modes.contains(Mode.video))) {
+        return false;
+      }
+      if (mode != null && !p.modes.contains(mode)) return false;
+      if (q.isEmpty) return true;
+      final n = needOf(p.specialty);
+      return [
+        p.name, n.label, n.plain, p.area, p.city, p.place, p.about, //
+        ...p.services.map((s) => s.name), ...p.languages,
+      ].any((s) => s.toLowerCase().contains(q));
+    }).toList();
+    int near(Provider p) => city == null || p.city == city ? 0 : 1;
+    int by(Provider a, Provider b) => switch (sort) {
+      'price' => a.fromPrice.compareTo(b.fromPrice),
+      'rating' => (rating(b.id) ?? 0).compareTo(rating(a.id) ?? 0),
+      _ => (nextSlot(a) ?? DateTime(2999)).compareTo(
+        nextSlot(b) ?? DateTime(2999),
+      ),
+    };
+    out.sort((a, b) {
+      final n = near(a).compareTo(near(b));
+      return n != 0 ? n : by(a, b);
+    });
+    return out;
+  }
+
+  Iterable<Review> reviewsOf(String providerId) =>
+      reviews.where((r) => r.providerId == providerId && !r.hidden);
+  double? rating(String providerId) {
+    final r = reviewsOf(providerId);
+    return r.isEmpty ? null : r.fold(0, (a, b) => a + b.stars) / r.length;
+  }
+
+  // ── Slots ────────────────────────────────────────────────────────────────
+  List<DateTime> slots(Provider p, DateTime on, int minutes, {String? moving}) {
+    final d = day(on);
+    if (p.blocked.contains(dayKey(d))) return [];
+    final h = p.hours[d.weekday] ?? const [];
+    final busy = bookings
+        .where(
+          (b) =>
+              b.providerId == p.id &&
+              b.id != moving &&
+              b.status.isOpen &&
+              daysBetween(d, b.start) == 0,
+        )
+        .toList();
+    final held = [
+      for (final x in p.blocked)
+        if (x.startsWith('${dayKey(d)}T')) DateTime.parse(x),
+    ];
+    final step = math.max(15, minutes);
+    final soonest = now.add(const Duration(minutes: 30));
+    final out = <DateTime>[];
+    for (var i = 0; i + 1 < h.length; i += 2) {
+      for (var m = h[i]; m + minutes <= h[i + 1]; m += step) {
+        final s = DateTime(d.year, d.month, d.day, m ~/ 60, m % 60);
+        final e = s.add(Duration(minutes: minutes));
+        if (s.isBefore(soonest)) continue;
+        if (held.any((x) => !x.isBefore(s) && x.isBefore(e))) continue;
+        if (busy.any((b) => s.isBefore(b.end) && e.isAfter(b.start))) continue;
+        out.add(s);
+      }
+    }
+    return out;
+  }
+
+  DateTime? nextSlot(Provider p, [int? minutes]) {
+    final min =
+        minutes ??
+        (p.services.isEmpty
+            ? 20
+            : p.services.map((s) => s.minutes).reduce(math.min));
+    for (var i = 0; i < 21; i++) {
+      final s = slots(p, addDays(day(now), i), min);
+      if (s.isNotEmpty) return s.first;
+    }
+    return null;
+  }
+
+  // ── Booking lifecycle ────────────────────────────────────────────────────
+  int rateFor(Provider p, Mode mode) => p.kind == ProviderKind.lab
+      ? rates['test']!
+      : (mode == Mode.home ? rates['home']! : rates['visit']!);
+
+  /// Returns null when the slot was taken in the meantime.
+  Booking? book({
+    required Provider p,
+    required List<Service> services,
+    required DateTime start,
+    required String forMember,
+    required PayWith pay,
+    String address = '',
+    String reason = '',
+    String? planItem,
+    bool share = false,
+  }) {
+    if (!p.isLive || services.isEmpty) return null;
+    final minutes = services.map((s) => s.minutes).reduce(math.max);
+    if (!slots(p, start, minutes).contains(start)) return null;
+    final mode = services.first.mode;
+    final b = Booking(
+      id: newId('b'),
+      familyId: familyId,
+      memberId: forMember,
+      providerId: p.id,
+      lines: [for (final s in services) Line(s.name, s.price, ref: s.id)],
+      start: start,
+      minutes: minutes,
+      mode: mode,
+      createdAt: now,
+      pay: pay,
+      paid: pay != PayWith.atVisit,
+      address: address,
+      reason: reason,
+      planItem: planItem,
+      commissionPct: rateFor(p, mode),
+    );
+    change(() {
+      bookings.add(b);
+      if (share) _grant(forMember, p.id, 30);
+      for (final r in referrals) {
+        if (r.familyId == familyId && r.toId == p.id) r.closed = true;
+      }
+      _alert(
+        'p:${p.id}',
+        'New request',
+        '${b.what} for ${_who(b)}',
+        '/p/booking/${b.id}',
+      );
+    });
+    return b;
+  }
+
+  String _who(Booking b) =>
+      familyBy(b.familyId)?.member(b.memberId)?.name ?? 'a family member';
+
+  void accept(Booking b) {
+    if (b.status != BookingStatus.requested) return;
+    change(() {
+      b.status = BookingStatus.confirmed;
+      _alert(
+        'f:${b.familyId}',
+        'Booking confirmed',
+        '${provider(b.providerId)?.name} will see ${_who(b)}.',
+        '/f/booking/${b.id}',
+      );
+    });
+  }
+
+  void decline(Booking b, String why) {
+    if (b.status != BookingStatus.requested) return;
+    change(() {
+      b.status = BookingStatus.declined;
+      b.refunded = b.paid;
+      _alert(
+        'f:${b.familyId}',
+        'This time did not work',
+        '${provider(b.providerId)?.name}: $why'
+            '${b.paid ? ' You get a full refund.' : ''}',
+        '/f/booking/${b.id}',
+      );
+    });
+  }
+
+  bool refundable(Booking b) =>
+      b.paid && b.start.difference(now).inMinutes >= freeCancelHours * 60;
+
+  void cancel(Booking b, {required bool byFamily}) {
+    if (!b.status.isOpen) return;
+    final refund = b.paid && (!byFamily || refundable(b));
+    change(() {
+      b
+        ..status = BookingStatus.cancelled
+        ..refunded = refund;
+      byFamily
+          ? _alert(
+              'p:${b.providerId}',
+              'Booking cancelled',
+              '${_who(b)} cancelled ${b.what}.',
+              '/p/booking/${b.id}',
+            )
+          : _alert(
+              'f:${b.familyId}',
+              'Booking cancelled',
+              '${provider(b.providerId)?.name} had to cancel.'
+                  '${refund ? ' You get a full refund.' : ''}',
+              '/f/booking/${b.id}',
+            );
+    });
+  }
+
+  bool move(Booking b, DateTime to, {required bool byFamily}) {
+    final p = provider(b.providerId);
+    if (p == null ||
+        !(b.status == BookingStatus.requested ||
+            b.status == BookingStatus.confirmed) ||
+        !slots(p, to, b.minutes, moving: b.id).contains(to)) {
+      return false;
+    }
+    change(() {
+      b.start = to;
+      if (byFamily) {
+        b.status = BookingStatus.requested;
+        _alert(
+          'p:${b.providerId}',
+          'New time requested',
+          '${_who(b)} asked to move ${b.what}.',
+          '/p/booking/${b.id}',
+        );
+      } else {
+        _alert(
+          'f:${b.familyId}',
+          'Your booking has a new time',
+          '${p.name} moved ${b.what}.',
+          '/f/booking/${b.id}',
+        );
+      }
+    });
+    return true;
+  }
+
+  void begin(Booking b) {
+    if (b.status != BookingStatus.confirmed) return;
+    change(() => b.status = BookingStatus.started);
+  }
+
+  void missed(Booking b) {
+    if (b.status != BookingStatus.confirmed) return;
+    change(() {
+      b.status = BookingStatus.missed;
+      _alert(
+        'f:${b.familyId}',
+        'You missed a visit',
+        'Book ${b.what} again when you are ready.',
+        '/f/booking/${b.id}',
+      );
+    });
+  }
+
+  /// Completing a visit is what connects the ecosystem: it writes the record,
+  /// ticks the care plan and sets the follow-up.
+  void complete(Booking b, {required String note, DateTime? followUp}) {
+    if (b.status != BookingStatus.started &&
+        b.status != BookingStatus.confirmed) {
+      return;
+    }
+    final p = provider(b.providerId)!;
+    final f = familyBy(b.familyId);
+    final m = f?.member(b.memberId);
+    final kind = needOf(p.specialty).id;
+    change(() {
+      b
+        ..status = BookingStatus.completed
+        ..paid = true
+        ..visitNote = note
+        ..followUp = followUp;
+      if (m != null && b.planItem != null) m.done[b.planItem!] = day(b.start);
+      records.add(
+        HealthRecord(
+          id: newId('r'),
+          memberId: b.memberId,
+          type: switch (kind) {
+            'lab' => RecordType.lab,
+            'scan' => RecordType.scan,
+            _ =>
+              b.what.toLowerCase().contains('vaccin')
+                  ? RecordType.vaccine
+                  : RecordType.visit,
+          },
+          title: b.what,
+          date: b.start,
+          note: note,
+          from: p.name,
+        ),
+      );
+      _alert(
+        'f:${b.familyId}',
+        kind == 'lab' ? 'Your report is ready' : 'Visit note added',
+        '${p.name} added a note to ${m?.name ?? 'your'} records.',
+        '/f/booking/${b.id}',
+      );
+    });
+  }
+
+  Review? reviewFor(String bookingId) =>
+      reviews.where((r) => r.bookingId == bookingId).firstOrNull;
+
+  void review(Booking b, int stars, String text) {
+    if (b.status != BookingStatus.completed || reviewFor(b.id) != null) return;
+    change(() {
+      reviews.insert(
+        0,
+        Review(
+          id: newId('v'),
+          providerId: b.providerId,
+          bookingId: b.id,
+          author: family.name.split(' ').first,
+          stars: stars,
+          text: text,
+          at: now,
+        ),
+      );
+      _alert(
+        'p:${b.providerId}',
+        'New review',
+        '$stars out of 5',
+        '/p/reviews',
+      );
+    });
+  }
+
+  // ── Consent ──────────────────────────────────────────────────────────────
+  void _grant(String memberId, String providerId, int days) {
+    final until = addDays(day(now), days);
+    final g = grants
+        .where((g) => g.memberId == memberId && g.providerId == providerId)
+        .firstOrNull;
+    g == null
+        ? grants.add(Grant(familyId, memberId, providerId, until))
+        : g.until = until;
+  }
+
+  void share(String memberId, String providerId, int days) =>
+      change(() => _grant(memberId, providerId, days));
+  void unshare(Grant g) => change(() => grants.remove(g));
+  bool canSee(String providerId, String memberId) => grants.any(
+    (g) =>
+        g.providerId == providerId &&
+        g.memberId == memberId &&
+        !g.until.isBefore(day(now)),
+  );
+
+  // ── Shop ─────────────────────────────────────────────────────────────────
+  Map<String, int> get cart => carts.putIfAbsent(familyId, () => {});
+  int get cartCount => cart.values.fold(0, (a, b) => a + b);
+  int get cartGoods => cart.entries.fold(
+    0,
+    (a, e) => a + (product(e.key)?.price ?? 0) * e.value,
+  );
+
+  /// Delivery is charged once per seller, free above the threshold.
+  int get cartDelivery {
+    final by = <String, int>{};
+    cart.forEach((id, q) {
+      final p = product(id);
+      if (p != null) by[p.sellerId] = (by[p.sellerId] ?? 0) + p.price * q;
+    });
+    return by.values.where((v) => v < freeDeliveryFrom).length * deliveryFee;
+  }
+
+  void setQty(String id, int q) => change(() {
+    final max = product(id)?.stock ?? 0;
+    final n = q.clamp(0, max);
+    n == 0 ? cart.remove(id) : cart[id] = n;
+  });
+
+  List<Order> checkout(String address, PayWith pay) {
+    final by = <String, List<Line>>{};
+    cart.forEach((id, q) {
+      final p = product(id);
+      if (p == null || !p.listed || p.stock <= 0) return;
+      final n = math.min(q, p.stock);
+      p.stock -= n;
+      (by[p.sellerId] ??= []).add(Line(p.name, p.price, qty: n, ref: id));
+    });
+    final made = <Order>[];
+    by.forEach((seller, lines) {
+      final goods = lines.fold(0, (a, l) => a + l.total);
+      made.add(
+        Order(
+          id: newId('o'),
+          familyId: familyId,
+          sellerId: seller,
+          lines: lines,
+          address: address,
+          createdAt: now,
+          commissionPct: rates['shop']!,
+          pay: pay,
+          delivery: goods >= freeDeliveryFrom ? 0 : deliveryFee,
+        ),
+      );
+    });
+    change(() {
+      orders.addAll(made);
+      cart.clear();
+      for (final o in made) {
+        _alert(
+          'p:${o.sellerId}',
+          'New order',
+          '${o.lines.length} ${o.lines.length == 1 ? 'item' : 'items'} to pack',
+          '/p/order/${o.id}',
+        );
+      }
+    });
+    return made;
+  }
+
+  void advance(Order o) {
+    final i = o.status.index;
+    if (i >= OrderStatus.delivered.index) return;
+    change(() {
+      o.status = OrderStatus.values[i + 1];
+      _alert(
+        'f:${o.familyId}',
+        'Order ${o.status.name}',
+        o.lines.map((l) => l.name).join(', '),
+        '/f/order/${o.id}',
+      );
+    });
+  }
+
+  bool canCancel(Order o) => o.status.index < OrderStatus.shipped.index;
+  void cancelOrder(Order o) {
+    if (!canCancel(o)) return;
+    change(() {
+      o.status = OrderStatus.cancelled;
+      for (final l in o.lines) {
+        product(l.ref)?.stock += l.qty;
+      }
+      _alert(
+        'p:${o.sellerId}',
+        'Order cancelled',
+        o.lines.map((l) => l.name).join(', '),
+        '/p/order/${o.id}',
+      );
+    });
+  }
+
+  // ── Messages, referrals, support ─────────────────────────────────────────
+  List<Message> thread(String f, String p) =>
+      messages.where((m) => m.familyId == f && m.providerId == p).toList()
+        ..sort((a, b) => a.at.compareTo(b.at));
+
+  void send(String f, String p, String text, {required bool fromFamily}) {
+    if (text.trim().isEmpty) return;
+    change(() => messages.add(Message(f, p, fromFamily, text.trim(), now)));
+  }
+
+  void readThread(String f, String p, {required bool asFamily}) {
+    final un = messages.where(
+      (m) =>
+          m.familyId == f &&
+          m.providerId == p &&
+          m.fromFamily != asFamily &&
+          !m.read,
+    );
+    if (un.isEmpty) return;
+    change(() {
+      for (final m in un.toList()) {
+        m.read = true;
+      }
+    });
+  }
+
+  int get unread => role == Role.family
+      ? messages
+            .where((m) => m.familyId == familyId && !m.fromFamily && !m.read)
+            .length
+      : messages
+            .where((m) => m.providerId == providerId && m.fromFamily && !m.read)
+            .length;
+
+  void refer(Booking b, String toId, String why) => change(() {
+    referrals.add(
+      Referral(
+        newId('x'),
+        b.familyId,
+        b.memberId,
+        b.providerId,
+        toId,
+        why,
+        now,
+      ),
+    );
+    _alert(
+      'f:${b.familyId}',
+      'You have a referral',
+      '${provider(b.providerId)?.name} suggests ${provider(toId)?.name}.',
+      '/f/provider/$toId',
+    );
+  });
+
+  String get who => switch (role) {
+    Role.family => 'f:$familyId',
+    Role.provider => 'p:$providerId',
+    _ => 'ops',
+  };
+  Iterable<Alert> get myAlerts => alerts.where((a) => a.to == who);
+
+  void ask(String text) => change(() {
+    tickets.insert(
+      0,
+      Ticket(
+        newId('t'),
+        who,
+        role == Role.provider ? me.name : family.name,
+        text.trim(),
+        now,
+      ),
+    );
+    _alert('ops', 'New support question', text.trim(), '/o/support');
+  });
+
+  void answer(Ticket t, String reply) => change(() {
+    t
+      ..reply = reply.trim()
+      ..open = false;
+    _alert(
+      t.from,
+      'Bridgr replied',
+      t.reply,
+      t.from.startsWith('f') ? '/f/support' : '/p/support',
+    );
+  });
+
+  // ── Verification ─────────────────────────────────────────────────────────
+  void submit(Provider p) => change(() {
+    p
+      ..status = Verification.submitted
+      ..reviewNote = ''
+      ..submittedAt = now;
+    _alert('ops', 'Ready to verify', p.name, '/o/verify');
+  });
+
+  void verify(Provider p, Verification to, [String note = '']) => change(() {
+    p
+      ..status = to
+      ..reviewNote = note;
+    _alert(
+      'p:${p.id}',
+      switch (to) {
+        Verification.live => 'You are live on Bridgr',
+        Verification.changes => 'We need something from you',
+        _ => 'Your listing is paused',
+      },
+      note.isEmpty ? 'Families can now find and book you.' : note,
+      '/p/practice',
+    );
+  });
+
+  // ── Money ────────────────────────────────────────────────────────────────
+  Iterable<Booking> earned(String providerId) => bookings.where(
+    (b) => b.providerId == providerId && b.status == BookingStatus.completed,
+  );
+  Iterable<Order> sold(String providerId) => orders.where(
+    (o) => o.sellerId == providerId && o.status == OrderStatus.delivered,
+  );
+
+  /// Monday of the week -> net amount, for the last [weeks] weeks.
+  List<(DateTime, int)> weekly(String providerId, [int weeks = 8]) {
+    final monday = addDays(day(now), 1 - now.weekday);
+    return [
+      for (var i = weeks - 1; i >= 0; i--)
+        () {
+          final a = addDays(monday, -7 * i), b = addDays(a, 7);
+          bool within(DateTime d) => !d.isBefore(a) && d.isBefore(b);
+          return (
+            a,
+            earned(providerId)
+                    .where((x) => within(x.start))
+                    .fold<int>(0, (s, x) => s + x.net) +
+                sold(providerId)
+                    .where((x) => within(x.createdAt))
+                    .fold<int>(0, (s, x) => s + x.net),
+          );
+        }(),
+    ];
+  }
+
+  // ── Keeping it ───────────────────────────────────────────────────────────
+  Timer? _timer;
+  void _saveSoon() {
+    if (prefs == null) return;
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 250), save);
+  }
+
+  /// False when the device is out of room, usually because of photos.
+  bool lastSaveFailed = false;
+  Future<void> save() async {
+    try {
+      final ok = await prefs?.setString(_key, jsonEncode(toJson())) ?? true;
+      lastSaveFailed = !ok;
+    } catch (_) {
+      lastSaveFailed = true;
+    }
+    if (lastSaveFailed) notifyListeners();
+  }
+
+  void start() {
+    final raw = prefs?.getString(_key);
+    if (raw != null) {
+      try {
+        fromJson(Map<String, dynamic>.from(jsonDecode(raw)));
+        return;
+      } catch (e) {
+        debugPrint('Saved data could not be read, starting fresh: $e');
+        fromJson({});
+      }
+    }
+    seed(this);
+  }
+
+  void reset() {
+    final l = lang, d = dusk;
+    fromJson({});
+    seed(this);
+    change(() {
+      lang = l;
+      dusk = d;
+    });
+  }
+
+  /// Removes one family and everything that belongs to it.
+  void eraseFamily(String id) => change(() {
+    final ids = {...?familyBy(id)?.members.map((m) => m.id)};
+    families.removeWhere((f) => f.id == id);
+    bookings.removeWhere((b) => b.familyId == id);
+    orders.removeWhere((b) => b.familyId == id);
+    records.removeWhere((b) => ids.contains(b.memberId));
+    measures.removeWhere((b) => ids.contains(b.memberId));
+    diary.removeWhere((b) => ids.contains(b.memberId));
+    reached.removeWhere((r) => ids.contains(r.split('/').first));
+    reminders.removeWhere((b) => b.familyId == id);
+    messages.removeWhere((b) => b.familyId == id);
+    grants.removeWhere((b) => b.familyId == id);
+    referrals.removeWhere((b) => b.familyId == id);
+    alerts.removeWhere((b) => b.to == 'f:$id');
+    tickets.removeWhere((b) => b.from == 'f:$id');
+    carts.remove(id);
+    role = Role.none;
+    familyId = '';
+    memberId = '';
+  });
+
+  Json toJson() => {
+    'role': role.name,
+    'familyId': familyId,
+    'memberId': memberId,
+    'providerId': providerId,
+    'lang': lang,
+    'dusk': dusk,
+    'families': [for (final x in families) x.toJson()],
+    'providers': [for (final x in providers) x.toJson()],
+    'bookings': [for (final x in bookings) x.toJson()],
+    'orders': [for (final x in orders) x.toJson()],
+    'products': [for (final x in products) x.toJson()],
+    'reviews': [for (final x in reviews) x.toJson()],
+    'records': [for (final x in records) x.toJson()],
+    'measures': [for (final x in measures) x.toJson()],
+    'diary': [for (final x in diary) x.toJson()],
+    'reminders': [for (final x in reminders) x.toJson()],
+    'messages': [for (final x in messages) x.toJson()],
+    'grants': [for (final x in grants) x.toJson()],
+    'referrals': [for (final x in referrals) x.toJson()],
+    'alerts': [for (final x in alerts) x.toJson()],
+    'tickets': [for (final x in tickets) x.toJson()],
+    'carts': carts,
+    'reached': reached.toList(),
+    'rates': rates,
+  };
+
+  void fromJson(Json j) {
+    List<X> l<X>(String k, X Function(Json) f) => [
+      for (final e in (j[k] as List?) ?? const [])
+        f(Map<String, dynamic>.from(e)),
+    ];
+    role = Role.values.firstWhere(
+      (r) => r.name == j['role'],
+      orElse: () => Role.none,
+    );
+    familyId = j['familyId'] ?? '';
+    memberId = j['memberId'] ?? '';
+    providerId = j['providerId'] ?? '';
+    lang = j['lang'] ?? 'en';
+    dusk = j['dusk'] ?? false;
+    families = l('families', Family.of);
+    providers = l('providers', Provider.of);
+    bookings = l('bookings', Booking.of);
+    orders = l('orders', Order.of);
+    products = l('products', Product.of);
+    reviews = l('reviews', Review.of);
+    records = l('records', HealthRecord.of);
+    measures = l('measures', Measure.of);
+    diary = l('diary', DiaryEntry.of);
+    reminders = l('reminders', Reminder.of);
+    messages = l('messages', Message.of);
+    grants = l('grants', Grant.of);
+    referrals = l('referrals', Referral.of);
+    alerts = l('alerts', Alert.of);
+    tickets = l('tickets', Ticket.of);
+    carts = {
+      for (final e in ((j['carts'] as Map?) ?? {}).entries)
+        e.key as String: Map<String, int>.from(e.value),
+    };
+    reached = {...((j['reached'] as List?) ?? []).cast<String>()};
+    rates = {
+      'visit': 10, 'home': 15, 'test': 12, 'shop': 12, //
+      ...Map<String, int>.from((j['rates'] as Map?) ?? {}),
+    };
+  }
+}

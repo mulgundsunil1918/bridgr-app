@@ -1,0 +1,402 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../app/scope.dart';
+import '../design/kit.dart';
+import '../domain/care_plan.dart';
+import '../domain/content.dart';
+import '../domain/models.dart';
+import '../family/booking.dart';
+import '../family/records.dart';
+import '../family/shared.dart';
+import 'workday.dart';
+
+class VisitPage extends StatefulWidget {
+  const VisitPage(this.id, {super.key});
+  final String id;
+  @override
+  State<VisitPage> createState() => _VisitPageState();
+}
+
+class _VisitPageState extends State<VisitPage> {
+  final note = TextEditingController();
+  int? weeks;
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c, b = s.booking(widget.id);
+    if (b == null || !desk(s).contains(b.providerId))
+      return const Missing(home: '/p/today');
+    final f = s.familyBy(b.familyId),
+        m = f?.member(b.memberId),
+        p = s.provider(b.providerId)!;
+    final (label, tone) = bookingTag(b.status);
+    final lab = p.kind == ProviderKind.lab;
+    final writing = b.status == BookingStatus.started;
+    return Screen(
+      home: '/p/today',
+      title: m?.name ?? 'Removed',
+      lead: '${b.what}, ${When.bothIn(b.start, s.now)}',
+      bottom: switch (b.status) {
+        BookingStatus.requested => Row(
+          children: [
+            Expanded(child: Btn('Accept', () => context.act.accept(b))),
+            gap(10),
+            Expanded(
+              child: Btn('Decline', () => _decline(context, b), second: true),
+            ),
+          ],
+        ),
+        BookingStatus.confirmed => Btn(
+          lab ? 'Sample collected' : 'Start visit',
+          () => context.act.begin(b),
+        ),
+        BookingStatus.started => Btn(
+          lab ? 'Send report' : 'Finish and send notes',
+          note.text.trim().isEmpty
+              ? null
+              : () {
+                  context.act.complete(
+                    b,
+                    note: note.text.trim(),
+                    followUp: weeks == null
+                        ? null
+                        : addDays(day(s.now), weeks! * 7),
+                  );
+                  say(context, 'Added to ${m?.name ?? 'their'} records');
+                },
+        ),
+        _ => null,
+      },
+      children: [
+        Pad(
+          bottom: 14,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Tag(label, tone: tone),
+          ),
+        ),
+        if (writing) ...[
+          Pad(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Labelled(
+                  lab ? 'Results' : 'Notes for the family',
+                  Input(
+                    note,
+                    label: 'Notes',
+                    lines: 5,
+                    onChanged: (_) => setState(() {}),
+                    hint: lab
+                        ? 'Values, ranges and a plain summary'
+                        : 'What you found, what to do, and when to come back sooner',
+                  ),
+                  help:
+                      'The family reads this, and it is saved to their records.',
+                ),
+                if (!lab)
+                  Labelled(
+                    'Follow-up',
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Pick(
+                          'None',
+                          weeks == null,
+                          () => setState(() => weeks = null),
+                        ),
+                        for (final (w, t) in [
+                          (1, '1 week'),
+                          (2, '2 weeks'),
+                          (4, '4 weeks'),
+                          (12, '3 months'),
+                        ])
+                          Pick(t, weeks == w, () => setState(() => weeks = w)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (b.visitNote.isNotEmpty) ...[
+          Panel(
+            tone: ToneName.teal,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Notes sent to the family',
+                  style: T.label.copyWith(color: c.tealDeep),
+                ),
+                gap(4),
+                SelectableText(
+                  b.visitNote,
+                  style: T.body.copyWith(color: c.ink),
+                ),
+                if (b.followUp != null)
+                  Text(
+                    'Follow-up around ${When.nearIn(b.followUp!, s.now)}',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+              ],
+            ),
+          ),
+          gap(12),
+        ],
+        if (b.reason.isNotEmpty) Pad(child: FactRow(Ph.note, b.reason)),
+        Pad(
+          child: FactRow(
+            b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
+            b.mode == Mode.home ? b.address : b.mode.label,
+          ),
+        ),
+        Pad(
+          child: FactRow(
+            Ph.wallet,
+            '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : 'collect at the visit')}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
+          ),
+        ),
+        if (m != null && f != null) SharedRecords(f, m),
+        gap(20),
+        Pad(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Btn(
+                'Message the family',
+                () => context.push('/p/chat/${b.familyId}'),
+                second: true,
+                icon: Ph.chatCircle,
+              ),
+              if (!lab && (b.status == BookingStatus.completed || writing)) ...[
+                gap(10),
+                Btn(
+                  'Refer to someone else',
+                  () => _refer(context, b),
+                  second: true,
+                  icon: Ph.shareFat,
+                ),
+              ],
+              if (b.status == BookingStatus.confirmed) ...[
+                gap(10),
+                Btn(
+                  'Change the time',
+                  () => moveSheet(context, b, byFamily: false),
+                  second: true,
+                  icon: Ph.clockClockwise,
+                ),
+                gap(10),
+                if (b.start.isBefore(s.now))
+                  Btn(
+                    'They did not come',
+                    () => context.act.missed(b),
+                    second: true,
+                    icon: Ph.userMinus,
+                  ),
+                if (b.start.isBefore(s.now)) gap(10),
+                Btn(
+                  'Cancel this visit',
+                  () async {
+                    if (await confirm(
+                      context,
+                      title: 'Cancel this visit?',
+                      text:
+                          'The family is told straight away${b.paid ? ' and gets a full refund' : ''}.',
+                      yes: 'Cancel visit',
+                      no: 'Keep it',
+                      danger: true,
+                    ))
+                      s.cancel(b, byFamily: false);
+                  },
+                  second: true,
+                  danger: true,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _decline(BuildContext context, Booking b) {
+    final s = context.act;
+    sheet(
+      context,
+      title: 'Why does this not work?',
+      body: (ctx, _) => Column(
+        children: [
+          for (final x in [
+            'I am not free at that time',
+            'This needs a different specialist',
+            'Please come in person instead',
+            'This cannot wait: go to a hospital now',
+          ])
+            Item(
+              title: x,
+              go: true,
+              onTap: () {
+                s.decline(b, '$x.');
+                Navigator.pop(ctx);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _refer(BuildContext context, Booking b) {
+    final s = context.act;
+    final why = TextEditingController();
+    final list =
+        s.providers
+            .where(
+              (p) => p.isLive && p.id != b.providerId && p.services.isNotEmpty,
+            )
+            .toList()
+          ..sort((x, y) {
+            final city = s.familyBy(b.familyId)?.city;
+            int near(Provider p) => p.city == city ? 0 : 1;
+            final n = near(x).compareTo(near(y));
+            return n != 0
+                ? n
+                : needOf(
+                    x.specialty,
+                  ).label.compareTo(needOf(y.specialty).label);
+          });
+    sheet(
+      context,
+      title: 'Refer ${patient(s, b)}',
+      body: (ctx, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Labelled(
+            'Reason, for the family',
+            Input(why, label: 'Reason', lines: 2),
+          ),
+          Text('To', style: T.label.copyWith(fontSize: 15, color: ctx.c.ink)),
+          for (final p in list)
+            Item(
+              title: p.name,
+              sub: '${needOf(p.specialty).label}, ${p.city}',
+              go: true,
+              onTap: () {
+                s.refer(b, p.id, why.text.trim());
+                Navigator.pop(ctx);
+                say(context, 'The family can now book ${p.name}');
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What this provider may see: nothing, until the family says so.
+class SharedRecords extends StatelessWidget {
+  const SharedRecords(this.f, this.m, {super.key});
+  final Family f;
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final ok = desk(s).any((p) => s.canSee(p, m.id));
+    if (!ok) {
+      return Section(
+        'Records',
+        children: [
+          Note(
+            '${m.name}’s family has not shared records with you. They can turn this on from your page or when they book.',
+            icon: Ph.lock,
+          ),
+        ],
+      );
+    }
+    final plan = s.planFor(m, f);
+    final due = CarePlan.due(plan, s.now);
+    final recs = s.records.where((r) => r.memberId == m.id).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Section('Summary', children: [FactTable(SummaryPage.facts(s, m, f))]),
+        if (due.isNotEmpty)
+          Section(
+            'Due now',
+            children: [
+              Rows([
+                for (final i in due.take(4))
+                  Item(
+                    lead: Glyph(planIcon(i.kind), tone: stageTone(i.stage)),
+                    title: i.title,
+                    sub: window(i, s.now),
+                  ),
+              ], indent: 78),
+            ],
+          ),
+        if (recs.isNotEmpty)
+          Section(
+            'Records',
+            children: [
+              Rows([
+                for (final r in recs.take(8))
+                  Item(
+                    lead: Icon(recordIcon(r.type), color: c.soft),
+                    title: r.title,
+                    sub: '${When.full(r.date)}, ${r.from}',
+                    note: r.note,
+                  ),
+              ], indent: 58),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class PatientPage extends StatelessWidget {
+  const PatientPage(this.id, {super.key});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, ids = desk(s);
+    final mine =
+        s.bookings
+            .where((b) => b.memberId == id && ids.contains(b.providerId))
+            .toList()
+          ..sort((a, b) => b.start.compareTo(a.start));
+    final f = mine.isEmpty ? null : s.familyBy(mine.first.familyId);
+    final m = f?.member(id);
+    if (f == null || m == null) return const Missing(home: '/p/patients');
+    return Screen(
+      home: '/p/patients',
+      title: m.name,
+      lead: 'Family of ${f.name}, ${f.city}',
+      children: [
+        Pad(
+          child: Btn(
+            'Message the family',
+            () => context.push('/p/chat/${f.id}'),
+            second: true,
+            icon: Ph.chatCircle,
+          ),
+        ),
+        SharedRecords(f, m),
+        Section(
+          'Visits with you',
+          children: [
+            Rows([for (final b in mine) AgendaRow(b, date: true)], indent: 104),
+          ],
+        ),
+      ],
+    );
+  }
+}

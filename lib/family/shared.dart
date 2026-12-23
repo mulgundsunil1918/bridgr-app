@@ -1,0 +1,410 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../app/scope.dart';
+import '../design/kit.dart';
+import '../domain/care_plan.dart';
+import '../domain/content.dart';
+import '../domain/models.dart';
+import '../domain/store.dart';
+
+ToneName stageTone(Stage s) => switch (s) {
+  Stage.pregnancy => ToneName.teal,
+  Stage.birth => ToneName.coral,
+  Stage.newborn => ToneName.amber,
+  Stage.childhood => ToneName.blue,
+  Stage.development => ToneName.teal,
+};
+
+IconData planIcon(PlanKind k) => switch (k) {
+  PlanKind.visit => Ph.stethoscope,
+  PlanKind.scan => Ph.waveform,
+  PlanKind.test => Ph.testTube,
+  PlanKind.vaccine => Ph.syringe,
+  PlanKind.check => Ph.clipboardText,
+  PlanKind.prepare => Ph.suitcaseSimple,
+};
+
+IconData recordIcon(RecordType t) => switch (t) {
+  RecordType.scan => Ph.waveform,
+  RecordType.lab => Ph.testTube,
+  RecordType.prescription => Ph.pill,
+  RecordType.visit => Ph.stethoscope,
+  RecordType.vaccine => Ph.syringe,
+  RecordType.other => Ph.fileText,
+};
+
+(String, ToneName) bookingTag(BookingStatus s) => switch (s) {
+  BookingStatus.requested => ('Waiting for reply', ToneName.amber),
+  BookingStatus.confirmed => ('Confirmed', ToneName.teal),
+  BookingStatus.started => ('In progress', ToneName.blue),
+  BookingStatus.completed => ('Completed', ToneName.plain),
+  BookingStatus.cancelled => ('Cancelled', ToneName.plain),
+  BookingStatus.declined => ('Not available', ToneName.coral),
+  BookingStatus.missed => ('Missed', ToneName.coral),
+};
+
+(String, ToneName) orderTag(OrderStatus s) => switch (s) {
+  OrderStatus.placed => ('Placed', ToneName.amber),
+  OrderStatus.packed => ('Packed', ToneName.blue),
+  OrderStatus.shipped => ('On the way', ToneName.teal),
+  OrderStatus.delivered => ('Delivered', ToneName.plain),
+  OrderStatus.cancelled => ('Cancelled', ToneName.plain),
+};
+
+String window(PlanItem i, DateTime now) {
+  final n = daysBetween(now, i.to);
+  if (i.doneOn != null) return 'Done on ${When.full(i.doneOn!)}';
+  if (daysBetween(i.from, i.to) == 0) return When.near(i.from, now);
+  final w = '${When.date(i.from)} to ${When.nearIn(i.to, now)}';
+  return switch (i.stateAt(now)) {
+    PlanState.overdue =>
+      i.kind == PlanKind.vaccine
+          ? 'Was due by ${When.full(i.to)}. It can still be given.'
+          : 'Was due by ${When.nearIn(i.to, now)}',
+    PlanState.now =>
+      n == 0 ? 'Last day today' : 'Best before ${When.nearIn(i.to, now)}',
+    _ => w,
+  };
+}
+
+/// Everything about one step in the plan, and the two things to do with it.
+Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
+  context,
+  title: i.title,
+  body: (ctx, _) {
+    final s = ctx.act, c = ctx.c;
+    final state = i.stateAt(s.now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(i.why, style: T.body.copyWith(color: c.ink)),
+        gap(14),
+        _Fact(Ph.calendarBlank, window(i, s.now)),
+        _Fact(Ph.user, 'For ${m.name}'),
+        _Fact(Ph.bookOpen, 'Based on: ${i.source}'),
+        if (i.kind == PlanKind.vaccine && state == PlanState.overdue)
+          _Fact(
+            Ph.info,
+            'Your paediatrician will plan the catch-up. Nothing has to start again from the beginning.',
+          ),
+        gap(18),
+        if (state != PlanState.done && i.need != null) ...[
+          Btn(tr('Book'), () {
+            Navigator.pop(ctx);
+            context.push('/f/find?need=${i.need}&plan=${i.id}');
+          }),
+          gap(8),
+        ],
+        if (state == PlanState.done)
+          Btn('Undo', () {
+            s.setDone(m, i.id, null);
+            Navigator.pop(ctx);
+          }, second: true)
+        else
+          Btn(tr('Mark as done'), () async {
+            final born = m.dob ?? addDays(s.now, -300);
+            final first = born.isAfter(day(s.now)) ? day(s.now) : born;
+            final d = await showDatePicker(
+              context: ctx,
+              helpText: 'When was it done?',
+              initialDate: day(s.now),
+              firstDate: first,
+              lastDate: day(s.now),
+            );
+            if (d == null || !ctx.mounted) return;
+            s.setDone(m, i.id, d);
+            Navigator.pop(ctx);
+            say(
+              context,
+              '${i.title}: done',
+              undo: 'Undo',
+              onUndo: () => s.setDone(m, i.id, null),
+            );
+          }, second: true),
+      ],
+    );
+  },
+);
+
+class _Fact extends StatelessWidget {
+  const _Fact(this.icon, this.text);
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => FactRow(icon, text);
+}
+
+class FactRow extends StatelessWidget {
+  const FactRow(this.icon, this.text, {super.key});
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: context.c.faint),
+        gap(10),
+        Expanded(
+          child: Text(text, style: T.small.copyWith(color: context.c.soft)),
+        ),
+      ],
+    ),
+  );
+}
+
+class BookingRow extends StatelessWidget {
+  const BookingRow(this.b, {super.key});
+  final Booking b;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final p = s.provider(b.providerId)!;
+    final (label, tone) = bookingTag(b.status);
+    return Item(
+      lead: DateBlock(
+        b.start,
+        tone: b.status.isOpen ? ToneName.teal : ToneName.plain,
+      ),
+      title: b.what,
+      sub: '${When.time(b.start)}, ${p.name}',
+      note:
+          'For ${s.family.member(b.memberId)?.name ?? ''}, ${b.mode.label.toLowerCase()}',
+      trail: b.status == BookingStatus.confirmed
+          ? null
+          : Tag(label, tone: tone),
+      go: b.status == BookingStatus.confirmed,
+      onTap: () => context.push('/f/booking/${b.id}'),
+    );
+  }
+}
+
+class DateBlock extends StatelessWidget {
+  const DateBlock(this.d, {super.key, this.tone = ToneName.teal});
+  final DateTime d;
+  final ToneName tone;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.c.tone(tone);
+    return Semantics(
+      label: When.full(d),
+      child: ExcludeSemantics(
+        child: Container(
+          width: 50,
+          padding: const EdgeInsets.fromLTRB(2, 8, 2, 5),
+          decoration: BoxDecoration(
+            color: t.tint,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(25),
+              bottom: Radius.circular(6),
+            ),
+          ),
+          child: Column(
+            children: [
+              Text(
+                '${d.day}',
+                textScaler: TextScaler.noScaling,
+                style: T.head.copyWith(height: 1.05, color: t.deep),
+              ),
+              Text(
+                When.date(d).split(' ').last,
+                textScaler: TextScaler.noScaling,
+                style: T.label.copyWith(fontSize: 13, color: t.deep),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ProviderRow extends StatelessWidget {
+  const ProviderRow(this.p, {super.key, this.plan, this.city});
+  final Provider p;
+
+  /// The city being searched. Someone elsewhere is listed for video only.
+  final String? plan, city;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final n = needOf(p.specialty);
+    final r = s.rating(p.id);
+    final next = p.kind == ProviderKind.clinic ? null : s.nextSlot(p);
+    return InkWell(
+      onTap: () => context.push(
+        '/f/provider/${p.id}${plan == null ? '' : '?plan=$plan'}',
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: gutter, vertical: 15),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ArchPortrait(
+              name: p.name,
+              tone: c.tone(n.tone),
+              size: 62,
+              icon: p.kind == ProviderKind.person ? null : n.icon,
+            ),
+            gap(14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name, style: T.strong.copyWith(color: c.ink)),
+                  Text(
+                    '${n.label}${p.years > 0 ? ', ${count(p.years, 'year')}' : ''}',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  Text(
+                    city != null && p.city != city
+                        ? 'By video, from ${p.city}'
+                        : '${p.area}, ${p.city}',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  gap(6),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (r != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(PhFill.star, size: 15, color: c.amber),
+                            gap(4),
+                            Text(
+                              '${r.toStringAsFixed(1)} (${s.reviewsOf(p.id).length})',
+                              style: T.label.copyWith(color: c.ink),
+                            ),
+                          ],
+                        ),
+                      if (next != null)
+                        Text(
+                          When.both(next, s.now),
+                          style: T.label.copyWith(color: c.tealDeep),
+                        ),
+                      if (p.fromPrice > 0)
+                        Text(
+                          'from ${money(p.fromPrice)}',
+                          style: T.label.copyWith(color: c.ink),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ProductTile extends StatelessWidget {
+  const ProductTile(this.p, {super.key});
+  final Product p;
+
+  static ToneName tone(Product p) => switch (p.shelf) {
+    Shelf.mother => ToneName.coral,
+    Shelf.newborn => ToneName.amber,
+    Shelf.child => ToneName.blue,
+    Shelf.bundle => ToneName.teal,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c, t = c.tone(tone(p));
+    return InkWell(
+      onTap: () => context.push('/f/product/${p.id}'),
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 132,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: t.tint,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(productIcons[p.icon], size: 54, color: t.deep),
+          ),
+          gap(9),
+          Text(
+            p.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: T.small.copyWith(fontWeight: FontWeight.w500, color: c.ink),
+          ),
+          gap(2),
+          Text(
+            p.stock > 0 ? money(p.price) : 'Out of stock',
+            style: T.strong.copyWith(color: p.stock > 0 ? c.ink : c.faint),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProductGrid extends StatelessWidget {
+  const ProductGrid(this.items, {super.key});
+  final List<Product> items;
+  @override
+  Widget build(BuildContext context) => Pad(
+    child: LayoutBuilder(
+      builder: (_, box) {
+        final n = (box.maxWidth / 190).floor().clamp(2, 5);
+        final w = (box.maxWidth - 16 * (n - 1)) / n;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 24,
+          children: [
+            for (final p in items) SizedBox(width: w, child: ProductTile(p)),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// Choose who this is about. Names, not a menu, because there are few.
+class WhoRow extends StatelessWidget {
+  const WhoRow({super.key, this.only, this.onDark = false});
+  final bool Function(Member)? only;
+  final bool onDark;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final list = s.family.members.where(only ?? (_) => true).toList();
+    if (list.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: PickRow([
+        for (final m in list)
+          Pick(
+            m.name,
+            s.member.id == m.id,
+            () => context.act.change(() => context.act.memberId = m.id),
+          ),
+      ]),
+    );
+  }
+}
+
+class Missing extends StatelessWidget {
+  const Missing({super.key, this.home = '/'});
+  final String home;
+  @override
+  Widget build(BuildContext context) => Screen(
+    home: home,
+    children: const [Blank('Not found', 'This may have been removed.')],
+  );
+}
+
+List<PlanItem> openPlan(Store s, Member m) =>
+    s.planFor(m).where((i) => i.doneOn == null).toList();

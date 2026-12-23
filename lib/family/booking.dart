@@ -1,0 +1,878 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../app/scope.dart';
+import '../design/kit.dart';
+import '../domain/content.dart';
+import '../domain/models.dart';
+import '../domain/store.dart';
+import 'care.dart';
+import 'shared.dart';
+
+class BookPage extends StatefulWidget {
+  const BookPage(this.id, {super.key, this.service, this.plan});
+  final String id;
+  final String? service, plan;
+  @override
+  State<BookPage> createState() => _BookPageState();
+}
+
+class _BookPageState extends State<BookPage> {
+  late final Set<String> chosen;
+  late String who;
+  DateTime? on, slot;
+  PayWith pay = PayWith.upi;
+  bool share = true;
+  final reason = TextEditingController();
+  final address = TextEditingController();
+  String? problem;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = context.act, p = s.provider(widget.id);
+    final plan = widget.plan;
+    chosen = {
+      if (p != null && p.services.isNotEmpty)
+        p.services.where((x) => x.id == widget.service).firstOrNull?.id ??
+            _guess(p, plan) ??
+            p.services.first.id,
+    };
+    who = s.member.id;
+    address.text = s.family.address;
+  }
+
+  /// Match the plan item to the service a parent would expect to see selected.
+  static String? _guess(Provider p, String? plan) {
+    final word = switch (plan) {
+      'p.nt' => 'early scan',
+      'p.anomaly' => 'detailed scan',
+      'p.ogtt' => 'sugar',
+      'p.bloods' => 'first pregnancy panel',
+      'p.visit1' => 'first visit',
+      'p.class' => 'class',
+      'n.screen' => 'newborn screening',
+      'n.hearing' => 'newborn hearing',
+      'c.6m' => 'solids',
+      final x? when x.startsWith('v.') => 'vaccin',
+      _ => null,
+    };
+    return word == null
+        ? null
+        : p.services
+              .where((x) => x.name.toLowerCase().contains(word))
+              .firstOrNull
+              ?.id;
+  }
+
+  @override
+  void dispose() {
+    reason.dispose();
+    address.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c, p = s.provider(widget.id);
+    if (p == null || !p.isLive || p.services.isEmpty)
+      return const Missing(home: '/f/care');
+    final lab = p.kind == ProviderKind.lab;
+    final sv = p.services.where((x) => chosen.contains(x.id)).toList();
+    final minutes = sv.isEmpty
+        ? 15
+        : sv.map((x) => x.minutes).reduce((a, b) => a > b ? a : b);
+    final days = [
+      for (var i = 0; i < 28; i++)
+        if (s.slots(p, addDays(day(s.now), i), minutes).isNotEmpty)
+          addDays(day(s.now), i),
+    ].take(10).toList();
+    final d = days.contains(on) ? on : days.firstOrNull;
+    final slots = d == null ? <DateTime>[] : s.slots(p, d, minutes);
+    final pick = slots.contains(slot) ? slot : null;
+    final total = sv.fold(0, (a, x) => a + x.price);
+    final home = homeVisit(p, sv);
+    final ready =
+        pick != null &&
+        sv.isNotEmpty &&
+        (!home || address.text.trim().length > 8);
+
+    return Screen(
+      home: '/f/provider/${p.id}',
+      title: lab ? 'Book a home collection' : 'Book a visit',
+      lead: p.name,
+      bottom: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(money(total), style: T.head.copyWith(color: c.ink)),
+                Text(
+                  pick == null ? 'Choose a time' : When.both(pick, s.now),
+                  style: T.small.copyWith(color: c.soft),
+                ),
+              ],
+            ),
+          ),
+          gap(12),
+          Btn(
+            'Request booking',
+            ready ? () => _book(context, p, sv, pick, home) : null,
+            wide: false,
+          ),
+        ],
+      ),
+      children: [
+        if (problem != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Note(problem!, tone: ToneName.coral, icon: Ph.warning),
+          ),
+        Pad(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (s.family.members.length > 1)
+                Labelled(
+                  'Who is it for?',
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final m in s.family.members)
+                        Pick(
+                          m.name,
+                          who == m.id,
+                          () => setState(() => who = m.id),
+                        ),
+                    ],
+                  ),
+                ),
+              Labelled(
+                lab ? 'Which tests?' : 'What do you need?',
+                Column(
+                  children: [
+                    for (final x in p.services)
+                      Semantics(
+                        selected: chosen.contains(x.id),
+                        child: InkWell(
+                          onTap: () => setState(() {
+                            if (lab) {
+                              chosen.contains(x.id)
+                                  ? chosen.remove(x.id)
+                                  : chosen.add(x.id);
+                            } else {
+                              chosen
+                                ..clear()
+                                ..add(x.id);
+                            }
+                          }),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              border: Border(bottom: BorderSide(color: c.line)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  chosen.contains(x.id)
+                                      ? (lab
+                                            ? PhFill.checkSquare
+                                            : PhFill.radioButton)
+                                      : (lab ? Ph.square : Ph.circle),
+                                  size: 26,
+                                  color: chosen.contains(x.id)
+                                      ? c.action
+                                      : c.faint,
+                                ),
+                                gap(12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        x.name,
+                                        style: T.strong.copyWith(color: c.ink),
+                                      ),
+                                      if (!lab)
+                                        Text(
+                                          '${x.mode.label}, ${x.minutes >= 120 ? '${x.minutes ~/ 60} hours' : '${x.minutes} min'}',
+                                          style: T.small.copyWith(
+                                            color: c.soft,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  money(x.price),
+                                  style: T.strong.copyWith(color: c.ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Pad(
+          bottom: 8,
+          child: Text(
+            'When?',
+            style: T.label.copyWith(fontSize: 15, color: c.ink),
+          ),
+        ),
+        SlotPicker(
+          days: days,
+          on: d,
+          slots: slots,
+          slot: pick,
+          now: s.now,
+          onDay: (x) => setState(() => (on = x, slot = null)),
+          onSlot: (x) => setState(() => (on = d, slot = x)),
+        ),
+        gap(20),
+        Pad(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (home)
+                Labelled(
+                  'Address',
+                  Input(
+                    address,
+                    label: 'Address',
+                    lines: 2,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              Labelled(
+                'Anything they should know?',
+                Input(
+                  reason,
+                  label: 'Reason',
+                  lines: 2,
+                  hint: 'Symptoms, worries or questions',
+                  max: 300,
+                ),
+              ),
+              Labelled(
+                'Payment',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final x in PayWith.values)
+                      Pick(x.label, pay == x, () => setState(() => pay = x)),
+                  ],
+                ),
+                help: 'This is a preview, so no money is taken.',
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: share,
+                onChanged: (v) => setState(() => share = v),
+                title: Text(
+                  'Share ${s.family.member(who)?.name ?? ''}’s records',
+                  style: T.strong.copyWith(color: c.ink),
+                ),
+                subtitle: Text(
+                  'For 30 days, so you do not have to explain everything again. You can stop at any time.',
+                  style: T.small.copyWith(color: c.soft),
+                ),
+              ),
+              gap(14),
+              Text(
+                'Free to cancel until ${Store.freeCancelHours} hours before. After that, visits paid in advance are not refunded.',
+                style: T.small.copyWith(color: c.faint),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _book(
+    BuildContext context,
+    Provider p,
+    List<Service> sv,
+    DateTime at,
+    bool home,
+  ) {
+    final s = context.act;
+    final plan =
+        widget.plan != null &&
+            s.family.member(who) != null &&
+            s.planFor(s.family.member(who)!).any((i) => i.id == widget.plan)
+        ? widget.plan
+        : null;
+    final b = s.book(
+      p: p,
+      services: sv,
+      start: at,
+      forMember: who,
+      pay: pay,
+      reason: reason.text.trim(),
+      address: home ? address.text.trim() : '',
+      planItem: plan,
+      share: share,
+    );
+    if (b == null) {
+      setState(() {
+        slot = null;
+        problem = 'Someone just took that time. Please choose another.';
+      });
+      return;
+    }
+    if (home && s.family.address.isEmpty)
+      s.change(() => s.family.address = address.text.trim());
+    context.go('/f/today');
+    context.push('/f/booking/${b.id}');
+  }
+}
+
+class SlotPicker extends StatelessWidget {
+  const SlotPicker({
+    super.key,
+    required this.days,
+    required this.on,
+    required this.slots,
+    required this.slot,
+    required this.now,
+    required this.onDay,
+    required this.onSlot,
+  });
+  final List<DateTime> days, slots;
+  final DateTime? on, slot;
+  final DateTime now;
+  final ValueChanged<DateTime> onDay, onSlot;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    if (days.isEmpty)
+      return const Blank(
+        'No free times',
+        'There is nothing open in the next four weeks.',
+      );
+    final parts = [
+      ('Morning', slots.where((x) => x.hour < 12)),
+      ('Afternoon', slots.where((x) => x.hour >= 12 && x.hour < 17)),
+      ('Evening', slots.where((x) => x.hour >= 17)),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PickRow([
+          for (final d in days)
+            Pick(
+              switch (daysBetween(now, d)) {
+                0 => 'Today',
+                1 => 'Tomorrow',
+                _ => '${When.weekday(d)} ${d.day}',
+              },
+              d == on,
+              () => onDay(d),
+            ),
+        ]),
+        for (final (name, list) in parts)
+          if (list.isNotEmpty)
+            Pad(
+              top: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: T.small.copyWith(color: c.soft)),
+                  gap(6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final x in list)
+                        Pick(When.time(x), x == slot, () => onSlot(x)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class BookingsPage extends StatelessWidget {
+  const BookingsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final all = s.myBookings;
+    final open = all.where((b) => b.status.isOpen).toList().reversed.toList();
+    final past = all.where((b) => !b.status.isOpen).toList();
+    return Screen(
+      home: '/f/family',
+      title: tr('Bookings'),
+      children: [
+        if (open.isEmpty)
+          Blank(
+            'Nothing booked',
+            'Find a doctor, a test or home care.',
+            action: 'Find care',
+            onAction: () => context.go('/f/care'),
+          )
+        else
+          Rows([for (final b in open) BookingRow(b)], indent: 84),
+        if (past.isNotEmpty)
+          Section(
+            'Earlier',
+            children: [
+              Rows([for (final b in past) BookingRow(b)], indent: 84),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class BookingPage extends StatelessWidget {
+  const BookingPage(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c, b = s.booking(id);
+    if (b == null || b.familyId != s.familyId)
+      return const Missing(home: '/f/bookings');
+    final p = s.provider(b.providerId)!, m = s.family.member(b.memberId);
+    final (label, tone) = bookingTag(b.status);
+    final rev = s.reviewFor(b.id);
+    final canMove =
+        b.status == BookingStatus.requested ||
+        b.status == BookingStatus.confirmed;
+    final steps = [
+      'Requested',
+      'Confirmed',
+      p.kind == ProviderKind.lab ? 'Collected' : 'Visit',
+      p.kind == ProviderKind.lab ? 'Report' : 'Notes',
+    ];
+    final at = switch (b.status) {
+      BookingStatus.requested => 1,
+      BookingStatus.confirmed => 2,
+      BookingStatus.started => 3,
+      BookingStatus.completed => 4,
+      _ => 0,
+    };
+    return Screen(
+      home: '/f/bookings',
+      children: [
+        Pad(
+          bottom: 16,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Tag(label, tone: tone),
+              gap(10),
+              Text(
+                When.near(b.start, s.now),
+                style: T.display.copyWith(fontSize: 38, color: c.ink),
+              ),
+              Text(
+                '${When.time(b.start)}, ${b.mode.label.toLowerCase()}',
+                style: T.head.copyWith(color: c.soft),
+              ),
+            ],
+          ),
+        ),
+        if (at > 0)
+          Pad(
+            bottom: 18,
+            child: Column(
+              children: [
+                Viaduct(
+                  current: at,
+                  progress: at == 3 ? .5 : 0,
+                  tones: List.filled(4, c.teal),
+                  height: 34,
+                ),
+                Container(height: 2, color: c.ink),
+                gap(5),
+                Row(
+                  children: [
+                    for (final (i, x) in steps.indexed)
+                      Expanded(
+                        child: Text(
+                          x,
+                          textAlign: TextAlign.center,
+                          style: T.label.copyWith(
+                            fontSize: 13,
+                            color: i < at ? c.ink : c.faint,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        if (b.status == BookingStatus.requested)
+          Note(
+            '${p.name} usually replies within a few hours. You will see it under alerts.',
+          ),
+        if (b.status == BookingStatus.requested && p.sample)
+          Pad(
+            top: 4,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Quiet('Preview: open ${p.name}’s side and reply', () {
+                context.act.enterProvider(p.id);
+                context.go('/p/today');
+                context.push('/p/booking/${b.id}');
+              }),
+            ),
+          ),
+        if (b.status == BookingStatus.declined ||
+            b.status == BookingStatus.cancelled ||
+            b.status == BookingStatus.missed)
+          Note(switch (b.status) {
+            BookingStatus.missed => 'This visit was marked as missed.',
+            _ =>
+              b.refunded
+                  ? 'Your payment of ${money(b.total)} goes back to where it came from.'
+                  : (b.paid
+                        ? 'This was cancelled less than ${Store.freeCancelHours} hours before, so it is not refunded.'
+                        : 'Nothing was charged.'),
+          }),
+        if (b.visitNote.isNotEmpty)
+          Section(
+            'Notes from ${p.name}',
+            top: 20,
+            children: [
+              Panel(
+                tone: ToneName.teal,
+                child: SelectableText(
+                  b.visitNote,
+                  style: T.body.copyWith(color: c.ink),
+                ),
+              ),
+            ],
+          ),
+        if (b.followUp != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Item(
+              lead: const Glyph(Ph.arrowClockwise, tone: ToneName.amber),
+              title: 'Follow-up around ${When.nearIn(b.followUp!, s.now)}',
+              sub: 'Suggested by ${p.name}',
+              trail: Btn(
+                tr('Book'),
+                () => context.push('/f/book/${p.id}'),
+                small: true,
+              ),
+            ),
+          ),
+        Section(
+          'Details',
+          top: 20,
+          children: [
+            Item(
+              lead: ArchPortrait(
+                name: p.name,
+                tone: c.tone(needOf(p.specialty).tone),
+                size: 54,
+                icon: p.kind == ProviderKind.person
+                    ? null
+                    : needOf(p.specialty).icon,
+              ),
+              title: p.name,
+              sub: needOf(p.specialty).label,
+              go: true,
+              onTap: () => context.push('/f/provider/${p.id}'),
+            ),
+            Pad(
+              child: Column(
+                children: [
+                  FactRow(Ph.user, 'For ${m?.name ?? 'a family member'}'),
+                  FactRow(
+                    b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
+                    switch (b.mode) {
+                      Mode.home => b.address,
+                      Mode.video =>
+                        'By video. The link opens here 10 minutes before.',
+                      _ => '${p.place}, ${p.area}, ${p.city}',
+                    },
+                  ),
+                  if (b.reason.isNotEmpty) FactRow(Ph.note, b.reason),
+                ],
+              ),
+            ),
+            gap(8),
+            Pad(
+              child: Column(
+                children: [
+                  for (final l in b.lines) _Money(l.name, l.total),
+                  _Money(
+                    b.refunded
+                        ? 'Refunded'
+                        : (b.paid
+                              ? 'Paid by ${b.pay == PayWith.atVisit ? 'you at the visit' : b.pay.label}'
+                              : 'To pay at the visit'),
+                    b.total,
+                    strong: true,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        gap(20),
+        if (b.status == BookingStatus.completed && rev == null) _WriteReview(b),
+        if (rev != null)
+          Section('Your review', top: 10, children: [ReviewRow(rev)]),
+        Pad(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (b.mode == Mode.video &&
+                  b.status == BookingStatus.confirmed) ...[
+                Btn(
+                  'Join video call',
+                  b.start.difference(s.now).inMinutes <= 10
+                      ? () => say(
+                          context,
+                          'Video calls open once Bridgr is connected to a server.',
+                        )
+                      : null,
+                  icon: Ph.videoCamera,
+                ),
+                gap(10),
+              ],
+              Btn(
+                'Message ${p.name}',
+                () => context.push('/f/chat/${p.id}'),
+                second: true,
+                icon: Ph.chatCircle,
+              ),
+              if (canMove) ...[
+                gap(10),
+                Btn(
+                  'Change the time',
+                  () => moveSheet(context, b, byFamily: true),
+                  second: true,
+                  icon: Ph.clockClockwise,
+                ),
+                gap(10),
+                Btn(
+                  'Cancel this booking',
+                  () => _cancel(context, b),
+                  second: true,
+                  danger: true,
+                ),
+              ],
+              if (!b.status.isOpen) ...[
+                gap(10),
+                Btn(
+                  'Book again',
+                  () => context.push(
+                    '/f/book/${p.id}?service=${b.lines.first.ref}',
+                  ),
+                  second: true,
+                  icon: Ph.arrowClockwise,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _cancel(BuildContext context, Booking b) async {
+    final s = context.act;
+    final ok = await confirm(
+      context,
+      title: 'Cancel this booking?',
+      text: !b.paid
+          ? 'You have not paid, so there is nothing to refund.'
+          : (s.refundable(b)
+                ? 'You will get ${money(b.total)} back in full.'
+                : 'It is less than ${Store.freeCancelHours} hours away, so ${money(b.total)} will not be refunded.'),
+      yes: 'Cancel booking',
+      no: 'Keep it',
+      danger: true,
+    );
+    if (ok) s.cancel(b, byFamily: true);
+  }
+}
+
+class _Money extends StatelessWidget {
+  const _Money(this.k, this.v, {this.strong = false});
+  final String k;
+  final int v;
+  final bool strong;
+  @override
+  Widget build(BuildContext context) => MoneyRow(k, v, strong: strong);
+}
+
+class MoneyRow extends StatelessWidget {
+  const MoneyRow(
+    this.k,
+    this.v, {
+    super.key,
+    this.strong = false,
+    this.minus = false,
+  });
+  final String k;
+  final int v;
+  final bool strong, minus;
+  @override
+  Widget build(BuildContext context) {
+    final st = (strong ? T.strong : T.body).copyWith(
+      color: strong ? context.c.ink : context.c.soft,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: strong
+          ? BoxDecoration(
+              border: Border(top: BorderSide(color: context.c.line)),
+            )
+          : null,
+      child: Row(
+        children: [
+          Expanded(child: Text(k, style: st)),
+          gap(12),
+          Text(
+            '${minus ? '−' : ''}${money(v)}',
+            style: st.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WriteReview extends StatefulWidget {
+  const _WriteReview(this.b);
+  final Booking b;
+  @override
+  State<_WriteReview> createState() => _WriteReviewState();
+}
+
+class _WriteReviewState extends State<_WriteReview> {
+  int stars = 0;
+  final text = TextEditingController();
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Panel(
+      tone: ToneName.amber,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('How was it?', style: T.head.copyWith(color: context.c.ink)),
+          gap(4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Stars(
+              stars.toDouble(),
+              size: 32,
+              onPick: (v) => setState(() => stars = v),
+            ),
+          ),
+          if (stars > 0) ...[
+            gap(8),
+            Input(
+              text,
+              label: 'Your review',
+              lines: 2,
+              max: 400,
+              hint: 'What should other parents know?',
+            ),
+            gap(12),
+            Btn('Post review', () {
+              context.act.review(widget.b, stars, text.text.trim());
+              say(context, 'Thank you');
+            }),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> moveSheet(
+  BuildContext context,
+  Booking b, {
+  required bool byFamily,
+}) {
+  final s = context.act, p = s.provider(b.providerId)!;
+  DateTime? on, slot;
+  return sheet(
+    context,
+    title: 'Choose a new time',
+    body: (ctx, set) {
+      final days = [
+        for (var i = 0; i < 28; i++)
+          if (s
+              .slots(p, addDays(day(s.now), i), b.minutes, moving: b.id)
+              .isNotEmpty)
+            addDays(day(s.now), i),
+      ].take(8).toList();
+      final d = days.contains(on) ? on : days.firstOrNull;
+      final slots = d == null
+          ? <DateTime>[]
+          : s.slots(p, d, b.minutes, moving: b.id);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Now ${When.bothIn(b.start, s.now)}',
+            style: T.body.copyWith(color: ctx.c.soft),
+          ),
+          gap(12),
+          Transform.translate(
+            offset: Offset.zero,
+            child: SlotPicker(
+              days: days,
+              on: d,
+              slots: slots,
+              slot: slot,
+              now: s.now,
+              onDay: (x) => set(() => (on = x, slot = null)),
+              onSlot: (x) => set(() => (on = d, slot = x)),
+            ),
+          ),
+          gap(20),
+          Btn(
+            'Move booking',
+            slot == null
+                ? null
+                : () {
+                    final ok = s.move(b, slot!, byFamily: byFamily);
+                    Navigator.pop(ctx);
+                    say(
+                      context,
+                      ok
+                          ? 'Moved to ${When.bothIn(b.start, s.now)}'
+                          : 'That time was just taken. Try another.',
+                    );
+                  },
+          ),
+        ],
+      );
+    },
+  );
+}

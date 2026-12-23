@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Bridgr joins pregnancy, birth, newborn and child care: your plan, your records, and people you can book.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bridgr">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>Bridgr</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #fff; }
+    #wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; font: 500 17px/1.4 system-ui, sans-serif; color: #12233B; }
+    #wait path { stroke-dasharray: 100; animation: span 1.6s ease-in-out infinite alternate; }
+    @keyframes span { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { #wait path { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="wait" role="status">
+    <svg width="96" height="56" viewBox="0 0 96 56" fill="none" aria-hidden="true">
+      <path d="M8 56a40 40 0 0 1 80 0" pathLength="100" stroke="#009990" stroke-width="14"/>
+      <circle cx="48" cy="46" r="10" fill="#E6816F"/>
+    </svg>
+    <span>Opening Bridgr</span>
+  </div>
+  <noscript>Bridgr needs JavaScript to run.</noscript>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var w = document.getElementById('wait'); if (w) w.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

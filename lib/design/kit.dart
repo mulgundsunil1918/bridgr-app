@@ -1,0 +1,945 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'icons.dart';
+import 'tokens.dart';
+
+export 'icons.dart';
+export 'span.dart';
+export 'tokens.dart';
+
+/// Horizontal page margin.
+const gutter = 20.0;
+
+SizedBox gap(double v) => SizedBox(height: v, width: v);
+
+/// A page: optional back button, a title that scrolls with the content, and an
+/// optional action bar that stays within thumb reach.
+class Screen extends StatelessWidget {
+  const Screen({
+    super.key,
+    this.title,
+    this.lead,
+    this.actions = const [],
+    required this.children,
+    this.bottom,
+    this.width = 720,
+    this.back = true,
+    this.home = '/',
+    this.header,
+    this.controller,
+    this.reverse = false,
+  });
+
+  final String? title, lead;
+  final List<Widget> actions, children;
+  final Widget? bottom, header;
+  final double width;
+  final bool back, reverse;
+
+  /// Where "back" goes when this page was opened from a link.
+  final String home;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final side = MediaQuery.sizeOf(context).width;
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final pad = ((box.maxWidth - width) / 2).clamp(0.0, side);
+            Widget inset(Widget w) => Padding(
+              padding: EdgeInsets.symmetric(horizontal: pad),
+              child: w,
+            );
+            return Column(
+              children: [
+                if (back || actions.isNotEmpty)
+                  inset(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+                      child: Row(
+                        children: [
+                          if (back)
+                            IconAct(
+                              Ph.arrowLeft,
+                              'Back',
+                              () => context.canPop()
+                                  ? context.pop()
+                                  : context.go(home),
+                            ),
+                          const Spacer(),
+                          ...actions,
+                        ],
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: ListView(
+                    controller: controller,
+                    reverse: reverse,
+                    padding: EdgeInsets.fromLTRB(pad, 0, pad, 40),
+                    children: [
+                      ?header,
+                      if (title != null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            gutter,
+                            back || actions.isNotEmpty ? 6 : 24,
+                            gutter,
+                            lead == null ? 18 : 6,
+                          ),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              title!,
+                              style: T.title.copyWith(color: c.ink),
+                            ),
+                          ),
+                        ),
+                      if (lead != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            gutter,
+                            0,
+                            gutter,
+                            20,
+                          ),
+                          child: Text(
+                            lead!,
+                            style: T.body.copyWith(color: c.soft),
+                          ),
+                        ),
+                      ...children,
+                    ],
+                  ),
+                ),
+                if (bottom != null)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: c.ground,
+                      border: Border(top: BorderSide(color: c.line)),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: inset(
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            gutter,
+                            12,
+                            gutter,
+                            12,
+                          ),
+                          child: bottom,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class Pad extends StatelessWidget {
+  const Pad({super.key, required this.child, this.top = 0, this.bottom = 0});
+  final Widget child;
+  final double top, bottom;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(gutter, top, gutter, bottom),
+    child: child,
+  );
+}
+
+class Rule extends StatelessWidget {
+  const Rule({super.key, this.indent = gutter});
+  final double indent;
+  @override
+  Widget build(BuildContext context) => Divider(
+    height: 1,
+    thickness: 1,
+    indent: indent,
+    endIndent: gutter,
+    color: context.c.line,
+  );
+}
+
+class Section extends StatelessWidget {
+  const Section(
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+    required this.children,
+    this.top = 32,
+  });
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  final List<Widget> children;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: EdgeInsets.fromLTRB(gutter, top, gutter - 8, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: T.head.copyWith(color: context.c.ink),
+                ),
+              ),
+            ),
+            if (action != null) Quiet(action!, onAction),
+          ],
+        ),
+      ),
+      ...children,
+    ],
+  );
+}
+
+/// Rows separated by hairlines. The default way to show more than one thing.
+class Rows extends StatelessWidget {
+  const Rows(this.children, {super.key, this.indent = gutter});
+  final List<Widget> children;
+  final double indent;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, w) in children.indexed) ...[
+        if (i > 0) Rule(indent: indent),
+        w,
+      ],
+    ],
+  );
+}
+
+class Item extends StatelessWidget {
+  const Item({
+    super.key,
+    required this.title,
+    this.sub,
+    this.note,
+    this.lead,
+    this.trail,
+    this.onTap,
+    this.go = false,
+    this.strike = false,
+  });
+  final String title;
+  final String? sub, note;
+  final Widget? lead, trail;
+  final VoidCallback? onTap;
+
+  /// Shows the arrow that says "this opens something".
+  final bool go, strike;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: gutter, vertical: 13),
+        child: Row(
+          children: [
+            if (lead != null) ...[lead!, gap(14)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: T.strong.copyWith(
+                      color: strike ? c.faint : c.ink,
+                      decoration: strike ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  if (sub != null && sub!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(sub!, style: T.small.copyWith(color: c.soft)),
+                    ),
+                  if (note != null && note!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        note!,
+                        style: T.small.copyWith(color: c.faint),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (trail != null) ...[gap(12), trail!],
+            if (go) ...[gap(8), Icon(Ph.caretRight, size: 18, color: c.faint)],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Icon on a tint, in the shape of an arch. Never decorative on its own.
+class Glyph extends StatelessWidget {
+  const Glyph(
+    this.icon, {
+    super.key,
+    this.tone = ToneName.teal,
+    this.size = 44,
+  });
+  final IconData icon;
+  final ToneName tone;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.c.tone(tone);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: t.tint,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(size / 2),
+          bottom: const Radius.circular(6),
+        ),
+      ),
+      child: Icon(icon, size: size * .5, color: t.deep),
+    );
+  }
+}
+
+class Btn extends StatelessWidget {
+  const Btn(
+    this.label,
+    this.onTap, {
+    super.key,
+    this.icon,
+    this.second = false,
+    this.danger = false,
+    this.small = false,
+    this.wide = true,
+  });
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final bool second, danger, small, wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final off = onTap == null;
+    final fill = second ? Colors.transparent : (danger ? c.danger : c.action);
+    final ink = second
+        ? (danger ? c.danger : c.ink)
+        : (danger ? c.ground : c.onAction);
+    final b = TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        backgroundColor: off && !second ? c.band : fill,
+        foregroundColor: ink,
+        disabledForegroundColor: c.faint,
+        minimumSize: Size(small ? 0 : 64, small ? 44 : 52),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: EdgeInsets.symmetric(horizontal: small ? 16 : 20, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(small ? 10 : 12),
+          side: second
+              ? BorderSide(color: off ? c.line : c.faint, width: 1.2)
+              : BorderSide.none,
+        ),
+        textStyle: small ? T.label.copyWith(fontSize: 15) : T.strong,
+      ),
+      child: Row(
+        mainAxisSize: wide && !small ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 20), gap(8)],
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
+        ],
+      ),
+    );
+    return b;
+  }
+}
+
+class Quiet extends StatelessWidget {
+  const Quiet(this.label, this.onTap, {super.key, this.danger = false});
+  final String label;
+  final VoidCallback? onTap;
+  final bool danger;
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: danger ? context.c.danger : context.c.action,
+      minimumSize: const Size(48, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      textStyle: T.label.copyWith(fontSize: 15),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    ),
+    child: Text(label),
+  );
+}
+
+class IconAct extends StatelessWidget {
+  const IconAct(this.icon, this.label, this.onTap, {super.key, this.badge = 0});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final int badge;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: badge > 0 ? '$label, $badge new' : label,
+    onPressed: onTap,
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    icon: Badge(
+      isLabelVisible: badge > 0,
+      backgroundColor: context.c.coralDeep,
+      textColor: context.c.ground,
+      label: Text('$badge', textScaler: TextScaler.noScaling),
+      child: Icon(icon, size: 24, color: context.c.ink),
+    ),
+  );
+}
+
+class Pick extends StatelessWidget {
+  const Pick(this.label, this.on, this.onTap, {super.key, this.icon});
+  final String label;
+  final bool on;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: on ? c.ink : c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: on ? c.ink : c.line, width: 1.2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 18, color: on ? c.ground : c.soft),
+                    gap(6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: T.label.copyWith(
+                        fontSize: 15,
+                        color: on
+                            ? c.ground
+                            : (onTap == null ? c.faint : c.ink),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One-line, swipeable set of choices.
+class PickRow extends StatelessWidget {
+  const PickRow(this.children, {super.key});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: gutter),
+    child: Row(
+      children: [
+        for (final (i, w) in children.indexed) ...[if (i > 0) gap(8), w],
+      ],
+    ),
+  );
+}
+
+class Tag extends StatelessWidget {
+  const Tag(this.label, {super.key, this.tone = ToneName.plain});
+  final String label;
+  final ToneName tone;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.c.tone(tone);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: t.tint,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(label, style: T.label.copyWith(color: t.deep)),
+    );
+  }
+}
+
+/// Tinted panel for the one thing on a page that must not be missed.
+class Panel extends StatelessWidget {
+  const Panel({
+    super.key,
+    required this.child,
+    this.tone = ToneName.plain,
+    this.pad = 18,
+    this.onTap,
+  });
+  final Widget child;
+  final ToneName tone;
+  final double pad;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: gutter),
+    child: Material(
+      color: context.c.tone(tone).tint,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: EdgeInsets.all(pad), child: child),
+      ),
+    ),
+  );
+}
+
+class Note extends StatelessWidget {
+  const Note(this.text, {super.key, this.tone = ToneName.plain, this.icon});
+  final String text;
+  final ToneName tone;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.c.tone(tone);
+    return Panel(
+      tone: tone,
+      pad: 14,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon ?? Ph.info, size: 20, color: t.deep),
+          gap(10),
+          Expanded(
+            child: Text(text, style: T.small.copyWith(color: context.c.ink)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class Blank extends StatelessWidget {
+  const Blank(this.title, this.text, {super.key, this.action, this.onAction});
+  final String title, text;
+  final String? action;
+  final VoidCallback? onAction;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(gutter, 24, gutter, 24),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: T.head.copyWith(color: context.c.ink)),
+        gap(4),
+        Text(text, style: T.body.copyWith(color: context.c.soft)),
+        if (action != null) ...[
+          gap(16),
+          Btn(action!, onAction, small: true, second: true),
+        ],
+      ],
+    ),
+  );
+}
+
+class Labelled extends StatelessWidget {
+  const Labelled(this.label, this.child, {super.key, this.help});
+  final String label;
+  final String? help;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: T.label.copyWith(fontSize: 15, color: context.c.ink),
+        ),
+        if (help != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(help!, style: T.small.copyWith(color: context.c.faint)),
+          ),
+        gap(8),
+        child,
+      ],
+    ),
+  );
+}
+
+class Input extends StatelessWidget {
+  const Input(
+    this.ctrl, {
+    super.key,
+    this.hint,
+    this.lines = 1,
+    this.type,
+    this.error,
+    this.onChanged,
+    this.prefix,
+    this.suffix,
+    this.max,
+    this.label,
+    this.onDone,
+    this.focus = false,
+  });
+  final TextEditingController ctrl;
+  final String? hint, error, prefix, suffix, label;
+  final int lines;
+  final int? max;
+  final TextInputType? type;
+  final ValueChanged<String>? onChanged, onDone;
+  final bool focus;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    child: TextField(
+      controller: ctrl,
+      autofocus: focus,
+      minLines: lines,
+      maxLines: lines == 1 ? 1 : lines + 3,
+      maxLength: max,
+      keyboardType: type,
+      onChanged: onChanged,
+      onSubmitted: onDone,
+      style: T.body.copyWith(color: context.c.ink),
+      decoration: InputDecoration(
+        hintText: hint,
+        errorText: error,
+        prefixText: prefix,
+        suffixText: suffix,
+        counterText: '',
+      ),
+    ),
+  );
+}
+
+class DateField extends StatelessWidget {
+  const DateField(
+    this.value,
+    this.onPick, {
+    super.key,
+    required this.first,
+    required this.last,
+    this.hint = 'Choose a date',
+    required this.show,
+  });
+  final DateTime? value;
+  final ValueChanged<DateTime> onPick;
+  final DateTime first, last;
+  final String hint;
+  final String Function(DateTime) show;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: c.line, width: 1.4),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () async {
+          var init = value ?? DateTime.now();
+          if (init.isBefore(first)) init = first;
+          if (init.isAfter(last)) init = last;
+          final d = await showDatePicker(
+            context: context,
+            initialDate: init,
+            firstDate: first,
+            lastDate: last,
+          );
+          if (d != null) onPick(d);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              Icon(Ph.calendarBlank, size: 20, color: c.soft),
+              gap(10),
+              Expanded(
+                child: Text(
+                  value == null ? hint : show(value!),
+                  style: T.body.copyWith(
+                    color: value == null ? c.faint : c.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A figure with its meaning under it.
+class Figure extends StatelessWidget {
+  const Figure(this.value, this.label, {super.key, this.tone});
+  final String value, label;
+  final ToneName? tone;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: T.title.copyWith(
+              color: tone == null ? c.ink : c.tone(tone!).deep,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        Text(label, style: T.small.copyWith(color: c.soft)),
+      ],
+    );
+  }
+}
+
+/// Figures side by side with rules between, like a ledger.
+class Figures extends StatelessWidget {
+  const Figures(this.items, {super.key});
+  final List<Figure> items;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) {
+      final per = box.maxWidth < 420 && items.length > 3 ? 2 : items.length;
+      return Column(
+        children: [
+          for (var i = 0; i < items.length; i += per)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = i; j < i + per; j++) ...[
+                      if (j > i)
+                        VerticalDivider(width: 1, color: context.c.line),
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            left: j == i || per < 3 || box.maxWidth > 420
+                                ? gutter
+                                : 12,
+                            right: j == i + per - 1 ? gutter : 8,
+                          ),
+                          child: j < items.length ? items[j] : null,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class Stars extends StatelessWidget {
+  const Stars(this.value, {super.key, this.size = 16, this.onPick});
+  final double value;
+  final double size;
+  final ValueChanged<int>? onPick;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '${value.toStringAsFixed(1)} out of 5',
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++)
+          if (onPick == null)
+            Icon(
+              value >= i - .25 ? PhFill.star : Ph.star,
+              size: size,
+              color: context.c.amber,
+            )
+          else
+            IconButton(
+              tooltip: '$i out of 5',
+              onPressed: () => onPick!(i),
+              icon: Icon(
+                value >= i ? PhFill.star : Ph.star,
+                size: size,
+                color: context.c.amber,
+              ),
+            ),
+      ],
+    ),
+  );
+}
+
+Future<X?> sheet<X>(
+  BuildContext context, {
+  required String title,
+  required Widget Function(BuildContext, StateSetter) body,
+}) => showModalBottomSheet<X>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  useRootNavigator: true,
+  builder: (context) => StatefulBuilder(
+    builder: (context, set) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: T.head.copyWith(color: context.c.ink),
+                  ),
+                ),
+                IconAct(Ph.x, 'Close', () => Navigator.pop(context)),
+              ],
+            ),
+            gap(10),
+            body(context, set),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  required String text,
+  required String yes,
+  String no = 'Go back',
+  bool danger = false,
+}) async =>
+    await sheet<bool>(
+      context,
+      title: title,
+      body: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(text, style: T.body.copyWith(color: context.c.soft)),
+          gap(20),
+          Btn(yes, () => Navigator.pop(context, true), danger: danger),
+          gap(8),
+          Btn(no, () => Navigator.pop(context, false), second: true),
+        ],
+      ),
+    ) ??
+    false;
+
+void say(
+  BuildContext context,
+  String text, {
+  String? undo,
+  VoidCallback? onUndo,
+}) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        width: MediaQuery.sizeOf(context).width < 460
+            ? MediaQuery.sizeOf(context).width - 32
+            : 420,
+        content: Text(text),
+        duration: const Duration(seconds: 4),
+        action: undo == null
+            ? null
+            : SnackBarAction(label: undo, onPressed: onUndo ?? () {}),
+      ),
+    );
+}
+
+/// Two columns when there is room, one when there is not.
+class Columns extends StatelessWidget {
+  const Columns({
+    super.key,
+    required this.left,
+    required this.right,
+    this.at = 820,
+  });
+  final List<Widget> left, right;
+  final double at;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) => box.maxWidth < at
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...left, ...right],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 11,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: left,
+                ),
+              ),
+              gap(24),
+              Expanded(
+                flex: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: right,
+                ),
+              ),
+            ],
+          ),
+  );
+}
