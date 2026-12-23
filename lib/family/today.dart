@@ -9,6 +9,7 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'shared.dart';
+import 'tracking.dart';
 
 /// Answers one question first: what comes next for us?
 class TodayPage extends StatelessWidget {
@@ -72,6 +73,7 @@ class TodayPage extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 40),
                 child: Columns(
                   left: [
+                    CardCopy(m),
                     if (next != null) _Next(m, next, more: due.length - 1),
                     if (upcoming.isNotEmpty)
                       Section(

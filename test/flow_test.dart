@@ -1,6 +1,7 @@
 import 'package:bridgr/design/kit.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
+import 'package:bridgr/family/tracking.dart';
 import 'package:bridgr/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,6 +111,83 @@ void main() {
     await reach(t, find.text('Post review'));
     await tap(t, find.text('Post review'));
     expect(s.reviewFor(b.id)!.stars, 5);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets(
+    'a new family with a four-year-old signs up and copies the card',
+    (t) async {
+      t.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final s = fresh();
+      await t.pumpWidget(BridgrApp(s, at: '/start/family'));
+      await t.pumpAndSettle();
+      await tap(t, find.text('I have a child'));
+      await tap(t, find.text('Continue'));
+      await t.enterText(find.byType(EditableText).first, 'Isha');
+      t.widget<DateField>(find.byType(DateField)).onPick(DateTime(2022, 6, 1));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Girl'));
+      await tap(t, find.text('Continue'));
+      await t.enterText(find.byType(EditableText).first, 'Nisha Rao');
+      await t.pumpAndSettle();
+      await tap(t, find.byType(CheckboxListTile));
+      await tap(t, find.text('Open my plan'));
+      expect(s.family.name, 'Nisha Rao');
+      expect(s.member.name, 'Isha');
+      expect(CardCopy.open(s, s.member).length, greaterThan(3));
+      await tap(t, find.text('Copy from the card'));
+      await tap(t, find.text('All of these'));
+      await tap(t, find.text('Save'));
+      expect(CardCopy.open(s, s.member), isEmpty);
+      expect(find.text('Copy from the card'), findsNothing);
+      await t.pump(const Duration(seconds: 6));
+    },
+  );
+
+  testWidgets('a new doctor signs up, is approved, and can be found', (
+    t,
+  ) async {
+    t.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final s = fresh();
+    await t.pumpWidget(BridgrApp(s, at: '/start/provider'));
+    await t.pumpAndSettle();
+    Future<void> fill(int i, String x) async {
+      await t.enterText(find.byType(EditableText).at(i), x);
+      await t.pumpAndSettle();
+    }
+
+    await tap(t, find.text('Paediatrician'));
+    await tap(t, find.text('Continue'));
+    await fill(0, 'Dr. Test Person');
+    await fill(1, 'MBBS, MD');
+    await fill(2, 'Test only');
+    await tap(t, find.text('Continue'));
+    await fill(0, 'Hampankatta');
+    await tap(t, find.text('Continue'));
+    await fill(0, 'Child visit');
+    await fill(1, '500');
+    await reach(t, find.byType(CheckboxListTile));
+    await tap(t, find.byType(CheckboxListTile));
+    await tap(t, find.text('Send for checking'));
+    expect(s.role, Role.provider);
+    expect(s.me.status, Verification.submitted);
+    expect(find.textContaining('Bridgr is checking'), findsOneWidget);
+    final id = s.me.id;
+    expect(s.search().any((p) => p.id == id), isFalse);
+
+    await tap(t, find.textContaining('approve yourself'));
+    await tap(t, find.text('Dr. Test Person'));
+    for (var i = 0; i < 4; i++) {
+      await tap(t, find.byType(CheckboxListTile).at(i));
+    }
+    await tap(t, find.text('Approve'));
+    expect(s.search().any((p) => p.id == id), isTrue);
     await t.pump(const Duration(seconds: 6));
   });
 }

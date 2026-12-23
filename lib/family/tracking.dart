@@ -11,6 +11,7 @@ import '../domain/content.dart';
 import '../domain/growth.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
+import '../domain/store.dart';
 import 'shared.dart';
 
 class VaccinesPage extends StatelessWidget {
@@ -56,6 +57,7 @@ class VaccinesPage extends StatelessWidget {
             ),
           ),
         ),
+        CardCopy(m),
         gap(18),
         Pad(
           child: Labelled(
@@ -109,6 +111,104 @@ class VaccinesPage extends StatelessWidget {
             ),
         ], indent: 62),
       ],
+    );
+  }
+}
+
+/// For a family that joins with an older child: copy the paper card once,
+/// so past vaccines are not mistaken for missed ones.
+class CardCopy extends StatelessWidget {
+  const CardCopy(this.m, {super.key});
+  final Member m;
+
+  static List<PlanItem> open(Store s, Member m) => [
+    if (m.isChild)
+      for (final i in s.planFor(m))
+        if (i.kind == PlanKind.vaccine && i.stateAt(s.now) == PlanState.overdue)
+          i,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final list = open(context.store, m), c = context.c;
+    if (list.length < 3) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      child: Panel(
+        tone: ToneName.amber,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Have ${m.name}’s vaccine card?',
+              style: T.head.copyWith(color: c.ink),
+            ),
+            gap(4),
+            Text(
+              'Tick the ones already given. Only what is left will show as due.',
+              style: T.body.copyWith(color: c.ink),
+            ),
+            gap(12),
+            Btn('Copy from the card', () => _copy(context, list), small: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _copy(BuildContext context, List<PlanItem> list) {
+    final s = context.act;
+    final on = <String>{};
+    sheet(
+      context,
+      title: 'Which has ${m.name} had?',
+      body: (ctx, set) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Each is saved with the date it was due. Open one later to put in the real date.',
+            style: T.small.copyWith(color: ctx.c.soft),
+          ),
+          gap(8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Pick(
+              'All of these',
+              on.length == list.length,
+              () => set(
+                () => on.length == list.length
+                    ? on.clear()
+                    : on.addAll(list.map((i) => i.id)),
+              ),
+            ),
+          ),
+          for (final i in list)
+            CheckboxListTile(
+              value: on.contains(i.id),
+              onChanged: (v) => set(() => v! ? on.add(i.id) : on.remove(i.id)),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              activeColor: ctx.c.action,
+              checkColor: ctx.c.onAction,
+              title: Text(i.title, style: T.strong.copyWith(color: ctx.c.ink)),
+              subtitle: Text(i.why, style: T.small.copyWith(color: ctx.c.soft)),
+            ),
+          gap(10),
+          Btn(
+            tr('Save'),
+            on.isEmpty
+                ? null
+                : () {
+                    s.change(() {
+                      for (final i in list) {
+                        if (on.contains(i.id)) m.done[i.id] = i.from;
+                      }
+                    });
+                    Navigator.pop(ctx);
+                  },
+          ),
+        ],
+      ),
     );
   }
 }
