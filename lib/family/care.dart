@@ -436,7 +436,12 @@ class ProviderPage extends StatelessWidget {
             ),
           if (p.years > 0)
             Figure('${p.years}', p.years == 1 ? 'year' : 'years'),
-          Figure('${s.earned(id).length}', 'visits here'),
+          // An account knows only its own visits, not everyone's.
+          if (s.earned(id).isNotEmpty)
+            Figure(
+              '${s.earned(id).length}',
+              s.live ? 'visits with you' : 'visits here',
+            ),
         ]),
         Pad(
           top: 10,

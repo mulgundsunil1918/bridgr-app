@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../cloud/live.dart';
 import '../design/kit.dart';
 import '../domain/store.dart';
 import '../family/booking.dart';
@@ -20,6 +21,7 @@ import '../practice/practice.dart';
 import '../practice/sales.dart';
 import '../practice/visit.dart';
 import '../practice/workday.dart';
+import 'account.dart';
 import 'shell.dart';
 import 'start.dart';
 import 'welcome.dart';
@@ -48,7 +50,11 @@ GoRouter buildRouter(Store store, String? at) {
         'o' => Role.ops,
         _ => null,
       };
-      return needed != null && store.role != needed ? '/' : null;
+      if (needed == null || store.role == needed) return null;
+      if (store is LiveStore && store.role == Role.none && store.autoOpen) {
+        store.wanted = s.uri.toString();
+      }
+      return '/';
     },
     errorBuilder: (context, _) => Screen(
       title: 'This page does not exist',
@@ -62,7 +68,12 @@ GoRouter buildRouter(Store store, String? at) {
       ],
     ),
     routes: [
-      page('/', (_) => const Welcome()),
+      page('/', (_) => store.live ? const Home() : const Welcome()),
+      if (store.live)
+        page(
+          '/account',
+          (s) => AccountPage(isNew: q(s, 'new') != null, next: q(s, 'for')),
+        ),
       page('/start/family', (_) => const StartFamily()),
       page('/start/provider', (_) => const StartProvider()),
       ShellRoute(

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart' show ReadContext;
 
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
+import 'account.dart';
 import 'scope.dart';
+import 'session.dart';
 import 'shell.dart';
 
 class Welcome extends StatelessWidget {
@@ -27,59 +30,99 @@ class Welcome extends StatelessWidget {
       context.go('/p/today');
     }
 
+    final enter = s.live
+        ? Btn(
+            'Sign in',
+            () => context.push('/account'),
+            small: true,
+            second: true,
+            wide: false,
+          )
+        : const LeavePreview();
     final doors = [
-      _Door(
-        tone: ToneName.teal,
-        icon: Ph.usersThree,
-        title: 'I’m looking after my family',
-        text:
-            'Know what comes next, book care, and keep every record together.',
-        button: 'Start with my family',
-        onStart: () => context.push('/start/family'),
-        samples: [
-          for (final f in own) (f.name, 'Your family', () => family(f.id)),
-          (
-            'Kavya and Aarav',
-            '25 weeks pregnant, with a toddler',
-            () => family('f1'),
-          ),
-          ('Meera and Diya', 'Home with a 9-day-old', () => family('f2')),
-        ],
-      ),
-      _Door(
-        tone: ToneName.coral,
-        icon: Ph.firstAidKit,
-        title: 'I provide care or services',
-        text:
-            'Doctors, therapists, nurses, labs, scan centres, clinics and sellers.',
-        button: 'List my practice',
-        onStart: () => context.push('/start/provider'),
-        samples: [
-          for (final p in ownPros) (p.name, 'Your practice', () => pro(p.id)),
-          ('Dr. Ananya Kulkarni', 'Obstetrician', () => pro('d1')),
-          ('Dr. Vivek Hiremath', 'Paediatrician', () => pro('d2')),
-          ('Unkal Diagnostics', 'Laboratory', () => pro('l1')),
-          ('Tungabhadra Clinic', 'Clinic with a team', () => pro('c1')),
-          ('Ilkal Baby Co.', 'Seller', () => pro('x1')),
-        ],
-      ),
-      _Door(
-        tone: ToneName.blue,
-        icon: Ph.compassTool,
-        title: 'I work at Bridgr',
-        text:
-            'Verify providers, watch bookings, set rates and answer questions.',
-        samples: [
-          (
-            'Operations',
-            'Everything across the network',
-            () {
-              context.act.enterOps();
-              context.go('/o/overview');
-            },
-          ),
-        ],
-      ),
+      if (s.live) ...[
+        _Door(
+          tone: ToneName.teal,
+          icon: Ph.usersThree,
+          title: 'I’m looking after my family',
+          text:
+              'Know what comes next, book care, and keep every record together.',
+          button: 'Start with my family',
+          onStart: () => context.push('/account?new=1&for=family'),
+        ),
+        _Door(
+          tone: ToneName.coral,
+          icon: Ph.firstAidKit,
+          title: 'I provide care or services',
+          text:
+              'Doctors, therapists, nurses, labs, scan centres, clinics and sellers.',
+          button: 'List my practice',
+          onStart: () => context.push('/account?new=1&for=provider'),
+        ),
+        _Door(
+          tone: ToneName.blue,
+          icon: Ph.compassTool,
+          title: 'I want to look around first',
+          text:
+              'Open a preview with sample families and providers. Nothing is saved to an account.',
+          button: 'Open the preview',
+          second: true,
+          onStart: () => context.read<Session>().look(true),
+        ),
+      ] else ...[
+        _Door(
+          tone: ToneName.teal,
+          icon: Ph.usersThree,
+          title: 'I’m looking after my family',
+          text:
+              'Know what comes next, book care, and keep every record together.',
+          button: 'Start with my family',
+          onStart: () => context.push('/start/family'),
+          samples: [
+            for (final f in own) (f.name, 'Your family', () => family(f.id)),
+            (
+              'Kavya and Aarav',
+              '25 weeks pregnant, with a toddler',
+              () => family('f1'),
+            ),
+            ('Meera and Diya', 'Home with a 9-day-old', () => family('f2')),
+          ],
+        ),
+        _Door(
+          tone: ToneName.coral,
+          icon: Ph.firstAidKit,
+          title: 'I provide care or services',
+          text:
+              'Doctors, therapists, nurses, labs, scan centres, clinics and sellers.',
+          button: 'List my practice',
+          onStart: () => context.push('/start/provider'),
+          samples: [
+            for (final p in ownPros) (p.name, 'Your practice', () => pro(p.id)),
+            ('Dr. Ananya Kulkarni', 'Obstetrician', () => pro('d1')),
+            ('Dr. Vivek Hiremath', 'Paediatrician', () => pro('d2')),
+            ('Unkal Diagnostics', 'Laboratory', () => pro('l1')),
+            ('Tungabhadra Clinic', 'Clinic with a team', () => pro('c1')),
+            ('Ilkal Baby Co.', 'Seller', () => pro('x1')),
+          ],
+        ),
+        _Door(
+          tone: ToneName.blue,
+          icon: Ph.compassTool,
+          title: 'I work at Bridgr',
+          text:
+              'Verify providers, watch bookings, set rates and answer questions.',
+          samples: [
+            (
+              'Operations',
+              'Everything across the network',
+              () {
+                context.act.enterOps();
+                context.go('/o/overview');
+              },
+            ),
+          ],
+        ),
+      ],
     ];
 
     return Scaffold(
@@ -95,7 +138,24 @@ class Welcome extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   runSpacing: 14,
                   spacing: 14,
-                  children: const [Wordmark(size: 28), LangPick()],
+                  children: [
+                    SizedBox(
+                      width: wide ? null : double.infinity,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Wordmark(size: 28),
+                          if (!wide) const Spacer(),
+                          if (!wide) enter,
+                        ],
+                      ),
+                    ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [const LangPick(), if (wide) enter],
+                    ),
+                  ],
                 ),
                 gap(wide ? 56 : 32),
                 ConstrainedBox(
@@ -161,7 +221,7 @@ class Welcome extends StatelessWidget {
                 Divider(color: c.line),
                 gap(12),
                 Text(
-                  'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '
+                  '${s.live ? '' : 'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '}'
                   'Bridgr gives general information and does not replace a doctor. In an emergency call 108.',
                   style: T.small.copyWith(color: c.faint),
                 ),
@@ -189,13 +249,15 @@ class _Door extends StatelessWidget {
     required this.text,
     this.button,
     this.onStart,
-    required this.samples,
+    this.samples = const [],
+    this.second = false,
   });
   final ToneName tone;
   final IconData icon;
   final String title, text;
   final String? button;
   final VoidCallback? onStart;
+  final bool second;
   final List<(String, String, VoidCallback)> samples;
 
   @override
@@ -212,9 +274,10 @@ class _Door extends StatelessWidget {
         Text(title, style: T.head.copyWith(fontSize: 22, color: c.ink)),
         gap(4),
         Text(text, style: T.body.copyWith(color: c.soft)),
-        if (button != null) ...[gap(16), Btn(button!, onStart)],
-        gap(18),
-        Text('Look around as', style: T.label.copyWith(color: c.faint)),
+        if (button != null) ...[gap(16), Btn(button!, onStart, second: second)],
+        if (samples.isNotEmpty) gap(18),
+        if (samples.isNotEmpty)
+          Text('Look around as', style: T.label.copyWith(color: c.faint)),
         for (final (name, what, go) in samples)
           InkWell(
             onTap: go,

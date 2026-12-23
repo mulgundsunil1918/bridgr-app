@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app/account.dart';
 import '../app/scope.dart';
+import '../cloud/live.dart';
 import '../app/shell.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
@@ -734,8 +736,9 @@ class SettingsPage extends StatelessWidget {
                 ),
                 Item(
                   title: 'Where your data is',
-                  sub:
-                      'On this device only. Nothing is sent to a server in this preview.',
+                  sub: s.live
+                      ? 'In your account on Bridgr’s server. A provider sees a person only while you share them. The Bridgr team cannot open health details.'
+                      : 'On this device only. Nothing is sent to a server in this preview.',
                 ),
               ]),
             ],
@@ -750,21 +753,38 @@ class SettingsPage extends StatelessWidget {
                 context.go('/');
               }, second: true),
               gap(10),
-              Btn('Reset the preview', () async {
-                if (await confirm(
-                      context,
-                      title: 'Reset the preview?',
-                      text:
-                          'Everything goes back to the original sample data. Anything you added is removed.',
-                      yes: 'Reset',
-                      danger: true,
-                    ) &&
-                    context.mounted) {
-                  context.act.reset();
-                  context.go('/');
-                }
-              }, second: true),
-              if (fam) ...[
+              if (s is LiveStore) ...[
+                Btn('Sign out', () async {
+                  if (await s.signOut() && context.mounted) context.go('/');
+                }, second: true),
+                gap(10),
+                Btn(
+                  'Delete my account',
+                  () => eraseSheet(context),
+                  second: true,
+                  danger: true,
+                ),
+                gap(12),
+                Text(
+                  'Signed in as ${s.cloud.email ?? ''}',
+                  style: T.small.copyWith(color: c.faint),
+                ),
+              ] else
+                Btn('Reset the preview', () async {
+                  if (await confirm(
+                        context,
+                        title: 'Reset the preview?',
+                        text:
+                            'Everything goes back to the original sample data. Anything you added is removed.',
+                        yes: 'Reset',
+                        danger: true,
+                      ) &&
+                      context.mounted) {
+                    context.act.reset();
+                    context.go('/');
+                  }
+                }, second: true),
+              if (fam && !s.live) ...[
                 gap(10),
                 Btn(
                   'Erase my family',

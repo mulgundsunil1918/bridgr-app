@@ -92,8 +92,7 @@ class OverviewPage extends StatelessWidget {
       back: false,
       width: 1040,
       title: 'Overview',
-      lead:
-          'The last eight weeks, calculated from the bookings and orders in this preview.',
+      lead: 'The last eight weeks, calculated from bookings and orders.',
       children: [
         Figures([
           Figure('${x.active}', 'active families'),

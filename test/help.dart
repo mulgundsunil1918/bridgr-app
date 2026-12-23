@@ -16,19 +16,19 @@ class Clock {
   DateTime call() => t;
 }
 
-Booking bookFirst(
+Future<Booking> bookFirst(
   Store s,
   String provider, {
   PayWith pay = PayWith.upi,
   bool share = false,
   String? plan,
   int from = 1,
-}) {
+}) async {
   final p = s.provider(provider)!, sv = p.services.first;
   for (var i = from; i < 20; i++) {
     final x = s.slots(p, addDays(day(s.now), i), sv.minutes);
     if (x.isNotEmpty) {
-      return s.book(
+      return (await s.book(
         p: p,
         services: [sv],
         start: x.first,
@@ -36,7 +36,7 @@ Booking bookFirst(
         pay: pay,
         planItem: plan,
         share: share,
-      )!;
+      ))!;
     }
   }
   throw StateError('no slot');

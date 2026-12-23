@@ -239,7 +239,7 @@ class RecordPage extends StatelessWidget {
                 context,
                 title: 'Delete this record?',
                 text:
-                    'It will be removed from ${s.family.member(r.memberId)!.name}’s records on this device.',
+                    'It will be removed from ${s.family.member(r.memberId)!.name}’s records.',
                 yes: 'Delete',
                 danger: true,
               ) &&

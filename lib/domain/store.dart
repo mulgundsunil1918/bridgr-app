@@ -32,6 +32,17 @@ class Store extends ChangeNotifier {
   final DateTime Function() _clock;
   DateTime get now => _clock();
 
+  /// True for a signed-in account that shares data through the server; false
+  /// for the sample world kept on this device.
+  bool get live => false;
+
+  /// No payment company is connected to live accounts yet, so nothing may
+  /// look paid that is not.
+  List<PayWith> get ways => live ? const [PayWith.atVisit] : PayWith.values;
+
+  /// Something the server refused, in words for the person. Shown once.
+  String problem = '';
+
   // Session
   Role role = Role.none;
   String familyId = '', memberId = '', providerId = '';
@@ -57,6 +68,16 @@ class Store extends ChangeNotifier {
 
   /// family id -> product id -> quantity
   Map<String, Map<String, int>> carts = {};
+
+  /// Times already taken, from the server: provider -> day -> 5-minute cells.
+  /// Says when someone is busy without saying why or with whom.
+  final Map<String, Map<String, Set<int>>> taken = {};
+  static Iterable<int> cellsOf(DateTime start, int minutes) sync* {
+    final a = start.hour * 60 + start.minute;
+    for (var i = a ~/ 5; i <= (a + minutes - 1) ~/ 5; i++) {
+      yield i;
+    }
+  }
 
   /// Milestones ticked: `memberId/milestoneId`.
   Set<String> reached = {};
@@ -232,6 +253,11 @@ class Store extends ChangeNotifier {
       for (final x in p.blocked)
         if (x.startsWith('${dayKey(d)}T')) DateTime.parse(x),
     ];
+    final mine = moving == null ? null : booking(moving);
+    final cells = {...?taken[p.id]?[dayKey(d)]};
+    if (mine != null && daysBetween(d, mine.start) == 0) {
+      cells.removeAll(cellsOf(mine.start, mine.minutes));
+    }
     final step = math.max(15, minutes);
     final soonest = now.add(const Duration(minutes: 30));
     final out = <DateTime>[];
@@ -242,6 +268,9 @@ class Store extends ChangeNotifier {
         if (s.isBefore(soonest)) continue;
         if (held.any((x) => !x.isBefore(s) && x.isBefore(e))) continue;
         if (busy.any((b) => s.isBefore(b.end) && e.isAfter(b.start))) continue;
+        if (cells.isNotEmpty && cellsOf(s, minutes).any(cells.contains)) {
+          continue;
+        }
         out.add(s);
       }
     }
@@ -267,7 +296,7 @@ class Store extends ChangeNotifier {
       : (mode == Mode.home ? rates['home']! : rates['visit']!);
 
   /// Returns null when the slot was taken in the meantime.
-  Booking? book({
+  Future<Booking?> book({
     required Provider p,
     required List<Service> services,
     required DateTime start,
@@ -277,7 +306,7 @@ class Store extends ChangeNotifier {
     String reason = '',
     String? planItem,
     bool share = false,
-  }) {
+  }) async {
     if (!p.isLive || services.isEmpty) return null;
     final minutes = services.map((s) => s.minutes).reduce(math.max);
     if (!slots(p, start, minutes).contains(start)) return null;
@@ -373,7 +402,7 @@ class Store extends ChangeNotifier {
     });
   }
 
-  bool move(Booking b, DateTime to, {required bool byFamily}) {
+  Future<bool> move(Booking b, DateTime to, {required bool byFamily}) async {
     final p = provider(b.providerId);
     if (p == null ||
         !(b.status == BookingStatus.requested ||
@@ -402,6 +431,18 @@ class Store extends ChangeNotifier {
     });
     return true;
   }
+
+  /// Where a video visit happens. The provider pastes their own meeting link.
+  void setLink(Booking b, String link) => change(() {
+    b.link = link.trim();
+    if (b.link.isEmpty) return;
+    _alert(
+      'f:${b.familyId}',
+      'Your video link is ready',
+      '${provider(b.providerId)?.name} added the link for ${b.what}.',
+      '/f/booking/${b.id}',
+    );
+  });
 
   void begin(Booking b) {
     if (b.status != BookingStatus.confirmed) return;
@@ -441,7 +482,7 @@ class Store extends ChangeNotifier {
       if (m != null && b.planItem != null) m.done[b.planItem!] = day(b.start);
       records.add(
         HealthRecord(
-          id: newId('r'),
+          id: 'r_${b.id}',
           memberId: b.memberId,
           type: switch (kind) {
             'lab' => RecordType.lab,
@@ -475,7 +516,7 @@ class Store extends ChangeNotifier {
       reviews.insert(
         0,
         Review(
-          id: newId('v'),
+          id: 'v_${b.id}',
           providerId: b.providerId,
           bookingId: b.id,
           author: family.name.split(' ').first,
@@ -538,7 +579,7 @@ class Store extends ChangeNotifier {
     n == 0 ? cart.remove(id) : cart[id] = n;
   });
 
-  List<Order> checkout(String address, PayWith pay) {
+  Future<List<Order>> checkout(String address, PayWith pay) async {
     final by = <String, List<Line>>{};
     cart.forEach((id, q) {
       final p = product(id);

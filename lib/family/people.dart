@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/account.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
@@ -137,42 +138,45 @@ class FamilyPage extends StatelessWidget {
             onTap: () => context.push('/f/learn'),
           ),
         ], indent: 78),
-        Section(
-          'People who help',
-          action: 'Add',
-          onAction: () => _invite(context),
-          children: [
-            if (f.caregivers.isEmpty)
-              Pad(
-                child: Text(
-                  'Add a partner or grandparent, so providers know who may call or book.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              ),
-            Rows([
-              for (final g in f.caregivers)
-                Item(
-                  lead: ArchPortrait(
-                    name: g.name,
-                    tone: c.tone(ToneName.plain),
-                    size: 48,
+        if (s.live)
+          const Adults()
+        else
+          Section(
+            'People who help',
+            action: 'Add',
+            onAction: () => _invite(context),
+            children: [
+              if (f.caregivers.isEmpty)
+                Pad(
+                  child: Text(
+                    'Add a partner or grandparent, so providers know who may call or book.',
+                    style: T.body.copyWith(color: c.soft),
                   ),
-                  title: g.name,
-                  sub:
-                      '${g.relation}, ${g.canBook ? 'can book and cancel' : 'can view only'}',
-                  trail: IconAct(Ph.trash, 'Remove ${g.name}', () {
-                    s.change(() => f.caregivers.remove(g));
-                    say(
-                      context,
-                      'Removed',
-                      undo: 'Undo',
-                      onUndo: () => s.change(() => f.caregivers.add(g)),
-                    );
-                  }),
                 ),
-            ], indent: 76),
-          ],
-        ),
+              Rows([
+                for (final g in f.caregivers)
+                  Item(
+                    lead: ArchPortrait(
+                      name: g.name,
+                      tone: c.tone(ToneName.plain),
+                      size: 48,
+                    ),
+                    title: g.name,
+                    sub:
+                        '${g.relation}, ${g.canBook ? 'can book and cancel' : 'can view only'}',
+                    trail: IconAct(Ph.trash, 'Remove ${g.name}', () {
+                      s.change(() => f.caregivers.remove(g));
+                      say(
+                        context,
+                        'Removed',
+                        undo: 'Undo',
+                        onUndo: () => s.change(() => f.caregivers.add(g)),
+                      );
+                    }),
+                  ),
+              ], indent: 76),
+            ],
+          ),
         gap(20),
         const Rule(),
         Item(
@@ -260,19 +264,14 @@ class MemberPage extends StatefulWidget {
 }
 
 class _MemberPageState extends State<MemberPage> {
-  Member? m;
+  /// Looked up each time, because news from another phone replaces it.
+  Member? get m => context.act.family.member(widget.id);
   late final name = TextEditingController(text: m?.name),
       allergies = TextEditingController(text: m?.allergies),
       conditions = TextEditingController(text: m?.conditions);
   late DateTime? dob = m?.dob, edd = m?.edd;
   late Sex sex = m?.sex ?? Sex.unset;
   late String blood = m?.blood ?? '';
-
-  @override
-  void initState() {
-    super.initState();
-    m = context.act.family.member(widget.id);
-  }
 
   @override
   void dispose() {
@@ -404,7 +403,7 @@ class _MemberPageState extends State<MemberPage> {
                         context,
                         title: 'Remove ${m.name}?',
                         text:
-                            'Their plan, records and measurements are deleted from this device. This cannot be undone.',
+                            'Their plan, records and measurements are deleted. This cannot be undone.',
                         yes: 'Remove',
                         danger: true,
                       ) ||

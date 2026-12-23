@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app/scope.dart';
 import '../design/kit.dart';
@@ -21,7 +22,8 @@ class _BookPageState extends State<BookPage> {
   late final Set<String> chosen;
   late String who;
   DateTime? on, slot;
-  PayWith pay = PayWith.upi;
+  late PayWith pay = context.act.ways.first;
+  bool sending = false;
   bool share = true;
   final reason = TextEditingController();
   final address = TextEditingController();
@@ -269,11 +271,13 @@ class _BookPageState extends State<BookPage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final x in PayWith.values)
+                    for (final x in s.ways)
                       Pick(x.label, pay == x, () => setState(() => pay = x)),
                   ],
                 ),
-                help: 'This is a preview, so no money is taken.',
+                help: s.live
+                    ? 'Pay your provider directly, by cash or UPI. Bridgr does not take payments yet.'
+                    : 'This is a preview, so no money is taken.',
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -306,7 +310,7 @@ class _BookPageState extends State<BookPage> {
     List<Service> sv,
     DateTime at,
     bool home,
-  ) {
+  ) async {
     final s = context.act;
     final plan =
         widget.plan != null &&
@@ -314,7 +318,9 @@ class _BookPageState extends State<BookPage> {
             s.planFor(s.family.member(who)!).any((i) => i.id == widget.plan)
         ? widget.plan
         : null;
-    final b = s.book(
+    if (sending) return;
+    setState(() => sending = true);
+    final b = await s.book(
       p: p,
       services: sv,
       start: at,
@@ -325,10 +331,14 @@ class _BookPageState extends State<BookPage> {
       planItem: plan,
       share: share,
     );
+    if (!context.mounted) return;
+    setState(() => sending = false);
     if (b == null) {
       setState(() {
         slot = null;
-        problem = 'Someone just took that time. Please choose another.';
+        problem = s.live
+            ? 'This was not booked. Please choose a time again.'
+            : 'Someone just took that time. Please choose another.';
       });
       return;
     }
@@ -603,7 +613,9 @@ class BookingPage extends StatelessWidget {
                     switch (b.mode) {
                       Mode.home => b.address,
                       Mode.video =>
-                        'By video. The link opens here 10 minutes before.',
+                        b.link.isEmpty
+                            ? 'By video. ${p.name} adds the link here before the visit.'
+                            : 'By video',
                       _ => '${p.place}, ${p.area}, ${p.city}',
                     },
                   ),
@@ -639,15 +651,11 @@ class BookingPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (b.mode == Mode.video &&
-                  b.status == BookingStatus.confirmed) ...[
+                  (b.status == BookingStatus.confirmed ||
+                      b.status == BookingStatus.started)) ...[
                 Btn(
                   'Join video call',
-                  b.start.difference(s.now).inMinutes <= 10
-                      ? () => say(
-                          context,
-                          'Video calls open once Bridgr is connected to a server.',
-                        )
-                      : null,
+                  b.link.isEmpty ? null : () => openLink(context, b.link),
                   icon: Ph.videoCamera,
                 ),
                 gap(10),
@@ -860,13 +868,15 @@ Future<void> moveSheet(
             'Move booking',
             slot == null
                 ? null
-                : () {
-                    final ok = s.move(b, slot!, byFamily: byFamily);
+                : () async {
+                    final to = slot!;
                     Navigator.pop(ctx);
+                    final ok = await s.move(b, to, byFamily: byFamily);
+                    if (!context.mounted) return;
                     say(
                       context,
                       ok
-                          ? 'Moved to ${When.bothIn(b.start, s.now)}'
+                          ? 'Moved to ${When.bothIn(to, s.now)}'
                           : 'That time was just taken. Try another.',
                     );
                   },
@@ -875,4 +885,16 @@ Future<void> moveSheet(
       );
     },
   );
+}
+
+/// Opens a provider's meeting link outside the app. Only secure web links.
+Future<void> openLink(BuildContext context, String link) async {
+  final u = Uri.tryParse(link);
+  var ok = false;
+  if (u != null && u.scheme == 'https' && u.host.isNotEmpty) {
+    try {
+      ok = await launchUrl(u, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+  if (!ok && context.mounted) say(context, 'This link does not open: $link');
 }

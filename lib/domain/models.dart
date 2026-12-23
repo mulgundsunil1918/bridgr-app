@@ -372,8 +372,12 @@ class Booking {
     this.visitNote = '',
     this.commissionPct = 0,
     this.followUp,
+    this.link = '',
   });
   final String id, familyId, memberId, providerId;
+
+  /// Meeting address for a video visit, added by the provider.
+  String link;
   final List<Line> lines;
   DateTime start;
   final int minutes;
@@ -417,6 +421,7 @@ class Booking {
     'note': visitNote,
     'pct': commissionPct,
     'followUp': followUp?.toIso8601String(),
+    'link': link,
   };
   static Booking of(Json j) => Booking(
     id: j['id'],
@@ -438,6 +443,7 @@ class Booking {
     visitNote: j['note'] ?? '',
     commissionPct: j['pct'],
     followUp: _d(j['followUp']),
+    link: j['link'] ?? '',
   );
 }
 
@@ -647,6 +653,9 @@ class HealthRecord {
 class Measure {
   Measure(this.memberId, this.kind, this.at, this.value, [this.value2]);
 
+  /// Set when the measure is stored on the server.
+  String id = '';
+
   /// weight, length, head, bp, mumWeight, mood
   final String memberId, kind;
   final DateTime at;
@@ -746,6 +755,7 @@ class Message {
     this.at, {
     this.read = false,
   });
+  String id = '';
   final String familyId, providerId, text;
   final bool fromFamily;
   final DateTime at;
@@ -821,6 +831,8 @@ class Alert {
     this.at, {
     this.read = false,
   });
+
+  String id = '';
 
   /// `f:<id>`, `p:<id>` or `ops`.
   final String to, title, body, route;

@@ -98,13 +98,14 @@ class Shell extends StatelessWidget {
                       ),
                       gap(20),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        'Preview with sample people and prices. Nothing is charged or sent.',
-                        style: T.small.copyWith(color: c.faint),
+                    if (!s.live)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Text(
+                          'Preview with sample people and prices. Nothing is charged or sent.',
+                          style: T.small.copyWith(color: c.faint),
+                        ),
                       ),
-                    ),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Quiet('Switch workspace', () {

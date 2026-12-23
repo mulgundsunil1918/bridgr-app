@@ -237,7 +237,7 @@ class StatusBanner extends StatelessWidget {
                 small: true,
               ),
             ),
-          if (me.status == Verification.submitted)
+          if (me.status == Verification.submitted && !context.store.live)
             Pad(
               child: Quiet('Preview: approve yourself as the Bridgr team', () {
                 context.act.enterOps();

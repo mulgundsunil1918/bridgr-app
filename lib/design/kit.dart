@@ -624,6 +624,8 @@ class Input extends StatelessWidget {
     this.label,
     this.onDone,
     this.focus = false,
+    this.hidden = false,
+    this.autofill,
   });
   final TextEditingController ctrl;
   final String? hint, error, prefix, suffix, label;
@@ -631,13 +633,18 @@ class Input extends StatelessWidget {
   final int? max;
   final TextInputType? type;
   final ValueChanged<String>? onChanged, onDone;
-  final bool focus;
+  final bool focus, hidden;
+  final List<String>? autofill;
   @override
   Widget build(BuildContext context) => Semantics(
     label: label,
     child: TextField(
       controller: ctrl,
       autofocus: focus,
+      obscureText: hidden,
+      autocorrect: !hidden && type != TextInputType.emailAddress,
+      enableSuggestions: !hidden,
+      autofillHints: autofill,
       minLines: lines,
       maxLines: lines == 1 ? 1 : lines + 3,
       maxLength: max,

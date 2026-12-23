@@ -20,6 +20,8 @@ class VisitPage extends StatefulWidget {
 
 class _VisitPageState extends State<VisitPage> {
   final note = TextEditingController();
+  // Keeps a half-typed link when the page changes around it.
+  final link = GlobalKey();
   int? weeks;
   @override
   void dispose() {
@@ -68,7 +70,12 @@ class _VisitPageState extends State<VisitPage> {
                         ? null
                         : addDays(day(s.now), weeks! * 7),
                   );
-                  say(context, 'Added to ${m?.name ?? 'their'} records');
+                  say(
+                    context,
+                    m == null
+                        ? 'Added to their records'
+                        : 'Added to ${m.name}’s records',
+                  );
                 },
         ),
         _ => null,
@@ -151,6 +158,7 @@ class _VisitPageState extends State<VisitPage> {
           ),
           gap(12),
         ],
+        if (b.mode == Mode.video && b.status.isOpen) VideoLink(b, key: link),
         if (b.reason.isNotEmpty) Pad(child: FactRow(Ph.note, b.reason)),
         Pad(
           child: FactRow(
@@ -164,6 +172,8 @@ class _VisitPageState extends State<VisitPage> {
             '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : 'collect at the visit')}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
           ),
         ),
+        if (f != null && f.phone.isNotEmpty)
+          Pad(child: FactRow(Ph.phone, '+91 ${f.phone}')),
         if (m != null && f != null) SharedRecords(f, m),
         gap(20),
         Pad(
@@ -293,6 +303,70 @@ class _VisitPageState extends State<VisitPage> {
                 Navigator.pop(ctx);
                 say(context, 'The family can now book ${p.name}');
               },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The provider's own meeting link, from whichever service they use.
+class VideoLink extends StatefulWidget {
+  const VideoLink(this.b, {super.key});
+  final Booking b;
+  @override
+  State<VideoLink> createState() => _VideoLinkState();
+}
+
+class _VideoLinkState extends State<VideoLink> {
+  late final t = TextEditingController(text: widget.b.link);
+  @override
+  void dispose() {
+    t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final x = t.text.trim(), u = Uri.tryParse(x);
+    final ok = u != null && u.scheme == 'https' && u.host.contains('.');
+    void send() {
+      context.act.setLink(widget.b, x);
+      say(context, 'The family can now join from the booking');
+    }
+
+    return Pad(
+      bottom: 10,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Labelled(
+            'Video link',
+            Input(
+              t,
+              label: 'Video link',
+              hint: 'https://meet.google.com/…',
+              type: TextInputType.url,
+              max: 300,
+              error: x.isEmpty || ok || x.length < 9
+                  ? null
+                  : 'Paste the full link, starting with https://',
+              onChanged: (_) => setState(() {}),
+              onDone: (_) {
+                if (ok && x != widget.b.link) send();
+              },
+            ),
+            help:
+                'Paste a link from the meeting app you use. Only this family sees it.',
+          ),
+          if (x != widget.b.link)
+            Btn('Send the link', ok ? send : null, small: true)
+          else if (ok)
+            Btn(
+              'Open the video visit',
+              () => openLink(context, x),
+              small: true,
+              icon: Ph.videoCamera,
             ),
         ],
       ),

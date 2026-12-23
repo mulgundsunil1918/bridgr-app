@@ -323,7 +323,7 @@ class _StartFamilyState extends State<StartFamily> {
           Text('Your privacy', style: T.strong.copyWith(color: c.ink)),
           gap(4),
           Text(
-            'Your family’s details are kept on this device. A provider sees a person’s records only when you share them, and only until the date you set. You can erase everything at any time.',
+            '${context.act.live ? 'Your family’s details are kept in your account on Bridgr’s server.' : 'Your family’s details are kept on this device.'} A provider sees a person’s records only when you share them, and only until the date you set. You can erase everything at any time.',
             style: T.small.copyWith(color: c.soft),
           ),
           gap(6),

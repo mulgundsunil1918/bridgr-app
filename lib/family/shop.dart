@@ -226,7 +226,8 @@ class CartPage extends StatefulWidget {
 
 class _CartPageState extends State<CartPage> {
   final address = TextEditingController();
-  PayWith pay = PayWith.upi;
+  late PayWith pay = context.act.ways.first;
+  bool sending = false;
   @override
   void initState() {
     super.initState();
@@ -266,8 +267,15 @@ class _CartPageState extends State<CartPage> {
         'Place order, ${money(total)}',
         address.text.trim().length < 9
             ? null
-            : () {
-                final made = context.act.checkout(address.text.trim(), pay);
+            : () async {
+                if (sending) return;
+                setState(() => sending = true);
+                final made = await context.act.checkout(
+                  address.text.trim(),
+                  pay,
+                );
+                if (!context.mounted) return;
+                setState(() => sending = false);
                 if (made.isEmpty) return;
                 if (s.family.address.isEmpty)
                   s.change(() => s.family.address = address.text.trim());
@@ -323,11 +331,18 @@ class _CartPageState extends State<CartPage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final x in [PayWith.upi, PayWith.card])
-                      Pick(x.label, pay == x, () => setState(() => pay = x)),
+                    for (final x
+                        in s.live ? s.ways : [PayWith.upi, PayWith.card])
+                      Pick(
+                        s.live ? 'Pay on delivery' : x.label,
+                        pay == x,
+                        () => setState(() => pay = x),
+                      ),
                   ],
                 ),
-                help: 'This is a preview, so no money is taken.',
+                help: s.live
+                    ? 'Cash or UPI to the seller. Bridgr does not take payments yet.'
+                    : 'This is a preview, so no money is taken.',
               ),
               MoneyRow('Items', s.cartGoods),
               MoneyRow('Delivery', s.cartDelivery),
@@ -406,9 +421,13 @@ class OrderPage extends StatelessWidget {
         if (o.status != OrderStatus.cancelled)
           OrderSpans(o)
         else
-          const Padding(
-            padding: EdgeInsets.only(top: 16),
-            child: Note('This order was cancelled and the payment returned.'),
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Note(
+              o.pay == PayWith.atVisit
+                  ? 'This order was cancelled. Nothing was charged.'
+                  : 'This order was cancelled and the payment returned.',
+            ),
           ),
         Pad(
           top: 20,

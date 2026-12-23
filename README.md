@@ -4,7 +4,9 @@ One app for mother and child care, from the first scan to the school years. Buil
 
 **Live preview:** https://mulgundsunil1918.github.io/bridgr-app/
 
-This is a working preview. People, clinics and prices are samples. Payments are simulated. Everything you enter stays in your own browser or phone; there is no server yet.
+The live link is a sample preview. People, clinics and prices are made up, payments are simulated, and everything you enter stays in your own browser.
+
+Real accounts are built and tested, but not switched on: they need a Firebase project. See [server/README.md](server/README.md).
 
 ## Three sides, one set of data
 
@@ -14,7 +16,18 @@ This is a working preview. People, clinics and prices are samples. Payments are 
 | **Providers** | Accept and run visits, write notes, refer, set hours and prices, see earnings. Separate versions for doctors and therapists, labs, clinics with a team, and sellers |
 | **Bridgr team** | Verify providers, watch bookings, see gaps in supply by city, set rates, answer questions, moderate reviews |
 
-A booking made on the family side is the same booking the provider accepts, so you can follow one visit all the way through on one device.
+A booking made on the family side is the same booking the provider accepts. In the preview you can follow one visit all the way through on one device. With accounts, each person uses their own phone.
+
+## Who can see what
+
+| | Family | Provider | Bridgr team |
+| --- | --- | --- | --- |
+| A person's records | Yes | Only that person's, only while the family shares them | Never |
+| Name, reason and notes for a visit | Yes | Their own visits | Never |
+| That a booking exists, its time and price | Yes | Their own | Yes |
+| Mood check answers | Yes | Never | Never |
+
+The server enforces this, not only the screens. Accounts can pay at the visit or on delivery; no payment company is connected.
 
 ## Choices worth knowing
 
@@ -40,7 +53,9 @@ flutter run -d chrome
 flutter test
 ```
 
-`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi.
+`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. `account_test` covers accounts, and opens every signed-in screen. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi.
+
+`sh server/test.sh` checks shared data and the privacy rules against a local copy of the server.
 
 ## Where things are
 
@@ -48,9 +63,11 @@ flutter test
 | --- | --- |
 | `lib/design` | Colours, type, the arch, shared parts |
 | `lib/domain` | Data, rules, care plan, growth tables, sample data |
+| `lib/cloud` | Accounts and shared data |
 | `lib/family` | Family screens |
 | `lib/practice` | Provider screens |
 | `lib/ops` | Bridgr team screens |
+| `server` | Access rules, local server, how to switch accounts on |
 
 Every change to `main` is tested and then published by GitHub Actions.
 

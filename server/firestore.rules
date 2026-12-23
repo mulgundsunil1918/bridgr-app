@@ -1,0 +1,373 @@
+rules_version = '2';
+
+// Who may see and change what. The app is only a convenience; this file is
+// what actually protects families. test/live/rules_test.dart tries to break it.
+//
+//   families/…        health data. The family, and a provider only while a
+//                     grant for that one person is in date.
+//   bookings/{id}     time, price, status. Family, provider, Bridgr team.
+//   visits/{id}       reason, address, notes. Family and provider only.
+//   busy/{provider}   taken times, no names. Stops double booking.
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function pid() { return 'p_' + request.auth.uid; }
+    function me(p) { return signed() && p == pid(); }
+    function ops() { return signed() && exists(/databases/$(db)/documents/admins/$(uid())); }
+
+    // Being named in your own profile is not enough: the family must still
+    // list you, so someone removed loses access at once.
+    function myFam() { return get(/databases/$(db)/documents/users/$(uid())).data.family; }
+    function inFam(f) {
+      return signed() && f == myFam()
+        && uid() in get(/databases/$(db)/documents/families/$(myFam())).data.uids;
+    }
+    // A family being set up in this same write.
+    function starting(f) {
+      return signed() && uid() in getAfter(/databases/$(db)/documents/families/$(f)).data.uids;
+    }
+    function now() { return request.resource.data; }
+    function was() { return resource.data; }
+    function changed() { return now().diff(was()).affectedKeys(); }
+    function text(v, n) { return v is string && v.size() <= n; }
+    function linked(f, p) { return existsAfter(/databases/$(db)/documents/links/$(f + '_' + p)); }
+    function runs(p) {
+      return me(p) || (signed() && get(/databases/$(db)/documents/providers/$(p)).data.clinicId == pid());
+    }
+
+    match /users/{u} {
+      allow read: if signed() && u == uid();
+      allow create, update: if signed() && u == uid()
+        && now().keys().hasOnly(['family'])
+        && (now().family == null
+            || uid() in getAfter(/databases/$(db)/documents/families/$(now().family)).data.uids);
+      allow delete: if signed() && u == uid();
+    }
+
+    match /admins/{u} {
+      allow get: if signed() && u == uid();
+    }
+
+    match /config/{d} {
+      allow read: if signed();
+      allow write: if ops() && d == 'rates'
+        && now().keys().hasOnly(['visit', 'home', 'test', 'shop'])
+        && now().visit is int && now().visit >= 0 && now().visit <= 30
+        && now().home is int && now().home >= 0 && now().home <= 30
+        && now().test is int && now().test >= 0 && now().test <= 30
+        && now().shop is int && now().shop >= 0 && now().shop <= 30;
+    }
+
+    // ── Family health data ────────────────────────────────────────────────
+    match /families/{f} {
+      allow get: if inFam(f);
+      allow create: if signed() && now().uids == [uid()] && text(now().name, 80);
+      allow update: if (inFam(f) && !changed().hasAny(['uids', 'names', 'code']))
+        || leaving() || joining();
+      allow delete: if inFam(f) && was().uids[0] == uid();
+
+      // The first adult can remove others; anyone can remove themself.
+      function leaving() {
+        let gone = was().uids.toSet().difference(now().uids.toSet());
+        return inFam(f) && changed().hasOnly(['uids', 'names'])
+          && was().uids.hasAll(now().uids) && now().uids.size() > 0
+          && gone.size() == 1
+          && (gone == [uid()].toSet() || (was().uids[0] == uid() && now().uids[0] == uid()));
+      }
+      function joining() {
+        let i = get(/databases/$(db)/documents/invites/$(now().code)).data;
+        return signed() && !(uid() in was().uids)
+          && changed().hasOnly(['uids', 'names', 'code'])
+          && now().uids == was().uids.concat([uid()])
+          && now().names.diff(was().names).affectedKeys().hasOnly([uid()])
+          && i.f == f && i.ut > request.time
+          && !existsAfter(/databases/$(db)/documents/invites/$(now().code));
+      }
+
+      match /members/{m} {
+        function granted() {
+          return signed()
+            && get(/databases/$(db)/documents/grants/$(f + '_' + m + '_' + pid())).data.ut > request.time;
+        }
+        allow read: if inFam(f) || granted();
+        allow create: if inFam(f) || starting(f);
+        allow delete: if inFam(f);
+        allow update: if inFam(f) || ticked();
+
+        // Finishing a visit may tick the one care-plan step it was booked for.
+        function ticked() {
+          let b = getAfter(/databases/$(db)/documents/bookings/$(now().via)).data;
+          let v = get(/databases/$(db)/documents/visits/$(now().via)).data;
+          return changed().hasOnly(['done', 'via']) && b.f == f && v.m == m
+            && b.status == 'completed' && runs(b.p)
+            && get(/databases/$(db)/documents/bookings/$(now().via)).data.status != 'completed'
+            && now().done.diff(was().done).affectedKeys().hasOnly([v.planItem]);
+        }
+
+        match /records/{r} {
+          allow read: if inFam(f) || granted();
+          allow create: if inFam(f) || written();
+          allow delete: if inFam(f);
+          function written() {
+            let b = getAfter(/databases/$(db)/documents/bookings/$(now().b)).data;
+            return r == 'r_' + now().b && now().m == m && b.f == f
+              && b.status == 'completed' && runs(b.p)
+              && get(/databases/$(db)/documents/visits/$(now().b)).data.m == m;
+          }
+        }
+        match /measures/{x} {
+          allow read: if inFam(f) || granted();
+          allow create, delete: if inFam(f) && now_ok();
+          function now_ok() { return request.method == 'delete' || now().k != 'mood'; }
+        }
+      }
+      match /diary/{x} { allow read, write: if inFam(f); }
+      match /reminders/{x} { allow read, write: if inFam(f); }
+      match /care/{x} { allow read: if inFam(f); allow write: if inFam(f) || starting(f); }
+    }
+
+    match /invites/{code} {
+      allow get: if signed();
+      allow create: if inFam(now().f) && code.size() >= 10
+        && now().ut < request.time + duration.value(8, 'd');
+      allow delete: if inFam(was().f)
+        || (signed() && uid() in getAfter(/databases/$(db)/documents/families/$(was().f)).data.uids);
+    }
+
+    match /grants/{g} {
+      allow read: if inFam(was().f) || me(was().p);
+      allow create, update: if inFam(now().f)
+        && g == now().f + '_' + now().m + '_' + now().p
+        && existsAfter(/databases/$(db)/documents/families/$(now().f)/members/$(now().m))
+        && now().ut is timestamp && now().ut < request.time + duration.value(370, 'd');
+      allow delete: if inFam(was().f);
+    }
+
+    // ── Providers ─────────────────────────────────────────────────────────
+    match /providers/{p} {
+      // `seen` is set by the Bridgr team at first approval and never by the
+      // provider. Later pauses keep old bookings readable.
+      allow read: if (signed() && was().seen == true) || me(p) || ops();
+      allow create: if me(p) && now().status == 'submitted' && now().seen == false
+        && now().sample == false && sane();
+      allow update: if sane() && (own() || checked() || released());
+      // Never deleted: a family must always be able to see who treated them.
+
+      function sane() {
+        return text(now().name, 100) && now().name.size() > 0 && text(now().about, 1000)
+          && now().services.size() <= 60;
+      }
+      function own() {
+        return me(p) && !changed().hasAny(['seen', 'sample', 'id', 'kind'])
+          && now().status in [was().status, 'submitted', 'paused']
+          && (now().reviewNote == was().reviewNote || now().status == 'submitted')
+          && (now().status == 'submitted'
+              || !changed().hasAny(['name', 'qualification', 'registration', 'specialty']));
+      }
+      function checked() {
+        return ops() && changed().hasOnly(['status', 'reviewNote', 'seen']);
+      }
+      function released() {
+        return me(was().clinicId) && changed().hasOnly(['clinicId']) && now().clinicId == null;
+      }
+    }
+
+    // One field per day, `d20261225: [cells]`, plus `last`: the booking that
+    // caused this change. A change is allowed only if it is exactly what that
+    // booking needs, so two families can never hold the same time.
+    match /busy/{p} {
+      allow read: if signed();
+      allow create, update: if me(p) || claimed();
+
+      function on(d, k) { return k in d ? d[k].toSet() : [].toSet(); }
+      function open(s) { return s in ['requested', 'confirmed', 'started']; }
+      function fits(before, k, had, old, b) {
+        let base = on(before, k).difference(had && old.day == k ? old.cells.toSet() : [].toSet());
+        let want = open(b.status) && b.day == k ? b.cells.toSet() : [].toSet();
+        return base.intersection(want).size() == 0 && on(now(), k) == base.union(want);
+      }
+      function claimed() {
+        let ref = /databases/$(db)/documents/bookings/$(now().last);
+        let b = getAfter(ref).data;
+        let had = exists(ref);
+        let old = had ? get(ref).data : b;
+        let before = resource == null ? {} : resource.data;
+        return signed() && b.p == p && (runs(p) || inFam(b.f))
+          && now().diff(before).affectedKeys().hasOnly(['last', b.day, old.day])
+          && fits(before, b.day, had && open(old.status), old, b)
+          && fits(before, old.day, had && open(old.status), old, b);
+      }
+    }
+
+    match /bookings/{b} {
+      function party(d) { return inFam(d.f) || me(d.p) || me(d.c); }
+      function held() {
+        return getAfter(/databases/$(db)/documents/busy/$(now().p)).data[now().day].hasAll(now().cells)
+          && now().cells.size() > 0 && now().cells.size() <= 288;
+      }
+      allow read: if party(was()) || ops();
+      allow create: if inFam(now().f) && fair() && held()
+        && now().status == 'requested' && now().pay == 'atVisit'
+        && now().paid == false && now().refunded == false
+        && existsAfter(/databases/$(db)/documents/visits/$(b));
+      allow update: if (inFam(was().f) && byFamily())
+        || ((me(was().p) || me(was().c)) && byProvider());
+
+      // The price and Bridgr's share must be the published ones.
+      function priced(prices, i) {
+        return now().lines.size() <= i
+          || (now().lines[i].q == 1 && now().lines[i].p == prices[now().lines[i].r]);
+      }
+      function fair() {
+        let p = get(/databases/$(db)/documents/providers/$(now().p)).data;
+        let r = get(/databases/$(db)/documents/config/rates).data;
+        return p.status == 'live' && now().c == p.clinicId
+          && now().lines.size() > 0 && now().lines.size() <= 8
+          && priced(p.prices, 0) && priced(p.prices, 1) && priced(p.prices, 2) && priced(p.prices, 3)
+          && priced(p.prices, 4) && priced(p.prices, 5) && priced(p.prices, 6) && priced(p.prices, 7)
+          && now().pct == (p.kind == 'lab' ? r.test : (now().mode == 'home' ? r.home : r.visit));
+      }
+      function moved() { return !changed().hasAny(['start', 'day', 'cells']) || held(); }
+      function byFamily() {
+        return was().status in ['requested', 'confirmed']
+          && changed().hasOnly(['status', 'start', 'day', 'cells'])
+          && (now().status == 'cancelled' || (now().status == 'requested' && moved()));
+      }
+      function byProvider() {
+        let a = was().status;
+        let z = now().status;
+        return changed().hasOnly(['status', 'start', 'day', 'cells', 'paid']) && moved()
+          && now().paid == (z == 'completed')
+          && ((a == z && a in ['requested', 'confirmed'])
+              || (a == 'requested' && z in ['confirmed', 'declined', 'cancelled'])
+              || (a == 'confirmed' && z in ['started', 'completed', 'missed', 'cancelled'])
+              || (a == 'started' && z in ['completed', 'cancelled']));
+      }
+    }
+
+    match /visits/{b} {
+      function booking() { return getAfter(/databases/$(db)/documents/bookings/$(b)).data; }
+      allow read: if inFam(was().f) || me(was().p) || me(was().c);
+      allow create: if inFam(now().f) && booking().f == now().f && booking().p == now().p
+        && booking().c == now().c && now().note == '' && now().link == ''
+        && text(now().reason, 600) && text(now().address, 400)
+        && text(now().tel, 20) && text(now().who, 80)
+        && existsAfter(/databases/$(db)/documents/families/$(now().f)/members/$(now().m));
+      allow update: if (me(was().p) || me(was().c))
+        && changed().hasOnly(['note', 'followUp', 'link'])
+        && (!changed().hasAny(['note', 'followUp'])
+            || (was().note == '' && booking().status == 'completed' && text(now().note, 8000)))
+        && (now().link == '' || (text(now().link, 300) && now().link.matches('https://.*')));
+    }
+
+    match /reviews/{r} {
+      allow read: if signed() && (was().hidden == false || ops());
+      allow create: if r == 'v_' + now().b && now().stars is int && now().stars >= 1 && now().stars <= 5
+        && text(now().text, 400) && text(now().author, 40) && now().hidden == false && now().reply == ''
+        && fromVisit(get(/databases/$(db)/documents/bookings/$(now().b)).data);
+      allow update: if (ops() && changed().hasOnly(['hidden']))
+        || (runs(was().p) && changed().hasOnly(['reply']) && text(now().reply, 300));
+      function fromVisit(b) { return inFam(b.f) && b.status == 'completed' && b.p == now().p; }
+    }
+
+    // ── Shop ──────────────────────────────────────────────────────────────
+    match /products/{x} {
+      allow read: if signed();
+      allow create: if me(now().s) && lawful();
+      allow update: if (me(was().s) && now().s == was().s && lawful()) || sold();
+      allow delete: if me(was().s);
+
+      // Infant Milk Substitutes Act, 1992.
+      function lawful() {
+        return text(now().name, 120) && text(now().about, 1500)
+          && now().price is int && now().price > 0 && now().stock is int && now().stock >= 0
+          && !((now().name + ' ' + now().about).lower().matches(
+            '(?s).*\\b(formula|infant milk|baby milk|milk powder|milk substitute|feeding bottles?|baby bottles?|teats?|baby cereal|infant cereal|baby food|infant food)\\b.*'));
+      }
+      function sold() {
+        let ref = /databases/$(db)/documents/orders/$(now().by);
+        let o = getAfter(ref).data;
+        let n = o.qty[x];
+        return signed() && changed().hasOnly(['stock', 'by']) && inFam(o.f) && n is int && n > 0
+          && ((!exists(ref) && was().listed == true && o.prices[x] == was().price
+                && now().stock == was().stock - n && now().stock >= 0)
+              || (exists(ref) && get(ref).data.status in ['placed', 'packed'] && o.status == 'cancelled'
+                && now().stock == was().stock + n));
+      }
+    }
+
+    match /orders/{o} {
+      // Every line is a real product of this seller at its listed price, and
+      // its stock went down in the same write.
+      function sells(i) {
+        return now().lines.size() <= i || sold(now().lines[i]);
+      }
+      function sold(l) {
+        let x = getAfter(/databases/$(db)/documents/products/$(l.r)).data;
+        return x.s == now().s && x.price == l.p && x.by == o
+          && l.q is int && l.q > 0 && now().qty[l.r] == l.q && now().prices[l.r] == l.p;
+      }
+      allow read: if inFam(was().f) || me(was().s) || ops();
+      allow create: if inFam(now().f) && now().status == 'placed' && now().pay == 'atVisit'
+        && now().lines.size() > 0 && now().lines.size() <= 6
+        && sells(0) && sells(1) && sells(2) && sells(3) && sells(4) && sells(5)
+        && now().delivery is int && now().delivery >= 0 && now().delivery <= 49
+        && text(now().address, 400)
+        && get(/databases/$(db)/documents/providers/$(now().s)).data.status == 'live'
+        && now().pct == get(/databases/$(db)/documents/config/rates).data.shop;
+      allow update: if changed().hasOnly(['status'])
+        && ((inFam(was().f) && was().status in ['placed', 'packed'] && now().status == 'cancelled')
+            || (me(was().s) && (
+              (was().status == 'placed' && now().status == 'packed')
+              || (was().status == 'packed' && now().status == 'shipped')
+              || (was().status == 'shipped' && now().status == 'delivered'))));
+    }
+
+    // ── Talking to each other ─────────────────────────────────────────────
+    // A link exists once a family has booked, ordered or written. Providers
+    // can reach only families who reached them first.
+    match /links/{l} {
+      allow read: if inFam(was().f) || me(was().p);
+      allow create, update: if inFam(now().f) && l == now().f + '_' + now().p
+        && text(now().fam, 80) && text(now().city, 60);
+      allow delete: if inFam(was().f);
+    }
+
+    match /messages/{m} {
+      allow read: if inFam(was().f) || me(was().p);
+      allow create: if text(now().t, 2000) && now().t.size() > 0 && now().r == false
+        && linked(now().f, now().p)
+        && (now().ff == true ? inFam(now().f) : me(now().p));
+      allow update: if changed().hasOnly(['r']) && (was().ff == true ? me(was().p) : inFam(was().f));
+      allow delete: if inFam(was().f);
+    }
+
+    match /referrals/{r} {
+      allow read: if inFam(was().f) || me(was().from);
+      allow create: if runs(now().from) && linked(now().f, now().from) && text(now().why, 600);
+      allow update: if inFam(was().f) && changed().hasOnly(['c']);
+      allow delete: if inFam(was().f);
+    }
+
+    match /alerts/{a} {
+      function mine(to) { return to == 'p:' + pid() || (to == 'ops' && ops()) || to == 'f:' + myFam() && inFam(myFam()); }
+      allow read: if signed() && mine(was().to);
+      allow update: if signed() && mine(was().to) && changed().hasOnly(['read']);
+      allow delete: if signed() && mine(was().to);
+      allow create: if signed() && text(now().t, 120) && text(now().b, 600) && text(now().r, 120) && (
+        now().to == 'ops' || mine(now().to) || ops()
+        || (now().to == 'p:' + now().p && inFam(now().f) && linked(now().f, now().p))
+        || (now().to == 'f:' + now().f && runs(now().p) && linked(now().f, now().p)));
+    }
+
+    match /tickets/{t} {
+      allow read: if (signed() && was().uid == uid()) || ops();
+      allow create: if signed() && now().uid == uid() && now().reply == '' && now().open == true
+        && text(now().t, 2000) && (now().from == 'p:' + pid() || now().from == 'f:' + myFam());
+      allow update: if ops() && changed().hasOnly(['reply', 'open']);
+      allow delete: if signed() && was().uid == uid();
+    }
+  }
+}

@@ -493,7 +493,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  late final me = context.act.me;
+  /// Looked up each time, because an approval may arrive while this is open.
+  Provider get me => context.act.me;
   late final name = TextEditingController(text: me.name),
       qual = TextEditingController(text: me.qualification),
       reg = TextEditingController(text: me.registration),
@@ -501,6 +502,7 @@ class _ProfilePageState extends State<ProfilePage> {
       place = TextEditingController(text: me.place),
       area = TextEditingController(text: me.area);
   late String city = me.city;
+  late String? clinic = me.clinicId;
   late final langs = {...me.languages};
 
   @override
@@ -514,6 +516,12 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final s = context.act;
+    final clinics = s.providers.where(
+      (p) =>
+          p.kind == ProviderKind.clinic &&
+          p.isLive &&
+          (p.city == city || p.id == clinic),
+    );
     return Screen(
       home: '/p/practice',
       width: 560,
@@ -539,6 +547,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ..place = place.text.trim()
                     ..area = area.text.trim()
                     ..city = city
+                    ..clinicId = clinic
                     ..languages = langs.toList();
                 });
                 if (send) s.submit(me);
@@ -592,6 +601,30 @@ class _ProfilePageState extends State<ProfilePage> {
                 'Area',
                 Input(area, label: 'Area', onChanged: (_) => setState(() {})),
               ),
+              if (me.kind == ProviderKind.person &&
+                  (clinics.isNotEmpty || clinic != null))
+                Labelled(
+                  'Works with a clinic on Bridgr',
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Pick(
+                        'None',
+                        clinic == null,
+                        () => setState(() => clinic = null),
+                      ),
+                      for (final x in clinics)
+                        Pick(
+                          x.name,
+                          clinic == x.id,
+                          () => setState(() => clinic = x.id),
+                        ),
+                    ],
+                  ),
+                  help:
+                      'The clinic’s front desk can then see and manage your bookings, including notes. It cannot open records families share with you.',
+                ),
               Labelled('Clinic or place name', Input(place, label: 'Place')),
               Labelled(
                 'Languages',
@@ -715,9 +748,11 @@ class TeamPage extends StatelessWidget {
       lead: 'Bookings for everyone here appear on the clinic’s day list.',
       children: [
         if (team.isEmpty)
-          const Blank(
+          Blank(
             'No one yet',
-            'Add people who already have a Bridgr listing.',
+            s.live
+                ? 'Ask your doctors to open Practice, then Profile, and choose your clinic.'
+                : 'Add people who already have a Bridgr listing.',
           ),
         Rows([
           for (final p in team)
@@ -735,13 +770,13 @@ class TeamPage extends StatelessWidget {
                 say(
                   context,
                   'Removed from the team',
-                  undo: 'Undo',
+                  undo: s.live ? null : 'Undo',
                   onUndo: () => s.change(() => p.clinicId = s.me.id),
                 );
               }),
             ),
         ], indent: 80),
-        if (others.isNotEmpty)
+        if (others.isNotEmpty && !s.live)
           Section(
             'Working nearby',
             children: [
