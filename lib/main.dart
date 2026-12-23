@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart'
     show ChangeNotifierProvider, MultiProvider;
@@ -15,6 +18,7 @@ import 'domain/store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   final prefs = await SharedPreferences.getInstance();
   final sample = Store(prefs: prefs)..start();
   LiveStore? account;
@@ -105,6 +109,22 @@ class _BridgrAppState extends State<BridgrApp> {
           darkTheme: buildTheme(Palette.dusk, Brightness.dark),
           themeMode: s.dusk ? ThemeMode.dark : ThemeMode.light,
           routerConfig: _router,
+          // The page runs behind the phone's own bars, in the page's colours.
+          builder: (_, page) => AnnotatedRegion(
+            value:
+                (s.dusk
+                        ? SystemUiOverlayStyle.light
+                        : SystemUiOverlayStyle.dark)
+                    .copyWith(
+                      statusBarColor: Colors.transparent,
+                      systemNavigationBarColor: Colors.transparent,
+                      systemNavigationBarIconBrightness: s.dusk
+                          ? Brightness.light
+                          : Brightness.dark,
+                      systemNavigationBarContrastEnforced: false,
+                    ),
+            child: page!,
+          ),
         );
       },
     ),

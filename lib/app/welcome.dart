@@ -127,11 +127,17 @@ class Welcome extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1080),
             child: ListView(
-              padding: EdgeInsets.fromLTRB(gutter, wide ? 40 : 20, gutter, 48),
+              padding: EdgeInsets.fromLTRB(
+                gutter,
+                wide ? 40 : 20,
+                gutter,
+                48 + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,

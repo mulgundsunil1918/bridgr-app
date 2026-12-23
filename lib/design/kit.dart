@@ -45,6 +45,7 @@ class Screen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final side = MediaQuery.sizeOf(context).width;
+    final under = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -81,7 +82,12 @@ class Screen extends StatelessWidget {
                   child: ListView(
                     controller: controller,
                     reverse: reverse,
-                    padding: EdgeInsets.fromLTRB(pad, 0, pad, 40),
+                    padding: EdgeInsets.fromLTRB(
+                      pad,
+                      0,
+                      pad,
+                      40 + (bottom == null ? under : 0),
+                    ),
                     children: [
                       ?header,
                       if (title != null)
