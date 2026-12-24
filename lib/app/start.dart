@@ -5,6 +5,7 @@ import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
+import '../family/babies.dart';
 import 'place.dart';
 import 'privacy.dart';
 import 'scope.dart';
@@ -35,26 +36,30 @@ class _Steps extends StatelessWidget {
     back: false,
     tone: tone,
     doodles: const [Dood.star, Dood.heart, Dood.spark],
-    header: Padding(
-      padding: const EdgeInsets.fromLTRB(8, 10, gutter, 10),
-      child: Row(
-        children: [
-          IconAct(Ph.arrowLeft, 'Back', onBack, round: true),
-          gap(12),
-          SizedBox(
-            width: of * 34.0,
-            child: Semantics(
-              label: 'Step ${step + 1} of $of',
-              child: Viaduct(
-                current: step + 1,
-                progress: 0,
-                height: 19,
-                tones: List.filled(of, context.c.ink),
+    header: Builder(
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(8, 10, gutter, 10),
+          child: Row(
+            children: [
+              IconAct(Ph.arrowLeft, 'Back', onBack, round: true),
+              gap(12),
+              SizedBox(
+                width: of * 34.0,
+                child: Semantics(
+                  label: 'Step ${step + 1} of $of',
+                  child: Viaduct(
+                    current: step + 1,
+                    progress: 0,
+                    height: 19,
+                    tones: List.filled(of, context.c.ink),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     ),
     title: title,
     lead: lead,
@@ -167,17 +172,19 @@ class _StartFamilyState extends State<StartFamily> {
       byPeriod = false,
       agreed = false;
   DateTime? date, dob;
-  Sex sex = Sex.unset;
-  final kid = TextEditingController(),
-      you = TextEditingController(),
-      phone = TextEditingController();
+  int expecting = 1;
+  int? early;
+  int earlyDays = 0;
+  final babies = Babies();
+  final you = TextEditingController(), phone = TextEditingController();
   String state = '', city = '';
 
   @override
   void dispose() {
-    for (final c in [kid, you, phone]) {
+    for (final c in [you, phone]) {
       c.dispose();
     }
+    babies.dispose();
     super.dispose();
   }
 
@@ -245,7 +252,7 @@ class _StartFamilyState extends State<StartFamily> {
         onBack: back,
         onNext:
             (!pregnant || date != null) &&
-                (!child || (dob != null && kid.text.trim().isNotEmpty))
+                (!child || (dob != null && babies.named))
             ? next
             : null,
         children: [
@@ -286,16 +293,9 @@ class _StartFamilyState extends State<StartFamily> {
                   style: T.strong.copyWith(color: c.ink),
                 ),
               ),
+            HowMany(expecting, (n) => setState(() => expecting = n)),
           ],
           if (child) ...[
-            Labelled(
-              'Child’s name',
-              Input(
-                kid,
-                label: 'Child’s name',
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
             Labelled(
               'Date of birth',
               DateField(
@@ -306,25 +306,20 @@ class _StartFamilyState extends State<StartFamily> {
                 show: When.full,
               ),
             ),
-            Labelled(
-              'Girl or boy',
-              Wrap(
-                spacing: 8,
-                children: [
-                  Pick(
-                    'Girl',
-                    sex == Sex.girl,
-                    () => setState(() => sex = Sex.girl),
-                  ),
-                  Pick(
-                    'Boy',
-                    sex == Sex.boy,
-                    () => setState(() => sex = Sex.boy),
-                  ),
-                ],
-              ),
-              help: 'Growth charts are different for girls and boys.',
+            HowMany(
+              babies.count,
+              (n) => setState(() => babies.count = n),
+              label: 'Born together?',
+              help:
+                  'Each child gets a profile. Add brothers and sisters of other ages later.',
             ),
+            BabiesFields(babies, () => setState(() {})),
+            if (dob != null && daysBetween(dob!, today) < 731)
+              EarlyField(
+                early,
+                earlyDays,
+                (w, d) => setState(() => (early = w, earlyDays = d)),
+              ),
           ],
         ],
       ),
@@ -403,19 +398,25 @@ class _StartFamilyState extends State<StartFamily> {
           name: name.split(' ').first,
           role: MemberRole.mother,
           edd: pregnant ? edd : null,
+          babies: pregnant ? expecting : 1,
           birthDate: !pregnant && kidAge <= 90 ? dob : null,
         ),
       );
     }
     if (child) {
-      final m = Member(
-        id: s.newId('m'),
-        name: kid.text.trim(),
-        role: MemberRole.child,
-        dob: dob,
-        sex: sex,
-      );
-      pregnant || cycle ? f.members.add(m) : f.members.insert(0, m);
+      final kids = [
+        for (final b in babies.list)
+          Member(
+            id: s.newId('m'),
+            name: b.name.text.trim(),
+            role: MemberRole.child,
+            dob: dob,
+            sex: b.sex,
+            pretermWeeks: daysBetween(dob!, s.now) < 731 ? early : null,
+            pretermDays: earlyDays,
+          ),
+      ];
+      pregnant || cycle ? f.members.addAll(kids) : f.members.insertAll(0, kids);
     }
     s.families.add(f);
     s.enterFamily(f.id);

@@ -6,6 +6,10 @@ abstract final class Ph {
   static const arrowClockwise = IconData(0xe036, fontFamily: 'Ph');
   static const arrowLeft = IconData(0xe058, fontFamily: 'Ph');
   static const arrowRight = IconData(0xe06c, fontFamily: 'Ph');
+  static const arrowUp = IconData(0xe08e, fontFamily: 'Ph');
+  static const compass = IconData(0xe1c8, fontFamily: 'Ph');
+  static const confetti = IconData(0xe81a, fontFamily: 'Ph');
+  static const filePdf = IconData(0xe702, fontFamily: 'Ph');
   static const arrowUUpLeft = IconData(0xe08a, fontFamily: 'Ph');
   static const baby = IconData(0xe774, fontFamily: 'Ph');
   static const babyCarriage = IconData(0xe818, fontFamily: 'Ph');

@@ -1,3 +1,5 @@
+import 'myths_more.dart';
+
 /// Things people say, and what is known. Each is short enough to read while
 /// the tea boils, and each names where the answer comes from.
 class Myth {
@@ -414,4 +416,5 @@ const myths = <Myth>[
     from: 9 * _y,
     to: 17 * _y,
   ),
+  ...moreMyths,
 ];

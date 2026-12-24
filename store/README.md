@@ -48,10 +48,10 @@ Without `key.properties` the build still works, but is signed for testing only a
 
 > Bridgr follows you from periods to pregnancy, birth and your child’s growing years.
 >
-> TODAY: what matters this week, and nothing else.
+> OVERVIEW: one person at a glance, and what comes next.
 > TRACK: periods, growth charts, vaccines, milestones, feeds, blood pressure, first teeth.
 > LEARN: short lessons with real photos and named sources, and myth or fact cards.
-> DOCTORS: pregnancy, women’s and child doctors, tests and home care near you.
+> SERVICES: pregnancy, women’s and child doctors, tests and home care near you.
 > RECORDS: scans and reports in one place. You choose who sees them, and until when.
 >
 > Reminders work without internet. No adverts. No kick counters. 
@@ -75,4 +75,14 @@ Without `key.properties` the build still works, but is signed for testing only a
 | Permissions | Internet, notifications (asked only when a reminder is switched on), restart (to put reminders back), photos the person picks |
 | Google Play health declaration | Period tracking, pregnancy, child health, health records, booking care |
 
-`icon-512.png` is the store icon. Pictures for the listing are in `screens/`.
+## Pictures
+
+| File | For |
+| --- | --- |
+| `icon-512.png` | Play icon. Apple takes its icon from the app |
+| `feature-1024x500.png` | Play feature graphic |
+| `screens/android-phone` | Play, 1080 by 1920 |
+| `screens/iphone-6.9` | iPhone, 1290 by 2796 |
+| `screens/ipad-13` | iPad, 2064 by 2752 |
+
+After a design change, `sh store/pictures.sh` makes the screens again. `ios/Runner/PrivacyInfo.xcprivacy` is the privacy file Apple asks for. Keep it in step with the table above.

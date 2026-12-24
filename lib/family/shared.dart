@@ -155,6 +155,7 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
               undo: 'Undo',
               onUndo: () => s.setDone(m, i.id, null),
             );
+            await _alsoFor(context, m, i, d);
           }, second: true),
         if (state != PlanState.done && state != PlanState.skipped)
           Center(
@@ -170,6 +171,32 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
     );
   },
 );
+
+/// Twins mostly go together: one question saves ticking everything twice.
+Future<void> _alsoFor(
+  BuildContext context,
+  Member m,
+  PlanItem i,
+  DateTime on,
+) async {
+  final s = context.act;
+  final rest = [
+    for (final x in s.bornWith(m))
+      if (s.planFor(x).any((p) => p.id == i.id && p.isOpen)) x,
+  ];
+  if (rest.isEmpty || !context.mounted) return;
+  final names = rest.map((x) => x.name).join(' and ');
+  if (await confirm(
+    context,
+    title: 'Done for $names too?',
+    text: '${i.title}, on ${When.full(on)}.',
+    yes: 'Yes, mark it',
+  )) {
+    for (final x in rest) {
+      s.setDone(x, i.id, on);
+    }
+  }
+}
 
 /// Leaving a step out is the family's choice, made after reading the risk.
 Future<void> skipPlanItem(BuildContext context, Member m, PlanItem i) {
@@ -560,7 +587,7 @@ class WhoRow extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: Material(
-                      color: c.surface.withValues(alpha: on ? 1 : .45),
+                      color: on ? c.action : c.surface,
                       shape: const StadiumBorder(),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -577,13 +604,19 @@ class WhoRow extends StatelessWidget {
                                   height: 38,
                                   color: c.tone(toneOf(m, s.now)).bold,
                                   alignment: Alignment.bottomCenter,
-                                  child: Person(lookOf(m, s.now), width: 34),
+                                  child: Person(
+                                    lookOf(m, s.now),
+                                    width: 34,
+                                    ink: on ? c.onAction : c.ink,
+                                  ),
                                 ),
                               ),
                               gap(8),
                               Text(
                                 m.name,
-                                style: T.strong.copyWith(color: c.ink),
+                                style: T.strong.copyWith(
+                                  color: on ? c.onAction : c.ink,
+                                ),
                               ),
                             ],
                           ),

@@ -14,7 +14,7 @@ class _Tab {
 }
 
 const _family = [
-  _Tab('/f/today', 'Today', Ph.sunHorizon, PhFill.sunHorizon),
+  _Tab('/f/today', 'Overview', Ph.sunHorizon, PhFill.sunHorizon),
   _Tab('/f/tools', 'Track', Ph.chartLineUp, PhFill.chartLineUp),
   _Tab('/f/learn', 'Learn', Ph.bookOpen, Ph.bookOpen),
   _Tab('/f/care', 'Services', Ph.stethoscope, PhFill.stethoscope),
@@ -22,7 +22,7 @@ const _family = [
 ];
 
 /// On a wide screen there is room for this beside the others. On a phone it
-/// opens from the faces at the top of Today.
+/// opens from the faces at the top of the overview.
 const _home = _Tab('/f/family', 'Family', Ph.usersThree, PhFill.usersThree);
 const _person = [
   _Tab('/p/today', 'Today', Ph.listChecks, PhFill.listChecks),
@@ -118,7 +118,7 @@ class Shell extends StatelessWidget {
                       ),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Quiet('Switch workspace', () {
+                      child: Quiet('Back to the start page', () {
                         context.act.leave();
                         context.go('/');
                       }),
@@ -185,7 +185,7 @@ class _Side extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 2),
         child: Material(
-          color: on ? c.plainBold : Colors.transparent,
+          color: on ? c.plain.bold : Colors.transparent,
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -250,7 +250,9 @@ class _Bottom extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: on ? c.plainBold : c.plainBold.withValues(alpha: 0),
+                    color: on
+                        ? c.plain.bold
+                        : c.plain.bold.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(

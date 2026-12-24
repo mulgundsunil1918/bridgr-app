@@ -65,7 +65,15 @@ const checked = [
   ),
   (
     'Growth of babies born early',
-    'The chart now places the dots by age from the due date until 2 years. No Indian guideline for this was found; it follows the Royal College of Paediatrics in the UK.',
+    'Fenton 2025 is used from 22 to 50 weeks, then WHO by age from the due date until 2 years, and either can be chosen. The values were compared with the PediTools calculator. No Indian guideline for the switch was found; it follows the Royal College of Paediatrics in the UK.',
+  ),
+  (
+    '91 new lessons and 55 new sayings',
+    'Written from the Academy’s guidelines for parents where there is one, otherwise from WHO, RCOG or the NHS. First aid, medicines in pregnancy, bleeding, dengue and fits need your eye first: choking, fits, burns, poison, dog-bite.',
+  ),
+  (
+    'When to see someone about not conceiving',
+    'After 12 months, or sooner over 35 or with irregular periods. The WHO page used gives the 12 months only; the rest is common practice.',
   ),
   (
     'Iron and worm tablets for children',

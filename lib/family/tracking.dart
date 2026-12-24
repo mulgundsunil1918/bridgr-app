@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +14,7 @@ import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import '../domain/vaccines.dart';
 import 'shared.dart';
+import 'growth_chart.dart';
 import 'keeps.dart';
 import 'learn.dart';
 
@@ -37,35 +37,40 @@ class VaccinesPage extends StatelessWidget {
       tone: ToneName.child,
       doodles: const [Dood.star, Dood.balloon, Dood.heart, Dood.spark],
       title: '${m.name}’s vaccines',
-      top: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-        child: SpanHero(
-          maxWidth: 300,
-          progress: list.isEmpty ? 0 : done / list.length,
-          tone: c.tone(ToneName.child),
-          child: Column(
-            children: [
-              Text(
-                '$done of ${list.length}',
-                style: T.title.copyWith(fontSize: 29.5, color: c.ink),
+      top: Builder(
+        builder: (context) {
+          final c = context.c;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            child: SpanHero(
+              maxWidth: 300,
+              progress: list.isEmpty ? 0 : done / list.length,
+              tone: c.tone(ToneName.child),
+              child: Column(
+                children: [
+                  Text(
+                    '$done of ${list.length}',
+                    style: T.title.copyWith(fontSize: 29.5, color: c.ink),
+                  ),
+                  Text(
+                    [
+                      if (done < passed)
+                        '${passed - done} to catch up'
+                      else if (skipped.isEmpty)
+                        'Up to date',
+                      if (skipped.isNotEmpty) '${skipped.length} skipped',
+                    ].join(', '),
+                    style: T.small.copyWith(
+                      color: c.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  gap(12),
+                ],
               ),
-              Text(
-                [
-                  if (done < passed)
-                    '${passed - done} to catch up'
-                  else if (skipped.isEmpty)
-                    'Up to date',
-                  if (skipped.isNotEmpty) '${skipped.length} skipped',
-                ].join(', '),
-                style: T.small.copyWith(
-                  color: c.ink,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              gap(12),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
       children: [
         CardCopy(m),
@@ -324,12 +329,8 @@ const _kinds = {
 class _GrowthPageState extends State<GrowthPage> {
   String kind = 'weight';
 
-  static String _early(Member m, DateTime now) {
-    if (m.pretermWeeks == null) return '';
-    return Growth.ageOf(m, now) < 0
-        ? ' ${m.name} was born early. These lines start from the due date. Until then, your baby’s doctor uses a chart made for early babies, such as the Fenton chart.'
-        : ' ${m.name} was born early, so until 2 years the dots are placed by age from the due date.';
-  }
+  /// Null until somebody chooses: then true for Fenton, false for WHO.
+  bool? picked;
 
   @override
   Widget build(BuildContext context) {
@@ -340,9 +341,11 @@ class _GrowthPageState extends State<GrowthPage> {
         s.measures.where((x) => x.memberId == m.id && x.kind == kind).toList()
           ..sort((a, b) => a.at.compareTo(b.at));
     final last = pts.lastOrNull;
-    final z = last == null
+    final early = m.pretermWeeks != null;
+    final fenton = early && (picked ?? Growth.onFenton(m, s.now));
+    final where = last == null
         ? null
-        : Growth.z(kind, m.sex, Growth.ageOf(m, last.at), last.value);
+        : Growth.read(kind, m, last.at, last.value, early: fenton);
     final fall = kind == 'weight' ? Growth.fall(m.dob!, pts) : null;
     return Screen(
       home: '/f/today',
@@ -355,6 +358,28 @@ class _GrowthPageState extends State<GrowthPage> {
           for (final e in _kinds.entries)
             Pick(e.value.$1, kind == e.key, () => setState(() => kind = e.key)),
         ]),
+        if (early && m.sex != Sex.unset)
+          Pad(
+            top: 14,
+            bottom: 0,
+            child: Labelled(
+              'Which chart?',
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Pick(
+                    'Fenton, for early babies',
+                    fenton,
+                    () => setState(() => picked = true),
+                  ),
+                  Pick('WHO', !fenton, () => setState(() => picked = false)),
+                ],
+              ),
+              help:
+                  'Fenton is used up to 10 weeks after the due date, then WHO.',
+            ),
+          ),
         if (fall != null)
           Padding(
             padding: const EdgeInsets.only(top: 14),
@@ -371,7 +396,7 @@ class _GrowthPageState extends State<GrowthPage> {
               tone: ToneName.child,
             ),
           )
-        else if (Growth.months(m.dob!, s.now) > 60)
+        else if (!fenton && Growth.months(m.dob!, s.now) > 60)
           const Padding(
             padding: EdgeInsets.only(top: 18),
             child: Note(
@@ -388,10 +413,7 @@ class _GrowthPageState extends State<GrowthPage> {
                   '$label for age, ${m.sex == Sex.boy ? 'boys' : 'girls'}',
                   style: T.head.copyWith(color: c.ink),
                 ),
-                Text(
-                  'WHO Child Growth Standards, birth to 5 years',
-                  style: T.small.copyWith(color: c.soft),
-                ),
+                Text(chartName(fenton), style: T.small.copyWith(color: c.soft)),
                 gap(12),
                 if (last != null) ...[
                   Text(
@@ -403,15 +425,13 @@ class _GrowthPageState extends State<GrowthPage> {
                     style: T.small.copyWith(color: c.soft),
                   ),
                   // A fall in weight is said above; “usual range” would undo it.
-                  if (z != null && fall == null) ...[
+                  if (where != null && fall == null) ...[
                     gap(8),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Tag(
-                        Growth.inWords(z),
-                        tone: z.abs() > 1.88079
-                            ? ToneName.alert
-                            : ToneName.child,
+                        where.text,
+                        tone: where.alert ? ToneName.alert : ToneName.child,
                       ),
                     ),
                   ],
@@ -419,18 +439,25 @@ class _GrowthPageState extends State<GrowthPage> {
                 ],
                 Semantics(
                   label:
-                      '$label chart for ${m.name} with ${pts.length} measurements against the WHO lines',
+                      '$label chart for ${m.name} with ${pts.length} measurements against the ${fenton ? 'Fenton' : 'WHO'} lines',
                   child: SizedBox(
                     height: 320,
                     child: CustomPaint(
                       size: Size.infinite,
-                      painter: _GrowthPainter(kind, m, pts, s.now, c),
+                      painter: GrowthPainter(
+                        kind,
+                        m,
+                        pts,
+                        s.now,
+                        c,
+                        fenton: fenton,
+                      ),
                     ),
                   ),
                 ),
                 gap(8),
                 Text(
-                  'The shaded band is where most healthy children are. Following a steady line matters more than which line it is.${_early(m, s.now)}',
+                  '${fenton ? 'The shaded band is where most babies born early are.' : 'The shaded band is where most healthy children are.'} Following a steady line matters more than which line it is.${earlyNote(m, fenton)}',
                   style: T.small.copyWith(color: c.soft),
                 ),
               ],
@@ -443,6 +470,16 @@ class _GrowthPageState extends State<GrowthPage> {
             child: Text(
               '${last.value} $unit on ${When.full(last.at)}',
               style: T.head.copyWith(color: c.ink),
+            ),
+          ),
+        if (s.measures.any((x) => x.memberId == m.id && _kinds[x.kind] != null))
+          Pad(
+            top: 14,
+            child: Btn(
+              'Save all charts as a PDF',
+              () => saveGrowthPdf(context, m),
+              second: true,
+              icon: Ph.filePdf,
             ),
           ),
         Section(
@@ -480,7 +517,7 @@ class _GrowthPageState extends State<GrowthPage> {
         gap(14),
         Pad(
           child: Text(
-            'Lines: WHO Child Growth Standards, 2006.',
+            early ? '$whoSource\n$fentonSource' : whoSource,
             style: T.small.copyWith(color: c.faint),
           ),
         ),
@@ -537,144 +574,6 @@ class _GrowthPageState extends State<GrowthPage> {
       ),
     );
   }
-}
-
-class _GrowthPainter extends CustomPainter {
-  _GrowthPainter(this.kind, this.m, this.pts, this.now, this.c);
-  final String kind;
-  final Member m;
-  final List<Measure> pts;
-  final DateTime now;
-  final Palette c;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const l = 34.0, r = 34.0, t = 8.0, b = 26.0;
-    final age = Growth.months(m.dob!, now);
-    final span = [
-      6.0,
-      12.0,
-      24.0,
-      36.0,
-      60.0,
-    ].firstWhere((x) => x >= age + 1, orElse: () => 60);
-    double val(double mo, double z) => Growth.valueAt(kind, m.sex, mo, z)!;
-    var lo = val(0, -2.4), hi = val(span, 2.3);
-    for (final p in pts) {
-      lo = math.min(lo, p.value);
-      hi = math.max(hi, p.value);
-    }
-    final step = [
-      .5,
-      1.0,
-      2.0,
-      5.0,
-      10.0,
-      20.0,
-    ].firstWhere((x) => (hi - lo) / x <= 7);
-    lo = (lo / step).floor() * step;
-    hi = (hi / step).ceil() * step;
-    double x(double mo) => l + (size.width - l - r) * mo / span;
-    double y(double v) =>
-        t + (size.height - t - b) * (1 - (v - lo) / (hi - lo));
-    void text(
-      String s,
-      Offset at, {
-      Color? color,
-      bool end = false,
-      bool mid = false,
-    }) {
-      final p = TextPainter(
-        text: TextSpan(
-          text: s,
-          style: T.label.copyWith(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: color ?? c.faint,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      p.paint(
-        canvas,
-        at.translate(end ? -p.width : (mid ? -p.width / 2 : 0), -p.height / 2),
-      );
-    }
-
-    for (var v = lo; v <= hi + .001; v += step) {
-      canvas.drawLine(
-        Offset(l, y(v)),
-        Offset(size.width - r, y(v)),
-        Paint()..color = c.line,
-      );
-      text(v.toStringAsFixed(step < 1 ? 1 : 0), Offset(l - 7, y(v)), end: true);
-    }
-    final gapM = span <= 6
-        ? 1
-        : (span <= 12 ? 2 : (span <= 24 ? 4 : (span <= 36 ? 6 : 12)));
-    for (var mo = 0; mo <= span; mo += gapM) {
-      text(
-        span > 36 ? '${mo ~/ 12} y' : (mo == 0 ? 'birth' : '$mo m'),
-        Offset(x(mo.toDouble()), size.height - 9),
-        mid: true,
-      );
-    }
-    Path line(double z) {
-      final p = Path();
-      for (var i = 0; i <= 60; i++) {
-        final mo = span * i / 60, o = Offset(x(mo), y(val(mo, z)));
-        i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
-      }
-      return p;
-    }
-
-    final band = Path();
-    for (var i = 0; i <= 60; i++) {
-      final mo = span * i / 60, o = Offset(x(mo), y(val(mo, 1.88079)));
-      i == 0 ? band.moveTo(o.dx, o.dy) : band.lineTo(o.dx, o.dy);
-    }
-    for (var i = 60; i >= 0; i--) {
-      final mo = span * i / 60;
-      band.lineTo(x(mo), y(val(mo, -1.88079)));
-    }
-    canvas.drawPath(band..close(), Paint()..color = c.tealTint);
-    for (final e in Growth.lines.entries) {
-      canvas.drawPath(
-        line(e.value),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = e.key == 50 ? 2 : 1
-          ..color = c.teal.withValues(alpha: e.key == 50 ? 1 : .55),
-      );
-      text(
-        '${e.key}',
-        Offset(size.width - r + 6, y(val(span, e.value))),
-        color: c.tealDeep,
-      );
-    }
-    final mine = [
-      for (final p in pts)
-        if (Growth.ageOf(m, p.at) case final a when a >= 0 && a <= span)
-          Offset(x(a), y(p.value)),
-    ];
-    if (mine.length > 1) {
-      canvas.drawPath(
-        Path()..addPolygon(mine, false),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeJoin = StrokeJoin.round
-          ..color = c.ink,
-      );
-    }
-    for (final o in mine) {
-      canvas.drawCircle(o, 6, Paint()..color = c.ground);
-      canvas.drawCircle(o, 4.5, Paint()..color = c.ink);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GrowthPainter o) => true;
 }
 
 class MilestonesPage extends StatelessWidget {
@@ -801,7 +700,7 @@ class HealthPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final m = s.family.mother;
+    final m = s.mother;
     if (m == null) return const Missing(home: '/f/today');
     List<Measure> of(String k) =>
         s.measures.where((x) => x.memberId == m.id && x.kind == k).toList()
@@ -1085,7 +984,7 @@ class _MoodPageState extends State<MoodPage> {
   @override
   Widget build(BuildContext context) {
     final c = context.c, s = context.store;
-    final mother = s.family.mother;
+    final mother = s.mother;
     final score = (a[0] ?? 0) + (a[1] ?? 0);
     if (shown) {
       final low = score >= 3;
@@ -1216,7 +1115,7 @@ class _ContractionsPageState extends State<ContractionsPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final m = s.family.mother;
+    final m = s.mother;
     if (m == null) return const Missing(home: '/f/today');
     final list =
         s.diary
@@ -1238,39 +1137,44 @@ class _ContractionsPageState extends State<ContractionsPage> {
       tone: ToneName.mother,
       doodles: const [Dood.heart, Dood.cloud, Dood.star, Dood.feet],
       title: 'Contraction timer',
-      top: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-        child: SpanHero(
-          progress: live == null
-              ? 0
-              : (s.now.difference(live.start).inSeconds / 60).clamp(0, 1),
-          tone: c.tone(ToneName.mother),
-          child: Column(
-            children: [
-              Text(
-                live == null
-                    ? (done.isEmpty
-                          ? '0:00'
-                          : clock(s.now.difference(done.first.start)))
-                    : clock(s.now.difference(live.start)),
-                style: T.display.copyWith(
-                  fontSize: 47,
-                  color: c.ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+      top: Builder(
+        builder: (context) {
+          final c = context.c;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            child: SpanHero(
+              progress: live == null
+                  ? 0
+                  : (s.now.difference(live.start).inSeconds / 60).clamp(0, 1),
+              tone: c.tone(ToneName.mother),
+              child: Column(
+                children: [
+                  Text(
+                    live == null
+                        ? (done.isEmpty
+                              ? '0:00'
+                              : clock(s.now.difference(done.first.start)))
+                        : clock(s.now.difference(live.start)),
+                    style: T.display.copyWith(
+                      fontSize: 47,
+                      color: c.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Text(
+                    live == null
+                        ? (done.isEmpty
+                              ? 'Tap when one starts'
+                              : 'since the last one began')
+                        : 'Breathe slowly',
+                    style: T.body.copyWith(color: c.ink),
+                  ),
+                  gap(12),
+                ],
               ),
-              Text(
-                live == null
-                    ? (done.isEmpty
-                          ? 'Tap when one starts'
-                          : 'since the last one began')
-                    : 'Breathe slowly',
-                style: T.body.copyWith(color: c.ink),
-              ),
-              gap(12),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
       bottom: Btn(
         live == null ? 'It is starting' : 'It has stopped',

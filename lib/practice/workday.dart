@@ -95,82 +95,87 @@ class WorkdayPage extends StatelessWidget {
           round: true,
         ),
       ],
-      top: Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: next == null
-            ? Tile(
-                child: Row(
-                  children: [
-                    const Doodle(Dood.sun, size: 44),
-                    gap(16),
-                    Expanded(
-                      child: Text(
-                        today.isEmpty
-                            ? 'Nothing booked today.'
-                            : 'That was everyone for today.',
-                        style: T.head.copyWith(color: c.ink),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            : Tile(
-                pad: 0,
-                onTap: () => context.push('/p/booking/${next.id}'),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 16, 6, 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                next.status == BookingStatus.started
-                                    ? 'With you now'
-                                    : 'Next, ${When.time(next.start)}',
-                                style: T.label.copyWith(
-                                  fontSize: 13,
-                                  color: c.soft,
-                                ),
-                              ),
-                              gap(2),
-                              Text(
-                                patient(s, next),
-                                style: T.title.copyWith(color: c.ink),
-                              ),
-                              Text(
-                                next.what,
-                                style: T.body.copyWith(color: c.ink),
-                              ),
-                              if (next.reason.isNotEmpty)
-                                Text(
-                                  next.reason,
-                                  style: T.small.copyWith(color: c.soft),
-                                ),
-                              gap(12),
-                              Btn(
-                                'Open',
-                                () => context.push('/p/booking/${next.id}'),
-                                small: true,
-                                wide: false,
-                              ),
-                            ],
+      top: Builder(
+        builder: (context) {
+          final c = context.c;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: next == null
+                ? Tile(
+                    child: Row(
+                      children: [
+                        const Doodle(Dood.sun, size: 44),
+                        gap(16),
+                        Expanded(
+                          child: Text(
+                            today.isEmpty
+                                ? 'Nothing booked today.'
+                                : 'That was everyone for today.',
+                            style: T.head.copyWith(color: c.ink),
                           ),
                         ),
+                      ],
+                    ),
+                  )
+                : Tile(
+                    pad: 0,
+                    onTap: () => context.push('/p/booking/${next.id}'),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(18, 16, 6, 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    next.status == BookingStatus.started
+                                        ? 'With you now'
+                                        : 'Next, ${When.time(next.start)}',
+                                    style: T.label.copyWith(
+                                      fontSize: 13,
+                                      color: c.soft,
+                                    ),
+                                  ),
+                                  gap(2),
+                                  Text(
+                                    patient(s, next),
+                                    style: T.title.copyWith(color: c.ink),
+                                  ),
+                                  Text(
+                                    next.what,
+                                    style: T.body.copyWith(color: c.ink),
+                                  ),
+                                  if (next.reason.isNotEmpty)
+                                    Text(
+                                      next.reason,
+                                      style: T.small.copyWith(color: c.soft),
+                                    ),
+                                  gap(12),
+                                  Btn(
+                                    'Open',
+                                    () => context.push('/p/booking/${next.id}'),
+                                    small: true,
+                                    wide: false,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (personOf(s, next) case final m?)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: Person(lookOf(m, s.now), width: 116),
+                            ),
+                        ],
                       ),
-                      if (personOf(s, next) case final m?)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 12),
-                          child: Person(lookOf(m, s.now), width: 116),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+          );
+        },
       ),
       children: [
         const StatusBanner(),

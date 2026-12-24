@@ -51,6 +51,13 @@ service cloud.firestore {
       allow get: if signed() && u == uid();
     }
 
+    // Bridgr's share, in percent. These hold until the team saves its own.
+    function rates() {
+      return exists(/databases/$(db)/documents/config/rates)
+        ? get(/databases/$(db)/documents/config/rates).data
+        : {'visit': 10, 'home': 15, 'test': 12, 'shop': 12};
+    }
+
     match /config/{d} {
       allow read: if signed();
       allow write: if ops() && d == 'rates'
@@ -243,7 +250,7 @@ service cloud.firestore {
       }
       function fair() {
         let p = get(/databases/$(db)/documents/providers/$(now().p)).data;
-        let r = get(/databases/$(db)/documents/config/rates).data;
+        let r = rates();
         return p.status == 'live' && now().c == p.clinicId
           && now().lines.size() > 0 && now().lines.size() <= 8
           && priced(p.prices, 0) && priced(p.prices, 1) && priced(p.prices, 2) && priced(p.prices, 3)
@@ -356,7 +363,7 @@ service cloud.firestore {
         && now().delivery is int && now().delivery >= 0 && now().delivery <= 49
         && text(now().address, 400)
         && get(/databases/$(db)/documents/providers/$(now().s)).data.status == 'live'
-        && now().pct == get(/databases/$(db)/documents/config/rates).data.shop;
+        && now().pct == rates().shop;
       allow update: if changed().hasOnly(['status'])
         && ((inFam(was().f) && was().status in ['placed', 'packed'] && now().status == 'cancelled')
             || (me(was().s) && (

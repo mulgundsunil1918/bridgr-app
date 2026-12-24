@@ -5,6 +5,7 @@ import 'package:bridgr/domain/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'people.dart';
+import 'rest.dart';
 
 void main() {
   live('a visit, from request to record, across three devices', () async {
@@ -101,6 +102,49 @@ void main() {
     await doc.fine();
     await fam.until(() => fam.s.booking(id)!.refunded, 'money back');
     expect(fam.s.booking(id)!.owed, isFalse);
+  });
+
+  live('booking works before the team has saved any rates', () async {
+    await Rest.owner().commit([const Drop('config/rates')]);
+    final ops = await team(), doc = await provider('Asha');
+    final fam = await family('Kavya');
+    await approve(ops, doc);
+    expect(await bookTomorrow(fam, doc), isNotNull);
+    await fam.fine();
+    ops.s.change(() => ops.s.rates['visit'] = 11);
+    await ops.fine();
+    await fam.until(() => fam.s.rates['visit'] == 11, 'new rate');
+  });
+
+  live('twins born early reach the family’s other phone', () async {
+    final a = await family('Kavya');
+    final b = await Person.open('Kavya', isNew: false);
+    b.s.enterFamily(b.s.ownFamily!);
+    await b.until(() => b.s.role == Role.family, 'same family');
+    final mum = a.s.family.members.first;
+    a.s.startPregnancy(mum, addDays(a.s.now, 45), 2);
+    await a.fine();
+    await b.until(
+      () => b.s.family.member(mum.id)?.babies == 2,
+      'expecting two',
+    );
+    a.s.recordBirths(
+      mum,
+      on: a.s.now,
+      babies: [
+        (name: 'Tara', sex: Sex.girl, kg: 2.1),
+        (name: 'Veer', sex: Sex.boy, kg: 2.3),
+      ],
+    );
+    await a.fine();
+    await b.until(() => b.s.family.children.length == 3, 'both babies');
+    final tara = b.s.family.children.firstWhere((m) => m.name == 'Tara');
+    expect((tara.pretermWeeks, tara.pretermDays), (33, 4));
+    expect(b.s.bornWith(tara).map((m) => m.name), ['Veer']);
+    await b.until(
+      () => b.s.measures.where((x) => x.memberId == tara.id).isNotEmpty,
+      'birth weight',
+    );
   });
 
   live('two families cannot take the same time', () async {

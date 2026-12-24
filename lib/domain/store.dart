@@ -118,6 +118,19 @@ class Store extends ChangeNotifier {
       (family.members.isEmpty
           ? Member(id: 'none', name: 'You', role: MemberRole.mother)
           : family.members.first);
+
+  /// The woman a page is about: the one chosen, or else the first.
+  Member? get mother =>
+      families.isEmpty ? null : (member.isChild ? family.mother : member);
+
+  /// Brothers and sisters born on the same day.
+  List<Member> bornWith(Member m) => [
+    if (m.isChild && m.dob != null)
+      for (final x in family.members)
+        if (x.id != m.id && x.dob != null && daysBetween(x.dob!, m.dob!) == 0)
+          x,
+  ];
+
   Provider get me => providers.firstWhere(
     (p) => p.id == providerId,
     orElse: () => providers.first,
@@ -202,9 +215,10 @@ class Store extends ChangeNotifier {
       );
   });
 
-  void startPregnancy(Member m, DateTime due) => change(() {
+  void startPregnancy(Member m, DateTime due, [int babies = 1]) => change(() {
     m
       ..edd = day(due)
+      ..babies = babies
       ..birthDate = null
       ..clearPlan(['p.', 'm.']);
     memberId = m.id;
@@ -215,6 +229,7 @@ class Store extends ChangeNotifier {
   void endPregnancy(Member m, DateTime on) => change(() {
     m
       ..edd = null
+      ..babies = 1
       ..birthDate = null
       ..clearPlan(['p.', 'm.']);
     measures.add(Measure(m.id, 'loss', day(on), 1));
@@ -230,45 +245,57 @@ class Store extends ChangeNotifier {
             daysBetween(x.at, now) <= 56,
       );
 
-  /// Birth closes the pregnancy and opens two new records: recovery for the
-  /// mother and a first page for the baby.
+  /// Birth closes the pregnancy and opens new records: recovery for the
+  /// mother and a first page for each baby.
+  List<Member> recordBirths(
+    Member mother, {
+    required DateTime on,
+    required List<({String name, Sex sex, double? kg})> babies,
+  }) {
+    final along = mother.edd == null ? 280 : 280 - daysBetween(on, mother.edd!);
+    final weeks = along ~/ 7;
+    final born = [
+      for (final (i, b) in babies.indexed)
+        Member(
+          id: newId('m'),
+          name: b.name.trim().isNotEmpty
+              ? b.name.trim()
+              : (babies.length == 1 ? 'Baby' : 'Baby ${i + 1}'),
+          role: MemberRole.child,
+          dob: day(on),
+          sex: b.sex,
+          pretermWeeks: weeks < 37 ? weeks : null,
+          pretermDays: weeks < 37 ? along % 7 : 0,
+        ),
+    ];
+    change(() {
+      mother
+        ..edd = null
+        ..babies = 1
+        ..birthDate = day(on)
+        ..clearPlan(['m.']);
+      family.members.insertAll(family.members.indexOf(mother) + 1, born);
+      for (final (i, b) in babies.indexed) {
+        if (b.kg != null) {
+          measures.add(Measure(born[i].id, 'weight', day(on), b.kg!));
+        }
+      }
+      memberId = born.first.id;
+    });
+    return born;
+  }
+
   Member recordBirth(
     Member mother, {
     required DateTime on,
     required String name,
     required Sex sex,
     double? weightKg,
-  }) {
-    final weeks = mother.edd == null
-        ? 40
-        : (280 - daysBetween(on, mother.edd!)) ~/ 7;
-    final baby = Member(
-      id: newId('m'),
-      name: name.trim().isEmpty ? 'Baby' : name.trim(),
-      role: MemberRole.child,
-      dob: day(on),
-      sex: sex,
-      pretermWeeks: weeks < 37 ? weeks : null,
-    );
-    change(() {
-      mother
-        ..edd = null
-        ..birthDate = day(on)
-        ..clearPlan(['m.']);
-      family.members.insert(1, baby);
-      if (weightKg != null) {
-        measures.add(Measure(baby.id, 'weight', day(on), weightKg));
-      }
-      memberId = baby.id;
-      _alert(
-        'f:$familyId',
-        'Welcome, ${baby.name}',
-        'Vaccines, checks and growth are now set from the date of birth.',
-        '/f/journey',
-      );
-    });
-    return baby;
-  }
+  }) => recordBirths(
+    mother,
+    on: on,
+    babies: [(name: name, sex: sex, kg: weightKg)],
+  ).first;
 
   // ── Marketplace: finding care ────────────────────────────────────────────
   bool offers(Provider p, String need) =>

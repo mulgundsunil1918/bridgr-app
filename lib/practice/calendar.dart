@@ -49,107 +49,116 @@ class _CalendarPageState extends State<CalendarPage> {
       tone: ToneName.care,
       doodles: const [Dood.plane],
       title: tr('Calendar'),
-      top: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                IconAct(
-                  Ph.caretLeft,
-                  'Week before',
-                  () => setState(() => on = addDays(on, -7)),
+      top: Builder(
+        builder: (context) {
+          final c = context.c;
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    IconAct(
+                      Ph.caretLeft,
+                      'Week before',
+                      () => setState(() => on = addDays(on, -7)),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${When.date(week)} to ${When.date(addDays(week, 6))}',
+                        textAlign: TextAlign.center,
+                        style: T.strong.copyWith(color: c.ink),
+                      ),
+                    ),
+                    IconAct(
+                      Ph.caretRight,
+                      'Week after',
+                      () => setState(() => on = addDays(on, 7)),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: Text(
-                    '${When.date(week)} to ${When.date(addDays(week, 6))}',
-                    textAlign: TextAlign.center,
-                    style: T.strong.copyWith(color: c.ink),
-                  ),
-                ),
-                IconAct(
-                  Ph.caretRight,
-                  'Week after',
-                  () => setState(() => on = addDays(on, 7)),
-                ),
-              ],
-            ),
-          ),
-          Pad(
-            top: 6,
-            child: Row(
-              children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: Builder(
-                      builder: (_) {
-                        final d = addDays(week, i),
-                            sel = daysBetween(d, on) == 0,
-                            n = of(d).length;
-                        return Semantics(
-                          button: true,
-                          selected: sel,
-                          label: '${When.full(d)}, ${count(n, 'booking')}',
-                          excludeSemantics: true,
-                          child: InkWell(
-                            onTap: () => setState(() => on = d),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              padding: const EdgeInsets.symmetric(vertical: 9),
-                              decoration: BoxDecoration(
-                                color: sel
-                                    ? c.ink
-                                    : c.surface.withValues(alpha: .5),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(24),
-                                  bottom: Radius.circular(8),
+              ),
+              Pad(
+                top: 6,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: Builder(
+                          builder: (_) {
+                            final d = addDays(week, i),
+                                sel = daysBetween(d, on) == 0,
+                                n = of(d).length;
+                            return Semantics(
+                              button: true,
+                              selected: sel,
+                              label: '${When.full(d)}, ${count(n, 'booking')}',
+                              excludeSemantics: true,
+                              child: InkWell(
+                                onTap: () => setState(() => on = d),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 9,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: sel ? c.ink : c.surface,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(24),
+                                      bottom: Radius.circular(8),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        When.weekday(d),
+                                        textScaler: TextScaler.noScaling,
+                                        style: T.label.copyWith(
+                                          fontSize: 12,
+                                          color: sel ? c.onAction : c.ink,
+                                        ),
+                                      ),
+                                      gap(2),
+                                      Text(
+                                        '${d.day}',
+                                        textScaler: TextScaler.noScaling,
+                                        style: T.head.copyWith(
+                                          color: sel
+                                              ? c.onAction
+                                              : (daysBetween(d, s.now) == 0
+                                                    ? c.plain.deep
+                                                    : c.ink),
+                                        ),
+                                      ),
+                                      gap(4),
+                                      Container(
+                                        width: (n * 5.0).clamp(0, 26),
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: sel ? c.onAction : c.ink,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    When.weekday(d),
-                                    textScaler: TextScaler.noScaling,
-                                    style: T.label.copyWith(
-                                      fontSize: 12,
-                                      color: sel ? c.surface : c.ink,
-                                    ),
-                                  ),
-                                  gap(2),
-                                  Text(
-                                    '${d.day}',
-                                    textScaler: TextScaler.noScaling,
-                                    style: T.head.copyWith(
-                                      color: sel
-                                          ? c.surface
-                                          : (daysBetween(d, s.now) == 0
-                                                ? c.blueDeep
-                                                : c.ink),
-                                    ),
-                                  ),
-                                  gap(4),
-                                  Container(
-                                    width: (n * 5.0).clamp(0, 26),
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: sel ? c.blueBold : c.ink,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          gap(18),
-        ],
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              gap(18),
+            ],
+          );
+        },
       ),
       children: [
         Section(

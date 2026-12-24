@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'fenton.dart';
 import 'models.dart';
 import 'who_lms.dart';
 
@@ -20,8 +21,95 @@ abstract final class Growth {
   /// date until 2 years, so this is below zero before the due date.
   static double ageOf(Member m, DateTime at) {
     final real = months(m.dob!, at), w = m.pretermWeeks;
-    return w == null || real >= 24 ? real : real - (40 - w) * 7 / 30.4375;
+    return w == null || real >= 24
+        ? real
+        : real - (280 - w * 7 - m.pretermDays) / 30.4375;
   }
+
+  // ---- Babies born early ----------------------------------------------------
+
+  /// Weeks since the mother's last period: what a Fenton chart is read by.
+  static double? weeksOf(Member m, DateTime at) => m.pretermWeeks == null
+      ? null
+      : m.pretermWeeks! + (m.pretermDays + daysBetween(m.dob!, at)) / 7;
+
+  /// Whether the Fenton chart covers this child on this day.
+  static bool onFenton(Member m, DateTime at) => switch (weeksOf(m, at)) {
+    final w? => w >= 22 && w <= 50,
+    _ => false,
+  };
+
+  static const fentonMarks = [3, 10, 50, 90, 97];
+
+  /// The five Fenton lines at [w] weeks, lowest first.
+  static List<double>? fenton(String kind, Sex sex, double w) {
+    if (sex == Sex.unset) return null;
+    final t = fentonLines['$kind.${sex == Sex.boy ? 'boys' : 'girls'}'];
+    if (t == null || w < t.first[0] || w > t.last[0]) return null;
+    final i = math.min((w - t.first[0]).floor(), t.length - 2);
+    final f = w - t[i][0];
+    return [for (var k = 1; k < 6; k++) t[i][k] + (t[i + 1][k] - t[i][k]) * f];
+  }
+
+  /// Where a measurement falls, on the chart that suits the child that day:
+  /// Fenton for an early baby up to 50 weeks, WHO for everyone else.
+  static ({String text, bool alert, String chart})? read(
+    String kind,
+    Member m,
+    DateTime at,
+    double value, {
+    bool? early,
+  }) {
+    if (early ?? onFenton(m, at)) {
+      final v = fenton(kind, m.sex, weeksOf(m, at) ?? 0);
+      if (v == null) return null;
+      final far = value < v[0] || value > v[4];
+      return (
+        text: value < v[0]
+            ? inWords(-3)
+            : value > v[4]
+            ? inWords(3)
+            : value < v[1]
+            ? inWords(-1.5)
+            : value > v[3]
+            ? inWords(1.5)
+            : inWords(0),
+        alert: far,
+        chart: 'Fenton',
+      );
+    }
+    final s = z(kind, m.sex, ageOf(m, at), value);
+    return s == null
+        ? null
+        : (text: inWords(s), alert: s.abs() > 1.88079, chart: 'WHO');
+  }
+
+  /// The line a value sits nearest to, for a table: "3rd", "below 3rd".
+  static String rank(String kind, Member m, DateTime at, double value) {
+    if (onFenton(m, at)) {
+      final v = fenton(kind, m.sex, weeksOf(m, at)!);
+      if (v == null) return '';
+      if (value < v[0]) return 'below 3rd';
+      if (value > v[4]) return 'above 97th';
+      const names = ['3rd', '10th', '50th', '90th', '97th'];
+      final i = v.lastIndexWhere((x) => value >= x);
+      return i == 4 ? '97th' : '${names[i]} to ${names[i + 1]}';
+    }
+    final s = z(kind, m.sex, ageOf(m, at), value);
+    if (s == null) return '';
+    final p = percentile(s);
+    if (p < 3) return 'below 3rd';
+    if (p > 97) return 'above 97th';
+    return ordinal(p.round());
+  }
+
+  static String ordinal(int n) =>
+      '$n${n % 100 ~/ 10 == 1 ? 'th' : switch (n % 10) {
+              1 => 'st',
+              2 => 'nd',
+              3 => 'rd',
+              _ => 'th',
+            }}';
 
   static List<double>? _lms(String kind, Sex sex, double m) {
     if (sex == Sex.unset || m < 0 || m > 60) return null;

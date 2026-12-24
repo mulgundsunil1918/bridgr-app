@@ -49,39 +49,46 @@ class _EarningsPageState extends State<EarningsPage> {
       tone: ToneName.plain,
       doodles: const [Dood.star],
       title: tr('Earnings'),
-      top: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Pad(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  i == 7 ? 'This week so far' : 'Week of ${When.date(from)}',
-                  style: T.body.copyWith(color: c.ink),
+      top: Builder(
+        builder: (context) {
+          final c = context.c;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Pad(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      i == 7
+                          ? 'This week so far'
+                          : 'Week of ${When.date(from)}',
+                      style: T.body.copyWith(color: c.ink),
+                    ),
+                    Text(
+                      money(weeks[i].$2),
+                      style: T.display.copyWith(color: c.ink),
+                    ),
+                    Text(
+                      '${money(eight)} in eight weeks',
+                      style: T.small.copyWith(color: c.ink),
+                    ),
+                  ],
                 ),
-                Text(
-                  money(weeks[i].$2),
-                  style: T.display.copyWith(color: c.ink),
+              ),
+              gap(18),
+              Pad(
+                bottom: 18,
+                child: WeekBars(
+                  weeks,
+                  i,
+                  (x) => setState(() => pick = x),
+                  bold: true,
                 ),
-                Text(
-                  '${money(eight)} in eight weeks',
-                  style: T.small.copyWith(color: c.ink),
-                ),
-              ],
-            ),
-          ),
-          gap(18),
-          Pad(
-            bottom: 18,
-            child: WeekBars(
-              weeks,
-              i,
-              (x) => setState(() => pick = x),
-              bold: true,
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
       children: [
         Section(
@@ -102,7 +109,7 @@ class _EarningsPageState extends State<EarningsPage> {
                               child: Container(
                                 height: 16,
                                 decoration: BoxDecoration(
-                                  color: c.blue,
+                                  color: c.plain.mark,
                                   borderRadius: const BorderRadius.horizontal(
                                     left: Radius.circular(8),
                                     right: Radius.circular(3),
@@ -117,7 +124,7 @@ class _EarningsPageState extends State<EarningsPage> {
                                 child: Container(
                                   height: 16,
                                   decoration: BoxDecoration(
-                                    color: c.plainBold,
+                                    color: c.plain.bold,
                                     borderRadius: const BorderRadius.horizontal(
                                       left: Radius.circular(3),
                                       right: Radius.circular(8),
@@ -234,7 +241,7 @@ class WeekBars extends StatelessWidget {
                                 ? (bold ? c.ink : c.action)
                                 : (bold
                                       ? c.surface.withValues(alpha: .75)
-                                      : c.blue.withValues(alpha: .4)),
+                                      : c.plain.mark.withValues(alpha: .4)),
                             borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(8),
                             ),

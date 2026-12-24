@@ -243,7 +243,7 @@ class BagPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    final mum = s.family.mother;
+    final mum = s.mother;
     if (mum == null) return const Missing(home: '/f/tools');
     final kept = {for (final x in keepsOf(s, KeepKind.bag)) x.text: x};
     final known = {for (final l in bagList.values) ...l};
@@ -363,7 +363,7 @@ class WishesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final mum = s.family.mother;
+    final mum = s.mother;
     if (mum == null) return const Missing(home: '/f/tools');
     final kept = keepsOf(s, KeepKind.wish).toList();
     bool on(String q, String a) => kept.any((x) => x.text == '$q|$a');
@@ -1075,7 +1075,7 @@ class _Mouth extends StatelessWidget {
               width: size,
               height: size,
               decoration: BoxDecoration(
-                color: on ? c.tealBold : c.surface,
+                color: on ? c.child.bold : c.surface,
                 borderRadius: BorderRadius.circular(size * .42),
                 border: Border.all(
                   color: on ? c.ink : c.faint,

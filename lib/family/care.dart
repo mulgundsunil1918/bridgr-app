@@ -46,31 +46,39 @@ class CarePage extends StatelessWidget {
       tone: ToneName.care,
       title: 'Who would you like to see?',
       doodles: const [Dood.heart],
-      top: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-        child: Material(
-          color: c.surface,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => context.push('/f/find'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-              child: Row(
-                children: [
-                  Icon(Ph.magnifyingGlass, color: c.ink),
-                  gap(12),
-                  Expanded(
-                    child: Text(
-                      'Doctor, test, service or area',
-                      style: T.body.copyWith(color: c.faint),
-                    ),
+      top: Builder(
+        builder: (context) {
+          final c = context.c;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Material(
+              color: c.surface,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => context.push('/f/find'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 15,
                   ),
-                ],
+                  child: Row(
+                    children: [
+                      Icon(Ph.magnifyingGlass, color: c.ink),
+                      gap(12),
+                      Expanded(
+                        child: Text(
+                          'Doctor, test, service or area',
+                          style: T.body.copyWith(color: c.faint),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
       children: [
         Padding(
@@ -266,21 +274,21 @@ const _doctors = [
     'Visits, scans, birth',
     'obgyn',
     ToneName.mother,
-    Look(hair: Hair.bun, coat: true, top: Color(0xFF1E9C8B)),
+    Look(hair: Hair.bun, coat: true),
   ),
   (
     'Women’s doctor',
     'Periods, planning, health',
     'women',
     ToneName.cycle,
-    Look(hair: Hair.bob, skin: 2, coat: true, glasses: true),
+    Look(hair: Hair.bob, coat: true, glasses: true),
   ),
   (
     'Child doctor',
     'Fever, vaccines, growth',
     'paediatrician',
     ToneName.child,
-    Look(hair: Hair.short, skin: 1, coat: true, top: Color(0xFFFFCB5C)),
+    Look(hair: Hair.short, coat: true),
   ),
 ];
 
@@ -329,7 +337,7 @@ class _Doctor extends StatelessWidget {
                   ],
                 ),
               ),
-              Person(look, width: 96),
+              Person(look, width: 96, ink: c.tone(tone).deep),
             ],
           ),
         ),
@@ -588,27 +596,32 @@ class ProviderPage extends StatelessWidget {
         roleOf(p),
         if (p.qualification.isNotEmpty) p.qualification,
       ].join('\n'),
-      art: ProviderFace.look(p) != null
-          ? Person(ProviderFace.look(p)!, width: 138)
-          : Padding(
-              padding: const EdgeInsets.only(bottom: 18),
-              child: Container(
-                width: 104,
-                height: 104,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: p.kind == ProviderKind.person
-                    ? Text(
-                        ArchPortrait.initials(p.name),
-                        textScaler: TextScaler.noScaling,
-                        style: T.display.copyWith(color: c.ink),
-                      )
-                    : Icon(n.icon, size: 52, color: c.ink),
-              ),
-            ),
+      art: Builder(
+        builder: (context) {
+          final c = context.c;
+          return ProviderFace.look(p) != null
+              ? Person(ProviderFace.look(p)!, width: 138)
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: Container(
+                    width: 104,
+                    height: 104,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: p.kind == ProviderKind.person
+                        ? Text(
+                            ArchPortrait.initials(p.name),
+                            textScaler: TextScaler.noScaling,
+                            style: T.display.copyWith(color: c.ink),
+                          )
+                        : Icon(n.icon, size: 52, color: c.ink),
+                  ),
+                );
+        },
+      ),
       top: Padding(
         padding: const EdgeInsets.fromLTRB(gutter, 0, 150, 20),
         child: Align(
@@ -795,7 +808,7 @@ class ReviewRow extends StatelessWidget {
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.only(left: 12),
               decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: c.blue, width: 3)),
+                border: Border(left: BorderSide(color: c.plain.mark, width: 3)),
               ),
               child: Text(
                 'Reply: ${r.reply}',

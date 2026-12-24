@@ -50,6 +50,48 @@ void main() {
     s.memberId = 'm3';
   }
 
+  /// Twins at home, triplets on the way.
+  void twins(Store s) {
+    s.enterFamily('f2');
+    final a = s.family.children.first;
+    s.family.members.add(
+      Member(
+        id: 'tw',
+        name: 'Dev',
+        role: MemberRole.child,
+        dob: a.dob,
+        sex: Sex.boy,
+        pretermWeeks: a.pretermWeeks,
+      ),
+    );
+    s.memberId = 'tw';
+  }
+
+  /// Born at 30 weeks, ten weeks ago.
+  void early(Store s) {
+    kid(s);
+    s.member
+      ..dob = day(s.now).subtract(const Duration(days: 70))
+      ..pretermWeeks = 30
+      ..pretermDays = 3;
+    s.measures.removeWhere((x) => x.memberId == s.memberId);
+    for (final (i, kg) in [1.4, 1.35, 1.6, 1.85, 2.2, 2.6, 3.0].indexed) {
+      s.measures.add(
+        Measure(
+          s.memberId,
+          'weight',
+          s.member.dob!.add(Duration(days: i * 11)),
+          kg,
+        ),
+      );
+    }
+  }
+
+  void trio(Store s) {
+    s.enterFamily('f1');
+    s.family.mother!.babies = 3;
+  }
+
   void diya(Store s) => s.enterFamily('f2');
   void doc(Store s) => s.enterProvider('d1');
   void shop(Store s) => s.enterProvider('x1');
@@ -63,6 +105,16 @@ void main() {
     ('todaynisha', '/f/today', nisha),
     ('todaymeera', '/f/today', meera),
     ('todaydiya', '/f/today', diya),
+    ('todaytwins', '/f/today', twins),
+    ('fenton', '/f/growth/{kid}', early),
+    ('memberearly', '/f/member/{kid}', early),
+    ('todayearly', '/f/today', early),
+    ('todaytrio', '/f/today', trio),
+    ('arrivedtrio', '/f/arrived', trio),
+    ('weektrio', '/f/week/25', trio),
+    ('profiles', '/f/profiles', twins),
+    ('addtwins', '/f/add?who=twins', kavya),
+    ('membertrio', '/f/member/m1', trio),
     ('tools', '/f/tools', kavya),
     ('toolsnisha', '/f/tools', nisha),
     ('period', '/f/period', nisha),

@@ -18,7 +18,7 @@ class Welcome extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     final wide = context.isWide;
-    final own = s.families.where((f) => !_sample(f.id)).toList();
+    final own = s.families.where((f) => !isSample(f.id)).toList();
     final ownPros = s.providers.where((p) => !p.sample).toList();
     void family(String id) {
       context.act.enterFamily(id);
@@ -44,21 +44,21 @@ class Welcome extends StatelessWidget {
               (
                 'Kavya and Aarav',
                 '25 weeks pregnant, with a toddler',
-                const Look(hair: Hair.bun, skin: 2, top: Color(0xFF4A86D8)),
+                const Look(hair: Hair.bun),
                 Ph.heart,
                 () => family('f1'),
               ),
               (
                 'Meera and Diya',
                 'Home with a 9-day-old',
-                const Look(hair: Hair.long, skin: 2, baby: true),
+                const Look(hair: Hair.long, baby: true),
                 Ph.heart,
                 () => family('f2'),
               ),
               (
                 'Nisha',
                 'Tracking her periods, hoping for a baby',
-                const Look(hair: Hair.bob, skin: 2, top: Color(0xFFE76A52)),
+                const Look(hair: Hair.bob),
                 Ph.heart,
                 () => family('f3'),
               ),
@@ -127,7 +127,20 @@ class Welcome extends StatelessWidget {
           style: T.body.copyWith(color: c.soft),
         ),
         gap(20),
-        Btn('Start with my family', () => open(false), icon: PhFill.heart),
+        if (!s.live && (own.isNotEmpty || ownPros.isNotEmpty)) ...[
+          Btn(
+            'Carry on as ${own.lastOrNull?.name ?? ownPros.last.name}',
+            () => own.isNotEmpty ? family(own.last.id) : pro(ownPros.last.id),
+            icon: PhFill.heart,
+          ),
+          gap(10),
+        ],
+        Btn(
+          'Start with my family',
+          () => open(false),
+          icon: own.isEmpty || s.live ? PhFill.heart : Ph.plus,
+          second: !s.live && own.isNotEmpty,
+        ),
         gap(10),
         Btn(
           'I give care or services',
@@ -135,15 +148,25 @@ class Welcome extends StatelessWidget {
           second: true,
           icon: Ph.stethoscope,
         ),
-        gap(4),
-        Center(
-          child: Quiet(
-            s.live ? 'Look around first' : 'Look around as someone',
-            s.live
-                ? () => context.read<Session>().look(true)
-                : () => _peek(context, people),
-          ),
+        gap(10),
+        Btn(
+          'Just explore the app',
+          s.live
+              ? () => context.read<Session>().look(true)
+              : () => _peek(context, people),
+          second: true,
+          icon: Ph.compass,
         ),
+        gap(6),
+        Text(
+          'Look around with sample people. Nothing to fill in, and you can start your own any time.',
+          textAlign: TextAlign.center,
+          style: T.small.copyWith(color: c.soft),
+        ),
+        if (!s.live)
+          Center(
+            child: Quiet('Reset and start fresh', () => startFresh(context)),
+          ),
         gap(6),
         const Center(child: LangPick()),
         gap(14),
@@ -155,7 +178,6 @@ class Welcome extends StatelessWidget {
         ),
       ],
     );
-    final night = Theme.of(context).brightness == Brightness.dark;
     final top = Row(
       children: [
         Container(
@@ -178,7 +200,7 @@ class Welcome extends StatelessWidget {
           const LeavePreview(),
       ],
     );
-    final sky = c.coralBold;
+    final sky = c.woman.solid;
     if (wide) {
       return Scaffold(
         body: Row(
@@ -189,7 +211,7 @@ class Welcome extends StatelessWidget {
                 color: sky,
                 child: Stack(
                   children: [
-                    Positioned.fill(child: BridgeScene(night: night)),
+                    Positioned.fill(child: const BridgeScene()),
                     Positioned(left: 24, top: 24, right: 24, child: top),
                   ],
                 ),
@@ -222,7 +244,7 @@ class Welcome extends StatelessWidget {
             color: sky,
             child: Stack(
               children: [
-                Positioned.fill(child: BridgeScene(night: night)),
+                Positioned.fill(child: const BridgeScene()),
                 Positioned(left: 14, right: 14, top: safe.top + 12, child: top),
               ],
             ),
@@ -241,7 +263,7 @@ class Welcome extends StatelessWidget {
     List<(String, List<(String, String, Look?, IconData, VoidCallback)>)> all,
   ) => sheet(
     context,
-    title: 'Look around as',
+    title: 'Explore as',
     body: (ctx, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -297,9 +319,28 @@ class Welcome extends StatelessWidget {
       ],
     ),
   );
+}
 
-  static bool _sample(String id) =>
-      const {'f1', 'f2', 'f3'}.contains(id) || id.startsWith('z');
+/// Families that come with the app, for looking around.
+bool isSample(String id) =>
+    const {'f1', 'f2', 'f3'}.contains(id) || id.startsWith('z');
+
+/// Puts the app back to its first day, after asking.
+Future<void> startFresh(BuildContext context) async {
+  if (await confirm(
+        context,
+        title: 'Reset and start fresh?',
+        text:
+            'Everything you added on this device is deleted: people, measurements, photos, bookings. The sample people go back to how they were. This cannot be undone.',
+        yes: 'Reset everything',
+        danger: true,
+      ) &&
+      context.mounted) {
+    final s = context.act;
+    context.go('/');
+    s.reset();
+    say(context, 'Done. The app is as new.');
+  }
 }
 
 /// Shared by listings on both sides of the marketplace.

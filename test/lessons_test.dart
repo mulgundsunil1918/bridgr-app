@@ -39,6 +39,28 @@ void main() {
     }
   });
 
+  test('every lesson sits in exactly one group of its topic', () {
+    for (final t in topics.keys) {
+      expect(
+        [for (final g in groups[t]!) ...g.$2]..sort(),
+        [
+          for (final l in lessons)
+            if (l.stage == t) l.id,
+        ]..sort(),
+        reason: t,
+      );
+    }
+  });
+
+  test('the twins lesson is only for twins', () {
+    final s = fresh()..enterFamily('f1');
+    final m = s.family.members.firstWhere((m) => m.isPregnant);
+    bool has() => lessonsFor(s, m).any((l) => l.id == 'twins-preg');
+    expect(has(), isFalse);
+    m.babies = 2;
+    expect(has(), isTrue);
+  });
+
   test('every photo has a file, an author, a licence and a lesson', () async {
     for (final e in photos.entries) {
       expect(lesson(e.key), isNotNull, reason: e.key);

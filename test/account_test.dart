@@ -78,7 +78,7 @@ void main() {
     size(t);
     final m = server(), mum = phone(m), dad = phone(m);
     await show(t, mum);
-    expect(find.text('Look around as someone'), findsNothing);
+    expect(find.text('Just explore the app'), findsOneWidget);
     await reach(t, find.text('Start with my family'));
     await tap(t, find.text('Start with my family'));
     expect(find.text('Create your account'), findsOneWidget);
@@ -155,9 +155,9 @@ void main() {
     size(t);
     final m = server(), s = phone(m);
     await show(t, s);
-    await reach(t, find.text('Look around first'));
-    await tap(t, find.text('Look around first'));
-    await tap(t, find.text('Look around as someone'));
+    await reach(t, find.text('Just explore the app'));
+    await tap(t, find.text('Just explore the app'));
+    await tap(t, find.text('Just explore the app'));
     await tap(t, find.text('Kavya and Aarav'));
     expect(find.text('25 weeks'), findsOneWidget);
     expect(m.docs, hasLength(1));

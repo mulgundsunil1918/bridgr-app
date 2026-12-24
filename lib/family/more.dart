@@ -6,6 +6,7 @@ import '../app/account.dart';
 import '../app/nudges.dart';
 import '../app/privacy.dart';
 import '../app/scope.dart';
+import '../app/welcome.dart';
 import '../cloud/live.dart';
 import '../app/shell.dart';
 import '../design/kit.dart';
@@ -545,7 +546,7 @@ class _ChatPageState extends State<ChatPage> {
               ),
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 9),
               decoration: BoxDecoration(
-                color: m.fromFamily == fam ? c.blueBold : c.surface,
+                color: m.fromFamily == fam ? c.plain.bold : c.surface,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -818,7 +819,7 @@ class SettingsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Btn('Switch workspace', () {
+              Btn('Back to the start page', () {
                 context.act.leave();
                 context.go('/');
               }, second: true),
@@ -840,20 +841,11 @@ class SettingsPage extends StatelessWidget {
                   style: T.small.copyWith(color: c.faint),
                 ),
               ] else
-                Btn('Reset the preview', () async {
-                  if (await confirm(
-                        context,
-                        title: 'Reset the preview?',
-                        text:
-                            'Everything goes back to the original sample data. Anything you added is removed.',
-                        yes: 'Reset',
-                        danger: true,
-                      ) &&
-                      context.mounted) {
-                    context.act.reset();
-                    context.go('/');
-                  }
-                }, second: true),
+                Btn(
+                  'Reset and start fresh',
+                  () => startFresh(context),
+                  second: true,
+                ),
               if (fam && !s.live) ...[
                 gap(10),
                 Btn(

@@ -356,14 +356,10 @@ class SummaryPage extends StatelessWidget {
   }
 
   static String _pct(String k, Member m, Measure x) {
-    final z = m.dob == null
-        ? null
-        : Growth.z(k, m.sex, Growth.ageOf(m, x.at), x.value);
-    if (z == null) return '';
-    final p = Growth.percentile(z);
-    return p < 1
-        ? ' (below 1st centile)'
-        : (p > 99 ? ' (above 99th centile)' : ' (centile ${p.round()})');
+    if (m.dob == null) return '';
+    final at = Growth.rank(k, m, x.at, x.value);
+    if (at.isEmpty) return '';
+    return ' ($at centile, ${Growth.onFenton(m, x.at) ? 'Fenton' : 'WHO'})';
   }
 
   @override

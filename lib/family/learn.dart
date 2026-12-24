@@ -399,6 +399,200 @@ class _LearnPageState extends State<LearnPage> {
   }
 }
 
+/// How the longer topics are sorted, so nobody faces one long list.
+const groups = <String, List<(String, List<String>)>>{
+  'women': [
+    (
+      'Periods',
+      ['normal-period', 'pads', 'irregular', 'heavy', 'cramps', 'pms'],
+    ),
+    ('Itching, discharge, infections', ['discharge', 'thrush', 'uti', 'sti']),
+    (
+      'Planning and protection',
+      ['protection', 'emergency-pill', 'planning', 'infertility', 'after-loss'],
+    ),
+    (
+      'Womb, breasts and check-ups',
+      [
+        'checks',
+        'breast-know',
+        'cervix-test',
+        'fibroids',
+        'endometriosis',
+        'low-blood',
+        'menopause',
+      ],
+    ),
+  ],
+  'pregnancy': [
+    (
+      'Visits, tests and help',
+      [
+        'visits',
+        'schemes',
+        'scans',
+        'mother-vaccines',
+        'sugar',
+        'pressure',
+        'blood-group',
+      ],
+    ),
+    (
+      'Food and daily life',
+      [
+        'eating',
+        'iron',
+        'exercise',
+        'sleep-side',
+        'travel-preg',
+        'sex-preg',
+        'medicines',
+        'no-tobacco',
+        'infections-preg',
+      ],
+    ),
+    (
+      'Aches and discomforts',
+      [
+        'nausea',
+        'heartburn',
+        'constipation-preg',
+        'back-pain',
+        'pelvic-pain',
+        'leg-cramps',
+        'swelling',
+        'headache-preg',
+        'gums',
+        'itching-preg',
+      ],
+    ),
+    ('The baby inside', ['movements', 'twins-preg', 'low-placenta', 'breech']),
+    (
+      'Getting ready and labour',
+      ['warning', 'ready', 'labour', 'waters', 'pain-relief', 'overdue'],
+    ),
+  ],
+  'birth': [
+    (
+      'Healing',
+      ['recovery', 'caesarean', 'stitches', 'bleeding-after', 'pelvic-floor'],
+    ),
+    (
+      'Breasts and feeding',
+      ['breasts', 'sore-nipples', 'mastitis', 'back-to-work'],
+    ),
+    ('Mood and closeness', ['mood', 'sex-after', 'after-protection']),
+  ],
+  'newborn': [
+    (
+      'Feeding',
+      [
+        'first-feed',
+        'latch',
+        'enough-milk',
+        'express',
+        'vitamin-d',
+        'spit-up',
+        'tongue-tie',
+        'mouth-thrush',
+      ],
+    ),
+    (
+      'Daily care',
+      [
+        'nappies',
+        'bath',
+        'cord',
+        'warmth',
+        'massage',
+        'safe-sleep',
+        'tummy-time',
+        'flat-head',
+      ],
+    ),
+    (
+      'Crying, skin and eyes',
+      [
+        'newborn-normal',
+        'crying',
+        'colic',
+        'newborn-skin',
+        'cradle-cap',
+        'watery-eye',
+        'navel-hernia',
+      ],
+    ),
+    (
+      'Tests and warning signs',
+      ['sick-newborn', 'first-tests', 'hearing', 'jaundice', 'early-baby'],
+    ),
+  ],
+  'childhood': [
+    (
+      'First aid',
+      [
+        'choking',
+        'fits',
+        'burns',
+        'head-bump',
+        'poison',
+        'nosebleed',
+        'dog-bite',
+      ],
+    ),
+    (
+      'Common illnesses',
+      [
+        'fever',
+        'cough',
+        'loose-stools',
+        'constipation-child',
+        'ear-pain',
+        'urine-child',
+        'mosquito',
+        'chickenpox',
+        'hand-foot-mouth',
+        'worms',
+        'asthma',
+        'after-vaccine',
+      ],
+    ),
+    (
+      'Skin, hair, teeth and eyes',
+      ['eczema', 'scabies', 'lice', 'teeth', 'tooth-care', 'eyesight'],
+    ),
+    ('Food', ['solids', 'how-much', 'iron-child', 'fussy', 'junk-food']),
+    (
+      'Playing, talking, behaviour',
+      [
+        'play-baby',
+        'talking',
+        'autism',
+        'screens',
+        'child-sleep',
+        'tantrums',
+        'potty',
+        'bedwetting',
+      ],
+    ),
+    (
+      'Staying safe',
+      [
+        'home-safe',
+        'water-safety',
+        'safe-touch',
+        'heat-child',
+        'pollution',
+        'travel-child',
+      ],
+    ),
+  ],
+  'development': [
+    ('Body', ['puberty', 'first-period', 'acne', 'hpv', 'teen-food']),
+    ('Mind and school', ['teen', 'teen-mind', 'exams', 'bullying', 'drugs']),
+  ],
+};
+
 class TopicPage extends StatelessWidget {
   const TopicPage(this.id, {super.key});
   final String id;
@@ -415,14 +609,23 @@ class TopicPage extends StatelessWidget {
       title: tr(t.$1),
       lead: t.$2,
       children: [
-        gap(4),
-        Rows([
-          for (final l in lessons.where((l) => l.stage == id)) LessonRow(l),
-        ], indent: 92),
+        gap(8),
+        for (final (i, g) in groups[id]!.indexed)
+          Fold(
+            g.$1,
+            count: g.$2.length,
+            open: i == 0,
+            child: Rows([
+              for (final l in g.$2) LessonRow(lesson(l)!),
+            ], indent: 92),
+          ),
         if (odd.isNotEmpty)
-          Section(
+          Fold(
             'Myth or fact?',
-            children: [for (final m in odd) MythCard(m, key: ValueKey(m.id))],
+            count: odd.length,
+            child: Column(
+              children: [for (final m in odd) MythCard(m, key: ValueKey(m.id))],
+            ),
           ),
       ],
     );
@@ -565,7 +768,8 @@ class MythsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, m = s.member;
-    final mine = mythsFor(s, m), ids = {for (final x in mine) x.id};
+    final mine = mythsFor(s, m).take(8).toList(),
+        ids = {for (final x in mine) x.id};
     return Screen(
       home: '/f/learn',
       width: 760,
@@ -582,17 +786,20 @@ class MythsPage extends StatelessWidget {
             top: 0,
             children: [for (final x in mine) MythCard(x, key: ValueKey(x.id))],
           ),
+        gap(8),
         for (final e in topics.entries)
-          if (myths.any((x) => x.stage == e.key && !ids.contains(x.id)))
-            Section(
+          if (myths
+                  .where((x) => x.stage == e.key && !ids.contains(x.id))
+                  .toList()
+              case final rest when rest.isNotEmpty)
+            Fold(
               tr(e.value.$1),
-              top: 16,
-              children: [
-                for (final x in myths.where(
-                  (x) => x.stage == e.key && !ids.contains(x.id),
-                ))
-                  MythCard(x, key: ValueKey(x.id)),
-              ],
+              count: rest.length,
+              child: Column(
+                children: [
+                  for (final x in rest) MythCard(x, key: ValueKey(x.id)),
+                ],
+              ),
             ),
       ],
     );

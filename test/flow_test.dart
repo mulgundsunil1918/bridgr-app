@@ -42,7 +42,7 @@ void main() {
     final s = fresh();
     await t.pumpWidget(BridgrApp(s));
     await t.pumpAndSettle();
-    await tap(t, find.text('Look around as someone'));
+    await tap(t, find.text('Just explore the app'));
     await tap(t, find.text('Kavya and Aarav'));
     expect(find.text('25 weeks'), findsOneWidget);
 

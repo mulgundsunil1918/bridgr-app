@@ -12,7 +12,7 @@ Real accounts are built and tested, but not switched on: they need a Firebase pr
 
 | Side | What they do |
 | --- | --- |
-| **Families** | Five tabs. **Today:** what matters this week. **Track:** periods, growth charts, vaccines, milestones, first teeth, first foods, medicines given, feeds and sleep, symptoms, blood pressure, contractions; hospital bag, birth wishes, baby names, letters to the baby, and money for the birth. **Learn:** short lessons with real photos and named sources, and myth-or-fact cards. **Doctors:** pregnancy, women's and child doctors, tests, home care, essentials. **Records:** scans and reports, and who may see them |
+| **Families** | Five tabs. **Overview:** one person at a glance, their firsts, and what comes next. **Track:** periods, growth charts, vaccines, milestones, first teeth, first foods, medicines given, feeds and sleep, symptoms, blood pressure, contractions; hospital bag, birth wishes, baby names, letters to the baby, and money for the birth. **Learn:** short lessons with real photos and named sources, and myth-or-fact cards. **Services:** pregnancy, women's and child doctors, tests, home care, essentials. **Records:** scans and reports, and who may see them |
 | **Providers** | Accept and run visits, write notes, refer, set hours and prices, see earnings. Separate versions for doctors and therapists, labs, clinics with a team, and sellers |
 | **Bridgr team** | Verify providers, watch bookings, see gaps in supply by city, set rates, answer questions, moderate reviews |
 
@@ -22,11 +22,16 @@ A booking made on the family side is the same booking the provider accepts. In t
 
 | Colour | Means |
 | --- | --- |
-| Coral | Pregnancy and mother |
-| Yellow | Periods |
-| Green | Baby and child |
-| Blue | Doctors and bookings |
+| Blue | Babies and children, the same blue as PediAid |
+| Teal | Women: periods, pregnancy and after birth, as in ObgAid |
+| Navy and white | Everything shared: services, records, settings |
 | Red | Danger, and nothing else |
+
+Drawings are pen scribbles in the same colours. Nothing else is coloured.
+
+## More than one of anyone
+
+A family can hold several women and children. Twins and triplets can be set while pregnant, added at birth in one go, or added later. **Manage profiles** changes, reorders or removes anyone. The start page always offers **Just explore the app** and **Reset and start fresh**.
 
 ## Tools for families
 
@@ -35,7 +40,8 @@ A booking made on the family side is the same booking the provider accepts. In t
 | Period tracker | Next period, fertile days, days with a lower chance of pregnancy | FIGO 2018, Wilcox 1995, Standard Days Method (CDC 2024) |
 | When is my baby due? | Due date from the last period, a scan or an IVF transfer | ACOG 700 |
 | Which vaccines, when? | Every date from the birthday | IAP 2025, national schedule |
-| Is my child growing well? | Weight and height against the usual range | WHO 2006 |
+| Is my child growing well? | Weight and height against the usual range | WHO 2006. Fenton 2025 for babies born early, up to 50 weeks |
+| Save all charts as a PDF | A4 pages with name, date, every chart and a table of all measurements | The same charts |
 | How much weight should I gain? | Range for height and weight before pregnancy | IOM 2009 |
 | My baby came early | Corrected age | |
 | How tall will my child be? | A range from the parents' heights | Mid-parental height |
@@ -72,6 +78,13 @@ The server enforces this, not only the screens. With accounts, a family pays the
 
 Medical wording has not been clinically reviewed yet. It must be before real families use it. The [review sheet](https://mulgundsunil1918.github.io/bridgr-app/review.html) lists every piece of it, with sources, to tick or correct. It starts with the questions that most need a decision. After changing any content, rebuild it with `flutter test test/review_sheet.dart`.
 
+## Before launch
+
+- **Fenton chart permission.** The 2025 paper is under CC BY-NC-ND 4.0: free to use with credit, not for commercial use. The University of Calgary asks commercial users to contact Innovate Calgary. Get that permission before Bridgr earns money, or take `lib/domain/fenton.dart` out.
+- **Clinical sign-off** on the review sheet.
+- **Real accounts** and the checks in [server/README.md](server/README.md).
+- **Store listing** in [store/README.md](store/README.md).
+
 ## Run it
 
 ```bash
@@ -106,4 +119,4 @@ Every change to `main` is tested and then published by GitHub Actions.
 
 ## Credits
 
-Growth tables: WHO Child Growth Standards, 2006. Typeface: Anek by Ek Type (OFL). Icons: Phosphor (MIT). Lesson photos: Wikimedia Commons, each credited under the picture and in Learn, Sources and photo credits. The photos keep their own licences.
+Growth tables: WHO Child Growth Standards, 2006. Preterm growth: Fenton, Elmrayed and Alshaikh, 2025, [doi 10.1111/ppe.70035](https://doi.org/10.1111/ppe.70035). Typeface: Anek by Ek Type (OFL). Icons: Phosphor (MIT). Lesson photos: Wikimedia Commons, each credited under the picture and in Learn, Sources and photo credits. The photos keep their own licences.

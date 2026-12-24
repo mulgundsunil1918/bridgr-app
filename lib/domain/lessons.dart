@@ -1,4 +1,5 @@
 import 'cycle.dart';
+import 'lessons_more.dart';
 import 'pregnancy.dart';
 import 'models.dart';
 import 'store.dart';
@@ -330,10 +331,11 @@ const refs = <String, Ref>{
     '2017',
     '',
   ),
+  ...moreRefs,
 };
 
 /// Things about a person that bring a lesson forward.
-enum Cond { early, highBp, trying, avoiding, loss }
+enum Cond { early, highBp, trying, avoiding, loss, many }
 
 class Lesson {
   const Lesson(
@@ -2045,6 +2047,7 @@ const lessons = <Lesson>[
     from: 10 * _y,
     to: 19 * _y,
   ),
+  ...moreLessons,
 ];
 
 Lesson? lesson(String id) => lessons.where((l) => l.id == id).firstOrNull;
@@ -2054,6 +2057,7 @@ List<Lesson> lessonsFor(Store s, Member m) {
   final now = s.now;
   final on = <Cond>{
     if (m.isChild && (m.pretermWeeks ?? 40) < 37) Cond.early,
+    if (m.isPregnant && m.babies > 1) Cond.many,
     if (s.measures
             .where((x) => x.memberId == m.id && x.kind == 'bp')
             .fold<Measure?>(
@@ -2085,6 +2089,7 @@ List<Lesson> lessonsFor(Store s, Member m) {
     if (!stages.contains(l.stage)) return false;
     if (l.cond == Cond.early && !on.contains(Cond.early)) return false;
     if (l.cond == Cond.loss && !on.contains(Cond.loss)) return false;
+    if (l.cond == Cond.many && !on.contains(Cond.many)) return false;
     if (l.id == 'first-period' && m.sex == Sex.boy) return false;
     if (at == null || l.from == null) return true;
     return at >= l.from! && at <= l.to!;

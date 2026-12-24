@@ -11,6 +11,7 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/vaccines.dart';
 import 'cycle.dart';
+import 'firsts.dart';
 import 'keeps.dart';
 import 'shared.dart';
 
@@ -102,14 +103,6 @@ class TrackPage extends StatelessWidget {
         ),
       ]);
       keep.addAll([
-        row(
-          Ph.camera,
-          'Firsts, with photos',
-          kept(KeepKind.moment) == 0
-              ? 'First smile, first word, first steps'
-              : count(kept(KeepKind.moment), 'moment'),
-          '/f/firsts/${m.id}',
-        ),
         if (age > 90 && age < 2400)
           row(
             Ph.tooth,
@@ -256,14 +249,6 @@ class TrackPage extends StatelessWidget {
                 : '${count(keepsOf(s, KeepKind.name).length, 'name')} you like',
             '/f/names',
           ),
-          row(
-            Ph.heart,
-            'Dear baby',
-            kept(KeepKind.letter) == 0
-                ? 'Bump photos and little letters'
-                : count(kept(KeepKind.letter), 'page'),
-            '/f/letters/${m.id}',
-          ),
         ]);
       } else if (kept(KeepKind.letter) > 0) {
         keep.add(
@@ -299,6 +284,7 @@ class TrackPage extends StatelessWidget {
         gap(12),
         if (hero != null) ...[hero, gap(10)],
         Rows(follow, indent: 78),
+        if (m.isChild || m.isPregnant) FirstsStrip(m),
         if (keep.isNotEmpty)
           Section(
             m.isPregnant ? 'Getting ready' : 'To look back on',
@@ -641,7 +627,7 @@ class _DueCalcState extends State<DueCalc> {
   @override
   void initState() {
     super.initState();
-    final s = context.act, m = s.family.mother;
+    final s = context.act, m = s.mother;
     if (m != null && !m.isPregnant) {
       final y = Cycle.of(s.measures, m, s.now);
       if (y.known && !y.stale) {
@@ -654,7 +640,7 @@ class _DueCalcState extends State<DueCalc> {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c, today = day(s.now);
-    final m = s.family.mother;
+    final m = s.mother;
     final due = on == null
         ? null
         : switch (way) {
@@ -1191,7 +1177,7 @@ class _GrowthCalcState extends State<GrowthCalc> {
                   gap(4),
                   _Bar(
                     at: Growth.percentile(z) / 100,
-                    parts: [(.08, c.band), (.84, c.tealBold), (.08, c.band)],
+                    parts: [(.08, c.band), (.84, c.child.bold), (.08, c.band)],
                   ),
                   gap(2),
                   Text(_inTen(z), style: T.small.copyWith(color: c.soft)),
@@ -1255,7 +1241,7 @@ class _FertileCalcState extends State<FertileCalc> {
   @override
   void initState() {
     super.initState();
-    final s = context.act, m = s.family.mother;
+    final s = context.act, m = s.mother;
     if (m != null && !m.isPregnant) {
       final y = Cycle.of(s.measures, m, s.now);
       if (y.known && !y.stale) {
@@ -1405,7 +1391,7 @@ class GainCalc extends StatefulWidget {
 
 class _GainCalcState extends State<GainCalc> {
   final cm = TextEditingController(), kg = TextEditingController();
-  late int week = switch (context.act.family.mother?.edd) {
+  late int week = switch (context.act.mother?.edd) {
     final d? => Pregnancy.weeksAt(d, context.act.now).clamp(4, 40),
     _ => 12,
   };

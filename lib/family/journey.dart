@@ -12,6 +12,7 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import 'cycle.dart';
 import 'learn.dart';
+import 'babies.dart';
 import 'shared.dart';
 
 /// One place on the road.
@@ -85,47 +86,52 @@ class _JourneyPageState extends State<JourneyPage> {
       body: Column(
         children: [
           Material(
-            color: t.bold,
-            child: Padding(
-              padding: EdgeInsets.only(top: safe.top + 14),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 20, 12),
-                        child: Row(
-                          children: [
-                            IconAct(
-                              Ph.arrowLeft,
-                              'Back',
-                              () => context.canPop()
-                                  ? context.pop()
-                                  : context.go('/f/today'),
-                              round: true,
-                            ),
-                            gap(12),
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  '${m.name}’s full plan',
-                                  style: T.title.copyWith(color: c.ink),
+            color: t.solid,
+            child: OnColour(
+              toneOf(m, now),
+              child: Padding(
+                padding: EdgeInsets.only(top: safe.top + 14),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 20, 12),
+                          child: Row(
+                            children: [
+                              IconAct(
+                                Ph.arrowLeft,
+                                'Back',
+                                () => context.canPop()
+                                    ? context.pop()
+                                    : context.go('/f/today'),
+                                round: true,
+                              ),
+                              gap(12),
+                              Expanded(
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    '${m.name}’s full plan',
+                                    style: T.title.copyWith(
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                            Doodle(
-                              cyclic(m, now) ? Dood.flower : Dood.kite,
-                              size: 38,
-                              turn: .15,
-                            ),
-                          ],
+                              Doodle(
+                                cyclic(m, now) ? Dood.flower : Dood.kite,
+                                size: 38,
+                                turn: .15,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const WhoRow(),
-                    ],
+                        const WhoRow(),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -476,7 +482,10 @@ class _StopRow extends StatelessWidget {
                   if (here)
                     Text(
                       'You are here',
-                      style: T.label.copyWith(fontSize: 12, color: c.plainBold),
+                      style: T.label.copyWith(
+                        fontSize: 12,
+                        color: c.plain.bold,
+                      ),
                     ),
                   Text(
                     x.title,
@@ -550,7 +559,7 @@ class _RoadPainter extends CustomPainter {
       ..color = x;
     final all = _path(0, at.length - 1);
     canvas.drawPath(all, pen(34, c.surface));
-    if (here > 0) canvas.drawPath(_path(0, here), pen(34, c.plainBold));
+    if (here > 0) canvas.drawPath(_path(0, here), pen(34, c.plain.bold));
     for (final part in all.computeMetrics()) {
       for (var d = 0.0; d < part.length; d += 24) {
         canvas.drawPath(
@@ -579,7 +588,7 @@ class _WeekPageState extends State<WeekPage> {
   Widget build(BuildContext context) {
     final c = context.c, s = context.store;
     final n = noteFor(w), size = w >= 8 ? fetalSize[w.clamp(8, 40)] : null;
-    final edd = s.family.mother?.edd;
+    final edd = s.mother?.edd;
     return Screen(
       home: '/f/today',
       tone: ToneName.mother,
@@ -588,9 +597,15 @@ class _WeekPageState extends State<WeekPage> {
           ? 'Part ${Pregnancy.trimester(w)} of 3'
           : 'From ${When.date(Pregnancy.dateOf(edd, w))}',
       doodles: const [Dood.heart, Dood.star, Dood.cloud],
-      top: Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: Center(child: Womb(w, size: 250, tone: c.tone(ToneName.mother))),
+      top: Builder(
+        builder: (context) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Center(
+              child: Womb(w, size: 250, count: s.mother?.babies ?? 1),
+            ),
+          );
+        },
       ),
       bottom: Row(
         children: [
@@ -636,14 +651,14 @@ class _WeekPageState extends State<WeekPage> {
           Cell(
             'Your baby',
             icon: Ph.baby,
-            tone: ToneName.mother,
+            tone: ToneName.child,
             doodle: Dood.feet,
             child: Text(n.baby, style: T.body.copyWith(color: c.ink)),
           ),
           Cell(
             'You',
             icon: Ph.heart,
-            tone: ToneName.plain,
+            tone: ToneName.mother,
             doodle: Dood.flower,
             child: Text(n.you, style: T.body.copyWith(color: c.ink)),
           ),
@@ -651,7 +666,9 @@ class _WeekPageState extends State<WeekPage> {
         Pad(
           top: 14,
           child: Text(
-            'Sizes are averages. Healthy babies are smaller and bigger than this.',
+            (s.mother?.babies ?? 1) > 1
+                ? 'Sizes are for one baby. ${together(s.mother!.babies).capital} are often smaller in the last three months, and that is expected.'
+                : 'Sizes are averages. Healthy babies are smaller and bigger than this.',
             style: T.small.copyWith(color: c.faint),
           ),
         ),
@@ -676,54 +693,64 @@ class ArrivedPage extends StatefulWidget {
 }
 
 class _ArrivedPageState extends State<ArrivedPage> {
-  final name = TextEditingController(), weight = TextEditingController();
+  late final Member? mother = _who();
+  late final babies = Babies()..count = mother?.babies ?? 1;
   DateTime? on;
-  Sex sex = Sex.unset;
-  String? weightError;
+  bool checked = false;
+
+  Member? _who() {
+    final s = context.act, m = s.mother;
+    return m != null && m.isPregnant
+        ? m
+        : s.family.members.where((m) => m.isPregnant).firstOrNull;
+  }
 
   @override
   void dispose() {
-    name.dispose();
-    weight.dispose();
+    babies.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, now = s.now;
-    final mother = s.family.members.where((m) => m.isPregnant).firstOrNull;
-    if (mother == null) return const Missing(home: '/f/journey');
+    final now = context.store.now, mother = this.mother;
+    if (mother == null || !mother.isPregnant) {
+      return const Missing(home: '/f/journey');
+    }
+    final many = babies.count > 1;
     return Screen(
       home: '/f/journey',
       width: 560,
       tone: ToneName.child,
-      art: const Swaddle(size: 136),
-      title: 'Hello, little one',
-      lead:
-          'Your baby gets a plan of their own, and yours moves on to recovery.',
+      art: Swaddle(size: 136, count: babies.count),
+      title: many ? 'Hello, little ones' : 'Hello, little one',
+      lead: many
+          ? 'Each baby gets a plan of their own, and yours moves on to recovery.'
+          : 'Your baby gets a plan of their own, and yours moves on to recovery.',
       bottom: Btn(
         'Start the next part',
         on == null
             ? null
             : () {
-                final w = double.tryParse(weight.text.trim());
-                if (weight.text.trim().isNotEmpty &&
-                    (w == null || w < .4 || w > 7)) {
-                  setState(
-                    () =>
-                        weightError = 'Enter the weight in kilograms, like 3.1',
-                  );
+                if (!babies.weighed) {
+                  setState(() => checked = true);
                   return;
                 }
-                final b = context.act.recordBirth(
+                final b = context.act.recordBirths(
                   mother,
                   on: on!,
-                  name: name.text,
-                  sex: sex,
-                  weightKg: w,
+                  babies: [
+                    for (final x in babies.list)
+                      (name: x.name.text, sex: x.sex, kg: x.kg),
+                  ],
                 );
                 context.go('/f/today');
-                say(context, '${b.name}’s plan is ready');
+                say(
+                  context,
+                  many
+                      ? '${count(b.length, 'plan')} are ready, one for each baby'
+                      : '${b.first.name}’s plan is ready',
+                );
               },
       ),
       children: [
@@ -741,42 +768,13 @@ class _ArrivedPageState extends State<ArrivedPage> {
                   show: When.full,
                 ),
               ),
-              Labelled(
-                'Name',
-                Input(
-                  name,
-                  label: 'Name',
-                  hint: 'Leave empty if you have not decided',
-                ),
-              ),
-              Labelled(
-                'Girl or boy',
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    Pick(
-                      'Girl',
-                      sex == Sex.girl,
-                      () => setState(() => sex = Sex.girl),
-                    ),
-                    Pick(
-                      'Boy',
-                      sex == Sex.boy,
-                      () => setState(() => sex = Sex.boy),
-                    ),
-                  ],
-                ),
-                help: 'Growth charts are different for girls and boys.',
-              ),
-              Labelled(
-                'Birth weight',
-                Input(
-                  weight,
-                  label: 'Birth weight',
-                  suffix: 'kg',
-                  error: weightError,
-                  type: const TextInputType.numberWithOptions(decimal: true),
-                ),
+              HowMany(babies.count, (n) => setState(() => babies.count = n)),
+              BabiesFields(
+                babies,
+                () => setState(() {}),
+                weights: true,
+                optional: true,
+                checked: checked,
               ),
             ],
           ),

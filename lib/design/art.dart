@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Every picture in Bridgr is drawn here, from a few round shapes, so people,
-/// babies and products look like they live in the same place.
+/// Every picture in Bridgr is drawn here with one pen: quick lines gone over
+/// twice, and loose shading. A picture has a single ink, which is a shade of
+/// the page it stands on, never colours of its own.
 
 // ---- Small drawing helpers -------------------------------------------------
 
@@ -17,12 +18,8 @@ Paint _pen(Color c, double w) => Paint()
   ..strokeWidth = w
   ..strokeCap = StrokeCap.round
   ..strokeJoin = StrokeJoin.round;
-RRect _rr(double l, double t, double w, double h, double r) =>
-    RRect.fromRectAndRadius(Rect.fromLTWH(l, t, w, h), Radius.circular(r));
 Rect _oval(double x, double y, double rx, double ry) =>
     Rect.fromCenter(center: Offset(x, y), width: rx * 2, height: ry * 2);
-Color _dark(Color c, [double by = .14]) => Color.lerp(c, Colors.black, by)!;
-Color _light(Color c, [double by = .3]) => Color.lerp(c, Colors.white, by)!;
 
 /// Paints in a 100-wide box, whatever size it is shown at.
 class _Art extends CustomPainter {
@@ -42,15 +39,71 @@ class _Art extends CustomPainter {
   bool shouldRepaint(_Art o) => o.key != key;
 }
 
-const _ink = Color(0xFF17254A);
-const _white = Color(0xFFFFFFFF);
-const _rose = Color(0xFFFF9E86);
-const _sun = Color(0xFFFFCB5C);
-const _sky = Color(0xFF93C2FF);
-const _mint = Color(0xFF5ED3BE);
-const _deepMint = Color(0xFF1E9C8B);
-const _deepRose = Color(0xFFE76A52);
-const _deepSky = Color(0xFF4A86D8);
+/// A shape written as M, L, C, Q and Z with their numbers, like in an SVG.
+Path _d(String s) {
+  final q = Path();
+  final w = s.trim().split(RegExp(r'[\s,]+'));
+  var i = 0, op = 'M';
+  double n() => double.parse(w[i++]);
+  while (i < w.length) {
+    if ('MLCQZ'.contains(w[i])) op = w[i++];
+    switch (op) {
+      case 'M':
+        q.moveTo(n(), n());
+        op = 'L';
+      case 'L':
+        q.lineTo(n(), n());
+      case 'C':
+        q.cubicTo(n(), n(), n(), n(), n(), n());
+      case 'Q':
+        q.quadraticBezierTo(n(), n(), n(), n());
+      default:
+        q.close();
+    }
+  }
+  return q;
+}
+
+/// One pen on one page.
+class _Sketch {
+  _Sketch(this.c, this.ink, double width)
+    : p = _pen(ink, (.85 + width * .011).clamp(1.1, 2.7) * 100 / width),
+      fine = width >= 60;
+  final Canvas c;
+  final Color ink;
+  final Paint p;
+
+  /// Small pictures get one pass of the pen and no small shading.
+  final bool fine;
+
+  void line(Path q, {double k = 1, bool twice = true}) => _byHand(
+    c,
+    q,
+    k == 1 ? p : _pen(ink, p.strokeWidth * k),
+    twice: twice && fine,
+    stray: .55,
+  );
+  void d(String s, {double k = 1, bool twice = false}) =>
+      line(_d(s), k: k, twice: twice);
+  void shade(Path q, [double gap = 9]) =>
+      _scribble(c, q, p, gap: fine ? gap : gap * 1.7);
+  void dot(double x, double y, double r) =>
+      c.drawCircle(Offset(x, y), r, _fill(ink));
+
+  /// Draws [f] everywhere except inside [hole].
+  void around(Path hole, VoidCallback f) {
+    c.save();
+    c.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(const Rect.fromLTRB(-60, -60, 180, 200)),
+        hole,
+      ),
+    );
+    f();
+    c.restore();
+  }
+}
 
 // ---- People ----------------------------------------------------------------
 
@@ -59,27 +112,17 @@ enum Hair { bun, long, short, bob, curls, side, tuft, cap, scarf }
 @immutable
 class Look {
   const Look({
-    this.skin = 1,
     this.hair = Hair.long,
     this.grey = false,
-    this.top = _mint,
     this.coat = false,
     this.glasses = false,
     this.beard = false,
     this.age = 30,
     this.baby = false,
   });
-  final int skin, age;
+  final int age;
   final Hair hair;
   final bool grey, coat, glasses, beard, baby;
-  final Color top;
-
-  static const skins = [
-    Color(0xFFF0BE96),
-    Color(0xFFDDA07A),
-    Color(0xFFC58860),
-    Color(0xFF9F6644),
-  ];
 
   /// A stable choice for a sample person, so a face never changes.
   static int pick(String id, int n) =>
@@ -88,253 +131,243 @@ class Look {
   @override
   bool operator ==(Object other) =>
       other is Look &&
-      other.skin == skin &&
       other.hair == hair &&
       other.grey == grey &&
-      other.top == top &&
       other.coat == coat &&
       other.glasses == glasses &&
       other.beard == beard &&
       other.age == age &&
       other.baby == baby;
   @override
-  int get hashCode =>
-      Object.hash(skin, hair, grey, top, coat, glasses, beard, age, baby);
+  int get hashCode => Object.hash(hair, grey, coat, glasses, beard, age, baby);
 }
 
-/// Head and shoulders, standing on the bottom edge.
+/// Head and shoulders in pen, standing on the bottom edge.
 class Person extends StatelessWidget {
-  const Person(this.look, {super.key, this.width = 120});
+  const Person(this.look, {super.key, this.width = 120, this.ink});
   final Look look;
   final double width;
+
+  /// Left out, it is the ink of the page.
+  final Color? ink;
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: Size(width, width * 1.16),
-      painter: _Art((c) => paintPerson(c, look), look, tall: 116),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final col = ink ?? context.c.ink;
+    return ExcludeSemantics(
+      child: CustomPaint(
+        size: Size(width, width * 1.16),
+        painter: _Art((c) => _person(_Sketch(c, col, width), look), (
+          look,
+          col,
+          width,
+        ), tall: 116),
+      ),
+    );
+  }
 }
 
-void paintPerson(Canvas c, Look l) {
-  final skin = Look.skins[l.skin.clamp(0, 3)];
-  final shade = _dark(skin, .12);
-  final hair = l.grey ? const Color(0xFFB9BECB) : const Color(0xFF2B2338);
+void _person(_Sketch s, Look l) {
   final kid = l.age < 13;
-  final hx = 50.0, hy = kid ? 58.0 : 50.0;
+  final hy = kid ? 58.0 : 50.0;
+  const hx = 50.0;
   final rx = kid ? 27.0 : 22.0, ry = kid ? 27.0 : 26.0;
+  final face = Path()..addOval(_oval(hx, hy, rx, ry));
+  Path cut(Path a, Path b) => Path.combine(PathOperation.difference, a, b);
+  Path both(Path a, Path b) => Path.combine(PathOperation.intersect, a, b);
+  Path join(Path a, Path b) => Path.combine(PathOperation.union, a, b);
 
-  // Hair behind the head.
-  switch (l.hair) {
-    case Hair.long:
-      c.drawPath(
-        Path()
-          ..moveTo(hx - rx - 5, hy)
-          ..cubicTo(hx - rx - 8, hy - 44, hx + rx + 8, hy - 44, hx + rx + 5, hy)
-          ..cubicTo(hx + rx + 7, 72, hx + rx + 9, 86, hx + rx + 5, 96)
-          ..lineTo(hx - rx - 5, 96)
-          ..cubicTo(hx - rx - 9, 86, hx - rx - 7, 72, hx - rx - 5, hy)
-          ..close(),
-        _fill(hair),
-      );
-    case Hair.bob:
-      c.drawRRect(_rr(hx - rx - 6, hy - 30, rx * 2 + 12, 60, 28), _fill(hair));
-    case Hair.bun:
-      c.drawCircle(Offset(hx + 2, hy - ry - 8), 11, _fill(hair));
-    case Hair.curls:
-      for (final (x, y) in [
-        (-24.0, -14.0),
-        (-15.0, -25.0),
-        (0.0, -30.0),
-        (15.0, -25.0),
-        (24.0, -14.0),
-        (-27.0, 0.0),
-        (27.0, 0.0),
-      ]) {
-        c.drawCircle(Offset(hx + x * rx / 22, hy + y), 10.5, _fill(hair));
-      }
-    case Hair.scarf:
-      c.drawPath(
-        Path()
-          ..moveTo(hx - 30, 100)
-          ..cubicTo(hx - 38, 10, hx + 38, 10, hx + 30, 100)
-          ..close(),
-        _fill(l.top),
-      );
-    default:
-  }
-
-  // Shoulders.
   final sw = kid ? 28.0 : 41.0, st = kid ? 88.0 : 85.0;
   final body = Path()
-    ..moveTo(50 - sw, 117)
+    ..moveTo(50 - sw, 122)
     ..cubicTo(50 - sw + 1, st + 9, 50 - sw * .62, st + 2, 50 - 9, st - 2)
-    ..lineTo(50 + 9, st - 2)
-    ..cubicTo(50 + sw * .62, st + 2, 50 + sw - 1, st + 9, 50 + sw, 117)
+    ..quadraticBezierTo(50, st + 9, 50 + 9, st - 2)
+    ..cubicTo(50 + sw * .62, st + 2, 50 + sw - 1, st + 9, 50 + sw, 122)
     ..close();
-  c.drawPath(body, _fill(l.coat ? _white : l.top));
-  // Neck and neckline.
-  c.drawPath(
-    Path()
-      ..moveTo(50 - 9, hy + ry - 12)
-      ..lineTo(50 - 9, st)
-      ..quadraticBezierTo(50, st + 11, 50 + 9, st)
-      ..lineTo(50 + 9, hy + ry - 12)
-      ..close(),
-    _fill(shade),
-  );
-  if (l.coat) {
-    c.save();
-    c.clipPath(body);
-    c.drawPath(
-      Path()
-        ..moveTo(39, st - 4)
-        ..lineTo(50, 112)
-        ..lineTo(61, st - 4)
-        ..quadraticBezierTo(50, st + 13, 39, st - 4)
-        ..close(),
-      _fill(l.top),
-    );
-    final lapel = _pen(const Color(0xFFCBD5E6), 1.8);
-    c.drawPath(
-      Path()
-        ..moveTo(38, st - 2)
-        ..lineTo(50, 113)
-        ..lineTo(62, st - 2),
-      lapel,
-    );
-    c.drawPath(
-      Path()
-        ..moveTo(33, st + 2)
-        ..cubicTo(30, 104, 36, 110, 41, 108),
-      _pen(_ink, 2),
-    );
-    c.drawCircle(const Offset(42, 108), 2.6, _fill(_ink));
-    c.restore();
-  }
+  final neck = Path()..addRect(Rect.fromLTRB(41, hy + ry - 12, 59, st + 2));
 
-  // Ears and face.
-  if (l.hair != Hair.scarf) {
-    c.drawCircle(Offset(hx - rx, hy + 3), 4.6, _fill(shade));
-    c.drawCircle(Offset(hx + rx, hy + 3), 4.6, _fill(shade));
-  }
-  final face = Path()..addOval(_oval(hx, hy, rx, ry));
-  c.drawPath(face, _fill(skin));
-
-  if (l.beard) {
-    c.save();
-    c.clipPath(face);
-    c.drawPath(
-      Path()
-        ..moveTo(hx - rx, hy + 4)
-        ..quadraticBezierTo(hx - 13, hy + 9, hx - 10, hy + 8.5)
-        ..quadraticBezierTo(hx, hy + 5, hx + 10, hy + 8.5)
-        ..quadraticBezierTo(hx + 13, hy + 9, hx + rx, hy + 4)
-        ..lineTo(hx + rx, hy + 30)
-        ..lineTo(hx - rx, hy + 30)
-        ..close(),
-      _fill(hair),
-    );
-    c.restore();
-  }
-
-  // Hair over the forehead.
-  c.save();
-  c.clipPath(
-    Path()..addOval(
-      _oval(hx, hy, rx + (l.hair == Hair.short ? 1.2 : .6), ry + 1.2),
+  // Hair behind the head.
+  Path? back = switch (l.hair) {
+    Hair.long => _d(
+      'M ${hx - rx - 5} $hy '
+      'C ${hx - rx - 8} ${hy - 44} ${hx + rx + 8} ${hy - 44} ${hx + rx + 5} $hy '
+      'C ${hx + rx + 7} 72 ${hx + rx + 9} 86 ${hx + rx + 5} 96 '
+      'L ${hx - rx - 5} 96 '
+      'C ${hx - rx - 9} 86 ${hx - rx - 7} 72 ${hx - rx - 5} $hy Z',
     ),
-  );
-  final fringe = switch (l.hair) {
-    Hair.scarf => null,
-    Hair.tuft => null,
-    Hair.side || Hair.short || Hair.cap =>
-      Path()
-        ..moveTo(hx - rx - 3, hy - 4)
-        ..quadraticBezierTo(hx - rx + 2, hy - 15, hx - 8, hy - 15)
-        ..quadraticBezierTo(hx + 10, hy - 13, hx + rx - 2, hy - 17)
-        ..quadraticBezierTo(hx + rx, hy - 10, hx + rx + 3, hy - 3)
-        ..lineTo(hx + rx + 3, hy - ry - 4)
-        ..lineTo(hx - rx - 3, hy - ry - 4)
-        ..close(),
-    _ =>
-      Path()
-        ..moveTo(hx - rx - 3, hy + 2)
-        ..quadraticBezierTo(hx - rx + 5, hy - 14, hx - 4, hy - 19)
-        ..quadraticBezierTo(hx + rx - 4, hy - 13, hx + rx + 3, hy + 2)
-        ..lineTo(hx + rx + 3, hy - ry - 4)
-        ..lineTo(hx - rx - 3, hy - ry - 4)
-        ..close(),
+    Hair.bob =>
+      Path()..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(hx - rx - 6, hy - 30, rx * 2 + 12, 58),
+          const Radius.circular(26),
+        ),
+      ),
+    Hair.bun => Path()..addOval(_oval(hx + 2, hy - ry - 9, 10.5, 10)),
+    Hair.scarf => _d(
+      'M ${hx - 32} 102 C ${hx - 38} 10 ${hx + 38} 10 ${hx + 32} 102 Z',
+    ),
+    _ => null,
   };
-  if (fringe != null) c.drawPath(fringe, _fill(hair));
-  c.restore();
-  if (l.hair == Hair.tuft) {
-    c.drawPath(
-      Path()
-        ..moveTo(hx - 13, hy - ry + 5)
-        ..quadraticBezierTo(hx - 10, hy - ry - 11, hx + 3, hy - ry - 8)
-        ..quadraticBezierTo(hx + 1, hy - ry - 4, hx + 4, hy - ry - 3)
-        ..quadraticBezierTo(hx + 12, hy - ry - 7, hx + 15, hy - ry + 6)
-        ..quadraticBezierTo(hx, hy - ry + 1, hx - 13, hy - ry + 5)
-        ..close(),
-      _fill(hair),
-    );
+  if (l.hair == Hair.curls) {
+    back = Path();
+    for (final (x, y) in [
+      (-24.0, -12.0),
+      (-16.0, -23.0),
+      (0.0, -28.0),
+      (16.0, -23.0),
+      (24.0, -12.0),
+    ]) {
+      back = join(
+        back!,
+        Path()..addOval(_oval(hx + x * rx / 22, hy + y, 10.5, 10.5)),
+      );
+    }
   }
-  if (l.hair == Hair.scarf) {
-    c.drawPath(
-      Path()
-        ..addOval(_oval(hx, hy, rx + 5, ry + 5))
-        ..addOval(_oval(hx, hy + 3, rx - 1.5, ry - 4))
-        ..fillType = PathFillType.evenOdd,
-      _fill(_dark(l.top, .08)),
+  // Hair over the forehead.
+  final top = Path()..addOval(_oval(hx, hy, rx + 1, ry + 1.4));
+  final fringe = switch (l.hair) {
+    Hair.scarf || Hair.tuft => null,
+    Hair.side || Hair.short || Hair.cap => both(
+      top,
+      _d(
+        'M ${hx - rx - 3} ${hy - 4} '
+        'Q ${hx - rx + 2} ${hy - 15} ${hx - 8} ${hy - 15} '
+        'Q ${hx + 10} ${hy - 13} ${hx + rx - 2} ${hy - 17} '
+        'Q ${hx + rx} ${hy - 10} ${hx + rx + 3} ${hy - 3} '
+        'L ${hx + rx + 3} ${hy - ry - 4} L ${hx - rx - 3} ${hy - ry - 4} Z',
+      ),
+    ),
+    _ => both(
+      top,
+      _d(
+        'M ${hx - rx - 3} ${hy + 2} '
+        'Q ${hx - rx + 5} ${hy - 14} ${hx - 4} ${hy - 19} '
+        'Q ${hx + rx - 4} ${hy - 13} ${hx + rx + 3} ${hy + 2} '
+        'L ${hx + rx + 3} ${hy - ry - 4} L ${hx - rx - 3} ${hy - ry - 4} Z',
+      ),
+    ),
+  };
+  final bundle = Path()
+    ..addPath(
+      join(
+        Path()..addOval(_oval(-4, 6, 27, 13)),
+        Path()..addOval(_oval(17, 0, 11, 11)),
+      ),
+      Offset.zero,
+      matrix4:
+          (Matrix4.identity()
+                ..translateByDouble(58, 101, 0, 1)
+                ..rotateZ(-.28))
+              .storage,
     );
-  }
+  final hold = l.baby ? bundle : Path();
+
+  s.around(hold, () {
+    if (l.hair == Hair.scarf) {
+      final hood = cut(
+        back!,
+        Path()..addOval(_oval(hx, hy + 3, rx - 1.5, ry - 4)),
+      );
+      s.shade(hood, 10);
+      s.around(body, () => s.line(back!));
+      s.line(
+        Path()..addOval(_oval(hx, hy + 3, rx - 1.5, ry - 4)),
+        twice: false,
+      );
+    } else {
+      // The shape of the hair, shaded darkest of all.
+      final hair = [
+        if (back != null) cut(cut(cut(back, face), neck), body),
+        ?fringe,
+      ];
+      for (final h in hair) {
+        s.shade(h, l.grey ? 12 : 5.5);
+        s.line(h, twice: false);
+      }
+      final all = hair.fold(Path(), join);
+      s.around(all, () => s.line(face));
+      if (back == null || l.hair == Hair.bun) {
+        for (final x in [-1.0, 1.0]) {
+          s.around(
+            face,
+            () => s.line(
+              Path()..addOval(_oval(hx + x * rx, hy + 4, 4.4, 5)),
+              twice: false,
+              k: .8,
+            ),
+          );
+        }
+      }
+    }
+    if (l.hair == Hair.tuft) {
+      s.d(
+        'M ${hx - 9} ${hy - ry + 3} C ${hx - 8} ${hy - ry - 9} ${hx + 6} '
+        '${hy - ry - 11} ${hx + 5} ${hy - ry - 3} C ${hx + 4} ${hy - ry + 2} '
+        '${hx - 2} ${hy - ry - 1} ${hx + 2} ${hy - ry - 5}',
+      );
+    }
+    // Neck and shoulders.
+    s.around(face, () {
+      s.d('M 42 ${hy + ry - 8} L 41.5 ${st - 2}', k: .85);
+      s.d('M 58 ${hy + ry - 8} L 58.5 ${st - 2}', k: .85);
+    });
+    s.line(body);
+    if (l.coat) {
+      s.d('M 38 ${st + 1} L 49 113');
+      s.d('M 62 ${st + 1} L 51 113');
+      s.shade(_d('M 42 ${st + 1} Q 50 ${st + 9} 58 ${st + 1} L 50 110 Z'), 7);
+      s.d('M 33 ${st + 3} C 29 104 35 111 41 108', k: 1.1);
+      s.dot(42.5, 107.5, 2.8);
+    } else {
+      s.shade(
+        cut(body, Path()..addRect(const Rect.fromLTRB(0, 0, 100, 91))),
+        16,
+      );
+    }
+    if (l.beard) {
+      final b = both(
+        face,
+        _d(
+          'M ${hx - rx} ${hy + 4} Q ${hx - 13} ${hy + 9} ${hx - 10} ${hy + 8.5} '
+          'Q $hx ${hy + 5} ${hx + 10} ${hy + 8.5} '
+          'Q ${hx + 13} ${hy + 9} ${hx + rx} ${hy + 4} '
+          'L ${hx + rx} ${hy + 30} L ${hx - rx} ${hy + 30} Z',
+        ),
+      );
+      s.shade(cut(b, Path()..addOval(_oval(hx, hy + 13, 8, 4.5))), 5.5);
+    }
+  });
 
   // Features.
   final ex = kid ? 10.5 : 8.6, ey = hy + (kid ? 3 : 1);
   for (final d in [-1, 1]) {
-    c.drawCircle(Offset(hx + d * ex, ey), kid ? 3 : 2.3, _fill(_ink));
-    if (kid) c.drawCircle(Offset(hx + d * ex + .9, ey - 1), .95, _fill(_white));
-    if (!kid)
-      c.drawArc(
-        _oval(hx + d * ex, ey - 4.5, 4.4, 2.6),
-        math.pi * 1.15,
-        math.pi * .7,
-        false,
-        _pen(hair, 1.6),
+    s.dot(hx + d * ex, ey, kid ? 2.7 : 2.2);
+    if (!kid && s.fine) {
+      s.d(
+        'M ${hx + d * ex - 4} ${ey - 6} Q ${hx + d * ex} ${ey - 9} '
+        '${hx + d * ex + 4} ${ey - 6}',
+        k: .8,
       );
-    c.drawCircle(
-      Offset(hx + d * (ex + 5), ey + 8.5),
-      kid ? 4.4 : 3.6,
-      _fill(_deepRose.withValues(alpha: .28)),
-    );
+    }
   }
-  c.drawArc(
-    _oval(hx, ey + (kid ? 8 : 10.5), 5.6, 4.6),
-    math.pi * .12,
-    math.pi * .76,
-    false,
-    _pen(l.beard ? _white : _dark(_deepRose, .35), 2),
-  );
+  final my = ey + (kid ? 9.5 : 12.5);
+  s.d('M ${hx - 5.5} $my Q $hx ${my + 5.5} ${hx + 6} ${my - .6}');
   if (l.glasses) {
-    final g = _pen(_ink, 1.7);
-    c.drawCircle(Offset(hx - ex, ey), 6.4, g);
-    c.drawCircle(Offset(hx + ex, ey), 6.4, g);
-    c.drawLine(Offset(hx - 2.4, ey - .6), Offset(hx + 2.4, ey - .6), g);
+    s.line(Path()..addOval(_oval(hx - ex, ey, 6.6, 6.6)), twice: false, k: .9);
+    s.line(Path()..addOval(_oval(hx + ex, ey, 6.6, 6.6)), twice: false, k: .9);
+    s.d('M ${hx - 2} ${ey - .6} L ${hx + 2} ${ey - .6}', k: .9);
   }
 
   // A swaddled baby in arms.
   if (l.baby) {
-    c.save();
-    c.translate(60, 101);
-    c.rotate(-.28);
-    c.drawOval(_oval(-4, 6, 27, 13), _fill(_sun));
-    c.drawCircle(const Offset(17, 0), 10.5, _fill(_light(_sun, .45)));
-    c.drawCircle(const Offset(18, 1.5), 7.8, _fill(_light(skin, .12)));
-    final lid = _pen(_ink, 1.2);
-    c.drawArc(_oval(15.4, 1, 1.7, 1.4), 0, math.pi, false, lid);
-    c.drawArc(_oval(21, 1, 1.7, 1.4), 0, math.pi, false, lid);
-    c.restore();
+    s.shade(bundle, 14);
+    s.line(bundle);
+    s.c.save();
+    s.c.translate(58, 101);
+    s.c.rotate(-.28);
+    s.line(Path()..addOval(_oval(18, 1.2, 7.6, 7.6)), twice: false, k: .8);
+    s.dot(15.6, 1, 1.1);
+    s.dot(20.8, 1, 1.1);
+    s.c.restore();
   }
 }
 
@@ -373,10 +406,12 @@ class Arch extends StatelessWidget {
 
 /// Curled up in the womb. Grows with the week; tap for a small kick.
 class Womb extends StatefulWidget {
-  const Womb(this.week, {super.key, this.size = 200, required this.tone});
+  const Womb(this.week, {super.key, this.size = 200, this.count = 1});
   final int week;
   final double size;
-  final Tone tone;
+
+  /// Twins and triplets are drawn together.
+  final int count;
   @override
   State<Womb> createState() => _WombState();
 }
@@ -393,407 +428,297 @@ class _WombState extends State<Womb> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    excludeFromSemantics: true,
-    onTap: MediaQuery.disableAnimationsOf(context)
-        ? null
-        : () => _kick.forward(from: 0),
-    child: ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: _kick,
-        builder: (_, _) {
-          final k = math.sin(_kick.value * math.pi * 3) * (1 - _kick.value);
-          return CustomPaint(
-            size: Size.square(widget.size),
-            painter: _Art((c) => _womb(c, widget.week, k, widget.tone), (
-              widget.week,
-              k,
-              widget.tone.bold,
-            )),
-          );
-        },
+  Widget build(BuildContext context) {
+    final ink = context.c.ink;
+    return GestureDetector(
+      excludeFromSemantics: true,
+      onTap: MediaQuery.disableAnimationsOf(context)
+          ? null
+          : () => _kick.forward(from: 0),
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _kick,
+          builder: (_, _) {
+            final k = math.sin(_kick.value * math.pi * 3) * (1 - _kick.value);
+            return CustomPaint(
+              size: Size.square(widget.size),
+              painter: _Art(
+                (c) => _womb(
+                  _Sketch(c, ink, widget.size),
+                  widget.week,
+                  k,
+                  widget.count,
+                ),
+                (widget.week, k, ink, widget.count),
+              ),
+            );
+          },
+        ),
       ),
-    ),
-  );
-}
-
-void _womb(Canvas c, int week, double k, Tone t) {
-  c.drawCircle(
-    const Offset(50, 50),
-    50,
-    _fill(Color.lerp(t.bold, _white, .22)!),
-  );
-  c.drawCircle(
-    const Offset(50, 50),
-    42,
-    _fill(Color.lerp(t.bold, _white, .46)!),
-  );
-  final s = .42 + .58 * ((week.clamp(6, 40) - 6) / 34);
-  c.save();
-  c.translate(50, 50);
-  c.rotate(.06 + k * .09);
-  c.scale(s * .86);
-  c.translate(-50, -50);
-  const skin = Color(0xFFF0B892), limb = Color(0xFFE3A27A);
-  // The cord.
-  c.drawPath(
-    Path()
-      ..moveTo(50, 66)
-      ..cubicTo(26, 72, 12, 84, 26, 95)
-      ..cubicTo(38, 103, 46, 96, 58, 101),
-    _pen(_deepRose.withValues(alpha: .6), 3.6),
-  );
-  // Back, then head.
-  c.drawPath(
-    Path()
-      ..moveTo(44, 26)
-      ..cubicTo(72, 14, 98, 40, 92, 68)
-      ..cubicTo(88, 88, 66, 94, 55, 84)
-      ..cubicTo(46, 74, 48, 62, 41, 54)
-      ..close(),
-    _fill(skin),
-  );
-  // Tucked leg: thigh, shin, foot.
-  c.drawPath(
-    Path()
-      ..moveTo(76, 76)
-      ..quadraticBezierTo(60, 64, 49 - k * 4, 71)
-      ..quadraticBezierTo(48 - k * 6, 80, 58 - k * 8, 88),
-    _pen(limb, 11),
-  );
-  c.drawLine(Offset(58 - k * 8, 90), Offset(50 - k * 10, 92), _pen(limb, 8));
-  c.drawCircle(const Offset(35, 35), 24.5, _fill(skin));
-  // One curl of hair.
-  c.drawPath(
-    Path()
-      ..moveTo(38, 11)
-      ..cubicTo(36, 3, 47, 1, 47, 7)
-      ..cubicTo(47, 11, 41, 10, 42, 7),
-    _pen(const Color(0xFF2B2338), 2.2),
-  );
-  // Arm, thumb near the mouth.
-  c.drawPath(
-    Path()
-      ..moveTo(62, 48)
-      ..quadraticBezierTo(56, 62, 34, 55),
-    _pen(limb, 8.5),
-  );
-  // Ear, closed eye, smile, cheek.
-  c.drawArc(
-    _oval(47, 37, 3.6, 4.6),
-    -math.pi * .55,
-    math.pi * 1.2,
-    false,
-    _pen(_dark(limb, .14), 2),
-  );
-  c.drawArc(
-    _oval(24, 37, 4.4, 3),
-    math.pi * .05,
-    math.pi * .9,
-    false,
-    _pen(_ink, 2.3),
-  );
-  c.drawArc(
-    _oval(21, 46, 3.4, 2.6),
-    math.pi * .1,
-    math.pi * .7,
-    false,
-    _pen(_dark(_deepRose, .35), 2),
-  );
-  c.drawCircle(
-    const Offset(32, 45),
-    4.6,
-    _fill(_deepRose.withValues(alpha: .32)),
-  );
-  c.restore();
-}
-
-/// A newborn, wrapped and asleep.
-class Swaddle extends StatelessWidget {
-  const Swaddle({super.key, this.size = 200, this.wrap = _white});
-  final double size;
-  final Color wrap;
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: Size.square(size),
-      painter: _Art((c) => _swaddle(c, wrap), wrap),
-    ),
-  );
-}
-
-void _swaddle(Canvas c, Color wrap) {
-  // Moon and stars.
-  c.drawPath(
-    Path.combine(
-      PathOperation.difference,
-      Path()..addOval(_oval(82, 18, 12, 12)),
-      Path()..addOval(_oval(88, 14, 11, 11)),
-    ),
-    _fill(_white),
-  );
-  for (final (x, y, r) in [
-    (62.0, 10.0, 1.6),
-    (94.0, 40.0, 1.3),
-    (12.0, 20.0, 1.6),
-  ])
-    c.drawCircle(Offset(x, y), r, _fill(_white));
-  final soft = _dark(wrap, .07);
-  c.save();
-  c.translate(50, 58);
-  c.rotate(-.5);
-  c.drawPath(
-    Path()
-      ..moveTo(-20, -8)
-      ..cubicTo(-30, 18, -18, 48, 0, 50)
-      ..cubicTo(18, 48, 30, 18, 20, -8)
-      ..close(),
-    _fill(wrap),
-  );
-  c.drawCircle(const Offset(0, -14), 24, _fill(soft));
-  c.drawCircle(const Offset(0, -12), 18.5, _fill(Look.skins[1]));
-  // Wrap folded across.
-  c.drawPath(
-    Path()
-      ..moveTo(-24, 2)
-      ..quadraticBezierTo(-2, 14, 25, 3)
-      ..cubicTo(24, 20, 10, 30, -14, 40)
-      ..cubicTo(-24, 28, -26, 14, -24, 2)
-      ..close(),
-    _fill(_light(wrap, .5)),
-  );
-  c.drawPath(
-    Path()
-      ..moveTo(25, 3)
-      ..cubicTo(24, 20, 10, 30, -14, 40),
-    _pen(_dark(wrap, .12), 1.6),
-  );
-  for (final d in [-1.0, 1.0]) {
-    c.drawArc(
-      _oval(d * 7, -12, 3.2, 2.4),
-      math.pi * .08,
-      math.pi * .84,
-      false,
-      _pen(_ink, 1.8),
-    );
-    c.drawCircle(
-      Offset(d * 11, -6.5),
-      3.4,
-      _fill(_deepRose.withValues(alpha: .3)),
     );
   }
-  c.drawArc(
-    _oval(0, -5.5, 3, 2.2),
-    math.pi * .15,
-    math.pi * .7,
-    false,
-    _pen(_dark(_deepRose, .35), 1.6),
+}
+
+void _womb(_Sketch s, int week, double k, int count) {
+  final c = s.c;
+  c.drawCircle(const Offset(50, 50), 47, _fill(s.ink.withValues(alpha: .08)));
+  s.line(Path()..addOval(_oval(50, 50, 47, 47)));
+  final grown = .42 + .58 * ((week.clamp(6, 40) - 6) / 34);
+  // One in the middle, or two or three sharing the room.
+  final places = switch (count) {
+    1 => const [(50.0, 50.0, .86, .06)],
+    2 => const [(33.0, 42.0, .5, .1), (67.0, 60.0, .5, 3.3)],
+    _ => const [
+      (34.0, 34.0, .4, .1),
+      (68.0, 42.0, .4, 1.7),
+      (45.0, 70.0, .4, 3.4),
+    ],
+  };
+  for (final (x, y, z, turn) in places) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(turn + k * .09);
+    c.scale(grown * z);
+    c.translate(-50, -50);
+    final q = _Sketch(c, s.ink, 100)
+      ..p.strokeWidth = s.p.strokeWidth / (grown * z);
+    _curled(q, k);
+    c.restore();
+  }
+}
+
+void _curled(_Sketch s, double k) {
+  final head = Path()..addOval(_oval(35, 35, 24.5, 24));
+  final back = _d(
+    'M 44 26 C 72 14 98 40 92 68 C 88 88 66 94 55 84 C 46 74 48 62 41 54 Z',
   );
-  c.restore();
+  // The cord.
+  s.around(
+    back,
+    () => s.d('M 52 72 C 26 72 12 84 26 95 C 38 103 46 96 58 101', k: .8),
+  );
+  s.line(head);
+  s.around(head, () => s.line(back));
+  // Tucked leg and foot, then the arm with a thumb near the mouth.
+  s.d(
+    'M 80 74 Q 62 62 ${51 - k * 4} 69 Q ${48 - k * 6} 76 ${57 - k * 8} 88 '
+    'L ${46 - k * 10} 91',
+  );
+  s.d('M 64 46 Q 58 63 36 55');
+  // Shading down the back.
+  s.shade(_d('M 74 28 C 98 40 96 72 78 86 C 88 66 86 44 74 28 Z'), 8);
+  // A curl of hair, an ear, a closed eye and a smile.
+  s.d('M 37 12 C 35 3 47 1 47 7 C 47 11 41 10 42 7', k: .8);
+  s.d('M 46 33 C 52 31 52 42 46 41', k: .8);
+  s.d('M 20 37 Q 24 41 29 37', k: .9);
+  s.d('M 17 46 Q 21 50 25 47', k: .9);
+}
+
+/// A newborn, wrapped and asleep. Twins and triplets lie side by side.
+class Swaddle extends StatelessWidget {
+  const Swaddle({super.key, this.size = 200, this.count = 1});
+  final double size;
+  final int count;
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.c.ink;
+    return ExcludeSemantics(
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: _Art((c) {
+          final s = _Sketch(c, ink, size);
+          s.line(
+            _d(
+              'M 88 10 C 72 8 68 26 82 32 C 88 34 94 30 95 27 C 84 28 80 18 88 10 Z',
+            ),
+          );
+          s.dot(62, 10, 1.4);
+          s.dot(95, 44, 1.2);
+          s.dot(12, 20, 1.4);
+          final n = count.clamp(1, 3);
+          for (var i = 0; i < n; i++) {
+            c.save();
+            c.translate(
+              n == 1 ? 50 : 26 + i * (48 / (n - 1)),
+              n == 1 ? 58 : 60,
+            );
+            c.rotate(n == 1 ? -.5 : -.12 + i * .12);
+            final z = const [1.0, .72, .54][n - 1];
+            c.scale(z);
+            _swaddle(_Sketch(c, ink, 100)..p.strokeWidth = s.p.strokeWidth / z);
+            c.restore();
+          }
+        }, (ink, size, count)),
+      ),
+    );
+  }
+}
+
+void _swaddle(_Sketch s) {
+  final hood = Path()..addOval(_oval(0, -14, 24, 24));
+  final face = Path()..addOval(_oval(0, -12, 17.5, 18));
+  final wrap = _d(
+    'M -24 0 C -30 18 -18 48 0 50 C 18 48 30 18 24 0 Q 0 16 -24 0 Z',
+  );
+  s.shade(Path.combine(PathOperation.difference, hood, face), 6);
+  s.around(wrap, () {
+    s.line(hood);
+    s.line(face, twice: false);
+  });
+  s.line(wrap);
+  s.d('M 24 2 C 22 20 8 30 -14 40', twice: true);
+  s.shade(_d('M 22 14 C 20 34 10 46 0 48 L -10 40 C 8 32 18 24 22 14 Z'), 8);
+  for (final d in [-1.0, 1.0]) {
+    s.d('M ${d * 7 - 3.4} -12 Q ${d * 7} -8.6 ${d * 7 + 3.4} -12');
+  }
+  s.d('M -3 -4.5 Q 0 -1.8 3.4 -5');
 }
 
 // ---- Scenery ----------------------------------------------------------------
 
-/// Arches fading into the distance: the ground behind a hero.
-class ArchField extends StatelessWidget {
-  const ArchField({super.key, required this.tone, this.at = .74});
-  final Tone tone;
-
-  /// Where the arches are centred, from left to right.
-  final double at;
+/// The bridge itself, with a family crossing it, from the women's bank to the
+/// child's. Used on the first screen.
+class BridgeScene extends StatelessWidget {
+  const BridgeScene({super.key});
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: Size.infinite,
-      painter: _ArchFieldPainter(tone.bold, at),
+      painter: _BridgePainter(context.c.woman.solid, context.c.child.solid),
     ),
   );
 }
 
-class _ArchFieldPainter extends CustomPainter {
-  _ArchFieldPainter(this.base, this.at);
-  final Color base;
-  final double at;
-  @override
-  void paint(Canvas c, Size s) {
-    c.clipRect(Offset.zero & s);
-    final x = s.width * at;
-    for (final (r, a) in [(1.12, .10), (.86, .14), (.6, .2)]) {
-      final w = s.height * r;
-      c.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(x - w / 2, s.height - w * .92, w, w * 1.2),
-          topLeft: Radius.circular(w / 2),
-          topRight: Radius.circular(w / 2),
-        ),
-        _fill(_white.withValues(alpha: a)),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ArchFieldPainter o) => o.base != base || o.at != at;
-}
-
-/// The bridge itself, with a family crossing it. Used on the first screen.
-class BridgeScene extends StatelessWidget {
-  const BridgeScene({super.key, required this.night});
-  final bool night;
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size.infinite, painter: _BridgePainter(night)),
-  );
-}
-
 class _BridgePainter extends CustomPainter {
-  _BridgePainter(this.night);
-  final bool night;
+  _BridgePainter(this.sky, this.water);
+  final Color sky, water;
   @override
-  void paint(Canvas c, Size s) {
-    c.clipRect(Offset.zero & s);
-    final w = s.width, h = s.height;
-    Color t(Color x) => night ? Color.lerp(x, const Color(0xFF0E1B2E), .5)! : x;
-    // Sun, low over the water.
-    final r = math.min(h * .27, w * .2);
-    c.drawCircle(
-      Offset(w * .72, h * .34),
-      r * 1.5,
-      _fill(t(_white).withValues(alpha: .18)),
-    );
-    c.drawCircle(Offset(w * .72, h * .34), r, _fill(t(_sun)));
-    // Far hills.
-    void hill(double y, double a, double b, Color col) {
-      final p = Path()..moveTo(0, h);
-      for (var i = 0; i <= 40; i++) {
-        final x = i / 40;
-        p.lineTo(
-          x * w,
-          h *
-              (y +
-                  a * math.sin(x * math.pi * 2 + b) +
-                  a * .4 * math.sin(x * math.pi * 5 + b * 2)),
-        );
-      }
-      c.drawPath(
-        p
-          ..lineTo(w, h)
-          ..close(),
-        _fill(t(col)),
-      );
-    }
-
-    hill(.52, .05, .4, const Color(0xFFF08A74));
-    hill(.63, .045, 2.1, const Color(0xFF2FA796));
-    // Water.
-    c.drawRect(
-      Rect.fromLTRB(0, h * .8, w, h),
-      _fill(t(const Color(0xFF6FA9F0))),
-    );
-    for (var i = 0; i < 7; i++) {
-      final x = w * ((i * .37 + .08) % 1), y = h * (.86 + (i % 3) * .045);
-      c.drawLine(
-        Offset(x, y),
-        Offset(x + w * .09, y),
-        _pen(_white.withValues(alpha: .45), 3),
-      );
-    }
-    // The bridge: deck and arches.
-    final deck = h * .60, thick = h * .05, foot = h * .84;
-    final n = w > 700 ? 6 : 3;
-    final span = w / n;
-    final wall = Path()..addRect(Rect.fromLTRB(0, deck, w, foot));
-    var holes = Path();
-    for (var i = -1; i <= n; i++) {
-      final cx = (i + .5) * span + span * .5, aw = span * .78;
-      holes.addRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTRB(
-            cx - aw / 2,
-            deck + thick * 1.35,
-            cx + aw / 2,
-            foot + 40,
-          ),
-          topLeft: Radius.elliptical(aw / 2, (foot - deck) * .85),
-          topRight: Radius.elliptical(aw / 2, (foot - deck) * .85),
-        ),
-      );
+  void paint(Canvas c, Size z) {
+    c.clipRect(Offset.zero & z);
+    final w = z.width, h = z.height;
+    c.drawRect(Offset.zero & z, _fill(sky));
+    final shore = Path()..moveTo(0, h);
+    for (var i = 0; i <= 40; i++) {
+      final x = i / 40;
+      shore.lineTo(x * w, h * (.72 + .018 * math.sin(x * math.pi * 3 + .5)));
     }
     c.drawPath(
-      Path.combine(PathOperation.difference, wall, holes),
-      _fill(t(const Color(0xFF24356B))),
+      shore
+        ..lineTo(w, h)
+        ..close(),
+      _fill(water),
     );
-    c.drawRect(
-      Rect.fromLTRB(0, deck - thick * .25, w, deck + thick * .35),
-      _fill(t(const Color(0xFF17254A))),
-    );
-    // The family, walking across.
-    final u = math.min(h * .0042, w * .0031);
+    const ink = Color(0xFFFFFFFF);
+    // A box as tall as 100, so the drawing keeps its shape on any screen.
+    final u = h / 100, wide = w / u;
     c.save();
-    c.translate(w * .3, deck - thick * .25);
     c.scale(u);
-    _walker(c, -22, 1, _deepRose, Look.skins[1], long: true, bump: true);
-    _walker(c, 18, 1.06, const Color(0xFFF7F9FF), Look.skins[2]);
-    _walker(c, -2, .55, _sun, Look.skins[1], child: true);
+    final s = _Sketch(c, ink, 100)
+      ..p.strokeWidth = (h * .0075).clamp(1.9, 3.6) / u;
+    final sun = wide * .74;
+    s.shade(Path()..addOval(_oval(sun, 36, 11, 11)), 6);
+    s.line(Path()..addOval(_oval(sun, 36, 11, 11)));
+    for (var i = 0; i < 9; i++) {
+      final a = math.pi + i * math.pi / 8;
+      s.d(
+        'M ${sun + 15 * math.cos(a)} ${36 + 15 * math.sin(a)} '
+        'L ${sun + 21 * math.cos(a)} ${36 + 21 * math.sin(a)}',
+        k: .8,
+      );
+    }
+    // Far hills.
+    s.d(
+      'M -4 52 C ${wide * .12} 36 ${wide * .24} 38 ${wide * .36} 52 '
+      'C ${wide * .44} 44 ${wide * .52} 44 ${wide * .6} 53',
+      k: .7,
+    );
+    // Deck and arches.
+    const deck = 60.0, foot = 86.0;
+    s.d('M -4 $deck L ${wide + 4} ${deck - .6}', twice: true, k: 1.2);
+    s.d('M -4 ${deck + 4} L ${wide + 4} ${deck + 3.6}');
+    final n = math.max(3, (wide / 44).round()), span = wide / n;
+    for (var i = -1; i <= n; i++) {
+      final a = i * span + span * .62, b = a + span * .76;
+      final m = (a + b) / 2;
+      s.d('M $a $foot C $a ${deck + 5} $b ${deck + 5} $b $foot', twice: true);
+      s.shade(
+        _d(
+          'M ${b + 1} $foot C $b ${deck + 14} ${m + span * .3} ${deck + 6} '
+          '${b + span * .12} ${deck + 5} L ${b + span * .22} $foot Z',
+        ),
+        6,
+      );
+    }
+    // Water.
+    for (var i = 0; i < 8; i++) {
+      final x = wide * ((i * .37 + .05) % 1), y = 89.0 + (i % 3) * 3.6;
+      s.d(
+        'M $x $y Q ${x + 3} ${y - 1.6} ${x + 6} $y Q ${x + 9} ${y + 1.6} ${x + 12} $y',
+        k: .7,
+      );
+    }
+    // The family, walking across.
+    c.translate(wide * .3, deck);
+    c.scale(.44);
+    final f = _Sketch(c, ink, 100)..p.strokeWidth = s.p.strokeWidth / .44;
+    _mother(f, -24);
+    _child(f, 0);
+    _father(f, 24);
     c.restore();
   }
 
-  void _walker(
-    Canvas c,
-    double x,
-    double k,
-    Color top,
-    Color skin, {
-    bool long = false,
-    bool bump = false,
-    bool child = false,
-  }) {
-    c.save();
-    c.translate(x, 0);
-    c.scale(k);
-    const legs = Color(0xFF17254A);
-    if (long) {
-      c.drawPath(
-        Path()
-          ..moveTo(-8, -52)
-          ..cubicTo(-12, -30, -14, -14, -15, 0)
-          ..lineTo(15, 0)
-          ..cubicTo(14, -14, 12, -30, 8, -52)
-          ..close(),
-        _fill(top),
-      );
-      if (bump) c.drawOval(_oval(6.5, -34, 9, 10), _fill(top));
-      c.drawLine(const Offset(-7, -49), const Offset(9, -35), _pen(skin, 5));
-      c.drawPath(
-        Path()
-          ..moveTo(-9, -66)
-          ..cubicTo(-15, -58, -12, -50, -13, -40)
-          ..lineTo(-4, -44)
-          ..close(),
-        _fill(const Color(0xFF2B2338)),
-      );
-    } else {
-      c.drawLine(const Offset(-3, -28), const Offset(-6, -2), _pen(legs, 7));
-      c.drawLine(const Offset(3, -28), const Offset(8, -2), _pen(legs, 7));
-      c.drawRRect(_rr(-10, -56, 20, 32, 9), _fill(top));
-      c.drawLine(const Offset(-8, -50), const Offset(-15, -30), _pen(skin, 5));
-      if (child)
-        c.drawLine(const Offset(8, -50), const Offset(17, -58), _pen(skin, 5));
-    }
-    c.drawCircle(
-      Offset(child ? 0 : 0, child ? -69 : -64),
-      child ? 15 : 10.5,
-      _fill(skin),
+  static void _mother(_Sketch s, double x) {
+    s.c.save();
+    s.c.translate(x, 0);
+    final gown = _d(
+      'M -7 -52 C -12 -30 -14 -14 -15 0 L 15 0 C 15 -14 17 -24 14 -34 '
+      'C 13 -42 9 -46 7 -52 Z',
     );
-    final hy = child ? -69.0 : -64.0, hr = child ? 15.0 : 10.5;
-    c.save();
-    c.clipRect(Rect.fromLTRB(-20, hy - 22, 20, hy - 1));
-    c.drawCircle(Offset(-1, hy - .6), hr + .8, _fill(const Color(0xFF2B2338)));
-    c.restore();
-    c.restore();
+    s.shade(gown, 9);
+    s.line(gown);
+    final head = Path()..addOval(_oval(0, -64, 10, 11));
+    s.line(head);
+    s.shade(
+      _d(
+        'M -11 -62 C -13 -80 8 -80 9 -70 C 2 -72 -4 -70 -6 -62 C -7 -54 -12 -46 -16 -44 Z',
+      ),
+      4,
+    );
+    s.d('M -8 -48 C -2 -40 4 -38 12 -36');
+    s.c.restore();
+  }
+
+  static void _father(_Sketch s, double x) {
+    s.c.save();
+    s.c.translate(x, 0);
+    s.line(_d('M -9 -54 Q 0 -60 9 -54 L 9 -26 L -9 -26 Z'));
+    s.d('M -4 -26 L -7 0 L -11 0');
+    s.d('M 4 -26 L 8 0 L 13 0');
+    s.d('M -8 -50 L -17 -32');
+    s.d('M 8 -50 L 14 -32');
+    s.line(Path()..addOval(_oval(0, -67, 10, 11)));
+    s.shade(
+      _d('M -10 -68 C -12 -82 12 -82 10 -68 C 4 -74 -4 -74 -10 -68 Z'),
+      4,
+    );
+    s.c.restore();
+  }
+
+  static void _child(_Sketch s, double x) {
+    s.c.save();
+    s.c.translate(x, 0);
+    s.line(_d('M -5 -28 Q 0 -31 5 -28 L 7 -12 L -7 -12 Z'));
+    s.d('M -3 -12 L -4 0 L -7 0');
+    s.d('M 3 -12 L 4 0 L 7 0');
+    s.d('M -5 -27 L -11 -33');
+    s.d('M 5 -27 L 9 -33');
+    s.line(Path()..addOval(_oval(0, -38, 8, 8.4)));
+    s.d('M -2 -46 C -3 -52 4 -52 3 -47');
+    s.c.restore();
   }
 
   @override
-  bool shouldRepaint(_BridgePainter o) => o.night != night;
+  bool shouldRepaint(_BridgePainter o) => o.sky != sky || o.water != water;
 }
 
 // ---- Doodles ----------------------------------------------------------------
@@ -882,12 +807,36 @@ class Doodles extends StatelessWidget {
 
 /// Draws a line the way a hurried hand does: pressing and lifting, wandering,
 /// going over it a second time, and running past where it began.
-void _byHand(Canvas c, Path path, Paint p, {bool twice = true}) {
+void _byHand(
+  Canvas c,
+  Path path,
+  Paint p, {
+  bool twice = true,
+  double stray = 1,
+}) {
   final ink = _fill(p.color);
   for (final (n, m) in path.computeMetrics().indexed) {
-    _stroke(c, m, ink, p.strokeWidth, n * 1.7, 0, m.isClosed ? 1.09 : 1.0);
+    _stroke(
+      c,
+      m,
+      ink,
+      p.strokeWidth,
+      n * 1.7,
+      0,
+      m.isClosed ? 1.09 : 1.0,
+      stray,
+    );
     if (twice && m.length > 34) {
-      _stroke(c, m, ink, p.strokeWidth * .62, n * 1.7 + 2.6, .1, .93, 1.9);
+      _stroke(
+        c,
+        m,
+        ink,
+        p.strokeWidth * .62,
+        n * 1.7 + 2.6,
+        .1,
+        .93,
+        1.9 * stray,
+      );
     }
   }
 }
@@ -1266,349 +1215,180 @@ class ProductArt extends StatelessWidget {
     'leaf', 'puzzle',
   ];
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: Size.square(size),
-      painter: _Art((c) => _product(c, icon), icon),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final ink = context.c.ink;
+    return ExcludeSemantics(
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: _Art((c) => _product(_Sketch(c, ink, size), icon), (
+          icon,
+          ink,
+          size,
+        )),
+      ),
+    );
+  }
 }
 
-void _shadow(Canvas c, [double w = 34]) =>
-    c.drawOval(_oval(50, 90, w, 4.5), _fill(_ink.withValues(alpha: .1)));
-
-void _product(Canvas c, String k) {
+/// Each picture is a few outlines, and a part or two that is shaded.
+void _product(_Sketch s, String k) {
+  void o(String x) => s.line(_d(x));
+  void f(String x, [double gap = 8]) => s.shade(_d(x), gap);
+  void ring(double x, double y, double rx, [double? ry]) =>
+      s.line(Path()..addOval(_oval(x, y, rx, ry ?? rx)), twice: false);
   switch (k) {
     case 'gift':
-      _shadow(c);
-      c.drawRRect(_rr(20, 44, 60, 44, 7), _fill(_white));
-      c.drawRRect(_rr(16, 34, 68, 16, 6), _fill(_mint));
-      c.drawRect(const Rect.fromLTWH(44, 34, 12, 54), _fill(_deepRose));
-      final p = _pen(_deepRose, 6);
-      c.drawPath(
-        Path()
-          ..moveTo(50, 34)
-          ..cubicTo(26, 30, 30, 10, 42, 16)
-          ..cubicTo(48, 19, 50, 28, 50, 34)
-          ..cubicTo(50, 28, 52, 19, 58, 16)
-          ..cubicTo(70, 10, 74, 30, 50, 34),
-        p,
+      o('M 20 46 L 80 45 L 78 88 L 22 88 Z');
+      o('M 14 33 L 86 32 L 86 46 L 14 47 Z');
+      f('M 43 33 L 57 33 L 57 88 L 43 88 Z', 6);
+      s.d('M 44 47 L 44 88 M 56 47 L 56 88');
+      o(
+        'M 50 32 C 26 30 30 8 42 14 C 48 18 50 26 50 32 C 50 26 52 18 58 14 C 70 8 74 30 50 32',
       );
     case 'bag':
-      _shadow(c, 38);
-      c.drawPath(
-        Path()
-          ..moveTo(34, 42)
-          ..cubicTo(34, 14, 66, 14, 66, 42),
-        _pen(_ink, 5),
-      );
-      c.drawRRect(_rr(14, 38, 72, 50, 13), _fill(_deepRose));
-      c.drawRRect(_rr(14, 38, 72, 16, 8), _fill(_dark(_deepRose, .12)));
-      c.drawRRect(_rr(28, 60, 44, 28, 9), _fill(_rose));
-      c.drawCircle(const Offset(50, 54), 4, _fill(_sun));
-      c.drawCircle(const Offset(43, 74), 2.6, _fill(_white));
-      c.drawCircle(const Offset(57, 74), 2.6, _fill(_white));
-      c.drawArc(
-        _oval(50, 77, 6, 5),
-        .3,
-        math.pi - .6,
-        false,
-        _pen(_white, 2.4),
-      );
+      o('M 14 40 C 14 36 86 36 86 40 L 84 88 L 16 88 Z');
+      o('M 34 38 C 34 14 66 14 66 38');
+      f('M 14 40 L 86 40 L 85 52 L 15 52 Z');
+      s.d('M 15 52 L 85 53');
+      o('M 30 64 L 70 63 L 70 88 L 30 88 Z');
     case 'towel':
-      _shadow(c, 38);
-      for (final (y, col) in [
-        (70.0, _sky),
-        (54.0, _white),
-        (38.0, _rose),
-        (22.0, _white),
-      ]) {
-        c.drawRRect(_rr(16, y, 68, 18, 8), _fill(col));
-        c.drawLine(
-          Offset(24, y + 9),
-          Offset(60, y + 9),
-          _pen(_ink.withValues(alpha: .13), 2),
+      for (final y in [70.0, 53.0, 36.0, 19.0]) {
+        o(
+          'M 18 $y Q 12 ${y + 8} 18 ${y + 16} L 82 ${y + 15} Q 88 ${y + 8} 82 $y Z',
         );
-        c.drawCircle(Offset(78, y + 9), 4, _fill(_ink.withValues(alpha: .08)));
       }
+      f('M 18 53 L 82 53 L 82 68 L 18 69 Z');
+      f('M 18 19 L 82 19 L 82 34 L 18 35 Z');
     case 'shirt':
+      o(
+        'M 36 18 Q 50 30 64 18 L 90 32 L 82 50 L 70 45 L 72 86 L 28 86 L 30 45 L 18 50 L 10 32 Z',
+      );
+      f('M 34 60 L 66 60 L 68 84 L 32 84 Z', 10);
+      s.d('M 50 27 L 50 56');
+      s.dot(50, 38, 1.8);
+      s.dot(50, 48, 1.8);
     case 'onesie':
-      final one = k == 'onesie';
-      final p = Path()
-        ..moveTo(36, 18)
-        ..quadraticBezierTo(50, 30, 64, 18)
-        ..lineTo(90, 32)
-        ..lineTo(82, 50)
-        ..lineTo(70, 45);
-      if (one) {
-        p
-          ..lineTo(72, 74)
-          ..quadraticBezierTo(62, 76, 58, 88)
-          ..lineTo(42, 88)
-          ..quadraticBezierTo(38, 76, 28, 74);
-      } else {
-        p
-          ..lineTo(72, 86)
-          ..lineTo(28, 86);
-      }
-      p
-        ..lineTo(30, 45)
-        ..lineTo(18, 50)
-        ..lineTo(10, 32)
-        ..close();
-      c.drawPath(p, _fill(_white));
-      c.drawPath(p, _pen(_white, 5));
-      for (final (x, y) in [
-        (40.0, 44.0),
-        (60.0, 44.0),
-        (50.0, 56.0),
-        (40.0, 68.0),
-        (60.0, 68.0),
-      ])
-        c.drawCircle(Offset(x, y), 3, _fill(_deepRose));
-      c.drawPath(
-        Path()
-          ..moveTo(36, 18)
-          ..quadraticBezierTo(50, 32, 64, 18),
-        _pen(_mint, 4.5),
+      o(
+        'M 36 18 Q 50 30 64 18 L 90 32 L 82 50 L 70 45 L 72 74 Q 62 76 58 88 L 42 88 Q 38 76 28 74 L 30 45 L 18 50 L 10 32 Z',
       );
+      o('M 50 66 C 34 56 40 42 50 50 C 60 42 66 56 50 66 Z');
+      f('M 50 66 C 34 56 40 42 50 50 C 60 42 66 56 50 66 Z', 6);
     case 'dress':
-      final p = Path()
-        ..moveTo(38, 14)
-        ..quadraticBezierTo(50, 26, 62, 14)
-        ..lineTo(80, 24)
-        ..lineTo(74, 42)
-        ..lineTo(65, 38)
-        ..cubicTo(66, 54, 76, 74, 80, 88)
-        ..lineTo(20, 88)
-        ..cubicTo(24, 74, 34, 54, 35, 38)
-        ..lineTo(26, 42)
-        ..lineTo(20, 24)
-        ..close();
-      c.drawPath(p, _fill(_deepSky));
-      c.drawPath(p, _pen(_deepSky, 4));
-      c.drawLine(const Offset(37, 42), const Offset(63, 42), _pen(_white, 3));
-      for (final (x, y) in [
-        (42.0, 56.0),
-        (58.0, 56.0),
-        (34.0, 72.0),
-        (50.0, 70.0),
-        (66.0, 72.0),
-      ])
-        c.drawCircle(Offset(x, y), 2.6, _fill(_white));
+      o(
+        'M 38 14 Q 50 26 62 14 L 80 24 L 74 42 L 65 38 C 66 54 76 74 80 88 L 20 88 C 24 74 34 54 35 38 L 26 42 L 20 24 Z',
+      );
+      s.d('M 36 43 L 65 42');
+      f(
+        'M 34 48 L 66 48 C 68 62 76 76 78 86 L 22 86 C 24 76 32 62 34 48 Z',
+        12,
+      );
     case 'belt':
-      _shadow(c, 40);
-      c.drawPath(
+      o('M 10 44 Q 50 26 90 44 L 88 66 Q 50 86 12 66 Z');
+      f('M 12 46 Q 26 38 38 37 L 38 73 Q 24 72 13 65 Z');
+      s.line(
         Path()
-          ..moveTo(10, 44)
-          ..quadraticBezierTo(50, 26, 90, 44)
-          ..lineTo(88, 66)
-          ..quadraticBezierTo(50, 86, 12, 66)
-          ..close(),
-        _fill(_rose),
+          ..addRRect(RRect.fromLTRBR(40, 35, 60, 77, const Radius.circular(6))),
       );
-      c.drawPath(
-        Path()
-          ..moveTo(12, 55)
-          ..quadraticBezierTo(50, 70, 88, 55),
-        _pen(_white.withValues(alpha: .7), 3),
-      );
-      c.drawRRect(_rr(40, 36, 20, 40, 7), _fill(_white));
-      c.drawLine(
-        const Offset(46, 48),
-        const Offset(54, 48),
-        _pen(_deepRose, 3),
-      );
-      c.drawLine(
-        const Offset(46, 57),
-        const Offset(54, 57),
-        _pen(_deepRose, 3),
-      );
+      s.d('M 45 48 L 55 48 M 45 58 L 55 58');
     case 'drop':
-      for (final (x, y, col) in [
-        (36.0, 40.0, _white),
-        (64.0, 48.0, _light(_rose, .6)),
-        (46.0, 68.0, _white),
-      ]) {
-        c.drawCircle(Offset(x, y), 23, _fill(_ink.withValues(alpha: .06)));
-        c.drawCircle(Offset(x, y - 1.5), 22, _fill(col));
-        c.drawCircle(
-          Offset(x, y - 1.5),
-          16,
-          _pen(_deepRose.withValues(alpha: .45), 1.8),
-        );
-      }
+      ring(35, 40, 21);
+      ring(35, 40, 14);
+      ring(63, 60, 23);
+      s.shade(Path()..addOval(_oval(63, 60, 16, 16)));
+      ring(63, 60, 16);
     case 'moon':
-      _shadow(c, 38);
-      c.drawPath(
-        Path()
-          ..moveTo(74, 26)
-          ..cubicTo(30, 8, 8, 44, 24, 68)
-          ..cubicTo(36, 86, 62, 84, 76, 72),
-        _pen(_white, 23),
+      o(
+        'M 78 14 C 26 0 2 44 18 72 C 32 94 64 92 82 78 C 88 68 78 60 68 66 C 50 76 36 64 38 50 C 40 34 56 32 70 36 C 84 38 88 20 78 14 Z',
       );
-      c.drawPath(
-        Path()
-          ..moveTo(70, 24)
-          ..cubicTo(34, 12, 14, 42, 28, 65)
-          ..cubicTo(38, 80, 60, 79, 72, 70),
-        _pen(_sky, 3),
-      );
+      f('M 30 30 C 10 50 18 84 48 86 C 30 76 24 50 30 30 Z');
     case 'bath':
-      _shadow(c, 34);
-      c.drawPath(
-        Path()
-          ..moveTo(50, 12)
-          ..cubicTo(80, 14, 78, 44, 86, 86)
-          ..lineTo(14, 86)
-          ..cubicTo(22, 44, 20, 14, 50, 12)
-          ..close(),
-        _fill(_white),
-      );
-      c.drawPath(
-        Path()
-          ..moveTo(50, 12)
-          ..cubicTo(74, 14, 72, 34, 74, 46)
-          ..quadraticBezierTo(50, 56, 26, 46)
-          ..cubicTo(28, 34, 26, 14, 50, 12)
-          ..close(),
-        _fill(_mint),
-      );
-      c.drawCircle(const Offset(31, 16), 7, _fill(_mint));
-      c.drawCircle(const Offset(69, 16), 7, _fill(_mint));
-      c.drawCircle(const Offset(43, 34), 2.6, _fill(_ink));
-      c.drawCircle(const Offset(57, 34), 2.6, _fill(_ink));
-      c.drawArc(_oval(50, 38, 5, 4), .3, math.pi - .6, false, _pen(_ink, 2.2));
-      c.drawLine(const Offset(20, 76), const Offset(80, 76), _pen(_sky, 4));
+      o('M 50 12 C 80 14 78 44 86 86 L 14 86 C 22 44 20 14 50 12 Z');
+      o('M 27 46 Q 50 56 73 46');
+      f('M 28 44 C 30 20 40 13 50 13 C 62 13 71 22 72 44 Q 50 54 28 44 Z', 10);
+      ring(29, 17, 7);
+      ring(71, 17, 7);
+      s.d('M 19 76 L 82 75');
     case 'thermometer':
-      c.save();
-      c.translate(50, 50);
-      c.rotate(.7);
-      c.drawRRect(_rr(-7, -46, 14, 26, 6), _fill(_ink));
-      c.drawRRect(_rr(-14, -24, 28, 62, 13), _fill(_white));
-      c.drawRRect(_rr(-9, -16, 18, 26, 5), _fill(_mint));
-      c.drawCircle(const Offset(0, 24), 6, _fill(_deepRose));
-      c.drawLine(const Offset(-4, -8), const Offset(4, -8), _pen(_ink, 2.4));
-      c.drawLine(const Offset(-4, -1), const Offset(2, -1), _pen(_ink, 2.4));
-      c.restore();
+      s.c.save();
+      s.c.translate(50, 50);
+      s.c.rotate(.7);
+      o('M -6 -46 Q 0 -50 6 -46 L 6 -24 L -6 -24 Z');
+      f('M -6 -46 L 6 -46 L 6 -24 L -6 -24 Z', 5);
+      s.line(
+        Path()..addRRect(
+          RRect.fromLTRBR(-14, -24, 14, 38, const Radius.circular(12)),
+        ),
+      );
+      o('M -8 -15 L 8 -15 L 8 8 L -8 8 Z');
+      ring(0, 23, 5.5);
+      s.d('M -4 -8 L 4 -8 M -4 0 L 2 0');
+      s.c.restore();
     case 'bowl':
-      _shadow(c);
-      c.drawLine(
-        const Offset(66, 46),
-        const Offset(88, 14),
-        _pen(const Color(0xFFB8C3D6), 6),
-      );
-      c.drawOval(_oval(50, 48, 36, 10), _fill(const Color(0xFFB8C3D6)));
-      c.drawOval(_oval(50, 48, 31, 7), _fill(_sun));
-      c.drawPath(
-        Path()
-          ..moveTo(14, 49)
-          ..cubicTo(16, 92, 84, 92, 86, 49)
-          ..quadraticBezierTo(50, 66, 14, 49)
-          ..close(),
-        _fill(const Color(0xFFDDE4F0)),
-      );
-      c.drawPath(
-        Path()
-          ..moveTo(24, 66)
-          ..quadraticBezierTo(30, 80, 42, 82),
-        _pen(_white, 4),
-      );
+      o('M 14 49 C 16 92 84 92 86 49');
+      ring(50, 48, 36, 9);
+      f('M 20 62 C 26 84 60 88 74 74 C 56 80 34 76 20 62 Z');
+      s.d('M 62 46 L 86 14 C 92 8 96 16 88 20', twice: true);
+      s.d('M 34 48 Q 42 44 50 48');
     case 'tooth':
-      for (final (a, col) in [(-.32, _deepSky), (.32, _deepRose)]) {
-        c.save();
-        c.translate(50 + a * 42, 52);
-        c.rotate(a);
-        c.drawRRect(_rr(-6, -8, 12, 50, 6), _fill(col));
-        c.drawRRect(_rr(-4, -28, 8, 24, 4), _fill(col));
-        c.drawRRect(_rr(-8, -42, 16, 20, 5), _fill(_white));
-        c.drawLine(const Offset(-8, -31), const Offset(8, -31), _pen(_mint, 4));
-        c.restore();
+      for (final a in [-.32, .32]) {
+        s.c.save();
+        s.c.translate(50 + a * 42, 52);
+        s.c.rotate(a);
+        s.line(
+          Path()..addRRect(
+            RRect.fromLTRBR(-6, -8, 6, 42, const Radius.circular(5)),
+          ),
+        );
+        s.d('M -3 -8 L -3 -22 M 3 -8 L 3 -22');
+        o('M -8 -42 L 8 -42 L 8 -22 L -8 -22 Z');
+        f('M -8 -42 L 8 -42 L 8 -28 L -8 -28 Z', 5);
+        s.c.restore();
       }
     case 'book':
-      _shadow(c, 38);
-      c.drawPath(
-        Path()
-          ..moveTo(50, 28)
-          ..cubicTo(36, 16, 20, 18, 10, 22)
-          ..lineTo(10, 78)
-          ..cubicTo(22, 74, 38, 74, 50, 84)
-          ..close(),
-        _fill(_white),
-      );
-      c.drawPath(
-        Path()
-          ..moveTo(50, 28)
-          ..cubicTo(64, 16, 80, 18, 90, 22)
-          ..lineTo(90, 78)
-          ..cubicTo(78, 74, 62, 74, 50, 84)
-          ..close(),
-        _fill(_light(_sun, .55)),
-      );
-      c.drawCircle(const Offset(30, 44), 10, _fill(_deepRose));
-      c.drawPath(
-        Path()
-          ..moveTo(62, 62)
-          ..lineTo(72, 38)
-          ..lineTo(82, 62)
-          ..close(),
-        _fill(_deepMint),
-      );
-      final l = _pen(_ink.withValues(alpha: .3), 2.4);
-      c.drawLine(const Offset(20, 62), const Offset(40, 64), l);
-      c.drawLine(const Offset(50, 28), const Offset(50, 84), l);
+      o('M 50 28 C 36 16 20 18 10 22 L 10 78 C 22 74 38 74 50 84 Z');
+      o('M 50 28 C 64 16 80 18 90 22 L 90 78 C 78 74 62 74 50 84 Z');
+      ring(30, 44, 9);
+      s.shade(Path()..addOval(_oval(30, 44, 9, 9)), 6);
+      s.d('M 18 62 L 41 64 M 60 40 L 80 36 M 60 50 L 80 46 M 60 60 L 76 57');
     case 'puzzle':
-      _shadow(c, 38);
-      c.drawRRect(_rr(46, 14, 8, 72, 4), _fill(const Color(0xFFD9A066)));
-      for (final (y, w, col) in [
-        (72.0, 38.0, _deepSky),
-        (57.0, 32.0, _deepMint),
-        (42.0, 26.0, _sun),
-        (27.0, 19.0, _deepRose),
-      ]) {
-        c.drawRRect(_rr(50 - w, y, w * 2, 15, 7.5), _fill(col));
-        c.drawLine(
-          Offset(50 - w + 8, y + 5),
-          Offset(50 - w + 18, y + 5),
-          _pen(_white.withValues(alpha: .6), 2.6),
-        );
+      s.d('M 48 18 L 48 26 M 52 18 L 52 26');
+      for (final (i, (y, w)) in const [
+        (72.0, 38.0),
+        (57.0, 32.0),
+        (42.0, 26.0),
+        (27.0, 19.0),
+      ].indexed) {
+        final r = Path()
+          ..addRRect(
+            RRect.fromLTRBR(
+              50 - w,
+              y,
+              50 + w,
+              y + 14,
+              const Radius.circular(7),
+            ),
+          );
+        if (i.isEven) s.shade(r);
+        s.line(r);
       }
-      c.drawCircle(const Offset(50, 17), 9, _fill(_white));
+      ring(50, 13, 7);
     case 'leaf':
-      _shadow(c, 36);
-      for (final (y, col) in [(22.0, _deepMint), (40.0, _white)]) {
-        c.drawPath(
-          Path()
-            ..moveTo(12, y)
-            ..quadraticBezierTo(50, y + 9, 88, y)
-            ..lineTo(84, y + 18)
-            ..quadraticBezierTo(66, y + 22, 62, y + 44)
-            ..quadraticBezierTo(50, y + 50, 38, y + 44)
-            ..quadraticBezierTo(34, y + 22, 16, y + 18)
-            ..close(),
-          _fill(col),
+      for (final y in [18.0, 40.0]) {
+        o(
+          'M 12 $y Q 50 ${y + 9} 88 $y L 84 ${y + 18} Q 66 ${y + 22} 62 ${y + 44} Q 50 ${y + 50} 38 ${y + 44} Q 34 ${y + 22} 16 ${y + 18} Z',
         );
       }
-      c.drawCircle(const Offset(20, 49), 3, _fill(_mint));
-      c.drawCircle(const Offset(80, 49), 3, _fill(_mint));
-      for (final x in [40.0, 50.0, 60.0])
-        c.drawCircle(Offset(x, 62), 2.6, _fill(_mint));
+      f('M 38 64 L 62 64 L 60 86 Q 50 90 40 86 Z');
     case 'couch':
-      _shadow(c, 40);
-      c.drawRRect(_rr(18, 26, 64, 44, 14), _fill(_deepSky));
-      c.drawRRect(_rr(10, 46, 80, 34, 12), _fill(_sky));
-      c.drawRRect(_rr(30, 40, 26, 24, 7), _fill(_sun));
-    default:
-      _shadow(c, 34);
-      c.drawRRect(_rr(18, 24, 64, 64, 12), _fill(_white));
-      c.drawRRect(_rr(18, 24, 64, 22, 10), _fill(_deepRose));
-      c.drawPath(
-        Path()
-          ..moveTo(50, 78)
-          ..cubicTo(28, 64, 36, 50, 50, 59)
-          ..cubicTo(64, 50, 72, 64, 50, 78)
-          ..close(),
-        _fill(_rose),
+      o('M 20 48 C 16 24 84 24 80 48');
+      o(
+        'M 10 50 Q 18 44 24 52 L 24 62 L 76 62 L 76 52 Q 84 44 90 50 L 88 82 L 12 82 Z',
       );
+      f('M 24 62 L 76 62 L 76 80 L 24 80 Z', 11);
+      o('M 34 38 L 56 36 L 58 60 L 36 61 Z');
+    default:
+      o('M 18 34 L 50 20 L 82 34 L 82 76 L 50 90 L 18 76 Z');
+      s.d('M 18 34 L 50 48 L 82 34 M 50 48 L 50 90', twice: true);
+      f('M 50 48 L 82 34 L 82 76 L 50 90 Z', 9);
   }
 }

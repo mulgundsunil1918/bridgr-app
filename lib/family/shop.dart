@@ -217,20 +217,25 @@ class ProductPage extends StatelessWidget {
       tone: ProductTile.tone(p),
       title: p.name,
       doodles: const [Dood.star, Dood.heart],
-      top: Padding(
-        padding: const EdgeInsets.only(bottom: 22),
-        child: Center(
-          child: Container(
-            width: 236,
-            height: 236,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: c.surface.withValues(alpha: .5),
-              shape: BoxShape.circle,
+      top: Builder(
+        builder: (context) {
+          final c = context.c;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 22),
+            child: Center(
+              child: Container(
+                width: 236,
+                height: 236,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: ProductArt(p.icon, size: 186),
+              ),
             ),
-            child: ProductArt(p.icon, size: 186),
-          ),
-        ),
+          );
+        },
       ),
       bottom: Row(
         children: [

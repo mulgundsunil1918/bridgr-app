@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Colour comes from the Bridgr deck: navy, teal, coral, amber and their tints.
-/// `deep` variants exist because the deck's teal, coral and amber are too light
-/// to carry text on white.
+/// Two colours, taken from the sister apps: PediAid blue for babies and
+/// children, ObgAid teal for women. Everything else is navy and white, and red
+/// is kept for danger. Shades of these are the only colours in the app.
 @immutable
 class Palette extends ThemeExtension<Palette> {
   const Palette({
@@ -17,40 +17,20 @@ class Palette extends ThemeExtension<Palette> {
     required this.onAction,
     required this.night,
     required this.onNight,
-    required this.teal,
-    required this.tealDeep,
-    required this.tealTint,
-    required this.coral,
-    required this.coralDeep,
-    required this.coralTint,
-    required this.amber,
-    required this.amberDeep,
-    required this.amberTint,
-    required this.blue,
-    required this.blueDeep,
-    required this.blueTint,
+    required this.child,
+    required this.woman,
+    required this.plain,
     required this.danger,
     required this.dangerTint,
-    required this.tealBold,
-    required this.coralBold,
-    required this.amberBold,
-    required this.blueBold,
-    required this.plainBold,
   });
 
   final Color ground, surface, band, ink, soft, faint, line;
   final Color action, onAction, night, onNight;
-  final Color teal, tealDeep, tealTint;
-  final Color coral, coralDeep, coralTint;
-  final Color amber, amberDeep, amberTint;
-  final Color blue, blueDeep, blueTint;
+  final Tone child, woman, plain;
   final Color danger, dangerTint;
 
-  /// Full-strength grounds. `ink` is readable on every one of them.
-  final Color tealBold, coralBold, amberBold, blueBold, plainBold;
-
   static const day = Palette(
-    ground: Color(0xFFF1F4FB),
+    ground: Color(0xFFF3F6FB),
     surface: Color(0xFFFFFFFF),
     band: Color(0xFFE6EBF5),
     ink: Color(0xFF17254A),
@@ -61,25 +41,29 @@ class Palette extends ThemeExtension<Palette> {
     onAction: Color(0xFFFFFFFF),
     night: Color(0xFF17254A),
     onNight: Color(0xFFFFFFFF),
-    teal: Color(0xFF1E9C8B),
-    tealDeep: Color(0xFF00635C),
-    tealTint: Color(0xFFD5F4EC),
-    coral: Color(0xFFE76A52),
-    coralDeep: Color(0xFF9C3322),
-    coralTint: Color(0xFFFFE6DF),
-    amber: Color(0xFFF0AE2E),
-    amberDeep: Color(0xFF6F4A00),
-    amberTint: Color(0xFFFFF1CF),
-    blue: Color(0xFF4A86D8),
-    blueDeep: Color(0xFF1C4C8C),
-    blueTint: Color(0xFFE0EDFF),
+    child: Tone(
+      Color(0xFF1E88E5),
+      Color(0xFF0F55A8),
+      Color(0xFFE3EFFF),
+      Color(0xFFC7DEFB),
+      Color(0xFF1565C0),
+    ),
+    woman: Tone(
+      Color(0xFF1A8078),
+      Color(0xFF0D5C55),
+      Color(0xFFDFF1EE),
+      Color(0xFFBADFD9),
+      Color(0xFF0D5C55),
+    ),
+    plain: Tone(
+      Color(0xFF52648C),
+      Color(0xFF475577),
+      Color(0xFFE6EBF5),
+      Color(0xFFDDE4F1),
+      Color(0xFF17254A),
+    ),
     danger: Color(0xFFC4261D),
     dangerTint: Color(0xFFFFE3DF),
-    tealBold: Color(0xFF6ADBC6),
-    coralBold: Color(0xFFFFA48D),
-    amberBold: Color(0xFFFFCF66),
-    blueBold: Color(0xFF9BC7FF),
-    plainBold: Color(0xFFDDE4F1),
   );
 
   /// Night theme. Built for the 3 am feed, so it is low-glare navy, not black.
@@ -95,25 +79,58 @@ class Palette extends ThemeExtension<Palette> {
     onAction: Color(0xFF0E1B2E),
     night: Color(0xFF0A1423),
     onNight: Color(0xFFEAF1F6),
-    teal: Color(0xFF2FB5A9),
-    tealDeep: Color(0xFF8FE0D6),
-    tealTint: Color(0xFF123C41),
-    coral: Color(0xFFE6816F),
-    coralDeep: Color(0xFFF5B3A7),
-    coralTint: Color(0xFF452A2D),
-    amber: Color(0xFFE6B65A),
-    amberDeep: Color(0xFFF1D190),
-    amberTint: Color(0xFF3E3524),
-    blue: Color(0xFF6FA3D1),
-    blueDeep: Color(0xFFABD0EF),
-    blueTint: Color(0xFF1C3957),
+    child: Tone(
+      Color(0xFF5B9BD5),
+      Color(0xFF90C0FF),
+      Color(0xFF16335A),
+      Color(0xFF17457F),
+      Color(0xFF0F4585),
+    ),
+    woman: Tone(
+      Color(0xFF3AA298),
+      Color(0xFF8AD6CC),
+      Color(0xFF123A3B),
+      Color(0xFF12504C),
+      Color(0xFF0B4640),
+    ),
+    plain: Tone(
+      Color(0xFF93A5B8),
+      Color(0xFFB4C3D2),
+      Color(0xFF223250),
+      Color(0xFF26395A),
+      Color(0xFF1C2E4D),
+    ),
     danger: Color(0xFFFF9A8F),
     dangerTint: Color(0xFF4A2226),
-    tealBold: Color(0xFF17635F),
-    coralBold: Color(0xFF85402F),
-    amberBold: Color(0xFF6B5016),
-    blueBold: Color(0xFF274F82),
-    plainBold: Color(0xFF26395A),
+  );
+
+  /// The same page pieces when they stand on a full-strength colour: writing
+  /// turns white, and white pills turn to frosted ones.
+  Palette on(Tone t) => Palette(
+    ground: t.solid,
+    surface: const Color(0x1FFFFFFF),
+    band: const Color(0x26FFFFFF),
+    ink: const Color(0xFFFFFFFF),
+    soft: const Color(0xF2FFFFFF),
+    faint: const Color(0xEBFFFFFF),
+    line: const Color(0x40FFFFFF),
+    action: const Color(0xFFFFFFFF),
+    onAction: t.solid,
+    night: night,
+    onNight: onNight,
+    child: _frost(child, t),
+    woman: _frost(woman, t),
+    plain: _frost(plain, t),
+    danger: const Color(0xFFFFFFFF),
+    dangerTint: const Color(0x33FFFFFF),
+  );
+
+  static Tone _frost(Tone own, Tone under) => Tone(
+    const Color(0xFFFFFFFF),
+    const Color(0xFFFFFFFF),
+    const Color(0x26FFFFFF),
+    const Color(0x26FFFFFF),
+    under.solid,
   );
 
   @override
@@ -124,37 +141,64 @@ class Palette extends ThemeExtension<Palette> {
       t < .5 ? this : (other as Palette? ?? this);
 }
 
-/// A colour family: mark for shapes, deep for text, tint for quiet grounds,
-/// bold for the ones that carry a page.
+/// A colour family: mark for shapes, deep for text, tint and bold for quiet
+/// grounds under dark writing, solid for the grounds that carry white.
 class Tone {
-  const Tone(this.mark, this.deep, this.tint, this.bold);
-  final Color mark, deep, tint, bold;
+  const Tone(this.mark, this.deep, this.tint, this.bold, this.solid);
+  final Color mark, deep, tint, bold, solid;
 }
 
 /// One colour, one thing, on every screen. Named by meaning, so a page cannot
 /// pick a colour because it looks nice there.
 ///
-/// mother  pregnancy, birth and the mother      coral
-/// cycle   periods and women's health           yellow
-/// child   babies and children                  green
-/// care    doctors, bookings, tests, messages   blue
+/// mother  pregnancy, birth and the mother      ObgAid teal
+/// cycle   periods and women's health           ObgAid teal
+/// child   babies and children                  PediAid blue
+/// care    doctors, bookings, tests, messages   navy
+/// plain   everything else                      navy
 /// alert   danger only                          red
-/// plain   everything else                      white and navy
 enum ToneName { mother, cycle, child, care, alert, plain }
 
 extension PaletteTones on Palette {
   Tone tone(ToneName n) => switch (n) {
-    ToneName.mother => Tone(coral, coralDeep, coralTint, coralBold),
-    ToneName.cycle => Tone(amber, amberDeep, amberTint, amberBold),
-    ToneName.child => Tone(teal, tealDeep, tealTint, tealBold),
-    ToneName.care => Tone(blue, blueDeep, blueTint, blueBold),
-    ToneName.alert => Tone(danger, danger, dangerTint, dangerTint),
-    ToneName.plain => Tone(faint, soft, band, plainBold),
+    ToneName.mother || ToneName.cycle => woman,
+    ToneName.child => child,
+    ToneName.care || ToneName.plain => plain,
+    ToneName.alert => Tone(
+      danger,
+      danger,
+      dangerTint,
+      dangerTint,
+      const Color(0xFFB3261E),
+    ),
   };
+}
+
+final _solid = <(Color, Brightness), ThemeData>{};
+
+/// Everything inside is written on the full-strength colour of [tone].
+class OnColour extends StatelessWidget {
+  const OnColour(this.tone, {super.key, required this.child});
+  final ToneName tone;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final p = b == Brightness.dark ? Palette.dusk : Palette.day;
+    final t = p.tone(tone);
+    return Theme(
+      data: _solid[(t.solid, b)] ??= buildTheme(p.on(t), b),
+      child: child,
+    );
+  }
 }
 
 extension PaletteX on BuildContext {
   Palette get c => Theme.of(this).extension<Palette>()!;
+
+  /// The page's own colours, even inside [OnColour].
+  Palette get base =>
+      Theme.of(this).brightness == Brightness.dark ? Palette.dusk : Palette.day;
   bool get isWide => MediaQuery.sizeOf(this).width >= 900;
 }
 
@@ -209,7 +253,7 @@ abstract final class T {
 }
 
 ThemeData buildTheme(Palette p, Brightness b) {
-  final scheme = ColorScheme.fromSeed(seedColor: p.blue, brightness: b)
+  final scheme = ColorScheme.fromSeed(seedColor: p.child.solid, brightness: b)
       .copyWith(
         primary: p.action,
         onPrimary: p.onAction,
@@ -243,7 +287,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: p.action,
-      selectionColor: p.blue.withValues(alpha: .25),
+      selectionColor: p.child.mark.withValues(alpha: .25),
       selectionHandleColor: p.action,
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -260,9 +304,9 @@ ThemeData buildTheme(Palette p, Brightness b) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: b == Brightness.light ? p.ink : p.tealTint,
+      backgroundColor: b == Brightness.light ? Palette.day.ink : p.band,
       contentTextStyle: T.small.copyWith(color: Colors.white),
-      actionTextColor: const Color(0xFF8FE0D6),
+      actionTextColor: const Color(0xFF9CC8FF),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       width: 420,
     ),
@@ -289,18 +333,18 @@ ThemeData buildTheme(Palette p, Brightness b) {
       backgroundColor: p.surface,
       dialBackgroundColor: p.ground,
       hourMinuteColor: WidgetStateColor.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? p.plainBold : p.ground,
+        (s) => s.contains(WidgetState.selected) ? p.plain.bold : p.ground,
       ),
       hourMinuteTextColor: p.ink,
       dayPeriodColor: WidgetStateColor.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? p.plainBold : p.surface,
+        (s) => s.contains(WidgetState.selected) ? p.plain.bold : p.surface,
       ),
       dayPeriodTextColor: p.ink,
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
-      headerBackgroundColor: p.tealTint,
+      headerBackgroundColor: p.plain.tint,
       headerForegroundColor: p.ink,
     ),
     pageTransitionsTheme: const PageTransitionsTheme(

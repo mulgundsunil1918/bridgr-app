@@ -216,7 +216,7 @@ class OverviewPage extends StatelessWidget {
                         : '${(x.share / (x.care + x.goods) * 100).toStringAsFixed(1)}% overall',
                     trail: Text(
                       money(x.share),
-                      style: T.head.copyWith(color: c.blueDeep),
+                      style: T.head.copyWith(color: c.plain.deep),
                     ),
                   ),
                 ]),
@@ -229,7 +229,7 @@ class OverviewPage extends StatelessWidget {
           Pad(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Quiet('Switch workspace', () {
+              child: Quiet('Back to the start page', () {
                 context.act.leave();
                 context.go('/');
               }),
@@ -657,7 +657,7 @@ class SupplyPage extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: v == 0
                                       ? c.dangerTint
-                                      : (v == 1 ? c.blueTint : c.action),
+                                      : (v == 1 ? c.plain.tint : c.action),
                                   borderRadius: const BorderRadius.vertical(
                                     top: Radius.circular(16),
                                     bottom: Radius.circular(5),
@@ -668,7 +668,7 @@ class SupplyPage extends StatelessWidget {
                                   style: T.label.copyWith(
                                     color: v == 0
                                         ? c.danger
-                                        : (v == 1 ? c.blueDeep : c.onAction),
+                                        : (v == 1 ? c.plain.deep : c.onAction),
                                   ),
                                 ),
                               ),

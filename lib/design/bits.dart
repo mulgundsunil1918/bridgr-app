@@ -111,15 +111,11 @@ class Cell extends StatelessWidget {
             ],
             if (sub != null) ...[
               gap(4),
-              // Words keep clear of the drawing in the corner.
-              Padding(
-                padding: EdgeInsets.only(right: doodle == null ? 0 : 30),
-                child: Text(
-                  sub!,
-                  style: T.small.copyWith(
-                    height: 1.3,
-                    color: tone == null ? c.soft : c.ink,
-                  ),
+              Text(
+                sub!,
+                style: T.small.copyWith(
+                  height: 1.3,
+                  color: tone == null ? c.soft : c.ink,
                 ),
               ),
             ],

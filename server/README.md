@@ -28,28 +28,19 @@ On an Android virtual phone, first change `BRIDGR_EMULATOR` in `server/local.jso
 
 ## Switch real accounts on
 
-1. In the [Firebase console](https://console.firebase.google.com), create a project for Bridgr. Do not reuse another app's project.
-2. Create the Firestore database in production mode. For families in India choose `asia-south1` (Mumbai). **The region cannot be changed later.**
-3. Under Authentication, enable Email/Password. Under its settings, add the web address the app is served from.
-4. Add a web, an Android and an iOS app. The phone apps use the ID `com.bridgr.bridgr`.
-5. Copy `server/local.json` to `server/project.json`, put in the values Firebase shows, and set `BRIDGR_EMULATOR` to `""`. These values identify the project; they are not passwords.
-6. Publish the access rules:
+1. In the [Firebase console](https://console.firebase.google.com), create a project just for Bridgr. Do not reuse another app's project: its access rules would be replaced. Making the project means accepting Google's terms, so only the owner can do it.
+2. On this computer, sign in once with `firebase login`.
+3. Run this with the project's ID:
 
    ```bash
-   firebase deploy --only firestore:rules --project YOUR_PROJECT --config server/firebase.json
+   sh server/switch_on.sh YOUR_PROJECT_ID
    ```
 
-7. In the Firestore console, create the document `config/rates` with these whole-number fields:
-
-   | Field | Value | Meaning |
-   | --- | --- | --- |
-   | `visit` | 10 | Bridgr's share of a clinic or video visit, percent |
-   | `home` | 15 | Share of a home visit |
-   | `test` | 12 | Share of a lab test |
-   | `shop` | 12 | Share of a shop order |
-
-8. Sign up in the app with the team's email. In Firestore, create `admins/{that account's User UID}` with a text field `name`. Only the console can add a team member; the app cannot.
-9. Commit `server/project.json`. The next publish uses it, and sign-in appears on the live site.
+   It says what it will do and waits for you to agree. Then it makes the database in Mumbai, which **cannot be moved later**, turns on email sign-in, publishes the access rules, adds the web, Android and iPhone apps, and writes `server/project.json`. Those values identify the project; they are not passwords. It stops if the project already holds another app. It has been rehearsed against a stand-in, not yet against a real project.
+4. In the console, under Authentication, Settings, Authorised domains, add the web address the app is served from.
+5. Commit `server/project.json`. The next publish uses it, and sign-in appears on the live site.
+6. Sign up in the app with the team's email. In Firestore, create `admins/{that account's User UID}` with a text field `name`. Only the console can add a team member; the app cannot.
+7. Bridgr's share starts at 10% of a clinic or video visit, 15% of a home visit, 12% of a lab test and 12% of a shop order. A team member can change these in the app, under Rates.
 
 ## Before real families use it
 

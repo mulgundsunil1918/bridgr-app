@@ -14,8 +14,8 @@ import 'learn.dart';
 Color dayColor(Palette c, DayKind k) => switch (k) {
   DayKind.period => c.ink,
   DayKind.expected => c.ink.withValues(alpha: .4),
-  DayKind.fertile => c.amberBold,
-  DayKind.peak => c.amber,
+  DayKind.fertile => c.woman.bold,
+  DayKind.peak => c.woman.mark,
   DayKind.plain => c.band,
 };
 
@@ -29,7 +29,7 @@ class CycleRing extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      painter: _Beads(y, context.c),
+      painter: _Beads(y, context.base),
       child: Center(
         child: SizedBox(
           width: size * .6,
@@ -299,7 +299,7 @@ class _PeriodPageState extends State<PeriodPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c, now = s.now;
-    final m = s.family.mother;
+    final m = s.mother;
     if (m == null) {
       return Screen(
         home: '/f/tools',
@@ -468,7 +468,7 @@ class _Late extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Tile(
-        color: c.amberBold,
+        color: c.woman.bold,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -931,7 +931,7 @@ class _Past extends StatelessWidget {
                           width: box.maxWidth * math.min(1, n / top),
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: c.amberBold,
+                            color: c.woman.bold,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           alignment: Alignment.centerLeft,

@@ -8,59 +8,90 @@ import 'package:printing/printing.dart';
 
 import '../design/kit.dart';
 
-/// Prints one page, or saves it as a PDF. The page is drawn by the app itself
-/// and printed as a picture, so Kannada and Hindi names come out right.
+/// Draws pages of A4 inside the app and puts them in a PDF as pictures, so
+/// Kannada and Hindi names come out right.
+Future<pw.Document> _draw(
+  BuildContext context,
+  String name,
+  List<List<Widget>> pages,
+) async {
+  final layer = Overlay.of(context, rootOverlay: true);
+  final doc = pw.Document(title: name);
+  for (final children in pages) {
+    final key = GlobalKey();
+    final entry = OverlayEntry(
+      builder: (_) => Positioned(
+        left: -4000,
+        top: 0,
+        child: ExcludeSemantics(
+          child: RepaintBoundary(key: key, child: SheetOfPaper(children)),
+        ),
+      ),
+    );
+    layer.insert(entry);
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      final box =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await box.toImage(pixelRatio: 2);
+      // Raw pixels, so nothing has to be unpacked again on a slow phone.
+      final raw = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final wide = image.width, tall = image.height;
+      image.dispose();
+      final picture = pw.RawImage(
+        bytes: raw!.buffer.asUint8List(),
+        width: wide,
+        height: tall,
+      );
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: pw.EdgeInsets.zero,
+          build: (_) => pw.Align(
+            alignment: pw.Alignment.topCenter,
+            child: pw.Image(picture, fit: pw.BoxFit.scaleDown),
+          ),
+        ),
+      );
+    } finally {
+      entry.remove();
+    }
+  }
+  return doc;
+}
+
+/// Prints one page, or saves it as a PDF from the print window.
 Future<void> printPage(
   BuildContext context,
   String name,
   List<Widget> children,
 ) async {
-  final key = GlobalKey();
-  final layer = Overlay.of(context, rootOverlay: true);
-  final entry = OverlayEntry(
-    builder: (_) => Positioned(
-      left: -4000,
-      top: 0,
-      child: ExcludeSemantics(
-        child: RepaintBoundary(key: key, child: SheetOfPaper(children)),
-      ),
-    ),
-  );
-  layer.insert(entry);
   try {
-    await WidgetsBinding.instance.endOfFrame;
-    await WidgetsBinding.instance.endOfFrame;
-    final box =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await box.toImage(pixelRatio: 2);
-    // Raw pixels, so nothing has to be unpacked again on a slow phone.
-    final raw = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    final wide = image.width, tall = image.height;
-    image.dispose();
-    final doc = pw.Document(title: name);
-    final picture = pw.RawImage(
-      bytes: raw!.buffer.asUint8List(),
-      width: wide,
-      height: tall,
-    );
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Align(
-          alignment: pw.Alignment.topCenter,
-          child: pw.Image(picture, fit: pw.BoxFit.scaleDown),
-        ),
-      ),
-    );
+    final doc = await _draw(context, name, [children]);
     await Printing.layoutPdf(name: name, onLayout: (_) => doc.save());
   } catch (e) {
     debugPrint('Printing failed: $e');
     if (context.mounted) {
       say(context, 'Printing did not open. Copy it as text instead.');
     }
-  } finally {
-    entry.remove();
+  }
+}
+
+/// Makes one A4 PDF file: a download on the web, the share window on a phone.
+Future<void> savePages(
+  BuildContext context,
+  String name,
+  List<List<Widget>> pages,
+) async {
+  say(context, 'Making the PDF');
+  try {
+    final doc = await _draw(context, name, pages);
+    final bytes = await doc.save();
+    await Printing.sharePdf(bytes: bytes, filename: '$name.pdf');
+  } catch (e) {
+    debugPrint('PDF failed: $e');
+    if (context.mounted) say(context, 'The PDF could not be made. Try again.');
   }
 }
 

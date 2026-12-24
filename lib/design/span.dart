@@ -221,7 +221,10 @@ class BridgrMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size(size, size * .78),
-    painter: _MarkPainter(color ?? context.c.teal, accent ?? context.c.coral),
+    painter: _MarkPainter(
+      color ?? context.c.woman.deep,
+      accent ?? context.c.child.deep,
+    ),
   );
 }
 
@@ -310,17 +313,17 @@ class ArchPortrait extends StatelessWidget {
       width: size * .86,
       height: size,
       child: look != null
-          ? Person(look!, width: size * .8)
+          ? Person(look!, width: size * .8, ink: tone.deep)
           : Align(
               alignment: const Alignment(0, .3),
               child: icon != null
-                  ? Icon(icon, size: size * .44, color: context.c.ink)
+                  ? Icon(icon, size: size * .44, color: tone.deep)
                   : Text(
                       initials(name),
                       textScaler: TextScaler.noScaling,
                       style: T.strong.copyWith(
                         fontSize: size * .33,
-                        color: context.c.ink,
+                        color: tone.deep,
                       ),
                     ),
             ),

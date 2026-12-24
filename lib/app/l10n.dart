@@ -11,6 +11,7 @@ String tr(String s) => switch (currentLang) {
 };
 
 const _words = <String, (String, String)>{
+  'Overview': ('ಮುಖ್ಯ ನೋಟ', 'सारांश'),
   'Today': ('ಇಂದು', 'आज'),
   'Journey': ('ಪಯಣ', 'सफ़र'),
   'Care': ('ಆರೈಕೆ', 'देखभाल'),

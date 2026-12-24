@@ -382,7 +382,7 @@ class _Service extends StatelessWidget {
         selected: on,
         button: true,
         child: Material(
-          color: on ? c.blueBold : c.ground,
+          color: on ? c.plain.bold : c.ground,
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -583,7 +583,7 @@ class BookingPage extends StatelessWidget {
                 Viaduct(
                   current: at,
                   progress: at == 3 ? .5 : 0,
-                  tones: List.filled(4, c.blue),
+                  tones: List.filled(4, c.plain.mark),
                   height: 34,
                 ),
                 Container(height: 2, color: c.ink),

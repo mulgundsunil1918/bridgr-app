@@ -144,7 +144,7 @@ class _VisitPageState extends State<VisitPage> {
               children: [
                 Text(
                   'Notes sent to the family',
-                  style: T.label.copyWith(color: c.blueDeep),
+                  style: T.label.copyWith(color: c.plain.deep),
                 ),
                 gap(4),
                 SelectableText(

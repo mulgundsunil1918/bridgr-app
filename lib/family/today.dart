@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/scope.dart';
+import '../app/welcome.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
@@ -11,8 +12,11 @@ import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
+import 'babies.dart';
 import 'cycle.dart';
+import 'firsts.dart';
 import 'learn.dart';
+import 'people.dart';
 import 'shared.dart';
 import 'tracking.dart';
 
@@ -71,6 +75,18 @@ class TodayPage extends StatelessWidget {
       if (review != null) _ReviewCard(review),
     ];
 
+    final late = next != null && next.stateAt(now) == PlanState.overdue;
+    final ahead = [
+      if (cards.isNotEmpty) ...[
+        _Head(
+          'Next for ${m.name}',
+          action: 'Full plan',
+          onAction: () => context.push('/f/journey'),
+        ),
+        Deck(cards),
+      ],
+    ];
+
     return Scaffold(
       body: ListView(
         padding: EdgeInsets.only(
@@ -107,18 +123,16 @@ class TodayPage extends StatelessWidget {
                       ),
                     ),
                   CardCopy(m),
-                  if (cards.isNotEmpty) ...[
-                    _Head(
-                      'Next for you',
-                      action: 'Full plan',
-                      onAction: () => context.push('/f/journey'),
-                    ),
-                    Deck(cards),
-                  ],
-                  _Daily(m),
-                  _Head('${m.name} today', doodle: Dood.sun),
+                  // Something overdue comes before everything else.
+                  if (late) ...ahead,
+                  _Head(tr('At a glance')),
                   Bento(_cells(context, s, m).take(4).toList()),
+                  if (m.isChild || m.isPregnant) FirstsStrip(m),
+                  if (!late) ...ahead,
+                  _Daily(m),
+                  _Everyone(m),
                   _GoodToKnow(m),
+                  if (!s.live && isSample(s.familyId)) const _Exploring(),
                 ],
               ),
             ),
@@ -130,11 +144,10 @@ class TodayPage extends StatelessWidget {
 }
 
 class _Head extends StatelessWidget {
-  const _Head(this.text, {this.action, this.onAction, this.doodle});
+  const _Head(this.text, {this.action, this.onAction});
   final String text;
   final String? action;
   final VoidCallback? onAction;
-  final Dood? doodle;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(gutter, 14, 12, 4),
@@ -147,7 +160,6 @@ class _Head extends StatelessWidget {
             child: Text(text, style: T.head.copyWith(color: context.c.ink)),
           ),
         ),
-        if (doodle != null) ...[gap(8), Doodle(doodle!, size: 30)],
         if (action != null) Quiet(action!, onAction),
       ],
     ),
@@ -177,44 +189,52 @@ class _Hero extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: t.bold,
+        color: t.solid,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1040),
-            child: Column(
-              children: [
-                _TopBar(m),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragEnd: (d) {
-                    final v = d.primaryVelocity ?? 0;
-                    if (v.abs() > 200) turn(v < 0 ? 1 : -1);
-                  },
-                  child: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 320),
-                    switchInCurve: Curves.easeOutCubic,
-                    transitionBuilder: (w, a) => FadeTransition(
-                      opacity: a,
-                      child: SlideTransition(
-                        position: a.drive(
-                          Tween(begin: const Offset(.08, 0), end: Offset.zero),
+      child: OnColour(
+        toneOf(m, now),
+        child: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1040),
+              child: Column(
+                children: [
+                  _TopBar(m),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragEnd: (d) {
+                      final v = d.primaryVelocity ?? 0;
+                      if (v.abs() > 200) turn(v < 0 ? 1 : -1);
+                    },
+                    child: AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 320),
+                      switchInCurve: Curves.easeOutCubic,
+                      transitionBuilder: (w, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(
+                          position: a.drive(
+                            Tween(
+                              begin: const Offset(.08, 0),
+                              end: Offset.zero,
+                            ),
+                          ),
+                          child: w,
                         ),
-                        child: w,
+                      ),
+                      child: KeyedSubtree(
+                        key: ValueKey(m.id),
+                        child: cyclic(m, now)
+                            ? CycleHero(m)
+                            : _Scene(m, plan, t),
                       ),
                     ),
-                    child: KeyedSubtree(
-                      key: ValueKey(m.id),
-                      child: cyclic(m, now) ? CycleHero(m) : _Scene(m, plan, t),
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -266,9 +286,26 @@ class _TopBar extends StatelessWidget {
                             ),
                             child: ClipOval(
                               child: Container(
-                                color: c.surface.withValues(alpha: .75),
+                                color: x.id == m.id ? c.action : c.surface,
                                 alignment: Alignment.bottomCenter,
-                                child: Person(lookOf(x, s.now), width: 31),
+                                // Twins look alike, so they get a letter.
+                                child: s.bornWith(x).isEmpty
+                                    ? Person(
+                                        lookOf(x, s.now),
+                                        width: 31,
+                                        ink: x.id == m.id ? c.onAction : c.ink,
+                                      )
+                                    : Center(
+                                        child: Text(
+                                          _short(x, s.bornWith(x)),
+                                          textScaler: TextScaler.noScaling,
+                                          style: T.head.copyWith(
+                                            color: x.id == m.id
+                                                ? c.onAction
+                                                : c.ink,
+                                          ),
+                                        ),
+                                      ),
                               ),
                             ),
                           ),
@@ -307,6 +344,16 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+/// One letter, or two when twins share the first.
+String _short(Member m, List<Member> with_) {
+  final a = m.name.characters;
+  // “Baby 1” and “Baby 2” differ only at the end.
+  if (RegExp(r'^Baby \d$').hasMatch(m.name)) return a.last;
+  return with_.any((x) => x.name.characters.first == a.first)
+      ? a.take(2).toString()
+      : a.first;
+}
+
 class _Scene extends StatelessWidget {
   const _Scene(this.m, this.plan, this.t);
   final Member m;
@@ -329,7 +376,7 @@ class _Scene extends StatelessWidget {
       small = left > 0
           ? '${d % 7 > 0 ? '${count(d % 7, 'day')} in. ' : ''}${count(left, 'day')} to go'
           : (left == 0 ? 'Due today' : '${count(-left, 'day')} past your date');
-      art = Womb(w.clamp(4, 42), size: 176, tone: t);
+      art = Womb(w.clamp(4, 42), size: 176, count: m.babies);
       dood = const [Dood.heart, Dood.star, Dood.spark, Dood.cloud];
       open = () => context.push('/f/week/${w.clamp(4, 42)}');
     } else if (!m.isChild) {
@@ -352,7 +399,7 @@ class _Scene extends StatelessWidget {
                 ? '${n.title} in ${wait > 60 ? '${wait ~/ 30} months' : count(wait, 'day')}'
                 : '${n.title}: due now');
       art = age < 120
-          ? const Swaddle(size: 162)
+          ? Swaddle(size: 162, count: s.bornWith(m).length + 1)
           : Person(lookOf(m, now), width: 166);
       dood = age < 700
           ? const [Dood.duck, Dood.rattle, Dood.star, Dood.cloud]
@@ -407,7 +454,11 @@ class _Scene extends StatelessWidget {
                       Text(small, style: T.small.copyWith(color: c.ink)),
                       if (m.isPregnant) ...[
                         gap(16),
-                        _Chip('Size of ${noteFor(w.clamp(4, 42)).like}'),
+                        _Chip(
+                          m.babies > 1
+                              ? 'Expecting ${together(m.babies)}'
+                              : 'Size of ${noteFor(w.clamp(4, 42)).like}',
+                        ),
                       ],
                     ],
                   ),
@@ -727,7 +778,7 @@ class _Daily extends StatelessWidget {
                             enabled: true,
                             checked: done,
                             child: Material(
-                              color: done ? c.plainBold : c.surface,
+                              color: done ? c.plain.bold : c.surface,
                               borderRadius: BorderRadius.circular(26),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
@@ -882,6 +933,82 @@ class _GoodToKnow extends StatelessWidget {
   }
 }
 
+/// Shown while somebody is only looking around.
+class _Exploring extends StatelessWidget {
+  const _Exploring();
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+    child: Tile(
+      margin: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'You are exploring',
+            style: T.head.copyWith(color: context.c.ink),
+          ),
+          gap(3),
+          Text(
+            'These are sample people. Start with your own family whenever you like.',
+            style: T.small.copyWith(color: context.c.soft),
+          ),
+          gap(12),
+          Btn('Start with my family', () => context.push('/start/family')),
+        ],
+      ),
+    ),
+  );
+}
+
+// ---- Everyone else ----------------------------------------------------------
+
+/// The rest of the family, each with the next thing due.
+class _Everyone extends StatelessWidget {
+  const _Everyone(this.m);
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final rest = s.family.members.where((x) => x.id != m.id).toList();
+    if (rest.isEmpty) return const SizedBox.shrink();
+    String line(Member x) {
+      final n = s
+          .planFor(x)
+          .where((i) => i.isOpen && !i.to.isBefore(day(s.now)))
+          .firstOrNull;
+      final wait = n == null ? 0 : daysBetween(s.now, n.from);
+      return [
+        FamilyPage.about(x, s),
+        if (n != null)
+          '${n.title} ${wait <= 0 ? 'due now' : 'from ${When.date(n.from)}'}',
+      ].where((t) => t.isNotEmpty).join('. ');
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Head(
+          'Everyone else',
+          action: 'Profiles',
+          onAction: () => context.push('/f/profiles'),
+        ),
+        Rows([
+          for (final x in rest)
+            Item(
+              lead: MemberFace(x, s.now, size: 52),
+              title: x.name,
+              sub: line(x),
+              go: true,
+              onTap: () =>
+                  context.act.change(() => context.act.memberId = x.id),
+            ),
+        ], indent: 78),
+      ],
+    );
+  }
+}
+
 // ---- Living cards -----------------------------------------------------------
 
 List<Widget> _cells(BuildContext context, Store s, Member m) {
@@ -911,9 +1038,9 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
             )
             .toList()
           ..sort((a, b) => b.start.compareTo(a.start));
-    final z = kg.isEmpty || m.dob == null
+    final where = kg.isEmpty || m.dob == null
         ? null
-        : Growth.z('weight', m.sex, Growth.ageOf(m, kg.last.at), kg.last.value);
+        : Growth.read('weight', m, kg.last.at, kg.last.value);
     final fall = m.dob == null ? null : Growth.fall(m.dob!, kg);
     return [
       Cell(
@@ -922,9 +1049,9 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
         value: kg.isEmpty ? 'Add weight' : '${kg.last.value} kg',
         sub: fall != null
             ? fall.short
-            : z == null
+            : where == null
             ? 'See how your child is growing'
-            : z.abs() > 1.88079
+            : where.alert
             ? 'Show this to your doctor'
             : kg.length < 2
             ? 'In the usual range'
@@ -941,6 +1068,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
           child: Ring(
             vac.isEmpty ? 0 : given / vac.length,
             size: 92,
+            tone: ToneName.child,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1027,7 +1155,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
         ? 'Weigh once a month'
         : '${(kg.last.value - kg.first.value).toStringAsFixed(1)} kg since ${When.date(kg.first.at)}',
     onTap: () => to('/f/health'),
-    child: kg.length < 2 ? null : Spark(tail(kg)),
+    child: kg.length < 2 ? null : Spark(tail(kg), tone: ToneName.mother),
   );
 
   if (cyclic(m, now)) {

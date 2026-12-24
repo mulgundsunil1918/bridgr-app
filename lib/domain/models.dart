@@ -42,6 +42,8 @@ class Member {
     this.allergies = '',
     this.conditions = '',
     this.pretermWeeks,
+    this.pretermDays = 0,
+    this.babies = 1,
     Map<String, DateTime>? done,
     Map<String, DateTime>? skipped,
     Set<String>? extras,
@@ -64,6 +66,12 @@ class Member {
 
   /// Weeks at birth when born before 37 weeks.
   int? pretermWeeks;
+
+  /// Days beyond those weeks, 0 to 6.
+  int pretermDays;
+
+  /// How many babies she is expecting: 2 for twins, 3 for triplets.
+  int babies;
 
   /// Care-plan item id -> date completed.
   final Map<String, DateTime> done;
@@ -98,6 +106,8 @@ class Member {
     'allergies': allergies,
     'conditions': conditions,
     'pretermWeeks': pretermWeeks,
+    'pretermDays': pretermDays,
+    'babies': babies,
     'done': done.map((k, v) => MapEntry(k, v.toIso8601String())),
     'skipped': skipped.map((k, v) => MapEntry(k, v.toIso8601String())),
     'extras': extras.toList(),
@@ -114,6 +124,8 @@ class Member {
     allergies: j['allergies'] ?? '',
     conditions: j['conditions'] ?? '',
     pretermWeeks: j['pretermWeeks'],
+    pretermDays: j['pretermDays'] ?? 0,
+    babies: j['babies'] ?? 1,
     done: _days(j['done']),
     skipped: _days(j['skipped']),
     extras: {...((j['extras'] as List?) ?? []).cast<String>()},
