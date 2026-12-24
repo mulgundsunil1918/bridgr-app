@@ -91,29 +91,106 @@ class OverviewPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 1040,
+      tone: ToneName.blue,
+      doodles: const [Dood.spark],
       title: 'Overview',
       lead: 'The last eight weeks, calculated from bookings and orders.',
       children: [
+        Section(
+          'Needs you',
+          top: 4,
+          children: [
+            Bento([
+              for (final (n, what, icon, tone, go) in [
+                (
+                  waiting,
+                  'Providers to check',
+                  Ph.sealCheck,
+                  ToneName.teal,
+                  () => context.go('/o/verify'),
+                ),
+                (
+                  tickets,
+                  'Open questions',
+                  Ph.chatText,
+                  ToneName.coral,
+                  () => context.push('/o/support'),
+                ),
+                (
+                  slow,
+                  'Requests over a day old',
+                  Ph.hourglass,
+                  ToneName.amber,
+                  () => context.go('/o/activity'),
+                ),
+                (
+                  s.reviews.length,
+                  'Reviews to read',
+                  Ph.star,
+                  ToneName.blue,
+                  () => context.push('/o/reviews'),
+                ),
+              ])
+                Cell(
+                  what,
+                  icon: icon,
+                  tone: n == 0 ? null : tone,
+                  value: '$n',
+                  sub: n == 0 ? 'All clear' : null,
+                  onTap: go,
+                ),
+            ]),
+          ],
+        ),
+        gap(20),
         Figures([
           Figure('${x.active}', 'active families'),
           Figure('${x.bookable}', 'bookable providers'),
           Figure('${x.done.length}', 'completed bookings'),
         ]),
-        const Rule(),
-        Figures([
-          Figure(pct(x.completion), 'of bookings completed'),
-          Figure(pct(x.repeat), 'of families came back'),
-          Figure(pct(x.buyers), 'of families bought'),
-        ]),
+        gap(12),
+        Tile(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (v, what, tone) in [
+                (x.completion, 'bookings completed', ToneName.teal),
+                (x.repeat, 'families came back', ToneName.coral),
+                (x.buyers, 'families bought', ToneName.amber),
+              ])
+                Expanded(
+                  child: Column(
+                    children: [
+                      Ring(
+                        v,
+                        size: 86,
+                        tone: tone,
+                        child: Text(
+                          pct(v),
+                          textScaler: TextScaler.noScaling,
+                          style: T.head.copyWith(color: c.ink),
+                        ),
+                      ),
+                      gap(8),
+                      Text(
+                        what,
+                        textAlign: TextAlign.center,
+                        style: T.small.copyWith(height: 1.25, color: c.ink),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
         Columns(
           left: [
             Section(
               'Completed care each week',
-              children: [
-                gap(10),
-                Pad(child: WeekBars(weeks, 7, (_) {})),
-              ],
+              children: [Tile(child: WeekBars(weeks, 7, (_) {}))],
             ),
+          ],
+          right: [
             Section(
               'Money',
               children: [
@@ -146,58 +223,6 @@ class OverviewPage extends StatelessWidget {
               ],
             ),
           ],
-          right: [
-            Section(
-              'Needs you',
-              children: [
-                Rows([
-                  Item(
-                    lead: const Glyph(Ph.sealCheck),
-                    title: 'Providers to check',
-                    trail: Text(
-                      '$waiting',
-                      style: T.head.copyWith(
-                        color: waiting > 0 ? c.coralDeep : c.faint,
-                      ),
-                    ),
-                    go: true,
-                    onTap: () => context.go('/o/verify'),
-                  ),
-                  Item(
-                    lead: const Glyph(Ph.chatText, tone: ToneName.coral),
-                    title: 'Open questions',
-                    trail: Text(
-                      '$tickets',
-                      style: T.head.copyWith(
-                        color: tickets > 0 ? c.coralDeep : c.faint,
-                      ),
-                    ),
-                    go: true,
-                    onTap: () => context.push('/o/support'),
-                  ),
-                  Item(
-                    lead: const Glyph(Ph.hourglass, tone: ToneName.amber),
-                    title: 'Requests over a day old',
-                    trail: Text(
-                      '$slow',
-                      style: T.head.copyWith(
-                        color: slow > 0 ? c.coralDeep : c.faint,
-                      ),
-                    ),
-                    go: true,
-                    onTap: () => context.go('/o/activity'),
-                  ),
-                  Item(
-                    lead: const Glyph(Ph.star, tone: ToneName.blue),
-                    title: 'Reviews',
-                    sub: 'Hide what breaks the rules',
-                    go: true,
-                    onTap: () => context.push('/o/reviews'),
-                  ),
-                ], indent: 78),
-              ],
-            ),
-          ],
         ),
         gap(20),
         if (!context.isWide)
@@ -219,17 +244,13 @@ class VerifyPage extends StatelessWidget {
   const VerifyPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
+    final s = context.store;
     List<Provider> of(Verification v) =>
         s.providers.where((p) => p.status == v).toList()..sort(
           (a, b) => (a.submittedAt ?? s.now).compareTo(b.submittedAt ?? s.now),
         );
     Widget row(Provider p) => Item(
-      lead: ArchPortrait(
-        name: p.name,
-        tone: c.tone(needOf(p.specialty).tone),
-        icon: p.kind == ProviderKind.person ? null : needOf(p.specialty).icon,
-      ),
+      lead: ProviderFace(p, size: 56),
       title: p.name,
       sub: '${needOf(p.specialty).label}, ${p.city}',
       note: p.status == Verification.submitted && p.submittedAt != null
@@ -242,6 +263,8 @@ class VerifyPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 820,
+      tone: ToneName.teal,
+      doodles: const [Dood.star],
       title: 'Verify',
       children: [
         if (wait.isEmpty)
@@ -317,6 +340,8 @@ class _VerifyOnePageState extends State<VerifyOnePage> {
     final all = list.every(ok.contains);
     return Screen(
       home: '/o/verify',
+      tone: ToneName.teal,
+      doodles: const [Dood.star, Dood.heart, Dood.spark],
       title: p.name,
       lead: needOf(p.specialty).label,
       bottom: p.isLive
@@ -477,6 +502,8 @@ class _ActivityPageState extends State<ActivityPage> {
     return Screen(
       back: false,
       width: 820,
+      tone: ToneName.coral,
+      doodles: const [Dood.plane],
       title: 'Activity',
       children: [
         PickRow([
@@ -560,76 +587,81 @@ class SupplyPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 1040,
+      tone: ToneName.amber,
+      doodles: const [Dood.kite],
       title: 'Supply',
       lead:
           'Live providers in each city. Empty means a family there finds no one in person.',
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: gutter),
-          child: Table(
-            defaultColumnWidth: const FixedColumnWidth(118),
-            columnWidths: const {0: FixedColumnWidth(212)},
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            border: TableBorder(horizontalInside: BorderSide(color: c.line)),
-            children: [
-              TableRow(
-                children: [
-                  const SizedBox(height: 44),
-                  for (final x in cities)
-                    Text(
-                      x == 'Hubballi–Dharwad' ? 'Hubballi' : x,
-                      textAlign: TextAlign.center,
-                      style: T.label.copyWith(color: c.soft),
-                    ),
-                ],
-              ),
-              for (final n in kinds)
+        Tile(
+          pad: 0,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
+            child: Table(
+              defaultColumnWidth: const FixedColumnWidth(118),
+              columnWidths: const {0: FixedColumnWidth(212)},
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              border: TableBorder(horizontalInside: BorderSide(color: c.line)),
+              children: [
                 TableRow(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      child: Text(
-                        n.label,
-                        style: T.small.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: c.ink,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(height: 44),
                     for (final x in cities)
-                      Builder(
-                        builder: (_) {
-                          final v = at(n.id, x);
-                          return Center(
-                            child: Container(
-                              width: 46,
-                              height: 32,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: v == 0
-                                    ? c.coralTint
-                                    : (v == 1 ? c.tealTint : c.action),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(16),
-                                  bottom: Radius.circular(5),
-                                ),
-                              ),
-                              child: Text(
-                                v == 0 ? '0' : '$v',
-                                style: T.label.copyWith(
-                                  color: v == 0
-                                      ? c.coralDeep
-                                      : (v == 1 ? c.tealDeep : c.onAction),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                      Text(
+                        x == 'Hubballi–Dharwad' ? 'Hubballi' : x,
+                        textAlign: TextAlign.center,
+                        style: T.label.copyWith(color: c.soft),
                       ),
                   ],
                 ),
-            ],
+                for (final n in kinds)
+                  TableRow(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        child: Text(
+                          n.label,
+                          style: T.small.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: c.ink,
+                          ),
+                        ),
+                      ),
+                      for (final x in cities)
+                        Builder(
+                          builder: (_) {
+                            final v = at(n.id, x);
+                            return Center(
+                              child: Container(
+                                width: 46,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: v == 0
+                                      ? c.coralTint
+                                      : (v == 1 ? c.tealTint : c.action),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(16),
+                                    bottom: Radius.circular(5),
+                                  ),
+                                ),
+                                child: Text(
+                                  v == 0 ? '0' : '$v',
+                                  style: T.label.copyWith(
+                                    color: v == 0
+                                        ? c.coralDeep
+                                        : (v == 1 ? c.tealDeep : c.onAction),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
         Section(
@@ -668,6 +700,8 @@ class RatesPage extends StatelessWidget {
     };
     return Screen(
       back: false,
+      tone: ToneName.blue,
+      doodles: const [Dood.star],
       title: 'Rates',
       lead:
           'What Bridgr keeps from each sale. A change applies to new bookings and orders only.',
@@ -731,6 +765,8 @@ class TicketsPage extends StatelessWidget {
       );
     return Screen(
       home: '/o/overview',
+      tone: ToneName.coral,
+      doodles: const [Dood.cloud, Dood.heart, Dood.star],
       title: 'Questions',
       children: [
         if (list.isEmpty)

@@ -120,7 +120,7 @@ service cloud.firestore {
         match /measures/{x} {
           allow read: if inFam(f) || granted();
           allow create, delete: if inFam(f) && now_ok();
-          function now_ok() { return request.method == 'delete' || now().k != 'mood'; }
+          function now_ok() { return request.method == 'delete' || !(now().k in ['mood', 'period', 'cycle']); }
         }
       }
       match /diary/{x} { allow read, write: if inFam(f); }

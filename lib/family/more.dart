@@ -26,6 +26,7 @@ class _HelpPageState extends State<HelpPage> {
   String _guess() {
     final s = context.act, m = s.member;
     if (m.isPregnant) return 'I am pregnant';
+    if (cyclic(m, s.now)) return 'My periods or women’s health';
     if (!m.isChild) return 'I gave birth recently';
     return m.dob != null && daysBetween(m.dob!, s.now) < 61
         ? 'Baby under 2 months'
@@ -47,6 +48,8 @@ class _HelpPageState extends State<HelpPage> {
     final c = context.c, s = context.store;
     return Screen(
       home: '/f/today',
+      tone: ToneName.coral,
+      doodles: const [Dood.heart, Dood.cloud],
       title: tr('Get help now'),
       children: [
         Pad(
@@ -204,7 +207,7 @@ class _LearnPageState extends State<LearnPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = q.text.toLowerCase().trim();
+    final t = q.text.toLowerCase().trim(), c = context.c;
     final hit = articles
         .where(
           (a) =>
@@ -213,6 +216,7 @@ class _LearnPageState extends State<LearnPage> {
         )
         .toList();
     const order = {
+      'women': 'Women’s health',
       'pregnancy': 'Pregnancy',
       'birth': 'Birth & recovery',
       'newborn': 'Newborn',
@@ -221,6 +225,8 @@ class _LearnPageState extends State<LearnPage> {
     };
     return Screen(
       home: '/f/family',
+      tone: ToneName.amber,
+      doodles: const [Dood.sun, Dood.flower, Dood.duck, Dood.star],
       title: tr('Learn'),
       lead: 'Short answers, each with its source and when to see a doctor.',
       children: [
@@ -243,15 +249,46 @@ class _LearnPageState extends State<LearnPage> {
               tr(e.value),
               top: 24,
               children: [
-                Rows([
-                  for (final a in hit.where((a) => a.stage == e.key))
-                    Item(
-                      title: a.title,
-                      sub: '${a.minutes} min read',
-                      go: true,
+                Deck([
+                  for (final (i, a)
+                      in hit.where((a) => a.stage == e.key).indexed)
+                    Tile(
+                      margin: EdgeInsets.zero,
+                      pad: 16,
+                      color: c
+                          .tone(
+                            ToneName.values[(i + e.key.length) %
+                                ToneName.values.length],
+                          )
+                          .bold,
+                      doodle: const [
+                        Dood.flower, Dood.sun, Dood.duck, Dood.leaf, //
+                        Dood.heart, Dood.star, Dood.boat, Dood.kite,
+                      ][(i * 3 + e.key.length) % 8],
                       onTap: () => context.push('/f/learn/${a.id}'),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              a.title,
+                              style: T.strong.copyWith(
+                                height: 1.25,
+                                color: c.ink,
+                              ),
+                            ),
+                            const Spacer(),
+                            gap(34),
+                            Text(
+                              '${a.minutes} min read',
+                              style: T.small.copyWith(color: c.ink),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                ]),
+                ], width: 182),
               ],
             ),
       ],
@@ -269,17 +306,53 @@ class ArticlePage extends StatelessWidget {
     return Screen(
       home: '/f/learn',
       width: 640,
+      tone: ToneName.amber,
+      doodles: const [Dood.sun, Dood.flower, Dood.duck],
       title: a.title,
       children: [
-        for (final (h, t) in a.points)
-          Pad(
-            bottom: 22,
-            child: Column(
+        for (final (i, (h, t)) in a.points.indexed)
+          Tile(
+            margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(h, style: T.head.copyWith(color: c.ink)),
-                gap(4),
-                Text(t, style: T.body.copyWith(fontSize: 18, color: c.soft)),
+                Container(
+                  width: 34,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c
+                        .tone(
+                          const [
+                            ToneName.teal,
+                            ToneName.coral,
+                            ToneName.blue,
+                            ToneName.amber,
+                          ][i % 4],
+                        )
+                        .bold,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(17),
+                      bottom: Radius.circular(9),
+                    ),
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    textScaler: TextScaler.noScaling,
+                    style: T.strong.copyWith(color: c.ink),
+                  ),
+                ),
+                gap(14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(h, style: T.head.copyWith(color: c.ink)),
+                      gap(3),
+                      Text(t, style: T.body.copyWith(color: c.soft)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -300,7 +373,7 @@ class ArticlePage extends StatelessWidget {
         gap(20),
         Pad(
           child: Btn(
-            'Talk to someone: ${needOf(a.need).label.toLowerCase()}',
+            'Talk to someone: ${needOf(a.need).say.toLowerCase()}',
             () => context.push('/f/find?need=${a.need}'),
             second: true,
           ),
@@ -326,6 +399,8 @@ class RemindersPage extends StatelessWidget {
       ..sort((a, b) => a.minutes.compareTo(b.minutes));
     return Screen(
       home: '/f/family',
+      tone: ToneName.amber,
+      doodles: const [Dood.star, Dood.spark, Dood.heart],
       title: tr('Reminders'),
       lead: 'A daily list to tick off. Sound alerts arrive with the phone app.',
       bottom: Btn('Add a reminder', () => _add(context), icon: Ph.plus),
@@ -454,6 +529,8 @@ class MessagesPage extends StatelessWidget {
       ..sort((a, b) => threads[b]!.at.compareTo(threads[a]!.at));
     return Screen(
       home: fam ? '/f/today' : '/p/today',
+      tone: ToneName.teal,
+      doodles: const [Dood.plane, Dood.cloud, Dood.star],
       title: tr('Messages'),
       children: [
         if (keys.isEmpty)
@@ -474,14 +551,13 @@ class MessagesPage extends StatelessWidget {
                       : (s.familyBy(k)?.name ?? '');
                   final fresh = !m.read && m.fromFamily != fam;
                   return Item(
-                    lead: ArchPortrait(
-                      name: name,
-                      tone: c.tone(
-                        fam
-                            ? needOf(s.provider(k)?.specialty ?? '').tone
-                            : ToneName.blue,
-                      ),
-                    ),
+                    lead: fam && s.provider(k) != null
+                        ? ProviderFace(s.provider(k)!, size: 56)
+                        : ArchPortrait(
+                            name: name,
+                            tone: c.tone(ToneName.blue),
+                            size: 56,
+                          ),
                     title: name,
                     sub: m.text.length > 70
                         ? '${m.text.substring(0, 68)}…'
@@ -548,6 +624,7 @@ class _ChatPageState extends State<ChatPage> {
 
     return Screen(
       home: fam ? '/f/messages' : '/p/messages',
+      tone: ToneName.teal,
       reverse: true,
       actions: [
         ConstrainedBox(
@@ -563,6 +640,7 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ),
         ),
+        if (fam) ProviderFace(s.provider(p)!, size: 46),
       ],
       bottom: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -596,7 +674,7 @@ class _ChatPageState extends State<ChatPage> {
               ),
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 9),
               decoration: BoxDecoration(
-                color: m.fromFamily == fam ? c.tealTint : c.band,
+                color: m.fromFamily == fam ? c.tealBold : c.surface,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -659,6 +737,8 @@ class _AlertsPageState extends State<AlertsPage> {
     final list = s.myAlerts.toList();
     return Screen(
       home: s.role == Role.family ? '/f/today' : '/p/today',
+      tone: ToneName.coral,
+      doodles: const [Dood.spark, Dood.star, Dood.cloud],
       title: 'Alerts',
       children: [
         if (list.isEmpty)
@@ -696,6 +776,8 @@ class SettingsPage extends StatelessWidget {
     final fam = s.role == Role.family;
     return Screen(
       home: fam ? '/f/family' : '/p/practice',
+      tone: ToneName.plain,
+      doodles: const [Dood.star, Dood.moon, Dood.sun],
       title: tr('Settings'),
       children: [
         Pad(
@@ -835,6 +917,8 @@ class _SupportPageState extends State<SupportPage> {
     final mine = s.tickets.where((x) => x.from == s.who).toList();
     return Screen(
       home: s.role == Role.family ? '/f/family' : '/p/practice',
+      tone: ToneName.teal,
+      doodles: const [Dood.plane, Dood.heart, Dood.star],
       title: 'Ask Bridgr',
       lead:
           'About a booking, a payment, an order or the app. For health questions, message your provider.',

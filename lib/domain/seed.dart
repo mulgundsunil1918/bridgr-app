@@ -121,6 +121,8 @@ void seed(Store s) {
       ('First visit', 800, 30, c),
       ('Video follow-up', 400, 15, v),
       ('Pregnancy scan', 1400, 30, c),
+      ('Women’s health visit', 600, 20, c),
+      ('Women’s health on video', 450, 20, v),
     ],
     clinic: 'c1',
     langs: ['English', 'Kannada', 'Hindi', 'Marathi'],
@@ -172,7 +174,11 @@ void seed(Store s) {
     'MBBS, MD (OBG)',
     'Lalbagh Women’s Practice',
     'High-risk pregnancy, diabetes and blood pressure in pregnancy.',
-    [('Pregnancy visit', 900, 20, c), ('Video consultation', 700, 20, v)],
+    [
+      ('Pregnancy visit', 900, 20, c),
+      ('Women’s health visit', 900, 20, c),
+      ('Video consultation', 700, 20, v),
+    ],
     langs: ['English', 'Kannada', 'Tulu'],
   );
   add(
@@ -526,7 +532,7 @@ void seed(Store s) {
     'Maternity support belt',
     890,
     Shelf.mother,
-    'dress',
+    'belt',
     'Takes weight off the lower back and pelvis when you stand or walk. Adjustable from about 20 weeks.',
     ['pregnancy'],
   );
@@ -666,7 +672,7 @@ void seed(Store s) {
     'Hospital bag',
     2290,
     Shelf.bundle,
-    'gift',
+    'bag',
     'Everything for two nights in hospital, packed. Order by week 34.',
     ['pregnancy'],
     [
@@ -797,6 +803,29 @@ void seed(Store s) {
     members: [diya, meera],
   );
   s.families.addAll([kavyaFamily, meeraFamily]);
+  final nishaFamily = Family(
+    id: 'f3',
+    name: 'Nisha Kamath',
+    phone: '98450 00005',
+    city: 'Mangaluru',
+    members: [
+      Member(
+        id: 'm5',
+        name: 'Nisha',
+        role: MemberRole.mother,
+        dob: DateTime(1998, 5, 19),
+      ),
+    ],
+  );
+  // Seven periods, 27 to 30 days apart, the last one 12 days ago.
+  var first = addDays(today, -12);
+  for (final (gapDays, bleed) in [
+    (28, 5), (29, 4), (27, 5), (30, 5), (28, 4), (29, 5), (0, 5), //
+  ]) {
+    s.measures.add(Measure('m5', 'period', first, bleed.toDouble()));
+    first = addDays(first, -gapDays);
+  }
+  s.measures.add(Measure('m5', 'cycle', addDays(today, -40), 28, 1));
 
   const others = [
     'Pooja Angadi',
@@ -847,6 +876,8 @@ void seed(Store s) {
       ),
     );
   }
+
+  s.families.add(nishaFamily);
 
   // Eight weeks of history, generated the same way every time.
   final r = Random(11);

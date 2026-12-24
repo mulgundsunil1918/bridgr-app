@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../app/scope.dart';
 import '../design/kit.dart';
-import '../domain/content.dart';
 import '../domain/models.dart';
 import '../family/booking.dart';
 import '../family/shared.dart';
@@ -29,26 +28,68 @@ class SellerHome extends StatelessWidget {
     return Screen(
       back: false,
       width: 820,
+      tone: ToneName.amber,
       title: tr('Orders'),
+      lead: s.me.name,
       actions: [
         IconAct(
           Ph.bell,
           'Alerts',
           () => context.push('/p/alerts'),
           badge: s.myAlerts.where((a) => !a.read).length,
+          round: true,
         ),
       ],
       children: [
         const StatusBanner(),
-        Figures([
-          Figure(
-            '${of(OrderStatus.placed).length}',
-            'to pack',
-            tone: ToneName.coral,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              for (final (i, (n, what, icon, tone)) in [
+                (
+                  of(OrderStatus.placed).length,
+                  'to pack',
+                  Ph.package,
+                  ToneName.coral,
+                ),
+                (
+                  of(OrderStatus.packed).length,
+                  'to send',
+                  Ph.bag,
+                  ToneName.amber,
+                ),
+                (
+                  of(OrderStatus.shipped).length,
+                  'on the way',
+                  Ph.truck,
+                  ToneName.teal,
+                ),
+              ].indexed) ...[
+                if (i > 0) gap(8),
+                Expanded(
+                  child: Tile(
+                    margin: EdgeInsets.zero,
+                    pad: 14,
+                    color: c.tone(tone).bold,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(icon, size: 24, color: c.ink),
+                          gap(8),
+                          Text('$n', style: T.title.copyWith(color: c.ink)),
+                          Text(what, style: T.small.copyWith(color: c.ink)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-          Figure('${of(OrderStatus.packed).length}', 'to send'),
-          Figure('${of(OrderStatus.shipped).length}', 'on the way'),
-        ]),
+        ),
         if (low.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -65,6 +106,7 @@ class SellerHome extends StatelessWidget {
                 Rows([
                   for (final o in of(e.key))
                     Item(
+                      lead: ProductDot(s.product(o.lines.first.ref)),
                       title: o.lines
                           .map(
                             (l) => l.qty == 1 ? l.name : '${l.name} × ${l.qty}',
@@ -99,6 +141,7 @@ class SellerHome extends StatelessWidget {
                   ...of(OrderStatus.cancelled),
                 ])
                   Item(
+                    lead: ProductDot(s.product(o.lines.first.ref)),
                     title: o.lines.map((l) => l.name).join(', '),
                     sub:
                         '${orderTag(o.status).$1}, ordered ${When.nearIn(o.createdAt, s.now)}',
@@ -133,6 +176,8 @@ class SellerOrderPage extends StatelessWidget {
     };
     return Screen(
       home: '/p/today',
+      tone: ToneName.amber,
+      doodles: const [Dood.plane, Dood.star],
       title: 'Order for ${s.familyBy(o.familyId)?.name ?? 'Removed'}',
       bottom: step == null ? null : Btn(step, () => context.act.advance(o)),
       children: [
@@ -143,8 +188,8 @@ class SellerOrderPage extends StatelessWidget {
           ),
         ),
         if (o.status != OrderStatus.cancelled) OrderSpans(o),
-        Pad(
-          top: 20,
+        gap(18),
+        Tile(
           child: Column(
             children: [
               FactRow(Ph.mapPin, o.address),
@@ -174,6 +219,8 @@ class ProductsPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 820,
+      tone: ToneName.blue,
+      doodles: const [Dood.duck],
       title: tr('Products'),
       bottom: Btn('Add a product', () => _edit(context, null), icon: Ph.plus),
       children: [
@@ -182,24 +229,69 @@ class ProductsPage extends StatelessWidget {
             'Nothing listed',
             'Add your first product to appear in the shop.',
           ),
-        Rows([
+        Bento([
           for (final p in list)
-            Item(
-              lead: Glyph(
-                productIcons[p.icon] ?? Ph.package,
-                tone: ProductTile.tone(p),
-              ),
-              title: p.name,
-              sub: '${money(p.price)}, ${p.stock} in stock',
-              note: p.listed ? null : 'Hidden from the shop',
-              trail: Text(
-                '${s.orders.where((o) => o.sellerId == s.me.id && o.status != OrderStatus.cancelled).expand((o) => o.lines).where((l) => l.ref == p.id).fold(0, (a, l) => a + l.qty)} sold',
-                style: T.small.copyWith(color: c.soft),
-              ),
-              go: true,
+            Tile(
+              margin: EdgeInsets.zero,
+              pad: 6,
               onTap: () => _edit(context, p),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 104,
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.tone(ProductTile.tone(p)).bold,
+                      borderRadius: BorderRadius.circular(21),
+                    ),
+                    child: Opacity(
+                      opacity: p.listed ? 1 : .4,
+                      child: ProductArt(p.icon, size: 84),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 8, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.name,
+                          style: T.small.copyWith(
+                            height: 1.25,
+                            fontWeight: FontWeight.w500,
+                            color: c.ink,
+                          ),
+                        ),
+                        gap(2),
+                        Text(
+                          money(p.price),
+                          style: T.strong.copyWith(color: c.ink),
+                        ),
+                        gap(4),
+                        Text(
+                          '${p.stock} in stock, ${s.orders.where((o) => o.sellerId == s.me.id && o.status != OrderStatus.cancelled).expand((o) => o.lines).where((l) => l.ref == p.id).fold(0, (a, l) => a + l.qty)} sold',
+                          style: T.small.copyWith(
+                            fontSize: 14,
+                            color: p.stock < 6 ? c.coralDeep : c.soft,
+                          ),
+                        ),
+                        if (!p.listed)
+                          Text(
+                            'Hidden from the shop',
+                            style: T.small.copyWith(
+                              fontSize: 14,
+                              color: c.soft,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-        ], indent: 78),
+        ]),
       ],
     );
   }

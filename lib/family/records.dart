@@ -32,6 +32,8 @@ class _RecordsPageState extends State<RecordsPage> {
     final list = all.where((r) => type == null || r.type == type).toList();
     return Screen(
       home: '/f/family',
+      tone: ToneName.blue,
+      doodles: const [Dood.leaf, Dood.star, Dood.heart],
       title: tr('Records'),
       bottom: Btn('Add a record', () => _add(context, m), icon: Ph.plus),
       children: [
@@ -230,6 +232,8 @@ class RecordPage extends StatelessWidget {
     if (r == null) return const Missing(home: '/f/records');
     return Screen(
       home: '/f/records',
+      tone: ToneName.blue,
+      doodles: const [Dood.leaf, Dood.star, Dood.heart],
       title: r.title,
       lead:
           '${r.type.label} for ${s.family.member(r.memberId)!.name}, ${When.full(r.date)}',
@@ -354,6 +358,8 @@ class SummaryPage extends StatelessWidget {
             .take(4);
     return Screen(
       home: '/f/records',
+      tone: toneOf(m, s.now),
+      art: Person(lookOf(m, s.now), width: 104),
       title: m.name,
       lead: 'Hold this up for any doctor, or copy it into a message.',
       bottom: Btn('Copy as text', () async {
@@ -409,14 +415,16 @@ class FactTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Pad(
+    return Tile(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      pad: 8,
       child: Column(
         children: [
-          for (final (k, v) in rows)
+          for (final (i, (k, v)) in rows.indexed)
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 11),
+              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
               decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: c.line)),
+                border: i == 0 ? null : Border(top: BorderSide(color: c.line)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

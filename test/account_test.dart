@@ -77,7 +77,7 @@ void main() {
     size(t);
     final m = server(), mum = phone(m), dad = phone(m);
     await show(t, mum);
-    expect(find.text('Look around as'), findsNothing);
+    expect(find.text('Look around as someone'), findsNothing);
     await reach(t, find.text('Start with my family'));
     await tap(t, find.text('Start with my family'));
     expect(find.text('Create your account'), findsOneWidget);
@@ -102,7 +102,7 @@ void main() {
     expect(mum.role, Role.family);
     expect(m.docs['families/${mum.familyId}']!['name'], 'Nisha Rao');
 
-    await tap(t, find.text('Family'));
+    await tap(t, find.byTooltip('Family'));
     await reach(t, find.text('Adults'));
     await tap(t, find.text('Invite'));
     final code = t
@@ -150,9 +150,9 @@ void main() {
     size(t);
     final m = server(), s = phone(m);
     await show(t, s);
-    await reach(t, find.text('Open the preview'));
-    await tap(t, find.text('Open the preview'));
-    await reach(t, find.text('Kavya and Aarav'));
+    await reach(t, find.text('Look around first'));
+    await tap(t, find.text('Look around first'));
+    await tap(t, find.text('Look around as someone'));
     await tap(t, find.text('Kavya and Aarav'));
     expect(find.text('25 weeks'), findsOneWidget);
     expect(m.docs, hasLength(1));

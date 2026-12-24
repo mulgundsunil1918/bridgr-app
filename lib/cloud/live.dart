@@ -457,7 +457,7 @@ class LiveStore extends Store {
         }
       }
       final care = _docsAt('families/$f/care').toList();
-      meas.addAll(care.where((x) => x['k'] == 'mood'));
+      meas.addAll(care.where((x) => privateKinds.contains(x['k'])));
       final state = _doc('families/$f/care/state');
       carts = {f: Map<String, int>.from(state?['cart'] ?? {})};
       reached = {...((state?['reached'] as List?) ?? []).cast<String>()};
@@ -643,9 +643,9 @@ class LiveStore extends Store {
       final f = _home[x.memberId];
       if (f == null) continue;
       if (x.id == '') x.id = newId('w');
-      // How a mother feels is never part of what a provider can open.
-      final at = x.kind == 'mood'
-          ? 'families/$f/care/mood_${x.id}'
+      // Her mood and her periods are never part of what a provider can open.
+      final at = privateKinds.contains(x.kind)
+          ? 'families/$f/care/${x.kind}_${x.id}'
           : 'families/$f/members/${x.memberId}/measures/${x.id}';
       d[at] = {...x.toJson(), 'id': x.id};
     }
@@ -729,7 +729,7 @@ class LiveStore extends Store {
   }
 
   static final _erasable = RegExp(
-    r'^(families/[^/]+/(members|diary|reminders|care/mood_)|grants/|products/)',
+    r'^(families/[^/]+/(members|diary|reminders|care/(mood|period|cycle)_)|grants/|products/)',
   );
 
   List<Write> _diff(Map<String, Json> was, Map<String, Json> now) {

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'art.dart';
 import 'icons.dart';
 import 'tokens.dart';
 
+export 'art.dart';
+export 'bits.dart';
 export 'icons.dart';
 export 'span.dart';
 export 'tokens.dart';
@@ -13,8 +16,8 @@ const gutter = 20.0;
 
 SizedBox gap(double v) => SizedBox(height: v, width: v);
 
-/// A page: optional back button, a title that scrolls with the content, and an
-/// optional action bar that stays within thumb reach.
+/// A page: a coloured top that carries the title and a few doodles, the
+/// content on quiet ground, and an optional action bar within thumb reach.
 class Screen extends StatelessWidget {
   const Screen({
     super.key,
@@ -29,6 +32,10 @@ class Screen extends StatelessWidget {
     this.header,
     this.controller,
     this.reverse = false,
+    this.tone = ToneName.plain,
+    this.doodles = const [],
+    this.art,
+    this.top,
   });
 
   final String? title, lead;
@@ -37,121 +44,231 @@ class Screen extends StatelessWidget {
   final double width;
   final bool back, reverse;
 
+  /// The colour this page belongs to.
+  final ToneName tone;
+  final List<Dood> doodles;
+
+  /// A picture standing at the right of the title.
+  final Widget? art;
+
+  /// Sits under the title, still on the colour.
+  final Widget? top;
+
   /// Where "back" goes when this page was opened from a link.
   final String home;
   final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    final c = context.c, t = c.tone(tone);
     final side = MediaQuery.sizeOf(context).width;
-    final under = MediaQuery.paddingOf(context).bottom;
+    final safe = MediaQuery.paddingOf(context);
+    // Without a back button the actions sit beside the title.
+    final bar = back || (actions.isNotEmpty && title == null);
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final pad = ((box.maxWidth - width) / 2).clamp(0.0, side);
-            Widget inset(Widget w) => Padding(
-              padding: EdgeInsets.symmetric(horizontal: pad),
-              child: w,
-            );
-            return Column(
-              children: [
-                if (back || actions.isNotEmpty)
-                  inset(
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
-                      child: Row(
-                        children: [
-                          if (back)
-                            IconAct(
-                              Ph.arrowLeft,
-                              'Back',
-                              () => context.canPop()
-                                  ? context.pop()
-                                  : context.go(home),
+      body: LayoutBuilder(
+        builder: (context, box) {
+          final pad = ((box.maxWidth - width) / 2).clamp(0.0, side);
+          Widget inset(Widget w) => Padding(
+            padding: EdgeInsets.symmetric(horizontal: pad),
+            child: w,
+          );
+          return Column(
+            children: [
+              Container(
+                color: t.bold,
+                padding: EdgeInsets.only(top: safe.top),
+                child: inset(
+                  bar
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                          child: Row(
+                            children: [
+                              if (back)
+                                IconAct(
+                                  Ph.arrowLeft,
+                                  'Back',
+                                  () => context.canPop()
+                                      ? context.pop()
+                                      : context.go(home),
+                                  round: true,
+                                ),
+                              const Spacer(),
+                              if (art == null)
+                                for (final (i, d)
+                                    in doodles
+                                        .skip(1)
+                                        .take(actions.isEmpty ? 3 : 1)
+                                        .indexed)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      right: 20,
+                                      top: i.isEven ? 0 : 14,
+                                      bottom: i.isEven ? 14 : 0,
+                                    ),
+                                    child: Doodle(
+                                      d,
+                                      size: i == 1 ? 24 : 28,
+                                      turn: i.isEven ? -.14 : .16,
+                                      color: c.surface.withValues(alpha: .7),
+                                    ),
+                                  ),
+                              for (final (i, a) in actions.indexed) ...[
+                                if (i > 0) gap(6),
+                                a,
+                              ],
+                            ],
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  controller: controller,
+                  reverse: reverse,
+                  padding: EdgeInsets.only(
+                    bottom: 40 + (bottom == null ? safe.bottom : 0),
+                  ),
+                  children: [
+                    if (title != null || header != null || top != null)
+                      Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: t.bold,
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(30),
+                          ),
+                        ),
+                        child: Stack(
+                          children: [
+                            if (doodles.isNotEmpty &&
+                                art == null &&
+                                (bar || actions.isEmpty))
+                              Positioned(
+                                top: bar ? 8 : 22,
+                                right: pad + 20,
+                                child: Doodle(
+                                  doodles.first,
+                                  size: 32,
+                                  turn: .12,
+                                  color: c.surface.withValues(alpha: .7),
+                                ),
+                              ),
+                            if (art != null)
+                              Positioned(
+                                right: pad + 14,
+                                bottom: 0,
+                                child: art!,
+                              ),
+                            inset(
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: art == null ? 0 : 128,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    ?header,
+                                    if (title != null)
+                                      Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          gutter,
+                                          bar ? 4 : 20,
+                                          art == null ? 64 : 150,
+                                          lead == null ? 22 : 4,
+                                        ),
+                                        child: Semantics(
+                                          header: true,
+                                          child: Text(
+                                            title!,
+                                            style: T.title.copyWith(
+                                              color: c.ink,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (lead != null)
+                                      Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          gutter,
+                                          0,
+                                          art == null ? 64 : 150,
+                                          22,
+                                        ),
+                                        child: Text(
+                                          lead!,
+                                          style: T.small.copyWith(color: c.ink),
+                                        ),
+                                      ),
+                                    ?top,
+                                  ],
+                                ),
+                              ),
                             ),
-                          const Spacer(),
-                          ...actions,
-                        ],
+                            if (!bar && actions.isNotEmpty)
+                              Positioned(
+                                top: 12,
+                                right: pad + 12,
+                                child: Row(
+                                  children: [
+                                    for (final (i, a) in actions.indexed) ...[
+                                      if (i > 0) gap(6),
+                                      a,
+                                    ],
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (title != null || header != null || top != null) gap(18),
+                    for (final w in children) inset(w),
+                  ],
+                ),
+              ),
+              if (bottom != null)
+                Container(
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(26),
+                    ),
+                    boxShadow: lift(c),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: inset(
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          gutter,
+                          14,
+                          gutter,
+                          14,
+                        ),
+                        child: bottom,
                       ),
                     ),
-                  ),
-                Expanded(
-                  child: ListView(
-                    controller: controller,
-                    reverse: reverse,
-                    padding: EdgeInsets.fromLTRB(
-                      pad,
-                      0,
-                      pad,
-                      40 + (bottom == null ? under : 0),
-                    ),
-                    children: [
-                      ?header,
-                      if (title != null)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            gutter,
-                            back || actions.isNotEmpty ? 6 : 24,
-                            gutter,
-                            lead == null ? 18 : 6,
-                          ),
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              title!,
-                              style: T.title.copyWith(color: c.ink),
-                            ),
-                          ),
-                        ),
-                      if (lead != null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            gutter,
-                            0,
-                            gutter,
-                            20,
-                          ),
-                          child: Text(
-                            lead!,
-                            style: T.body.copyWith(color: c.soft),
-                          ),
-                        ),
-                      ...children,
-                    ],
                   ),
                 ),
-                if (bottom != null)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: c.ground,
-                      border: Border(top: BorderSide(color: c.line)),
-                    ),
-                    child: SafeArea(
-                      top: false,
-                      child: inset(
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            gutter,
-                            12,
-                            gutter,
-                            12,
-                          ),
-                          child: bottom,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
     );
   }
 }
+
+/// The one shadow in the app, for things that float above the page.
+List<BoxShadow> lift(Palette c) => [
+  BoxShadow(
+    color: const Color(0xFF17254A).withValues(alpha: .10),
+    blurRadius: 24,
+    offset: const Offset(0, 6),
+  ),
+];
 
 class Pad extends StatelessWidget {
   const Pad({super.key, required this.child, this.top = 0, this.bottom = 0});
@@ -184,7 +301,7 @@ class Section extends StatelessWidget {
     this.action,
     this.onAction,
     required this.children,
-    this.top = 32,
+    this.top = 26,
   });
   final String title;
   final String? action;
@@ -197,7 +314,7 @@ class Section extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
-        padding: EdgeInsets.fromLTRB(gutter, top, gutter - 8, 6),
+        padding: EdgeInsets.fromLTRB(gutter, top, gutter - 8, 8),
         child: Row(
           children: [
             Expanded(
@@ -218,20 +335,85 @@ class Section extends StatelessWidget {
   );
 }
 
-/// Rows separated by hairlines. The default way to show more than one thing.
+/// Things of one kind, together on one card.
 class Rows extends StatelessWidget {
   const Rows(this.children, {super.key, this.indent = gutter});
   final List<Widget> children;
   final double indent;
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, w) in children.indexed) ...[
-        if (i > 0) Rule(indent: indent),
-        w,
-      ],
-    ],
+  Widget build(BuildContext context) => children.isEmpty
+      ? const SizedBox.shrink()
+      : Tile(
+          pad: 0,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, w) in children.indexed) ...[
+                  if (i > 0) Rule(indent: indent - 4),
+                  w,
+                ],
+              ],
+            ),
+          ),
+        );
+}
+
+/// A white card. Everything that is not a picture or a colour sits on one.
+class Tile extends StatelessWidget {
+  const Tile({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.pad = 18,
+    this.color,
+    this.margin = const EdgeInsets.symmetric(horizontal: 14),
+    this.doodle,
+    this.label,
+  });
+  final Widget child;
+  final VoidCallback? onTap;
+  final double pad;
+  final Color? color;
+  final EdgeInsets margin;
+
+  /// One small drawing in the corner.
+  final Dood? doodle;
+  final String? label;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: Semantics(
+      button: onTap != null,
+      label: label,
+      excludeSemantics: label != null,
+      child: Material(
+        color: color ?? context.c.surface,
+        borderRadius: BorderRadius.circular(26),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              if (doodle != null)
+                Positioned(
+                  right: 12,
+                  bottom: 10,
+                  child: Doodle(
+                    doodle!,
+                    size: 40,
+                    turn: -.12,
+                    color: (color == null ? context.c.band : context.c.surface)
+                        .withValues(alpha: color == null ? 1 : .6),
+                  ),
+                ),
+              Padding(padding: EdgeInsets.all(pad), child: child),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -261,7 +443,7 @@ class Item extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: gutter, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
             if (lead != null) ...[lead!, gap(14)],
@@ -301,7 +483,7 @@ class Item extends StatelessWidget {
   }
 }
 
-/// Icon on a tint, in the shape of an arch. Never decorative on its own.
+/// Icon on a spot of colour.
 class Glyph extends StatelessWidget {
   const Glyph(
     this.icon, {
@@ -313,21 +495,15 @@ class Glyph extends StatelessWidget {
   final ToneName tone;
   final double size;
   @override
-  Widget build(BuildContext context) {
-    final t = context.c.tone(tone);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: t.tint,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(size / 2),
-          bottom: const Radius.circular(6),
-        ),
-      ),
-      child: Icon(icon, size: size * .5, color: t.deep),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: context.c.tone(tone).bold,
+      shape: BoxShape.circle,
+    ),
+    child: Icon(icon, size: size * .52, color: context.c.ink),
+  );
 }
 
 class Btn extends StatelessWidget {
@@ -350,25 +526,21 @@ class Btn extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final off = onTap == null;
-    final fill = second ? Colors.transparent : (danger ? c.danger : c.action);
+    final fill = second ? c.band : (danger ? c.danger : c.ink);
     final ink = second
         ? (danger ? c.danger : c.ink)
-        : (danger ? c.ground : c.onAction);
+        : (danger ? c.surface : c.surface);
     final b = TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        backgroundColor: off && !second ? c.band : fill,
+        backgroundColor: off ? c.band : fill,
+        disabledBackgroundColor: c.band,
         foregroundColor: ink,
         disabledForegroundColor: c.faint,
-        minimumSize: Size(small ? 0 : 64, small ? 44 : 52),
+        minimumSize: Size(small ? 0 : 64, small ? 44 : 54),
         tapTargetSize: MaterialTapTargetSize.padded,
-        padding: EdgeInsets.symmetric(horizontal: small ? 16 : 20, vertical: 8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(small ? 10 : 12),
-          side: second
-              ? BorderSide(color: off ? c.line : c.faint, width: 1.2)
-              : BorderSide.none,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: small ? 18 : 24, vertical: 8),
+        shape: const StadiumBorder(),
         textStyle: small ? T.label.copyWith(fontSize: 15) : T.strong,
       ),
       child: Row(
@@ -404,22 +576,38 @@ class Quiet extends StatelessWidget {
 }
 
 class IconAct extends StatelessWidget {
-  const IconAct(this.icon, this.label, this.onTap, {super.key, this.badge = 0});
+  const IconAct(
+    this.icon,
+    this.label,
+    this.onTap, {
+    super.key,
+    this.badge = 0,
+    this.round = false,
+  });
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final int badge;
+
+  /// On a white spot, for use on colour.
+  final bool round;
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: badge > 0 ? '$label, $badge new' : label,
     onPressed: onTap,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    style: round
+        ? IconButton.styleFrom(
+            backgroundColor: context.c.surface,
+            minimumSize: const Size(44, 44),
+          )
+        : null,
     icon: Badge(
       isLabelVisible: badge > 0,
       backgroundColor: context.c.coralDeep,
       textColor: context.c.ground,
       label: Text('$badge', textScaler: TextScaler.noScaling),
-      child: Icon(icon, size: 24, color: context.c.ink),
+      child: Icon(icon, size: round ? 22 : 24, color: context.c.ink),
     ),
   );
 }
@@ -439,7 +627,7 @@ class Pick extends StatelessWidget {
       child: Material(
         color: on ? c.ink : c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(24),
           side: BorderSide(color: on ? c.ink : c.line, width: 1.2),
         ),
         clipBehavior: Clip.antiAlias,
@@ -448,13 +636,13 @@ class Pick extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 18, color: on ? c.ground : c.soft),
+                    Icon(icon, size: 18, color: on ? c.surface : c.soft),
                     gap(6),
                   ],
                   Flexible(
@@ -463,7 +651,7 @@ class Pick extends StatelessWidget {
                       style: T.label.copyWith(
                         fontSize: 15,
                         color: on
-                            ? c.ground
+                            ? c.surface
                             : (onTap == null ? c.faint : c.ink),
                       ),
                     ),
@@ -502,10 +690,10 @@ class Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.c.tone(tone);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
         color: t.tint,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(label, style: T.label.copyWith(color: t.deep)),
     );
@@ -527,10 +715,10 @@ class Panel extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: gutter),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
     child: Material(
       color: context.c.tone(tone).tint,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(26),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -550,7 +738,7 @@ class Note extends StatelessWidget {
     final t = context.c.tone(tone);
     return Panel(
       tone: tone,
-      pad: 14,
+      pad: 16,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -566,23 +754,46 @@ class Note extends StatelessWidget {
 }
 
 class Blank extends StatelessWidget {
-  const Blank(this.title, this.text, {super.key, this.action, this.onAction});
+  const Blank(
+    this.title,
+    this.text, {
+    super.key,
+    this.action,
+    this.onAction,
+    this.doodle = Dood.boat,
+  });
   final String title, text;
   final String? action;
   final VoidCallback? onAction;
+  final Dood doodle;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(gutter, 24, gutter, 24),
+    padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: T.head.copyWith(color: context.c.ink)),
+        Container(
+          width: 104,
+          height: 104,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: context.c.amberBold,
+            shape: BoxShape.circle,
+          ),
+          child: Doodle(doodle, size: 62, color: context.c.ink, turn: -.08),
+        ),
+        gap(18),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: T.head.copyWith(color: context.c.ink),
+        ),
         gap(4),
-        Text(text, style: T.body.copyWith(color: context.c.soft)),
-        if (action != null) ...[
-          gap(16),
-          Btn(action!, onAction, small: true, second: true),
-        ],
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: T.body.copyWith(color: context.c.soft),
+        ),
+        if (action != null) ...[gap(18), Btn(action!, onAction, small: true)],
       ],
     ),
   );
@@ -690,7 +901,7 @@ class DateField extends StatelessWidget {
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: c.line, width: 1.4),
       ),
       clipBehavior: Clip.antiAlias,
@@ -763,41 +974,41 @@ class Figures extends StatelessWidget {
   const Figures(this.items, {super.key});
   final List<Figure> items;
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (_, box) {
-      final per = box.maxWidth < 420 && items.length > 3 ? 2 : items.length;
-      return Column(
-        children: [
-          for (var i = 0; i < items.length; i += per)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var j = i; j < i + per; j++) ...[
-                      if (j > i)
-                        VerticalDivider(width: 1, color: context.c.line),
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            left: j == i || per < 3 || box.maxWidth > 420
-                                ? gutter
-                                : 12,
-                            right: j == i + per - 1 ? gutter : 8,
-                          ),
-                          child: j < items.length ? items[j] : null,
+  Widget build(BuildContext context) =>
+      Tile(pad: 0, child: LayoutBuilder(builder: _build));
+
+  Widget _build(BuildContext context, BoxConstraints box) {
+    final per = box.maxWidth < 420 && items.length > 3 ? 2 : items.length;
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i += per)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + per; j++) ...[
+                    if (j > i) VerticalDivider(width: 1, color: context.c.line),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: j == i || per < 3 || box.maxWidth > 420
+                              ? gutter
+                              : 12,
+                          right: j == i + per - 1 ? gutter : 8,
                         ),
+                        child: j < items.length ? items[j] : null,
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
-        ],
-      );
-    },
-  );
+          ),
+      ],
+    );
+  }
 }
 
 class Stars extends StatelessWidget {
@@ -846,11 +1057,22 @@ Future<X?> sheet<X>(
     builder: (context, set) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
+        padding: const EdgeInsets.fromLTRB(gutter, 10, gutter, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: context.c.line,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
             Row(
               children: [
                 Expanded(

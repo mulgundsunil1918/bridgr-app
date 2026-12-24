@@ -3,9 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' show ReadContext;
 
 import '../design/kit.dart';
-import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
+import '../family/faces.dart';
 import 'account.dart';
 import 'scope.dart';
 import 'session.dart';
@@ -30,287 +30,274 @@ class Welcome extends StatelessWidget {
       context.go('/p/today');
     }
 
-    final enter = s.live
-        ? Btn(
+    void open(bool pro_) => s.live
+        ? context.push('/account?new=1&for=${pro_ ? 'provider' : 'family'}')
+        : context.push(pro_ ? '/start/provider' : '/start/family');
+
+    final people =
+        <(String, List<(String, String, Look?, IconData, VoidCallback)>)>[
+          (
+            'A family',
+            [
+              for (final f in own)
+                (f.name, 'Your family', null, Ph.heart, () => family(f.id)),
+              (
+                'Kavya and Aarav',
+                '25 weeks pregnant, with a toddler',
+                const Look(hair: Hair.bun, skin: 2, top: Color(0xFF4A86D8)),
+                Ph.heart,
+                () => family('f1'),
+              ),
+              (
+                'Meera and Diya',
+                'Home with a 9-day-old',
+                const Look(hair: Hair.long, skin: 2, baby: true),
+                Ph.heart,
+                () => family('f2'),
+              ),
+              (
+                'Nisha',
+                'Tracking her periods, hoping for a baby',
+                const Look(hair: Hair.bob, skin: 2, top: Color(0xFFE76A52)),
+                Ph.heart,
+                () => family('f3'),
+              ),
+            ],
+          ),
+          (
+            'Someone who gives care',
+            [
+              for (final p in ownPros)
+                (
+                  p.name,
+                  'Your practice',
+                  null,
+                  Ph.stethoscope,
+                  () => pro(p.id),
+                ),
+              for (final (id, what) in [
+                ('d1', 'Pregnancy doctor'),
+                ('d2', 'Child doctor'),
+                ('l1', 'Laboratory'),
+                ('c1', 'Clinic with a team'),
+                ('x1', 'Seller'),
+              ])
+                if (s.provider(id) case final p?)
+                  (
+                    p.name,
+                    what,
+                    ProviderFace.look(p),
+                    needOf(p.specialty).icon,
+                    () => pro(id),
+                  ),
+            ],
+          ),
+          (
+            'Bridgr’s own team',
+            [
+              (
+                'Operations',
+                'Check providers, watch bookings, set rates',
+                null,
+                Ph.compassTool,
+                () {
+                  context.act.enterOps();
+                  context.go('/o/overview');
+                },
+              ),
+            ],
+          ),
+        ];
+
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'For every step, someone beside you.',
+          style: T.display.copyWith(
+            fontSize: wide ? 58 : 37,
+            height: 1.04,
+            color: c.ink,
+          ),
+        ),
+        gap(10),
+        Text(
+          'Periods, pregnancy, birth and growing up. The right doctor, test or answer at every step.',
+          style: T.body.copyWith(color: c.soft),
+        ),
+        gap(20),
+        Btn('Start with my family', () => open(false), icon: PhFill.heart),
+        gap(10),
+        Btn(
+          'I give care or services',
+          () => open(true),
+          second: true,
+          icon: Ph.stethoscope,
+        ),
+        gap(4),
+        Center(
+          child: Quiet(
+            s.live ? 'Look around first' : 'Look around as someone',
+            s.live
+                ? () => context.read<Session>().look(true)
+                : () => _peek(context, people),
+          ),
+        ),
+        gap(6),
+        const Center(child: LangPick()),
+        gap(14),
+        Text(
+          '${s.live ? '' : 'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '}'
+          'Bridgr gives general information and does not replace a doctor. In an emergency call 108.',
+          textAlign: TextAlign.center,
+          style: T.small.copyWith(fontSize: 13.5, color: c.faint),
+        ),
+      ],
+    );
+    final night = Theme.of(context).brightness == Brightness.dark;
+    final top = Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: const Wordmark(size: 24),
+        ),
+        const Spacer(),
+        if (s.live)
+          Btn(
             'Sign in',
             () => context.push('/account'),
             small: true,
-            second: true,
             wide: false,
           )
-        : const LeavePreview();
-    final doors = [
-      if (s.live) ...[
-        _Door(
-          tone: ToneName.teal,
-          icon: Ph.usersThree,
-          title: 'I’m looking after my family',
-          text:
-              'Know what comes next, book care, and keep every record together.',
-          button: 'Start with my family',
-          onStart: () => context.push('/account?new=1&for=family'),
-        ),
-        _Door(
-          tone: ToneName.coral,
-          icon: Ph.firstAidKit,
-          title: 'I provide care or services',
-          text:
-              'Doctors, therapists, nurses, labs, scan centres, clinics and sellers.',
-          button: 'List my practice',
-          onStart: () => context.push('/account?new=1&for=provider'),
-        ),
-        _Door(
-          tone: ToneName.blue,
-          icon: Ph.compassTool,
-          title: 'I want to look around first',
-          text:
-              'Open a preview with sample families and providers. Nothing is saved to an account.',
-          button: 'Open the preview',
-          second: true,
-          onStart: () => context.read<Session>().look(true),
-        ),
-      ] else ...[
-        _Door(
-          tone: ToneName.teal,
-          icon: Ph.usersThree,
-          title: 'I’m looking after my family',
-          text:
-              'Know what comes next, book care, and keep every record together.',
-          button: 'Start with my family',
-          onStart: () => context.push('/start/family'),
-          samples: [
-            for (final f in own) (f.name, 'Your family', () => family(f.id)),
-            (
-              'Kavya and Aarav',
-              '25 weeks pregnant, with a toddler',
-              () => family('f1'),
-            ),
-            ('Meera and Diya', 'Home with a 9-day-old', () => family('f2')),
-          ],
-        ),
-        _Door(
-          tone: ToneName.coral,
-          icon: Ph.firstAidKit,
-          title: 'I provide care or services',
-          text:
-              'Doctors, therapists, nurses, labs, scan centres, clinics and sellers.',
-          button: 'List my practice',
-          onStart: () => context.push('/start/provider'),
-          samples: [
-            for (final p in ownPros) (p.name, 'Your practice', () => pro(p.id)),
-            ('Dr. Ananya Kulkarni', 'Obstetrician', () => pro('d1')),
-            ('Dr. Vivek Hiremath', 'Paediatrician', () => pro('d2')),
-            ('Unkal Diagnostics', 'Laboratory', () => pro('l1')),
-            ('Tungabhadra Clinic', 'Clinic with a team', () => pro('c1')),
-            ('Ilkal Baby Co.', 'Seller', () => pro('x1')),
-          ],
-        ),
-        _Door(
-          tone: ToneName.blue,
-          icon: Ph.compassTool,
-          title: 'I work at Bridgr',
-          text:
-              'Verify providers, watch bookings, set rates and answer questions.',
-          samples: [
-            (
-              'Operations',
-              'Everything across the network',
-              () {
-                context.act.enterOps();
-                context.go('/o/overview');
-              },
-            ),
-          ],
-        ),
+        else
+          const LeavePreview(),
       ],
-    ];
-
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1080),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                gutter,
-                wide ? 40 : 20,
-                gutter,
-                48 + MediaQuery.paddingOf(context).bottom,
+    );
+    final sky = c.coralBold;
+    if (wide) {
+      return Scaffold(
+        body: Row(
+          children: [
+            Expanded(
+              flex: 11,
+              child: ColoredBox(
+                color: sky,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: BridgeScene(night: night)),
+                    Positioned(left: 24, top: 24, right: 24, child: top),
+                  ],
+                ),
               ),
+            ),
+            Expanded(
+              flex: 9,
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(48),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: words,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final size = MediaQuery.sizeOf(context),
+        safe = MediaQuery.paddingOf(context);
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Container(
+            height: (size.height * .43).clamp(250.0, 420.0),
+            color: sky,
+            child: Stack(
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  runSpacing: 14,
-                  spacing: 14,
-                  children: [
-                    SizedBox(
-                      width: wide ? null : double.infinity,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Wordmark(size: 28),
-                          if (!wide) const Spacer(),
-                          if (!wide) enter,
-                        ],
-                      ),
-                    ),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      children: [const LangPick(), if (wide) enter],
-                    ),
-                  ],
-                ),
-                gap(wide ? 56 : 32),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Text(
-                    'From the first scan to the first day of school, and after.',
-                    style: T.display.copyWith(
-                      fontSize: wide ? 60 : 40,
-                      color: c.ink,
-                    ),
-                  ),
-                ),
-                gap(16),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  child: Text(
-                    'Bridgr connects mothers and children with the doctors, tests and services they need at every stage.',
-                    style: T.body.copyWith(
-                      fontSize: wide ? 20 : 18,
-                      color: c.soft,
-                    ),
-                  ),
-                ),
-                gap(28),
-                Viaduct(
-                  current: 5,
-                  progress: 0,
-                  tones: [c.teal, c.coral, c.amber, c.blue, c.teal],
-                  height: wide ? 118 : 44,
-                ),
-                Container(height: 3, color: c.ink),
-                gap(8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final st in Stage.values)
-                      Expanded(
-                        child: Text(
-                          tr(wide ? st.label : _short(st)),
-                          textAlign: TextAlign.center,
-                          style: T.label.copyWith(
-                            fontSize: wide ? 15 : 12.5,
-                            color: c.soft,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                gap(wide ? 56 : 40),
-                if (wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (i, d) in doors.indexed) ...[
-                        if (i > 0) gap(36),
-                        Expanded(child: d),
-                      ],
-                    ],
-                  )
-                else
-                  for (final d in doors) ...[d, gap(36)],
-                gap(wide ? 48 : 4),
-                Divider(color: c.line),
-                gap(12),
-                Text(
-                  '${s.live ? '' : 'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '}'
-                  'Bridgr gives general information and does not replace a doctor. In an emergency call 108.',
-                  style: T.small.copyWith(color: c.faint),
-                ),
+                Positioned.fill(child: BridgeScene(night: night)),
+                Positioned(left: 14, right: 14, top: safe.top + 12, child: top),
               ],
             ),
           ),
-        ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(gutter, 24, gutter, 20 + safe.bottom),
+            child: words,
+          ),
+        ],
       ),
     );
   }
 
-  static bool _sample(String id) =>
-      id == 'f1' || id == 'f2' || id.startsWith('z');
-  static String _short(Stage s) => switch (s) {
-    Stage.birth => 'Birth',
-    _ => s.label,
-  };
-}
-
-class _Door extends StatelessWidget {
-  const _Door({
-    required this.tone,
-    required this.icon,
-    required this.title,
-    required this.text,
-    this.button,
-    this.onStart,
-    this.samples = const [],
-    this.second = false,
-  });
-  final ToneName tone;
-  final IconData icon;
-  final String title, text;
-  final String? button;
-  final VoidCallback? onStart;
-  final bool second;
-  final List<(String, String, VoidCallback)> samples;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Column(
+  static void _peek(
+    BuildContext context,
+    List<(String, List<(String, String, Look?, IconData, VoidCallback)>)> all,
+  ) => sheet(
+    context,
+    title: 'Look around as',
+    body: (ctx, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Glyph(icon, tone: tone, size: 52),
-        ),
-        gap(14),
-        Text(title, style: T.head.copyWith(fontSize: 22, color: c.ink)),
-        gap(4),
-        Text(text, style: T.body.copyWith(color: c.soft)),
-        if (button != null) ...[gap(16), Btn(button!, onStart, second: second)],
-        if (samples.isNotEmpty) gap(18),
-        if (samples.isNotEmpty)
-          Text('Look around as', style: T.label.copyWith(color: c.faint)),
-        for (final (name, what, go) in samples)
-          InkWell(
-            onTap: go,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: c.line)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: T.strong.copyWith(color: c.ink)),
-                        Text(what, style: T.small.copyWith(color: c.soft)),
-                      ],
+        for (final (i, (group, list)) in all.indexed) ...[
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 4),
+            child: Text(group, style: T.label.copyWith(color: ctx.c.soft)),
+          ),
+          for (final (name, what, look, icon, go) in list)
+            InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                Navigator.pop(ctx);
+                go();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(
+                  children: [
+                    ArchPortrait(
+                      name: name,
+                      tone: ctx.c.tone(
+                        [ToneName.amber, ToneName.teal, ToneName.blue][i],
+                      ),
+                      size: 58,
+                      look: look,
+                      icon: look == null ? icon : null,
                     ),
-                  ),
-                  Icon(Ph.arrowRight, size: 20, color: c.tone(tone).deep),
-                ],
+                    gap(14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: T.strong.copyWith(color: ctx.c.ink),
+                          ),
+                          Text(
+                            what,
+                            style: T.small.copyWith(color: ctx.c.soft),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Ph.caretRight, size: 18, color: ctx.c.faint),
+                  ],
+                ),
               ),
             ),
-          ),
+        ],
       ],
-    );
-  }
+    ),
+  );
+
+  static bool _sample(String id) =>
+      const {'f1', 'f2', 'f3'}.contains(id) || id.startsWith('z');
 }
 
 /// Shared by listings on both sides of the marketplace.

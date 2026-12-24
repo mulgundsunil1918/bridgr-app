@@ -2,11 +2,22 @@ import 'package:flutter/material.dart';
 import '../design/icons.dart';
 
 import '../design/tokens.dart';
+import 'models.dart';
 
 /// A reason to look for care, in the words a parent would use.
 class Need {
-  const Need(this.id, this.label, this.plain, this.icon, this.tone, this.group);
-  final String id, label, plain, group;
+  const Need(
+    this.id,
+    this.label,
+    this.plain,
+    this.icon,
+    this.tone,
+    this.group,
+    this.say,
+  );
+
+  /// `label` is the professional's title; `say` is what a parent would call it.
+  final String id, label, plain, group, say;
   final IconData icon;
   final ToneName tone;
 }
@@ -21,6 +32,7 @@ const needs = <Need>[
     Ph.heartbeat,
     ToneName.teal,
     'Doctors',
+    'Pregnancy doctor',
   ),
   Need(
     'paediatrician',
@@ -29,6 +41,7 @@ const needs = <Need>[
     Ph.baby,
     ToneName.amber,
     'Doctors',
+    'Child doctor',
   ),
   Need(
     'neonatologist',
@@ -37,6 +50,7 @@ const needs = <Need>[
     Ph.babyCarriage,
     ToneName.coral,
     'Doctors',
+    'Newborn expert',
   ),
   Need(
     'specialist',
@@ -45,6 +59,7 @@ const needs = <Need>[
     _i,
     ToneName.blue,
     'Doctors',
+    'Child specialist',
   ),
   Need(
     'lactation',
@@ -53,6 +68,7 @@ const needs = <Need>[
     Ph.drop,
     ToneName.coral,
     'Support',
+    'Breast-feeding',
   ),
   Need(
     'nutrition',
@@ -61,6 +77,7 @@ const needs = <Need>[
     Ph.carrot,
     ToneName.teal,
     'Support',
+    'Food & diet',
   ),
   Need(
     'physio',
@@ -69,6 +86,7 @@ const needs = <Need>[
     Ph.personArmsSpread,
     ToneName.blue,
     'Support',
+    'Physio',
   ),
   Need(
     'nurse',
@@ -77,6 +95,7 @@ const needs = <Need>[
     Ph.firstAidKit,
     ToneName.coral,
     'Support',
+    'Nurse at home',
   ),
   Need(
     'development',
@@ -85,6 +104,7 @@ const needs = <Need>[
     Ph.puzzlePiece,
     ToneName.amber,
     'Support',
+    'Speech & play',
   ),
   Need(
     'counsellor',
@@ -93,6 +113,7 @@ const needs = <Need>[
     Ph.chatsCircle,
     ToneName.teal,
     'Support',
+    'Someone to talk to',
   ),
   Need(
     'lab',
@@ -101,6 +122,7 @@ const needs = <Need>[
     Ph.testTube,
     ToneName.blue,
     'Tests & services',
+    'Blood tests',
   ),
   Need(
     'scan',
@@ -109,6 +131,7 @@ const needs = <Need>[
     Ph.waveform,
     ToneName.teal,
     'Tests & services',
+    'Scans',
   ),
   Need(
     'vaccine',
@@ -117,6 +140,7 @@ const needs = <Need>[
     Ph.syringe,
     ToneName.amber,
     'Tests & services',
+    'Vaccines',
   ),
   Need(
     'hearing',
@@ -125,6 +149,7 @@ const needs = <Need>[
     Ph.ear,
     ToneName.blue,
     'Tests & services',
+    'Hearing test',
   ),
   Need(
     'shop',
@@ -132,6 +157,7 @@ const needs = <Need>[
     'Everyday essentials',
     Ph.shoppingBag,
     ToneName.coral,
+    'Shop',
     'Shop',
   ),
   Need(
@@ -141,11 +167,70 @@ const needs = <Need>[
     Ph.hospital,
     ToneName.blue,
     'Clinics',
+    'Clinic',
   ),
 ];
 
-Need needOf(String id) =>
-    needs.firstWhere((n) => n.id == id, orElse: () => needs.first);
+/// The same doctor as `obgyn`, asked for by a woman who is not pregnant.
+const womenNeed = Need(
+  'women',
+  'Women’s doctor',
+  'Periods, planning and everything else',
+  Ph.heart,
+  ToneName.amber,
+  'Doctors',
+  'Women’s doctor',
+);
+
+/// What a parent would call this person.
+String roleOf(Provider p) => p.specialty == 'obgyn'
+    ? 'Pregnancy and women’s doctor'
+    : needOf(p.specialty).say;
+
+/// Everyday reasons to see somebody, offered before a blank box.
+const reasons = <String, List<String>>{
+  'obgyn': [
+    'I just found out I’m pregnant',
+    'My regular check',
+    'Pain or sickness',
+    'Planning the birth',
+    'A second opinion',
+  ],
+  'women': [
+    'My periods are not regular',
+    'Painful or heavy periods',
+    'Itching or discharge',
+    'Birth control',
+    'Planning a baby',
+    'Trouble getting pregnant',
+    'A check-up',
+  ],
+  'paediatrician': [
+    'Fever, cough or cold',
+    'Loose motions or vomiting',
+    'Vaccines',
+    'Feeding or weight',
+    'Skin or rash',
+    'Growth or behaviour',
+  ],
+  'neonatologist': [
+    'Baby came early',
+    'Yellow skin',
+    'Feeding or weight',
+    'After the NICU',
+  ],
+  'lactation': ['It hurts', 'Not enough milk', 'Baby will not latch'],
+  'development': [
+    'Not talking yet',
+    'Not walking yet',
+    'Attention or behaviour',
+  ],
+  'counsellor': ['Feeling low', 'Worry or panic', 'Trouble at home'],
+};
+
+Need needOf(String id) => id == 'women'
+    ? womenNeed
+    : needs.firstWhere((n) => n.id == id, orElse: () => needs.first);
 
 const cities = [
   'Bengaluru',
@@ -156,6 +241,8 @@ const cities = [
 ];
 
 const productIcons = <String, IconData>{
+  'bag': Ph.suitcaseSimple,
+  'belt': Ph.heart,
   'package': Ph.package,
   'gift': Ph.gift,
   'towel': Ph.towel,
@@ -193,6 +280,22 @@ const dangerSigns = <String, List<Danger>>{
     Danger('Regular painful tightening before 37 weeks'),
     Danger('Fever, or a fit'),
     Danger('Cannot keep food or water down for a day'),
+  ],
+  'My periods or women’s health': [
+    Danger(
+      'Soaking a pad every hour, for 2 hours or more',
+      'Or bleeding with faintness or a racing heart.',
+    ),
+    Danger(
+      'Sharp pain low on one side, with a late or missed period',
+      'A pregnancy outside the womb needs help within hours.',
+    ),
+    Danger('Bleeding or strong pain when you know you are pregnant'),
+    Danger('Belly pain with fever and a bad-smelling discharge'),
+    Danger(
+      'Forced or unwanted sex',
+      'Any hospital must treat you at once and for free. The women’s helpline is 181.',
+    ),
   ],
   'I gave birth recently': [
     Danger('Soaking a pad in an hour, or large clots'),
@@ -247,6 +350,7 @@ const hotlines = [
   ),
   Hotline('104', 'Health helpline', 'Advice and information, Karnataka'),
   Hotline('14416', 'Tele-MANAS', 'Mental health support, 24 hours'),
+  Hotline('181', 'Women’s helpline', 'Violence or danger at home, 24 hours'),
   Hotline('1098', 'Childline', 'A child in danger or distress'),
 ];
 
@@ -267,6 +371,129 @@ class Article {
 }
 
 const articles = <Article>[
+  Article(
+    'normal-period',
+    'What is a normal period?',
+    'women',
+    2,
+    [
+      (
+        '24 to 38 days apart',
+        'Count from the first day of one to the first day of the next. A few days either way is fine.',
+      ),
+      (
+        'Up to 8 days of bleeding',
+        'Changing a full pad every 3 or 4 hours on the heavy days is usual.',
+      ),
+      (
+        'Cramps you can live with',
+        'Warmth and gentle movement help. Pain that keeps you from work or school is not something to put up with.',
+      ),
+    ],
+    'See a doctor if you soak a pad every hour, bleed between periods or after sex, or miss three periods in a row.',
+    'FIGO, 2018; ACOG',
+    'women',
+  ),
+  Article(
+    'irregular',
+    'Periods that come and go',
+    'women',
+    2,
+    [
+      (
+        'Common, and worth checking',
+        'Stress, weight changes, thyroid trouble and polycystic ovaries (PCOS) can all change your periods.',
+      ),
+      (
+        'Signs of PCOS',
+        'Periods more than 38 days apart, hair on the chin or chest, and acne that will not go.',
+      ),
+      (
+        'It can be treated',
+        'Sleep, movement and food make a real difference, and there are good medicines. Most women with PCOS can have children.',
+      ),
+    ],
+    'See a doctor if your periods are often more than 38 days apart, or have stopped for three months.',
+    'International PCOS guideline, 2023',
+    'women',
+  ),
+  Article(
+    'protection',
+    'Ways to avoid pregnancy',
+    'women',
+    3,
+    [
+      (
+        'Fit and forget',
+        'A copper-T or hormone coil works for years. Fewer than 1 in 100 women get pregnant in a year. It comes out whenever you want a baby.',
+      ),
+      (
+        'Every day, or every three months',
+        'Pills and injections work well when taken on time. A doctor checks which suits you.',
+      ),
+      (
+        'Condoms',
+        'The only one that also protects from infections. Use a new one each time, from start to finish.',
+      ),
+      (
+        'Counting days',
+        'The least reliable. About 1 in 8 women get pregnant within a year, and it only suits very regular periods.',
+      ),
+    ],
+    'Had sex without protection? See a doctor or chemist today. An emergency pill works best straight away.',
+    'WHO family planning handbook, 2022; CDC, 2024',
+    'women',
+  ),
+  Article(
+    'planning',
+    'Getting ready for a baby',
+    'women',
+    2,
+    [
+      (
+        'Folic acid first',
+        'Start before you get pregnant. Ask your doctor which one is right for you.',
+      ),
+      (
+        'One visit saves many',
+        'Check blood count, sugar, thyroid, rubella protection and any medicines you take.',
+      ),
+      (
+        'Give it time',
+        'Most couples get pregnant within a year of trying. Sex every 2 or 3 days is enough.',
+      ),
+    ],
+    'See a doctor after a year of trying, or after 6 months if you are 35 or older.',
+    'WHO preconception care; NICE CG156',
+    'women',
+  ),
+  Article(
+    'checks',
+    'Checks worth having',
+    'women',
+    2,
+    [
+      (
+        'A cervical screen from 30',
+        'It finds changes years before cancer. In India it is offered every 5 years from 30 to 65, free at many government centres.',
+      ),
+      (
+        'The HPV vaccine',
+        'It prevents most cervical cancer. Best between 9 and 14, and still useful later.',
+      ),
+      (
+        'Know your breasts',
+        'Tell a doctor about any new lump, dimple or discharge.',
+      ),
+      (
+        'Blood pressure and sugar',
+        'Once a year from 30, sooner if they run in your family.',
+      ),
+    ],
+    'See a doctor soon for bleeding after sex, or any new breast lump.',
+    'Government of India screening framework; WHO',
+    'women',
+  ),
   Article(
     'movements',
     'Your baby’s movements',

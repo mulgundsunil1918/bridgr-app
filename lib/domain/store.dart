@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'care_plan.dart';
+import 'cycle.dart';
 import 'content.dart';
 import 'models.dart';
 import 'seed.dart';
@@ -139,6 +140,52 @@ class Store extends ChangeNotifier {
   void setDone(Member m, String item, DateTime? on) =>
       change(() => on == null ? m.done.remove(item) : m.done[item] = day(on));
 
+  // ── Her cycle ────────────────────────────────────────────────────────────
+  /// The first day of a period. A second start within ten days of one already
+  /// there is a correction, not a new period.
+  void logPeriod(Member m, DateTime first, [int days = 0]) => change(() {
+    measures
+      ..removeWhere(
+        (x) =>
+            x.memberId == m.id &&
+            x.kind == 'period' &&
+            daysBetween(x.at, first).abs() < 10,
+      )
+      ..add(Measure(m.id, 'period', day(first), days.toDouble()));
+  });
+
+  void dropPeriod(Member m, DateTime first) => change(
+    () => measures.removeWhere(
+      (x) =>
+          x.memberId == m.id &&
+          x.kind == 'period' &&
+          daysBetween(x.at, first) == 0,
+    ),
+  );
+
+  void setCycle(Member m, {int? usual, CycleGoal? goal}) => change(() {
+    final was = Cycle.of(measures, m, now);
+    measures
+      ..removeWhere((x) => x.memberId == m.id && x.kind == 'cycle')
+      ..add(
+        Measure(
+          m.id,
+          'cycle',
+          now,
+          (usual ?? was.usual ?? was.length).toDouble(),
+          (goal ?? was.goal).index.toDouble(),
+        ),
+      );
+  });
+
+  void startPregnancy(Member m, DateTime due) => change(() {
+    m
+      ..edd = day(due)
+      ..birthDate = null
+      ..done.removeWhere((k, _) => k.startsWith('p.') || k.startsWith('m.'));
+    memberId = m.id;
+  });
+
   /// Birth closes the pregnancy and opens two new records: recovery for the
   /// mother and a first page for the baby.
   Member recordBirth(
@@ -181,7 +228,7 @@ class Store extends ChangeNotifier {
 
   // ── Marketplace: finding care ────────────────────────────────────────────
   bool offers(Provider p, String need) =>
-      p.specialty == need ||
+      p.specialty == (need == 'women' ? 'obgyn' : need) ||
       (need == 'vaccine' &&
           p.services.any((s) => s.name.toLowerCase().contains('vaccin'))) ||
       (need == 'scan' &&
@@ -816,7 +863,9 @@ class Store extends ChangeNotifier {
     final raw = prefs?.getString(_key);
     if (raw != null) {
       try {
-        fromJson(Map<String, dynamic>.from(jsonDecode(raw)));
+        final j = Map<String, dynamic>.from(jsonDecode(raw));
+        fromJson(j);
+        if ((j['world'] ?? 1) < _world) _catchUp();
         return;
       } catch (e) {
         debugPrint('Saved data could not be read, starting fresh: $e');
@@ -824,6 +873,43 @@ class Store extends ChangeNotifier {
       }
     }
     seed(this);
+  }
+
+  /// Which sample world the saved data came from.
+  static const _world = 2;
+
+  /// Someone who visited before gets the newer sample people and services
+  /// too, without losing anything they entered.
+  void _catchUp() {
+    final fresh = Store(clock: _clock);
+    seed(fresh);
+    final had = {for (final f in families) f.id};
+    for (final f in fresh.families.where((f) => f.id == 'f3')) {
+      if (had.contains(f.id)) continue;
+      families.add(f);
+      final ids = {for (final m in f.members) m.id};
+      measures.addAll(fresh.measures.where((x) => ids.contains(x.memberId)));
+    }
+    for (final p in providers.where((p) => p.sample)) {
+      final now = fresh.provider(p.id);
+      if (now == null) continue;
+      final names = {for (final x in p.services) x.name};
+      for (final x in now.services) {
+        if (!x.name.startsWith('Women’s') || names.contains(x.name)) continue;
+        p.services.add(
+          Service(
+            id: newId('s'),
+            name: x.name,
+            price: x.price,
+            minutes: x.minutes,
+            mode: x.mode,
+          ),
+        );
+      }
+    }
+    for (final p in products) {
+      p.icon = fresh.product(p.id)?.icon ?? p.icon;
+    }
   }
 
   void reset() {
@@ -859,6 +945,7 @@ class Store extends ChangeNotifier {
   });
 
   Json toJson() => {
+    'world': _world,
     'role': role.name,
     'familyId': familyId,
     'memberId': memberId,

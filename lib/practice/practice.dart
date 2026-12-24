@@ -6,6 +6,7 @@ import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../family/care.dart';
+import '../family/faces.dart';
 import 'workday.dart';
 
 class PracticePage extends StatelessWidget {
@@ -25,101 +26,124 @@ class PracticePage extends StatelessWidget {
     final back = byFamily.values.where((v) => v > 1).length;
     return Screen(
       back: false,
-      title: tr('Practice'),
+      width: 1040,
+      tone: n.tone,
+      art: ProviderFace.look(me) == null
+          ? null
+          : Person(ProviderFace.look(me)!, width: 124),
+      doodles: const [Dood.star],
+      title: me.name,
+      lead: n.label,
+      top: me.isLive
+          ? const Padding(
+              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 22),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Tag('Live on Bridgr', tone: ToneName.teal),
+              ),
+            )
+          : null,
       children: [
         const StatusBanner(),
-        Pad(
-          bottom: 14,
-          child: Row(
-            children: [
-              ArchPortrait(
-                name: me.name,
-                tone: c.tone(n.tone),
-                size: 84,
-                icon: me.kind == ProviderKind.person ? null : n.icon,
-              ),
-              gap(16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        Bento([
+          if (me.kind != ProviderKind.shop)
+            Cell(
+              'Reviews',
+              icon: Ph.star,
+              tone: ToneName.amber,
+              value: revs.isEmpty
+                  ? 'None yet'
+                  : (revs.fold(0, (a, r) => a + r.stars) / revs.length)
+                        .toStringAsFixed(1),
+              sub: revs.where((r) => r.reply.isEmpty).isEmpty
+                  ? 'All answered'
+                  : '${revs.where((r) => r.reply.isEmpty).length} without a reply',
+              doodle: Dood.star,
+              onTap: () => context.push('/p/reviews'),
+            ),
+          Cell(
+            'Profile',
+            icon: Ph.userCircle,
+            sub: 'How families see you',
+            doodle: Dood.heart,
+            onTap: () => context.push('/p/profile'),
+          ),
+          if (person)
+            Cell(
+              me.kind == ProviderKind.lab
+                  ? 'Tests and prices'
+                  : 'Services and prices',
+              icon: Ph.listBullets,
+              tone: ToneName.blue,
+              value: '${me.services.length}',
+              sub: me.services.isEmpty
+                  ? 'Add one so families can book'
+                  : 'from ${money(me.services.map((x) => x.price).reduce((a, b) => a < b ? a : b))}',
+              onTap: () => context.push('/p/services'),
+            ),
+          if (person)
+            Cell(
+              'Working hours',
+              icon: Ph.clock,
+              tone: ToneName.teal,
+              sub: me.hours.values.every((x) => x.isEmpty)
+                  ? 'Not set, so no one can book'
+                  : null,
+              onTap: () => context.push('/p/hours'),
+              child: Semantics(
+                label: _days(me),
+                excludeSemantics: true,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      me.name,
-                      style: T.head.copyWith(fontSize: 22, color: c.ink),
-                    ),
-                    Text(n.label, style: T.body.copyWith(color: c.soft)),
-                    if (me.isLive)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: const Tag('Live on Bridgr', tone: ToneName.teal),
+                    for (var d = 1; d <= 7; d++)
+                      Column(
+                        children: [
+                          Container(
+                            width: 13,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: (me.hours[d] ?? const []).isEmpty
+                                  ? c.surface.withValues(alpha: .5)
+                                  : c.ink,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          gap(4),
+                          Text(
+                            weekdays[d - 1][0],
+                            textScaler: TextScaler.noScaling,
+                            style: T.label.copyWith(fontSize: 13, color: c.ink),
+                          ),
+                        ],
                       ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
-        if (me.kind != ProviderKind.shop)
-          Figures([
-            Figure(
-              revs.isEmpty
-                  ? '–'
-                  : (revs.fold(0, (a, r) => a + r.stars) / revs.length)
-                        .toStringAsFixed(1),
-              'rating',
-            ),
-            Figure('${byFamily.length}', 'families seen'),
-            Figure('$back', 'came back'),
-          ]),
-        gap(8),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.userCircle),
-            title: 'Profile',
-            sub: 'How families see you',
-            go: true,
-            onTap: () => context.push('/p/profile'),
-          ),
-          if (person)
-            Item(
-              lead: const Glyph(Ph.listBullets, tone: ToneName.blue),
-              title: me.kind == ProviderKind.lab
-                  ? 'Tests and prices'
-                  : 'Services and prices',
-              sub: count(
-                me.services.length,
-                me.kind == ProviderKind.lab ? 'test' : 'service',
-              ),
-              go: true,
-              onTap: () => context.push('/p/services'),
-            ),
-          if (person)
-            Item(
-              lead: const Glyph(Ph.clock, tone: ToneName.amber),
-              title: 'Working hours',
-              sub: _days(me),
-              go: true,
-              onTap: () => context.push('/p/hours'),
             ),
           if (me.kind == ProviderKind.clinic)
-            Item(
-              lead: const Glyph(Ph.usersThree, tone: ToneName.blue),
-              title: 'Team',
-              sub:
-                  '${count(desk(s).length - 1, 'person', 'people')} working here',
-              go: true,
+            Cell(
+              'Team',
+              icon: Ph.usersThree,
+              tone: ToneName.blue,
+              value: '${desk(s).length - 1}',
+              sub: 'working here',
+              doodle: Dood.flower,
               onTap: () => context.push('/p/team'),
             ),
           if (me.kind != ProviderKind.shop)
-            Item(
-              lead: const Glyph(Ph.star, tone: ToneName.amber),
-              title: 'Reviews',
-              sub: revs.where((r) => r.reply.isEmpty).isEmpty
-                  ? 'All answered'
-                  : '${revs.where((r) => r.reply.isEmpty).length} without a reply',
-              go: true,
-              onTap: () => context.push('/p/reviews'),
+            Cell(
+              'Families seen',
+              icon: Ph.heart,
+              tone: ToneName.coral,
+              value: '${byFamily.length}',
+              sub: '$back came back',
+              doodle: Dood.heart,
+              onTap: () => context.go('/p/patients'),
             ),
+        ]),
+        gap(12),
+        Rows([
           Item(
             lead: const Glyph(Ph.question, tone: ToneName.coral),
             title: 'Ask Bridgr',
@@ -178,6 +202,8 @@ class ServicesPage extends StatelessWidget {
     final lab = me.kind == ProviderKind.lab;
     return Screen(
       home: '/p/practice',
+      tone: ToneName.blue,
+      doodles: const [Dood.leaf, Dood.star, Dood.spark],
       title: lab ? 'Tests and prices' : 'Services and prices',
       bottom: Btn(
         lab ? 'Add a test' : 'Add a service',
@@ -318,6 +344,8 @@ class HoursPage extends StatelessWidget {
     final s = context.store, c = context.c, me = s.me;
     return Screen(
       home: '/p/practice',
+      tone: ToneName.teal,
+      doodles: const [Dood.sun, Dood.moon, Dood.star],
       title: 'Working hours',
       lead:
           'Families only see times inside these hours. Close single days or times from the calendar.',
@@ -525,6 +553,8 @@ class _ProfilePageState extends State<ProfilePage> {
     return Screen(
       home: '/p/practice',
       width: 560,
+      tone: ToneName.coral,
+      doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: 'Profile',
       bottom: Btn(
         me.isLive ? tr('Save') : 'Save and send for checking',
@@ -674,6 +704,8 @@ class ReviewsPage extends StatelessWidget {
           ..sort((a, b) => b.at.compareTo(a.at));
     return Screen(
       home: '/p/practice',
+      tone: ToneName.amber,
+      doodles: const [Dood.star, Dood.heart, Dood.sun],
       title: 'Reviews',
       lead: 'Only families who completed a visit can write one.',
       children: [
@@ -744,6 +776,8 @@ class TeamPage extends StatelessWidget {
         .toList();
     return Screen(
       home: '/p/practice',
+      tone: ToneName.blue,
+      doodles: const [Dood.flower, Dood.heart, Dood.star],
       title: 'Team',
       lead: 'Bookings for everyone here appear on the clinic’s day list.',
       children: [

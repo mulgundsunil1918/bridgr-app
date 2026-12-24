@@ -16,10 +16,14 @@ class _Tab {
 const _family = [
   _Tab('/f/today', 'Today', Ph.sunHorizon, PhFill.sunHorizon),
   _Tab('/f/journey', 'Journey', Ph.path, PhFill.path),
+  _Tab('/f/tools', 'Tools', Ph.compassTool, Ph.compassTool),
   _Tab('/f/care', 'Care', Ph.stethoscope, PhFill.stethoscope),
   _Tab('/f/shop', 'Shop', Ph.bag, PhFill.bag),
-  _Tab('/f/family', 'Family', Ph.usersThree, PhFill.usersThree),
 ];
+
+/// On a wide screen there is room for this beside the others. On a phone it
+/// opens from the faces at the top of Today.
+const _home = _Tab('/f/family', 'Family', Ph.usersThree, PhFill.usersThree);
 const _person = [
   _Tab('/p/today', 'Today', Ph.listChecks, PhFill.listChecks),
   _Tab('/p/calendar', 'Calendar', Ph.calendarBlank, PhFill.calendarBlank),
@@ -55,6 +59,7 @@ class Shell extends StatelessWidget {
       _ => _family,
     };
     final at = tabs.indexWhere((t) => t.path == path);
+    final side = [...tabs, if (tabs == _family) _home];
     int badge(_Tab t) => switch (t.path) {
       '/o/verify' =>
         s.providers.where((p) => p.status == Verification.submitted).length,
@@ -68,7 +73,7 @@ class Shell extends StatelessWidget {
           children: [
             Container(
               width: 232,
-              color: c.band,
+              color: c.surface,
               child: SafeArea(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 22, 12, 16),
@@ -85,8 +90,13 @@ class Shell extends StatelessWidget {
                         _ => s.family.name,
                       }, style: T.small.copyWith(color: c.soft)),
                     ),
-                    for (final (i, t) in tabs.indexed)
-                      _Side(t, i == at, badge(t), () => context.go(t.path)),
+                    for (final t in side)
+                      _Side(
+                        t,
+                        t.path == path,
+                        badge(t),
+                        () => context.go(t.path),
+                      ),
                     gap(20),
                     if (s.role == Role.family) ...[
                       Btn(
@@ -124,31 +134,97 @@ class Shell extends StatelessWidget {
     }
 
     return Scaffold(
+      extendBody: true,
       body: child,
-      bottomNavigationBar: at < 0
+      bottomNavigationBar: at < 0 && path != '/f/family'
           ? null
-          : Container(
-              decoration: BoxDecoration(
-                color: c.ground,
-                border: Border(top: BorderSide(color: c.line)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    for (final (i, t) in tabs.indexed)
-                      Expanded(
-                        child: _Bottom(
-                          t,
-                          i == at,
-                          badge(t),
-                          () => context.go(t.path),
+          : SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 12),
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(34),
+                  boxShadow: lift(c),
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Row(
+                    children: [
+                      for (final (i, t) in tabs.indexed)
+                        Expanded(
+                          child: t.path == '/f/tools'
+                              ? _Middle(t, i == at, () => context.go(t.path))
+                              : _Bottom(
+                                  t,
+                                  i == at,
+                                  badge(t),
+                                  () => context.go(t.path),
+                                ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// The raised button in the middle: log something, or work something out.
+class _Middle extends StatelessWidget {
+  const _Middle(this.tab, this.on, this.onTap);
+  final _Tab tab;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      selected: on,
+      button: true,
+      label: tr(tab.label),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Transform.translate(
+              offset: const Offset(0, -9),
+              child: Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? c.coralBold : c.ink,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.surface, width: 3),
+                ),
+                child: Doodle(
+                  Dood.spark,
+                  size: 34,
+                  pen: 9,
+                  color: on ? c.ink : c.amberBold,
+                ),
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -8),
+              child: Text(
+                tr(tab.label),
+                maxLines: 1,
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.2),
+                style: T.label.copyWith(fontSize: 13, color: c.ink),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -168,8 +244,8 @@ class _Side extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 2),
         child: Material(
-          color: on ? c.tealTint : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          color: on ? c.amberBold : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -180,13 +256,13 @@ class _Side extends StatelessWidget {
                   Icon(
                     on ? tab.on : tab.icon,
                     size: 22,
-                    color: on ? c.tealDeep : c.soft,
+                    color: on ? c.ink : c.soft,
                   ),
                   gap(12),
                   Expanded(
                     child: Text(
                       tr(tab.label),
-                      style: T.strong.copyWith(color: on ? c.tealDeep : c.ink),
+                      style: T.strong.copyWith(color: c.ink),
                     ),
                   ),
                   if (badge > 0)
@@ -215,8 +291,9 @@ class _Bottom extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(28),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(2, 9, 2, 8),
+          padding: const EdgeInsets.fromLTRB(2, 9, 2, 9),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -225,10 +302,21 @@ class _Bottom extends StatelessWidget {
                 backgroundColor: c.coralDeep,
                 textColor: c.ground,
                 label: Text('$badge', textScaler: TextScaler.noScaling),
-                child: Icon(
-                  on ? tab.on : tab.icon,
-                  size: 25,
-                  color: on ? c.action : c.faint,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: on ? c.amberBold : c.amberBold.withValues(alpha: 0),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    on ? tab.on : tab.icon,
+                    size: 24,
+                    color: on ? c.ink : c.faint,
+                  ),
                 ),
               ),
               gap(3),
@@ -241,7 +329,7 @@ class _Bottom extends StatelessWidget {
                 ).clamp(maxScaleFactor: 1.2),
                 style: T.label.copyWith(
                   fontSize: 13,
-                  color: on ? c.action : c.faint,
+                  color: on ? c.ink : c.faint,
                 ),
               ),
             ],

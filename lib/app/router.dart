@@ -6,13 +6,16 @@ import '../design/kit.dart';
 import '../domain/store.dart';
 import '../family/booking.dart';
 import '../family/care.dart';
+import '../family/cycle.dart';
 import '../family/diary.dart';
 import '../family/journey.dart';
 import '../family/more.dart';
 import '../family/people.dart';
 import '../family/records.dart';
+import '../family/shared.dart';
 import '../family/shop.dart';
 import '../family/today.dart';
+import '../family/tools.dart';
 import '../family/tracking.dart';
 import '../ops/ops.dart';
 import '../practice/calendar.dart';
@@ -83,6 +86,7 @@ GoRouter buildRouter(Store store, String? at) {
           tab('/f/today', (_) => const TodayPage()),
           tab('/f/journey', (_) => const JourneyPage()),
           tab('/f/care', (_) => const CarePage()),
+          tab('/f/tools', (_) => const ToolsPage()),
           tab('/f/shop', (_) => const ShopPage()),
           tab('/f/family', (_) => const FamilyPage()),
           page(
@@ -91,23 +95,29 @@ GoRouter buildRouter(Store store, String? at) {
               need: q(s, 'need'),
               text: q(s, 'q') ?? '',
               plan: q(s, 'plan'),
+              about: q(s, 'about'),
             ),
           ),
           page(
             '/f/provider/:id',
-            (s) => ProviderPage(id(s), plan: q(s, 'plan')),
+            (s) =>
+                ProviderPage(id(s), plan: q(s, 'plan'), about: q(s, 'about')),
           ),
           page(
             '/f/book/:id',
-            (s) =>
-                BookPage(id(s), service: q(s, 'service'), plan: q(s, 'plan')),
+            (s) => BookPage(
+              id(s),
+              service: q(s, 'service'),
+              plan: q(s, 'plan'),
+              about: q(s, 'about'),
+            ),
           ),
           page('/f/bookings', (_) => const BookingsPage()),
           page('/f/booking/:id', (s) => BookingPage(id(s))),
           page('/f/week/:id', (s) => WeekPage(int.tryParse(id(s)) ?? 8)),
           page('/f/arrived', (_) => const ArrivedPage()),
           page('/f/member/:id', (s) => MemberPage(id(s))),
-          page('/f/add', (_) => const AddMemberPage()),
+          page('/f/add', (s) => AddMemberPage(who: q(s, 'who') ?? 'child')),
           page('/f/records', (_) => const RecordsPage()),
           page('/f/record/:id', (s) => RecordPage(id(s))),
           page('/f/summary/:id', (s) => SummaryPage(id(s))),
@@ -117,6 +127,20 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/milestones/:id', (s) => MilestonesPage(id(s))),
           page('/f/diary/:id', (s) => DiaryPage(id(s))),
           page('/f/health', (_) => const HealthPage()),
+          page('/f/period', (_) => const PeriodPage()),
+          page(
+            '/f/calc/:id',
+            (s) => switch (id(s)) {
+              'due' => const DueCalc(),
+              'vaccines' => const VaccineCalc(),
+              'growth' => const GrowthCalc(),
+              'fertile' => const FertileCalc(),
+              'weight' => const GainCalc(),
+              'early' => const EarlyCalc(),
+              'height' => const HeightCalc(),
+              _ => const Missing(home: '/f/tools'),
+            },
+          ),
           page('/f/mood', (_) => const MoodPage()),
           page('/f/contractions', (_) => const ContractionsPage()),
           page('/f/reminders', (_) => const RemindersPage()),

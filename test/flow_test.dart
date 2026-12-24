@@ -22,11 +22,11 @@ void main() {
   }
 
   Future<void> reach(WidgetTester t, Finder f) async {
-    await t.scrollUntilVisible(
-      f.first,
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
+    for (var i = 0; i < 40 && f.evaluate().isEmpty; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -250));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(f.first);
     await t.pumpAndSettle();
   }
 
@@ -40,15 +40,16 @@ void main() {
     final s = fresh();
     await t.pumpWidget(BridgrApp(s));
     await t.pumpAndSettle();
-    await reach(t, find.text('Kavya and Aarav'));
+    await tap(t, find.text('Look around as someone'));
     await tap(t, find.text('Kavya and Aarav'));
     expect(find.text('25 weeks'), findsOneWidget);
 
     await tap(t, find.text('Care'));
-    await tap(t, find.text('Obstetrician & gynaecologist'));
+    await tap(t, find.text('Pregnancy doctor'));
     await tap(t, find.text('Dr. Ananya Kulkarni'));
     await tap(t, find.widgetWithText(Btn, 'Book'));
     final n = s.bookings.length;
+    await reach(t, find.text('Tomorrow'));
     await tap(t, find.text('Tomorrow'));
     final slot = find.byWidgetPredicate(
       (w) => w is Pick && w.label.endsWith(' am'),

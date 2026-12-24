@@ -74,12 +74,15 @@ class _DiaryPageState extends State<DiaryPage> {
 
     return Screen(
       home: '/f/today',
+      tone: ToneName.blue,
+      doodles: const [Dood.moon, Dood.star],
       title: '${m.name}’s diary',
       actions: [
         IconAct(
           s.dusk ? Ph.sun : Ph.moon,
           s.dusk ? 'Day colours' : 'Night colours',
           () => context.act.change(() => s.dusk = !s.dusk),
+          round: true,
         ),
       ],
       children: [
@@ -221,71 +224,69 @@ class _Track extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c, t = c.tone(tone);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Panel(
-        tone: tone,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 28, color: t.deep),
-                gap(12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: T.head.copyWith(color: c.ink)),
-                      Text(
-                        sub,
-                        style: T.small.copyWith(
-                          color: t.deep,
-                          fontWeight: live ? FontWeight.w700 : null,
-                        ),
+    return Tile(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      color: t.bold,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Glyph(icon, tone: ToneName.plain),
+              gap(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: T.head.copyWith(color: c.ink)),
+                    Text(
+                      sub,
+                      style: T.small.copyWith(
+                        color: c.ink,
+                        fontWeight: live ? FontWeight.w700 : null,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            if (hint != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(hint!, style: T.small.copyWith(color: c.ink)),
               ),
-            gap(14),
-            Row(
-              children: [
-                for (final (i, (label, go)) in actions.indexed) ...[
-                  if (i > 0) gap(8),
-                  Expanded(
-                    child: Material(
-                      color: live ? t.deep : c.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: go,
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 60),
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.all(4),
-                          child: Text(
-                            label,
-                            textAlign: TextAlign.center,
-                            style: T.strong.copyWith(
-                              color: live ? c.ground : t.deep,
-                            ),
+            ],
+          ),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(hint!, style: T.small.copyWith(color: c.ink)),
+            ),
+          gap(14),
+          Row(
+            children: [
+              for (final (i, (label, go)) in actions.indexed) ...[
+                if (i > 0) gap(8),
+                Expanded(
+                  child: Material(
+                    color: live ? c.ink : c.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: go,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 60),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(4),
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: T.strong.copyWith(
+                            color: live ? c.surface : c.ink,
                           ),
                         ),
                       ),
                     ),
                   ),
-                ],
+                ),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }

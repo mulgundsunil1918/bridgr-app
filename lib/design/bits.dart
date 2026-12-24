@@ -1,0 +1,331 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'kit.dart';
+
+/// Cards of different heights, packed into as many columns as fit.
+class Bento extends StatelessWidget {
+  const Bento(this.children, {super.key, this.min = 158, this.gapSize = 10});
+  final List<Widget> children;
+  final double min, gapSize;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    child: LayoutBuilder(
+      builder: (_, box) {
+        final k = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final n = (box.maxWidth / (min * math.max(1, k * .82))).floor().clamp(
+          1,
+          4,
+        );
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < n; i++) ...[
+              if (i > 0) gap(gapSize),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = i; j < children.length; j += n) ...[
+                      if (j >= n) gap(gapSize),
+                      children[j],
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// One living fact: what it is, how it stands, and a picture of it.
+class Cell extends StatelessWidget {
+  const Cell(
+    this.title, {
+    super.key,
+    this.value,
+    this.sub,
+    this.tone,
+    this.doodle,
+    this.child,
+    this.onTap,
+    this.icon,
+    this.tall = false,
+  });
+  final String title;
+  final String? value, sub;
+
+  /// Fills the card. Left out, the card is white.
+  final ToneName? tone;
+  final Dood? doodle;
+  final Widget? child;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final bool tall;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Tile(
+      margin: EdgeInsets.zero,
+      pad: 16,
+      color: tone == null ? null : c.tone(tone!).bold,
+      doodle: doodle,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: tall ? 158 : 104,
+          minWidth: double.infinity,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: c.ink),
+                  gap(7),
+                ],
+                Expanded(
+                  child: Text(
+                    title,
+                    style: T.label.copyWith(fontSize: 14.5, color: c.ink),
+                  ),
+                ),
+              ],
+            ),
+            if (value != null) ...[
+              gap(8),
+              Text(
+                value!,
+                style: T.title.copyWith(
+                  fontSize: 25,
+                  height: 1.1,
+                  color: c.ink,
+                ),
+              ),
+            ],
+            if (sub != null) ...[
+              gap(4),
+              Text(
+                sub!,
+                style: T.small.copyWith(
+                  height: 1.3,
+                  color: tone == null ? c.soft : c.ink,
+                ),
+              ),
+            ],
+            if (child != null) ...[gap(10), child!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Cards side by side, to be swiped. All are as tall as the tallest.
+class Deck extends StatelessWidget {
+  const Deck(this.children, {super.key, this.width = 312});
+  final List<Widget> children;
+  final double width;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) {
+      final one = children.length == 1;
+      final w = one ? box.maxWidth - 28 : math.min(width, box.maxWidth - 56);
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, x) in children.indexed) ...[
+                if (i > 0) gap(10),
+                SizedBox(width: w, child: x),
+              ],
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// A round button with a word under it.
+class Bubble extends StatelessWidget {
+  const Bubble(
+    this.label,
+    this.icon,
+    this.tone,
+    this.onTap, {
+    super.key,
+    this.size = 62,
+    this.width = 84,
+    this.doodle,
+  });
+  final String label;
+  final IconData icon;
+  final ToneName tone;
+  final VoidCallback onTap;
+  final double size, width;
+
+  /// Drawn in place of the icon.
+  final Dood? doodle;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: SizedBox(
+          width: width,
+          child: Column(
+            children: [
+              gap(4),
+              Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.tone(tone).bold,
+                  shape: BoxShape.circle,
+                ),
+                child: doodle != null
+                    ? Doodle(doodle!, size: size * .58, color: c.ink)
+                    : Icon(icon, size: size * .46, color: c.ink),
+              ),
+              gap(7),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: T.small.copyWith(
+                  fontSize: 14,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  color: c.ink,
+                ),
+              ),
+              gap(6),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A line that only shows which way things are going.
+class Spark extends StatelessWidget {
+  const Spark(this.values, {super.key, this.tone = ToneName.teal, this.low});
+  final List<double> values;
+
+  /// A second line, such as the lower blood pressure number.
+  final List<double>? low;
+  final ToneName tone;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: const Size(double.infinity, 46),
+      painter: _Spark(
+        [values, ?low],
+        context.c.tone(tone).mark,
+        context.c.surface,
+      ),
+    ),
+  );
+}
+
+class _Spark extends CustomPainter {
+  _Spark(this.sets, this.color, this.back);
+  final List<List<double>> sets;
+  final Color color, back;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final all = sets.expand((x) => x);
+    if (all.isEmpty) return;
+    final lo = all.reduce(math.min), hi = all.reduce(math.max);
+    double y(double v) => hi == lo
+        ? size.height / 2
+        : 7 + (size.height - 14) * (1 - (v - lo) / (hi - lo));
+    for (final set in sets) {
+      double x(int i) => set.length == 1
+          ? size.width - 8
+          : 6 + (size.width - 14) * i / (set.length - 1);
+      final p = Path()..moveTo(x(0), y(set[0]));
+      for (var i = 1; i < set.length; i++) {
+        final mid = (x(i - 1) + x(i)) / 2;
+        p.cubicTo(mid, y(set[i - 1]), mid, y(set[i]), x(i), y(set[i]));
+      }
+      canvas.drawPath(
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5
+          ..strokeCap = StrokeCap.round
+          ..color = color,
+      );
+      final end = Offset(x(set.length - 1), y(set.last));
+      canvas.drawCircle(end, 7, Paint()..color = back);
+      canvas.drawCircle(end, 5, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Spark o) => true;
+}
+
+/// Part of a whole, drawn as a ring with something in the middle.
+class Ring extends StatelessWidget {
+  const Ring(
+    this.part, {
+    super.key,
+    this.size = 84,
+    this.pen = 11,
+    this.tone = ToneName.teal,
+    this.child,
+  });
+  final double part, size, pen;
+  final ToneName tone;
+  final Widget? child;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _Ring(
+        part.clamp(0, 1),
+        context.c.tone(tone).mark,
+        context.c.tone(tone).tint,
+        pen,
+      ),
+      child: Center(child: child),
+    ),
+  );
+}
+
+class _Ring extends CustomPainter {
+  _Ring(this.part, this.on, this.off, this.pen);
+  final double part, pen;
+  final Color on, off;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = (Offset.zero & size).deflate(pen / 2);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = pen;
+    canvas.drawArc(r, 0, math.pi * 2, false, p..color = off);
+    if (part > 0) {
+      canvas.drawArc(r, -math.pi / 2, math.pi * 2 * part, false, p..color = on);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ring o) => o.part != part || o.on != on;
+}

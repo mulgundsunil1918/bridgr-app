@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'art.dart';
 import 'tokens.dart';
 
 /// Bridgr's one recurring picture: a span between two banks. The solid part is
@@ -283,7 +284,9 @@ class ArchPortrait extends StatelessWidget {
     required this.tone,
     this.size = 52,
     this.icon,
+    this.look,
   });
+  final Look? look;
   final String name;
   final Tone tone;
   final double size;
@@ -302,29 +305,24 @@ class ArchPortrait extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
+    child: Arch(
+      color: tone.bold,
       width: size * .86,
       height: size,
-      alignment: const Alignment(0, .25),
-      clipBehavior: Clip.antiAlias,
-      foregroundDecoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [tone.mark, tone.mark, tone.mark.withValues(alpha: 0)],
-          stops: const [0, .055, .055],
-        ),
-      ),
-      decoration: BoxDecoration(
-        color: tone.tint,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(size)),
-      ),
-      child: icon != null
-          ? Icon(icon, size: size * .42, color: tone.deep)
-          : Text(
-              initials(name),
-              textScaler: TextScaler.noScaling,
-              style: T.strong.copyWith(fontSize: size * .33, color: tone.deep),
+      child: look != null
+          ? Person(look!, width: size * .8)
+          : Align(
+              alignment: const Alignment(0, .3),
+              child: icon != null
+                  ? Icon(icon, size: size * .44, color: context.c.ink)
+                  : Text(
+                      initials(name),
+                      textScaler: TextScaler.noScaling,
+                      style: T.strong.copyWith(
+                        fontSize: size * .33,
+                        color: context.c.ink,
+                      ),
+                    ),
             ),
     ),
   );

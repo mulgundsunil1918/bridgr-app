@@ -1,0 +1,165 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:bridgr/domain/store.dart';
+import 'package:bridgr/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'help.dart';
+import 'screens.dart';
+
+/// Pictures of the main screens, for looking at a design change all at once:
+/// OUT=/some/folder flutter test test/gallery.dart
+/// Optional: SIZE=390x844, SCROLL=600, DUSK=1, ONLY=/f/today,/f/care
+void main() {
+  final env = Platform.environment, out = env['OUT'];
+  if (out == null) return;
+  final wh = (env['SIZE'] ?? '390x844').split('x').map(double.parse).toList();
+  final scroll = double.parse(env['SCROLL'] ?? '0');
+  final only = env['ONLY']?.split(',');
+  setUpAll(() async {
+    await fonts();
+    for (final f in ['Ph', 'PhFill']) {
+      final x = File('assets/icons/$f.ttf').readAsBytes();
+      await (FontLoader(f)..addFont(x.then(ByteData.sublistView))).load();
+    }
+    Directory(out).createSync(recursive: true);
+  });
+  void none(Store s) => s.leave();
+  void kavya(Store s) => s.enterFamily('f1');
+  void kid(Store s) {
+    s.enterFamily('f1');
+    s.memberId = s.family.children.first.id;
+  }
+
+  void nisha(Store s) => s.enterFamily('f3');
+  void meera(Store s) {
+    s.enterFamily('f2');
+    s.memberId = 'm3';
+  }
+
+  void diya(Store s) => s.enterFamily('f2');
+  void doc(Store s) => s.enterProvider('d1');
+  void shop(Store s) => s.enterProvider('x1');
+  void ops(Store s) => s.enterOps();
+  final shots = <(String, String, void Function(Store))>[
+    ('welcome', '/', none),
+    ('startf', '/start/family', none),
+    ('startp', '/start/provider', none),
+    ('today', '/f/today', kavya),
+    ('todaykid', '/f/today', kid),
+    ('todaynisha', '/f/today', nisha),
+    ('todaymeera', '/f/today', meera),
+    ('todaydiya', '/f/today', diya),
+    ('tools', '/f/tools', kavya),
+    ('toolsnisha', '/f/tools', nisha),
+    ('period', '/f/period', nisha),
+    for (final x in [
+      'due',
+      'vaccines',
+      'growth',
+      'fertile',
+      'weight',
+      'early',
+      'height',
+    ])
+      ('calc$x', '/f/calc/$x', x == 'due' || x == 'fertile' ? nisha : kavya),
+    ('journeykid', '/f/journey', kid),
+    ('journeynisha', '/f/journey', nisha),
+    ('findwomen', '/f/find?need=women', nisha),
+    ('journey', '/f/journey', kavya),
+    ('care', '/f/care', kavya),
+    ('find', '/f/find?need=scan', kavya),
+    ('provider', '/f/provider/d1', kavya),
+    ('book', '/f/book/d1', kavya),
+    ('shop', '/f/shop', kavya),
+    ('product', '/f/product/g1', kavya),
+    ('family', '/f/family', kavya),
+    ('records', '/f/records', kavya),
+    ('help', '/f/help', kavya),
+    ('alerts', '/f/alerts', kavya),
+    ('messages', '/f/messages', kavya),
+    ('bookings', '/f/bookings', kavya),
+    ('settings', '/f/settings', kavya),
+    ('learn', '/f/learn', kavya),
+    ('ptoday', '/p/today', doc),
+    ('pcal', '/p/calendar', doc),
+    ('ppat', '/p/patients', doc),
+    ('pearn', '/p/earnings', doc),
+    ('pprac', '/p/practice', doc),
+    ('sorders', '/p/today', shop),
+    ('sprod', '/p/products', shop),
+    ('oover', '/o/overview', ops),
+    ('overify', '/o/verify', ops),
+    ('oact', '/o/activity', ops),
+    ('osup', '/o/supply', ops),
+    ('orates', '/o/rates', ops),
+    for (final x in ['vaccines', 'growth', 'milestones', 'diary', 'member'])
+      (x, '/f/$x/{kid}', kid),
+    ('health', '/f/health', kavya),
+    ('mood', '/f/mood', kavya),
+    ('timer', '/f/contractions', kavya),
+    ('reminders', '/f/reminders', kavya),
+    ('week', '/f/week/25', kavya),
+    ('booking', '/f/booking/{visit}', kavya),
+    ('arrived', '/f/arrived', kavya),
+    ('article', '/f/learn/normal-period', nisha),
+    ('pvisit', '/p/booking/{visit}', doc),
+    ('ppatient', '/p/patient/m1', doc),
+    ('summary', '/f/summary/m1', kavya),
+    ('chat', '/f/chat/d1', kavya),
+    ('add', '/f/add', kavya),
+  ];
+  for (final (name, at, enter) in shots) {
+    if (only != null && !only.contains(name)) continue;
+    testWidgets(name, (t) async {
+      t.view
+        ..physicalSize = Size(wh[0], wh[1])
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final s = fresh();
+      enter(s);
+      s.dusk = env['DUSK'] != null;
+      final key = GlobalKey();
+      final to = at
+          .replaceAll(
+            '{kid}',
+            at.contains('{kid}') ? s.family.children.first.id : '',
+          )
+          .replaceAll(
+            '{visit}',
+            s.bookings
+                .lastWhere((b) => b.memberId == 'm1' && b.providerId == 'd1')
+                .id,
+          );
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: BridgrApp(s, at: to),
+        ),
+      );
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 2));
+      if (scroll > 0) {
+        await t.drag(
+          find.byType(Scrollable).last,
+          Offset(0, -scroll),
+          warnIfMissed: false,
+        );
+        await t.pump(const Duration(seconds: 1));
+      }
+      final box =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await t.runAsync(() async {
+        final img = await box.toImage(pixelRatio: 1.5);
+        final b = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('$out/$name.png').writeAsBytesSync(b!.buffer.asUint8List());
+      });
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
+    });
+  }
+}

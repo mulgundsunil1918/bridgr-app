@@ -42,8 +42,17 @@ class _VisitPageState extends State<VisitPage> {
     final writing = b.status == BookingStatus.started;
     return Screen(
       home: '/p/today',
+      tone: m == null ? ToneName.plain : toneOf(m, s.now),
+      art: m == null ? null : Person(lookOf(m, s.now), width: 116),
       title: m?.name ?? 'Removed',
       lead: '${b.what}, ${When.bothIn(b.start, s.now)}',
+      top: Padding(
+        padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 20),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Tag(label, tone: tone),
+        ),
+      ),
       bottom: switch (b.status) {
         BookingStatus.requested => Row(
           children: [
@@ -81,15 +90,8 @@ class _VisitPageState extends State<VisitPage> {
         _ => null,
       },
       children: [
-        Pad(
-          bottom: 14,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Tag(label, tone: tone),
-          ),
-        ),
         if (writing) ...[
-          Pad(
+          Tile(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -159,21 +161,24 @@ class _VisitPageState extends State<VisitPage> {
           gap(12),
         ],
         if (b.mode == Mode.video && b.status.isOpen) VideoLink(b, key: link),
-        if (b.reason.isNotEmpty) Pad(child: FactRow(Ph.note, b.reason)),
-        Pad(
-          child: FactRow(
-            b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
-            b.mode == Mode.home ? b.address : b.mode.label,
+        gap(12),
+        Tile(
+          child: Column(
+            children: [
+              if (b.reason.isNotEmpty) FactRow(Ph.note, b.reason),
+              FactRow(
+                b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
+                b.mode == Mode.home ? b.address : b.mode.label,
+              ),
+              FactRow(
+                Ph.wallet,
+                '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : 'collect at the visit')}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
+              ),
+              if (f != null && f.phone.isNotEmpty)
+                FactRow(Ph.phone, '+91 ${f.phone}'),
+            ],
           ),
         ),
-        Pad(
-          child: FactRow(
-            Ph.wallet,
-            '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : 'collect at the visit')}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
-          ),
-        ),
-        if (f != null && f.phone.isNotEmpty)
-          Pad(child: FactRow(Ph.phone, '+91 ${f.phone}')),
         if (m != null && f != null) SharedRecords(f, m),
         gap(20),
         Pad(
@@ -452,6 +457,8 @@ class PatientPage extends StatelessWidget {
     if (f == null || m == null) return const Missing(home: '/p/patients');
     return Screen(
       home: '/p/patients',
+      tone: toneOf(m, s.now),
+      art: Person(lookOf(m, s.now), width: 116),
       title: m.name,
       lead: 'Family of ${f.name}, ${f.city}',
       children: [

@@ -46,32 +46,90 @@ class _EarningsPageState extends State<EarningsPage> {
     return Screen(
       back: false,
       width: 820,
+      tone: ToneName.amber,
+      doodles: const [Dood.star],
       title: tr('Earnings'),
-      children: [
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                i == 7 ? 'This week so far' : 'Week of ${When.date(from)}',
-                style: T.body.copyWith(color: c.soft),
-              ),
-              Text(money(weeks[i].$2), style: T.display.copyWith(color: c.ink)),
-              Text(
-                '${money(eight)} in eight weeks',
-                style: T.small.copyWith(color: c.soft),
-              ),
-            ],
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Pad(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  i == 7 ? 'This week so far' : 'Week of ${When.date(from)}',
+                  style: T.body.copyWith(color: c.ink),
+                ),
+                Text(
+                  money(weeks[i].$2),
+                  style: T.display.copyWith(color: c.ink),
+                ),
+                Text(
+                  '${money(eight)} in eight weeks',
+                  style: T.small.copyWith(color: c.ink),
+                ),
+              ],
+            ),
           ),
-        ),
-        gap(20),
-        Pad(child: WeekBars(weeks, i, (x) => setState(() => pick = x))),
+          gap(18),
+          Pad(
+            bottom: 18,
+            child: WeekBars(
+              weeks,
+              i,
+              (x) => setState(() => pick = x),
+              bold: true,
+            ),
+          ),
+        ],
+      ),
+      children: [
         Section(
           'How it adds up',
+          top: 4,
           children: [
-            Pad(
+            Tile(
               child: Column(
                 children: [
+                  if (gross > 0)
+                    ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: gross - fee,
+                              child: Container(
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  color: c.teal,
+                                  borderRadius: const BorderRadius.horizontal(
+                                    left: Radius.circular(8),
+                                    right: Radius.circular(3),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (fee > 0) ...[
+                              gap(2),
+                              Expanded(
+                                flex: fee,
+                                child: Container(
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                    color: c.plainBold,
+                                    borderRadius: const BorderRadius.horizontal(
+                                      left: Radius.circular(3),
+                                      right: Radius.circular(8),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                   MoneyRow('Charged to families', gross),
                   MoneyRow('Bridgr’s share', fee, minus: true),
                   MoneyRow('You keep', gross - fee, strong: true),
@@ -103,6 +161,7 @@ class _EarningsPageState extends State<EarningsPage> {
             Rows([
               for (final b in visits.take(20))
                 Item(
+                  lead: BookedFace(b),
                   title: patient(s, b),
                   sub: '${b.what}, ${When.nearIn(b.start, s.now)}',
                   trail: Text(
@@ -131,7 +190,16 @@ class _EarningsPageState extends State<EarningsPage> {
 
 /// One series, so no legend; the chosen week is dark and labelled.
 class WeekBars extends StatelessWidget {
-  const WeekBars(this.weeks, this.on, this.onPick, {super.key});
+  const WeekBars(
+    this.weeks,
+    this.on,
+    this.onPick, {
+    super.key,
+    this.bold = false,
+  });
+
+  /// Standing on a full colour.
+  final bool bold;
   final List<(DateTime, int)> weeks;
   final int on;
   final ValueChanged<int> onPick;
@@ -163,14 +231,19 @@ class WeekBars extends StatelessWidget {
                           margin: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: BoxDecoration(
                             color: i == on
-                                ? c.action
-                                : c.teal.withValues(alpha: .4),
+                                ? (bold ? c.ink : c.action)
+                                : (bold
+                                      ? c.surface.withValues(alpha: .75)
+                                      : c.teal.withValues(alpha: .4)),
                             borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
+                              top: Radius.circular(8),
                             ),
                           ),
                         ),
-                        Container(height: 2, color: c.line),
+                        Container(
+                          height: 2,
+                          color: bold ? c.ink.withValues(alpha: .3) : c.line,
+                        ),
                         gap(6),
                         Text(
                           When.date(d),
@@ -180,7 +253,7 @@ class WeekBars extends StatelessWidget {
                           textScaler: TextScaler.noScaling,
                           style: T.label.copyWith(
                             fontSize: 12,
-                            color: i == on ? c.ink : c.faint,
+                            color: i == on || bold ? c.ink : c.faint,
                           ),
                         ),
                       ],

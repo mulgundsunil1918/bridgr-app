@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
-import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import 'booking.dart';
@@ -42,81 +41,165 @@ class _ShopPageState extends State<ShopPage> {
       ..sort((a, b) => b.shelf.index.compareTo(a.shelf.index));
     final rest = list.where((p) => !fit.contains(p)).toList();
     final plain = shelf != null || t.isNotEmpty;
+    final c = context.c;
+    final sets = list.where((p) => p.shelf == Shelf.bundle).toList();
     return Screen(
       back: false,
       width: 1040,
+      tone: ToneName.amber,
       title: tr('Shop'),
+      lead: 'Chosen for every stage. Nothing you do not need.',
+      doodles: const [Dood.duck, Dood.star],
+      actions: [
+        IconAct(
+          Ph.bag,
+          'View cart',
+          () => context.push('/f/cart'),
+          badge: s.cartCount,
+          round: true,
+        ),
+      ],
+      top: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Input(
+          q,
+          label: 'Search the shop',
+          hint: 'Search',
+          onChanged: (_) => setState(() {}),
+        ),
+      ),
       children: [
-        Pad(
-          bottom: 12,
-          child: Input(
-            q,
-            label: 'Search the shop',
-            hint: 'Search',
-            onChanged: (_) => setState(() {}),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (x, art, tone) in [
+                (null, 'gift', ToneName.plain),
+                (Shelf.mother, 'belt', ToneName.coral),
+                (Shelf.newborn, 'moon', ToneName.amber),
+                (Shelf.child, 'puzzle', ToneName.blue),
+                (Shelf.bundle, 'bag', ToneName.teal),
+              ])
+                Semantics(
+                  button: true,
+                  selected: shelf == x,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => setState(() => shelf = x),
+                    child: SizedBox(
+                      width: 88,
+                      child: Column(
+                        children: [
+                          gap(4),
+                          Container(
+                            width: 70,
+                            height: 70,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: c.tone(tone).bold,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                width: 3,
+                                color: shelf == x ? c.ink : c.tone(tone).bold,
+                              ),
+                            ),
+                            child: ProductArt(art, size: 50),
+                          ),
+                          gap(6),
+                          Text(
+                            x == null ? 'All' : tr(x.label),
+                            textAlign: TextAlign.center,
+                            style: T.small.copyWith(
+                              fontSize: 14,
+                              height: 1.2,
+                              fontWeight: FontWeight.w500,
+                              color: c.ink,
+                            ),
+                          ),
+                          gap(6),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
-        PickRow([
-          Pick('All', shelf == null, () => setState(() => shelf = null)),
-          for (final x in Shelf.values)
-            Pick(tr(x.label), shelf == x, () => setState(() => shelf = x)),
-        ]),
-        if (s.cartCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Panel(
-              tone: ToneName.teal,
-              pad: 14,
-              onTap: () => context.push('/f/cart'),
-              child: Row(
-                children: [
-                  Icon(Ph.bag, color: context.c.tealDeep),
-                  gap(12),
-                  Expanded(
-                    child: Text(
-                      '${count(s.cartCount, 'item')}, ${money(s.cartGoods)}',
-                      style: T.strong.copyWith(color: context.c.ink),
-                    ),
-                  ),
-                  Text(
-                    'View cart',
-                    style: T.label.copyWith(
-                      fontSize: 15,
-                      color: context.c.tealDeep,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         if (list.isEmpty)
           const Blank(
             'Nothing found',
             'Try a simpler word, like towel or pillow.',
+            doodle: Dood.duck,
           ),
-        if (plain) ...[
-          gap(20),
-          ProductGrid(list),
-        ] else ...[
+        gap(12),
+        if (plain)
+          ProductGrid(list)
+        else ...[
+          if (sets.isNotEmpty) Deck([for (final p in sets) _Set(p)]),
           if (fit.isNotEmpty)
             Section(
               'Useful for ${s.member.name} now',
-              top: 26,
-              children: [gap(8), ProductGrid(fit)],
+              top: 22,
+              children: [_shelf(fit)],
             ),
-          if (rest.isNotEmpty)
-            Section(
-              'For other stages',
-              top: 40,
-              children: [gap(8), ProductGrid(rest)],
-            ),
+          for (final x in Shelf.values)
+            if (x != Shelf.bundle && rest.any((p) => p.shelf == x))
+              Section(
+                tr(x.label),
+                top: 22,
+                action: 'All',
+                onAction: () => setState(() => shelf = x),
+                children: [_shelf(rest.where((p) => p.shelf == x).toList())],
+              ),
         ],
-        gap(32),
+        gap(24),
         const Note(
-          'We do not sell or advertise infant formula, bottles or baby food. Indian law protects breastfeeding from such promotion. If you need help with feeding, talk to a lactation consultant or your paediatrician.',
+          'We do not sell or advertise infant formula, bottles or baby food. Indian law protects breastfeeding from such promotion. If you need help with feeding, talk to a breastfeeding helper or your child’s doctor.',
           icon: Ph.scales,
         ),
       ],
+    );
+  }
+
+  static Widget _shelf(List<Product> list) =>
+      Deck([for (final p in list.take(10)) ProductTile(p)], width: 172);
+}
+
+/// A bundle, large, with a look inside.
+class _Set extends StatelessWidget {
+  const _Set(this.p);
+  final Product p;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c, t = c.tone(ProductTile.tone(p));
+    return Tile(
+      margin: EdgeInsets.zero,
+      color: t.bold,
+      onTap: () => context.push('/f/product/${p.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(child: ProductArt(p.icon, size: 124)),
+          gap(8),
+          Text(p.name, style: T.head.copyWith(color: c.ink)),
+          Text(
+            count(p.inside.length, 'thing inside', 'things inside'),
+            style: T.small.copyWith(color: c.ink),
+          ),
+          const Spacer(),
+          gap(10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(money(p.price), style: T.strong.copyWith(color: c.ink)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -128,9 +211,27 @@ class ProductPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c, p = s.product(id);
     if (p == null || !p.listed) return const Missing(home: '/f/shop');
-    final t = c.tone(ProductTile.tone(p)), q = s.cart[id] ?? 0;
+    final q = s.cart[id] ?? 0;
     return Screen(
       home: '/f/shop',
+      tone: ProductTile.tone(p),
+      title: p.name,
+      doodles: const [Dood.star, Dood.heart],
+      top: Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Center(
+          child: Container(
+            width: 236,
+            height: 236,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.surface.withValues(alpha: .5),
+              shape: BoxShape.circle,
+            ),
+            child: ProductArt(p.icon, size: 186),
+          ),
+        ),
+      ),
       bottom: Row(
         children: [
           Expanded(
@@ -153,25 +254,13 @@ class ProductPage extends StatelessWidget {
         ],
       ),
       children: [
-        Container(
-          height: 260,
-          margin: const EdgeInsets.symmetric(horizontal: gutter),
-          decoration: BoxDecoration(
-            color: t.tint,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Icon(productIcons[p.icon], size: 112, color: t.deep),
-        ),
-        Pad(
-          top: 20,
+        Tile(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(p.name, style: T.title.copyWith(color: c.ink)),
-              gap(8),
-              Text(p.about, style: T.body.copyWith(color: c.soft)),
+              Text(p.about, style: T.body.copyWith(color: c.ink)),
               if (p.inside.isNotEmpty) ...[
-                gap(22),
+                gap(18),
                 Text('What is inside', style: T.head.copyWith(color: c.ink)),
                 gap(4),
                 for (final x in p.inside) FactRow(Ph.check, x),
@@ -200,8 +289,8 @@ class Qty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      border: Border.all(color: context.c.line),
-      borderRadius: BorderRadius.circular(12),
+      color: context.c.band,
+      borderRadius: BorderRadius.circular(28),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -247,6 +336,8 @@ class _CartPageState extends State<CartPage> {
     if (list.isEmpty) {
       return Screen(
         home: '/f/shop',
+        tone: ToneName.amber,
+        doodles: const [Dood.duck, Dood.star],
         title: 'Your cart',
         children: [
           Blank(
@@ -262,6 +353,8 @@ class _CartPageState extends State<CartPage> {
     final sellers = {for (final e in list) s.product(e.key)!.sellerId};
     return Screen(
       home: '/f/shop',
+      tone: ToneName.amber,
+      doodles: const [Dood.duck, Dood.star],
       title: 'Your cart',
       bottom: Btn(
         'Place order, ${money(total)}',
@@ -300,6 +393,7 @@ class _CartPageState extends State<CartPage> {
               (e) => s.product(e.key)!.sellerId == seller,
             ))
               Item(
+                lead: ProductDot(s.product(e.key)),
                 title: s.product(e.key)!.name,
                 sub: money(s.product(e.key)!.price * e.value),
                 trail: Qty(
@@ -311,8 +405,7 @@ class _CartPageState extends State<CartPage> {
           ]),
           gap(10),
         ],
-        Pad(
-          top: 10,
+        Tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -364,6 +457,8 @@ class OrdersPage extends StatelessWidget {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return Screen(
       home: '/f/family',
+      tone: ToneName.coral,
+      doodles: const [Dood.plane, Dood.star],
       title: tr('Orders'),
       children: [
         if (list.isEmpty)
@@ -390,9 +485,10 @@ class OrderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, tone) = orderTag(o.status);
     return Item(
-      lead: DateBlock(o.createdAt, tone: ToneName.plain),
+      lead: ProductDot(context.store.product(o.lines.first.ref), size: 56),
       title: o.lines.map((l) => l.name).join(', '),
       sub: money(o.total),
+      note: 'Ordered ${When.nearIn(o.createdAt, context.store.now)}',
       trail: Tag(label, tone: tone),
       onTap: () => context.push(to),
     );
@@ -410,6 +506,8 @@ class OrderPage extends StatelessWidget {
     final (label, tone) = orderTag(o.status);
     return Screen(
       home: '/f/orders',
+      tone: ToneName.coral,
+      doodles: const [Dood.plane, Dood.star],
       title: 'Order from ${s.provider(o.sellerId)?.name}',
       children: [
         Pad(
@@ -429,8 +527,8 @@ class OrderPage extends StatelessWidget {
                   : 'This order was cancelled and the payment returned.',
             ),
           ),
-        Pad(
-          top: 20,
+        gap(16),
+        Tile(
           child: Column(
             children: [
               FactRow(

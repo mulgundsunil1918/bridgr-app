@@ -11,9 +11,9 @@ import 'care.dart';
 import 'shared.dart';
 
 class BookPage extends StatefulWidget {
-  const BookPage(this.id, {super.key, this.service, this.plan});
+  const BookPage(this.id, {super.key, this.service, this.plan, this.about});
   final String id;
-  final String? service, plan;
+  final String? service, plan, about;
   @override
   State<BookPage> createState() => _BookPageState();
 }
@@ -25,7 +25,7 @@ class _BookPageState extends State<BookPage> {
   late PayWith pay = context.act.ways.first;
   bool sending = false;
   bool share = true;
-  final reason = TextEditingController();
+  late final reason = TextEditingController(text: widget.about ?? '');
   final address = TextEditingController();
   String? problem;
 
@@ -37,7 +37,7 @@ class _BookPageState extends State<BookPage> {
     chosen = {
       if (p != null && p.services.isNotEmpty)
         p.services.where((x) => x.id == widget.service).firstOrNull?.id ??
-            _guess(p, plan) ??
+            _guess(p, plan ?? (cyclic(s.member, s.now) ? 'women' : null)) ??
             p.services.first.id,
     };
     who = s.member.id;
@@ -47,6 +47,7 @@ class _BookPageState extends State<BookPage> {
   /// Match the plan item to the service a parent would expect to see selected.
   static String? _guess(Provider p, String? plan) {
     final word = switch (plan) {
+      'women' => 'women',
       'p.nt' => 'early scan',
       'p.anomaly' => 'detailed scan',
       'p.ogtt' => 'sugar',
@@ -101,8 +102,13 @@ class _BookPageState extends State<BookPage> {
 
     return Screen(
       home: '/f/provider/${p.id}',
+      tone: needOf(p.specialty).tone,
       title: lab ? 'Book a home collection' : 'Book a visit',
-      lead: p.name,
+      lead: 'With ${p.name}',
+      art: Padding(
+        padding: const EdgeInsets.only(right: 6, bottom: 0),
+        child: ProviderFace(p, size: 104),
+      ),
       bottom: Row(
         children: [
           Expanded(
@@ -132,117 +138,59 @@ class _BookPageState extends State<BookPage> {
             padding: const EdgeInsets.only(bottom: 16),
             child: Note(problem!, tone: ToneName.coral, icon: Ph.warning),
           ),
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (s.family.members.length > 1)
-                Labelled(
-                  'Who is it for?',
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final m in s.family.members)
-                        Pick(
-                          m.name,
-                          who == m.id,
-                          () => setState(() => who = m.id),
-                        ),
-                    ],
-                  ),
-                ),
-              Labelled(
-                lab ? 'Which tests?' : 'What do you need?',
-                Column(
-                  children: [
-                    for (final x in p.services)
-                      Semantics(
-                        selected: chosen.contains(x.id),
-                        child: InkWell(
-                          onTap: () => setState(() {
-                            if (lab) {
-                              chosen.contains(x.id)
-                                  ? chosen.remove(x.id)
-                                  : chosen.add(x.id);
-                            } else {
-                              chosen
-                                ..clear()
-                                ..add(x.id);
-                            }
-                          }),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              border: Border(bottom: BorderSide(color: c.line)),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  chosen.contains(x.id)
-                                      ? (lab
-                                            ? PhFill.checkSquare
-                                            : PhFill.radioButton)
-                                      : (lab ? Ph.square : Ph.circle),
-                                  size: 26,
-                                  color: chosen.contains(x.id)
-                                      ? c.action
-                                      : c.faint,
-                                ),
-                                gap(12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        x.name,
-                                        style: T.strong.copyWith(color: c.ink),
-                                      ),
-                                      if (!lab)
-                                        Text(
-                                          '${x.mode.label}, ${x.minutes >= 120 ? '${x.minutes ~/ 60} hours' : '${x.minutes} min'}',
-                                          style: T.small.copyWith(
-                                            color: c.soft,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  money(x.price),
-                                  style: T.strong.copyWith(color: c.ink),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+        if (s.family.members.length > 1)
+          _Part(
+            'Who is it for?',
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final m in s.family.members)
+                    _Who(m, who == m.id, () => setState(() => who = m.id)),
+                ],
               ),
+            ),
+          ),
+        _Part(
+          lab ? 'Which tests?' : 'What do you need?',
+          Column(
+            children: [
+              for (final x in p.services)
+                _Service(
+                  x,
+                  chosen.contains(x.id),
+                  many: lab,
+                  onTap: () => setState(() {
+                    if (lab) {
+                      chosen.contains(x.id)
+                          ? chosen.remove(x.id)
+                          : chosen.add(x.id);
+                    } else {
+                      chosen
+                        ..clear()
+                        ..add(x.id);
+                    }
+                  }),
+                ),
             ],
           ),
         ),
-        Pad(
-          bottom: 8,
-          child: Text(
-            'When?',
-            style: T.label.copyWith(fontSize: 15, color: c.ink),
+        _Part(
+          'When?',
+          SlotPicker(
+            days: days,
+            on: d,
+            slots: slots,
+            slot: pick,
+            now: s.now,
+            onDay: (x) => setState(() => (on = x, slot = null)),
+            onSlot: (x) => setState(() => (on = d, slot = x)),
           ),
+          flush: true,
         ),
-        SlotPicker(
-          days: days,
-          on: d,
-          slots: slots,
-          slot: pick,
-          now: s.now,
-          onDay: (x) => setState(() => (on = x, slot = null)),
-          onSlot: (x) => setState(() => (on = d, slot = x)),
-        ),
-        gap(20),
-        Pad(
-          child: Column(
+        _Part(
+          'Last details',
+          Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (home)
@@ -292,12 +240,13 @@ class _BookPageState extends State<BookPage> {
                   style: T.small.copyWith(color: c.soft),
                 ),
               ),
-              gap(14),
-              Text(
-                'Free to cancel until ${Store.freeCancelHours} hours before. After that, visits paid in advance are not refunded.',
-                style: T.small.copyWith(color: c.faint),
-              ),
             ],
+          ),
+        ),
+        Pad(
+          child: Text(
+            'Free to cancel until ${Store.freeCancelHours} hours before. After that, visits paid in advance are not refunded.',
+            style: T.small.copyWith(color: c.faint),
           ),
         ),
       ],
@@ -346,6 +295,128 @@ class _BookPageState extends State<BookPage> {
       s.change(() => s.family.address = address.text.trim());
     context.go('/f/today');
     context.push('/f/booking/${b.id}');
+  }
+}
+
+/// One question of the booking, on its own card.
+class _Part extends StatelessWidget {
+  const _Part(this.title, this.child, {this.flush = false});
+  final String title;
+  final Widget child;
+
+  /// Lets a swipeable row run to the edges of the card.
+  final bool flush;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Tile(
+      pad: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(gutter, 16, gutter, 10),
+            child: Text(title, style: T.head.copyWith(color: context.c.ink)),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(flush ? 0 : 14, 0, flush ? 0 : 14, 16),
+            child: child,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Who extends StatelessWidget {
+  const _Who(this.m, this.on, this.onTap);
+  final Member m;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: on ? c.ink : c.line,
+              width: on ? 2.5 : 1.4,
+            ),
+          ),
+          child: Row(
+            children: [
+              MemberFace(m, context.store.now, size: 48),
+              gap(10),
+              Text(m.name, style: T.strong.copyWith(color: c.ink)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Service extends StatelessWidget {
+  const _Service(this.x, this.on, {required this.many, required this.onTap});
+  final Service x;
+  final bool on, many;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        selected: on,
+        button: true,
+        child: Material(
+          color: on ? c.amberBold : c.ground,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    on
+                        ? (many ? PhFill.checkSquare : PhFill.radioButton)
+                        : (many ? Ph.square : Ph.circle),
+                    size: 25,
+                    color: on ? c.ink : c.faint,
+                  ),
+                  gap(12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(x.name, style: T.strong.copyWith(color: c.ink)),
+                        if (!many)
+                          Text(
+                            '${x.mode.label}, ${x.minutes >= 120 ? '${x.minutes ~/ 60} hours' : '${x.minutes} min'}',
+                            style: T.small.copyWith(color: on ? c.ink : c.soft),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Text(money(x.price), style: T.strong.copyWith(color: c.ink)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -427,6 +498,8 @@ class BookingsPage extends StatelessWidget {
     final past = all.where((b) => !b.status.isOpen).toList();
     return Screen(
       home: '/f/family',
+      tone: ToneName.coral,
+      doodles: const [Dood.heart, Dood.star, Dood.cloud],
       title: tr('Bookings'),
       children: [
         if (open.isEmpty)
@@ -480,28 +553,23 @@ class BookingPage extends StatelessWidget {
     };
     return Screen(
       home: '/f/bookings',
-      children: [
-        Pad(
-          bottom: 16,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Tag(label, tone: tone),
-              gap(10),
-              Text(
-                When.near(b.start, s.now),
-                style: T.display.copyWith(fontSize: 38, color: c.ink),
-              ),
-              Text(
-                '${When.time(b.start)}, ${b.mode.label.toLowerCase()}',
-                style: T.head.copyWith(color: c.soft),
-              ),
-            ],
-          ),
+      tone: needOf(p.specialty).tone,
+      art: ProviderFace.look(p) == null
+          ? null
+          : Person(ProviderFace.look(p)!, width: 112),
+      doodles: const [Dood.heart, Dood.star, Dood.spark],
+      title: When.near(b.start, s.now),
+      lead: '${When.time(b.start)}, ${b.mode.label.toLowerCase()}',
+      top: Padding(
+        padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 20),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Tag(label, tone: tone),
         ),
+      ),
+      children: [
         if (at > 0)
-          Pad(
-            bottom: 18,
+          Tile(
             child: Column(
               children: [
                 Viaduct(
@@ -590,52 +658,51 @@ class BookingPage extends StatelessWidget {
           'Details',
           top: 20,
           children: [
-            Item(
-              lead: ArchPortrait(
-                name: p.name,
-                tone: c.tone(needOf(p.specialty).tone),
-                size: 54,
-                icon: p.kind == ProviderKind.person
-                    ? null
-                    : needOf(p.specialty).icon,
-              ),
-              title: p.name,
-              sub: needOf(p.specialty).label,
-              go: true,
-              onTap: () => context.push('/f/provider/${p.id}'),
-            ),
-            Pad(
+            Tile(
               child: Column(
                 children: [
-                  FactRow(Ph.user, 'For ${m?.name ?? 'a family member'}'),
-                  FactRow(
-                    b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
-                    switch (b.mode) {
-                      Mode.home => b.address,
-                      Mode.video =>
-                        b.link.isEmpty
-                            ? 'By video. ${p.name} adds the link here before the visit.'
-                            : 'By video',
-                      _ => '${p.place}, ${p.area}, ${p.city}',
-                    },
+                  Item(
+                    lead: ProviderFace(p, size: 58),
+                    title: p.name,
+                    sub: roleOf(p),
+                    go: true,
+                    onTap: () => context.push('/f/provider/${p.id}'),
                   ),
-                  if (b.reason.isNotEmpty) FactRow(Ph.note, b.reason),
-                ],
-              ),
-            ),
-            gap(8),
-            Pad(
-              child: Column(
-                children: [
-                  for (final l in b.lines) _Money(l.name, l.total),
-                  _Money(
-                    b.refunded
-                        ? 'Refunded'
-                        : (b.paid
-                              ? 'Paid by ${b.pay == PayWith.atVisit ? 'you at the visit' : b.pay.label}'
-                              : 'To pay at the visit'),
-                    b.total,
-                    strong: true,
+                  Pad(
+                    child: Column(
+                      children: [
+                        FactRow(Ph.user, 'For ${m?.name ?? 'a family member'}'),
+                        FactRow(
+                          b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
+                          switch (b.mode) {
+                            Mode.home => b.address,
+                            Mode.video =>
+                              b.link.isEmpty
+                                  ? 'By video. ${p.name} adds the link here before the visit.'
+                                  : 'By video',
+                            _ => '${p.place}, ${p.area}, ${p.city}',
+                          },
+                        ),
+                        if (b.reason.isNotEmpty) FactRow(Ph.note, b.reason),
+                      ],
+                    ),
+                  ),
+                  gap(8),
+                  Pad(
+                    child: Column(
+                      children: [
+                        for (final l in b.lines) _Money(l.name, l.total),
+                        _Money(
+                          b.refunded
+                              ? 'Refunded'
+                              : (b.paid
+                                    ? 'Paid by ${b.pay == PayWith.atVisit ? 'you at the visit' : b.pay.label}'
+                                    : 'To pay at the visit'),
+                          b.total,
+                          strong: true,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

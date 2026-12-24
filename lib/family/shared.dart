@@ -7,14 +7,9 @@ import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
+import 'faces.dart';
 
-ToneName stageTone(Stage s) => switch (s) {
-  Stage.pregnancy => ToneName.teal,
-  Stage.birth => ToneName.coral,
-  Stage.newborn => ToneName.amber,
-  Stage.childhood => ToneName.blue,
-  Stage.development => ToneName.teal,
-};
+export 'faces.dart';
 
 IconData planIcon(PlanKind k) => switch (k) {
   PlanKind.visit => Ph.stethoscope,
@@ -193,25 +188,22 @@ class DateBlock extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           width: 50,
-          padding: const EdgeInsets.fromLTRB(2, 8, 2, 5),
+          padding: const EdgeInsets.fromLTRB(2, 8, 2, 6),
           decoration: BoxDecoration(
-            color: t.tint,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(25),
-              bottom: Radius.circular(6),
-            ),
+            color: t.bold,
+            borderRadius: BorderRadius.circular(17),
           ),
           child: Column(
             children: [
               Text(
                 '${d.day}',
                 textScaler: TextScaler.noScaling,
-                style: T.head.copyWith(height: 1.05, color: t.deep),
+                style: T.head.copyWith(height: 1.05, color: context.c.ink),
               ),
               Text(
                 When.date(d).split(' ').last,
                 textScaler: TextScaler.noScaling,
-                style: T.label.copyWith(fontSize: 13, color: t.deep),
+                style: T.label.copyWith(fontSize: 13, color: context.c.ink),
               ),
             ],
           ),
@@ -221,33 +213,29 @@ class DateBlock extends StatelessWidget {
   }
 }
 
+/// One provider, one card, with the next free time where a thumb expects it.
 class ProviderRow extends StatelessWidget {
-  const ProviderRow(this.p, {super.key, this.plan, this.city});
+  const ProviderRow(this.p, {super.key, this.plan, this.city, this.about});
   final Provider p;
 
   /// The city being searched. Someone elsewhere is listed for video only.
-  final String? plan, city;
+  final String? plan, city, about;
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final n = needOf(p.specialty);
     final r = s.rating(p.id);
     final next = p.kind == ProviderKind.clinic ? null : s.nextSlot(p);
-    return InkWell(
-      onTap: () => context.push(
-        '/f/provider/${p.id}${plan == null ? '' : '?plan=$plan'}',
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: gutter, vertical: 15),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Tile(
+        pad: 14,
+        onTap: () => context.push(
+          linkTo('/f/provider/${p.id}', {'plan': plan, 'about': about}),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ArchPortrait(
-              name: p.name,
-              tone: c.tone(n.tone),
-              size: 62,
-              icon: p.kind == ProviderKind.person ? null : n.icon,
-            ),
+            ProviderFace(p, size: 92),
             gap(14),
             Expanded(
               child: Column(
@@ -255,7 +243,7 @@ class ProviderRow extends StatelessWidget {
                 children: [
                   Text(p.name, style: T.strong.copyWith(color: c.ink)),
                   Text(
-                    '${n.label}${p.years > 0 ? ', ${count(p.years, 'year')}' : ''}',
+                    '${roleOf(p)}${p.years > 0 ? ', ${count(p.years, 'year')}' : ''}',
                     style: T.small.copyWith(color: c.soft),
                   ),
                   Text(
@@ -264,29 +252,15 @@ class ProviderRow extends StatelessWidget {
                         : '${p.area}, ${p.city}',
                     style: T.small.copyWith(color: c.soft),
                   ),
-                  gap(6),
+                  gap(8),
                   Wrap(
-                    spacing: 14,
-                    runSpacing: 4,
+                    spacing: 7,
+                    runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      if (r != null)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(PhFill.star, size: 15, color: c.amber),
-                            gap(4),
-                            Text(
-                              '${r.toStringAsFixed(1)} (${s.reviewsOf(p.id).length})',
-                              style: T.label.copyWith(color: c.ink),
-                            ),
-                          ],
-                        ),
                       if (next != null)
-                        Text(
-                          When.both(next, s.now),
-                          style: T.label.copyWith(color: c.tealDeep),
-                        ),
+                        Tag(When.both(next, s.now), tone: ToneName.teal),
+                      if (r != null) StarTag(r),
                       if (p.fromPrice > 0)
                         Text(
                           'from ${money(p.fromPrice)}',
@@ -304,6 +278,39 @@ class ProviderRow extends StatelessWidget {
   }
 }
 
+class StarTag extends StatelessWidget {
+  const StarTag(this.value, {super.key});
+  final double value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: context.c.amberTint,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(PhFill.star, size: 14, color: context.c.amber),
+        gap(4),
+        Text(
+          value.toStringAsFixed(1),
+          style: T.label.copyWith(color: context.c.ink),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A path with only the parts that are set.
+String linkTo(String path, Map<String, String?> q) {
+  final x = {
+    for (final e in q.entries)
+      e.key: ?((e.value ?? '').isEmpty ? null : e.value),
+  };
+  return x.isEmpty ? path : Uri(path: path, queryParameters: x).toString();
+}
+
 class ProductTile extends StatelessWidget {
   const ProductTile(this.p, {super.key});
   final Product p;
@@ -318,51 +325,91 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c, t = c.tone(tone(p));
-    return InkWell(
-      onTap: () => context.push('/f/product/${p.id}'),
-      borderRadius: BorderRadius.circular(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 132,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: t.tint,
-              borderRadius: BorderRadius.circular(14),
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(26),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/f/product/${p.id}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 138,
+              width: double.infinity,
+              margin: const EdgeInsets.all(6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: t.bold,
+                borderRadius: BorderRadius.circular(21),
+              ),
+              child: ProductArt(p.icon, size: 112),
             ),
-            child: Icon(productIcons[p.icon], size: 54, color: t.deep),
-          ),
-          gap(9),
-          Text(
-            p.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: T.small.copyWith(fontWeight: FontWeight.w500, color: c.ink),
-          ),
-          gap(2),
-          Text(
-            p.stock > 0 ? money(p.price) : 'Out of stock',
-            style: T.strong.copyWith(color: p.stock > 0 ? c.ink : c.faint),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 12, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small.copyWith(
+                      height: 1.25,
+                      fontWeight: FontWeight.w500,
+                      color: c.ink,
+                    ),
+                  ),
+                  gap(3),
+                  Text(
+                    p.stock > 0 ? money(p.price) : 'Out of stock',
+                    style: T.strong.copyWith(
+                      color: p.stock > 0 ? c.ink : c.faint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// A product, small, on the colour of its shelf.
+class ProductDot extends StatelessWidget {
+  const ProductDot(this.p, {super.key, this.size = 54});
+  final Product? p;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: context.c
+          .tone(p == null ? ToneName.plain : ProductTile.tone(p!))
+          .bold,
+      borderRadius: BorderRadius.circular(size * .32),
+    ),
+    child: ProductArt(p?.icon ?? 'gift', size: size * .8),
+  );
 }
 
 class ProductGrid extends StatelessWidget {
   const ProductGrid(this.items, {super.key});
   final List<Product> items;
   @override
-  Widget build(BuildContext context) => Pad(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 14),
     child: LayoutBuilder(
       builder: (_, box) {
-        final n = (box.maxWidth / 190).floor().clamp(2, 5);
-        final w = (box.maxWidth - 16 * (n - 1)) / n;
+        final n = (box.maxWidth / 180).floor().clamp(2, 5);
+        final w = (box.maxWidth - 12 * (n - 1)) / n;
         return Wrap(
-          spacing: 16,
-          runSpacing: 24,
+          spacing: 12,
+          runSpacing: 12,
           children: [
             for (final p in items) SizedBox(width: w, child: ProductTile(p)),
           ],
@@ -372,26 +419,78 @@ class ProductGrid extends StatelessWidget {
   );
 }
 
-/// Choose who this is about. Names, not a menu, because there are few.
+/// Choose who this is about. Faces, not a menu, because there are few.
 class WhoRow extends StatelessWidget {
-  const WhoRow({super.key, this.only, this.onDark = false});
+  const WhoRow({super.key, this.only, this.add = false});
   final bool Function(Member)? only;
-  final bool onDark;
+
+  /// Ends with a way to add someone.
+  final bool add;
   @override
   Widget build(BuildContext context) {
-    final s = context.store;
+    final s = context.store, c = context.c;
     final list = s.family.members.where(only ?? (_) => true).toList();
-    if (list.length < 2) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: PickRow([
-        for (final m in list)
-          Pick(
-            m.name,
-            s.member.id == m.id,
-            () => context.act.change(() => context.act.memberId = m.id),
-          ),
-      ]),
+    if (list.length < 2 && !add) return const SizedBox.shrink();
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: Row(
+        children: [
+          for (final m in list)
+            Builder(
+              builder: (_) {
+                final on = s.member.id == m.id;
+                return Semantics(
+                  button: true,
+                  selected: on,
+                  label: m.name,
+                  excludeSemantics: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Material(
+                      color: c.surface.withValues(alpha: on ? 1 : .45),
+                      shape: const StadiumBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => context.act.change(
+                          () => context.act.memberId = m.id,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(5, 5, on ? 18 : 12, 5),
+                          child: Row(
+                            children: [
+                              ClipOval(
+                                child: Container(
+                                  width: 38,
+                                  height: 38,
+                                  color: c.tone(toneOf(m, s.now)).bold,
+                                  alignment: Alignment.bottomCenter,
+                                  child: Person(lookOf(m, s.now), width: 34),
+                                ),
+                              ),
+                              gap(8),
+                              Text(
+                                m.name,
+                                style: T.strong.copyWith(color: c.ink),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          if (add)
+            IconAct(
+              Ph.plus,
+              'Add someone',
+              () => context.push('/f/add'),
+              round: true,
+            ),
+        ],
+      ),
     );
   }
 }

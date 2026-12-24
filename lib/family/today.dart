@@ -5,19 +5,22 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
+import '../domain/cycle.dart';
+import '../domain/growth.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
+import 'cycle.dart';
 import 'shared.dart';
 import 'tracking.dart';
 
-/// Answers one question first: what comes next for us?
+/// One person, one picture, and what to do next.
 class TodayPage extends StatelessWidget {
   const TodayPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, now = s.now, c = context.c;
+    final s = context.store, now = s.now;
     final m = s.member;
     final plan = s.planFor(m);
     final booked = {
@@ -47,7 +50,7 @@ class TodayPage extends StatelessWidget {
             )
             .toList()
           ..sort((a, b) => a.start.compareTo(b.start));
-    final toReview = s.bookings
+    final review = s.bookings
         .where(
           (b) =>
               b.familyId == s.familyId &&
@@ -55,86 +58,45 @@ class TodayPage extends StatelessWidget {
               now.difference(b.start).inDays < 14 &&
               s.reviewFor(b.id) == null,
         )
-        .toList();
-    final refs = s.referrals
-        .where((r) => r.familyId == s.familyId && !r.closed)
-        .toList();
-    final stage = CarePlan.stageOf(m, now);
+        .firstOrNull;
+    final cards = <Widget>[
+      if (next != null) _NextCard(m, next, more: due.length - 1),
+      for (final b in upcoming.take(3)) _VisitCard(b),
+      for (final r in s.referrals.where(
+        (r) => r.familyId == s.familyId && !r.closed,
+      ))
+        if (s.provider(r.toId) case final p?) _ReferralCard(r, p),
+      if (review != null) _ReviewCard(review),
+    ];
 
     return Scaffold(
       body: ListView(
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.only(
+          bottom: 24 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          _Hero(m, stage, plan),
+          _Hero(m, plan),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1040),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 40),
-                child: Columns(
-                  left: [
-                    CardCopy(m),
-                    if (next != null) _Next(m, next, more: due.length - 1),
-                    if (upcoming.isNotEmpty)
-                      Section(
-                        tr('Coming up'),
-                        action: 'All bookings',
-                        onAction: () => context.push('/f/bookings'),
-                        children: [
-                          Rows([
-                            for (final b in upcoming.take(3)) BookingRow(b),
-                          ], indent: 84),
-                        ],
-                      ),
-                    if (refs.isNotEmpty)
-                      Section(
-                        'Suggested by your doctor',
-                        children: [
-                          for (final r in refs)
-                            if (s.provider(r.toId) case final p?)
-                              Item(
-                                lead: ArchPortrait(
-                                  name: p.name,
-                                  tone: c.tone(needOf(p.specialty).tone),
-                                  size: 54,
-                                ),
-                                title: p.name,
-                                sub:
-                                    '${needOf(p.specialty).label}. ${r.reason}',
-                                note: 'From ${s.provider(r.fromId)?.name}',
-                                go: true,
-                                onTap: () =>
-                                    context.push('/f/provider/${p.id}'),
-                              ),
-                        ],
-                      ),
-                    if (toReview.isNotEmpty)
-                      Section(
-                        'How was it?',
-                        children: [
-                          for (final b in toReview.take(1))
-                            Item(
-                              lead: const Glyph(Ph.star, tone: ToneName.amber),
-                              title: b.what,
-                              sub:
-                                  'Tell other parents about ${s.provider(b.providerId)?.name}',
-                              go: true,
-                              onTap: () => context.push('/f/booking/${b.id}'),
-                            ),
-                        ],
-                      ),
-                    _Reminders(m),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  gap(14),
+                  _HelpPill(m),
+                  CardCopy(m),
+                  if (cards.isNotEmpty) ...[
+                    _Head(
+                      'Next for you',
+                      action: upcoming.isEmpty ? null : 'All bookings',
+                      onAction: () => context.push('/f/bookings'),
+                    ),
+                    Deck(cards),
                   ],
-                  right: [
-                    if (m.isPregnant)
-                      _Week(m)
-                    else if (m.isChild && m.dob != null)
-                      _Ahead(m),
-                    _Tools(m, stage),
-                    _Reads(stage),
-                    _Worth(stage),
-                  ],
-                ),
+                  _Daily(m),
+                  _Head('${m.name} today', doodle: Dood.sun),
+                  Bento(_cells(context, s, m)),
+                ],
               ),
             ),
           ),
@@ -144,60 +106,60 @@ class TodayPage extends StatelessWidget {
   }
 }
 
+class _Head extends StatelessWidget {
+  const _Head(this.text, {this.action, this.onAction, this.doodle});
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+  final Dood? doodle;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(gutter, 20, 12, 6),
+    child: Row(
+      children: [
+        Flexible(
+          fit: action == null ? FlexFit.loose : FlexFit.tight,
+          child: Semantics(
+            header: true,
+            child: Text(text, style: T.head.copyWith(color: context.c.ink)),
+          ),
+        ),
+        if (doodle != null) ...[
+          gap(8),
+          Doodle(doodle!, size: 24, color: context.c.amber, pen: 7),
+        ],
+        if (action != null) Quiet(action!, onAction),
+      ],
+    ),
+  );
+}
+
+// ---- The picture at the top -------------------------------------------------
+
 class _Hero extends StatelessWidget {
-  const _Hero(this.m, this.stage, this.plan);
+  const _Hero(this.m, this.plan);
   final Member m;
-  final Stage stage;
   final List<PlanItem> plan;
 
   @override
   Widget build(BuildContext context) {
     final s = context.store, now = s.now, c = context.c;
-    final t = c.tone(stageTone(stage));
-    String big, small;
-    double progress;
-    var notches = <double>[];
-    if (m.isPregnant) {
-      final d = Pregnancy.daysAt(m.edd!, now);
-      final left = daysBetween(now, m.edd!);
-      final w = d ~/ 7, r = d % 7;
-      big = '$w weeks';
-      small = left > 0
-          ? '${r > 0 ? '${count(r, 'day')} in. ' : ''}${count(left, 'day')} to go'
-          : (left == 0 ? 'Due today' : '${count(-left, 'day')} past your date');
-      progress = d / 280;
-      notches = [
-        for (final i in plan)
-          if (i.kind == PlanKind.scan || i.kind == PlanKind.visit)
-            (280 - daysBetween(i.from, m.edd!)) / 280,
-      ];
-    } else {
-      final start = m.isChild ? m.dob : m.birthDate;
-      big = start == null
-          ? m.name
-          : (m.isChild
-                ? ageInWords(start, now)
-                : '${count(daysBetween(start, now), 'day')} since birth');
-      final open = plan
-          .where((i) => i.doneOn == null && !i.to.isBefore(day(now)))
-          .toList();
-      final n = open.firstOrNull;
-      final age = start == null ? 0 : daysBetween(start, now);
-      // How far through this part: the newborn month, the six weeks of
-      // recovery, or this year of life.
-      progress = m.isChild
-          ? (age <= 28 ? age / 28 : (age % 365.25) / 365.25)
-          : (age / 42).clamp(0, 1);
-      final wait = n == null ? 0 : daysBetween(now, n.from);
-      small = n == null
-          ? 'All caught up'
-          : (wait > 0
-                ? '${n.title} in ${wait > 60 ? '${wait ~/ 30} months' : count(wait, 'day')}'
-                : '${n.title}: due now');
+    final t = c.tone(toneOf(m, now));
+    final all = s.family.members;
+    final at = all.indexWhere((x) => x.id == m.id);
+    void turn(int by) {
+      final to = at + by;
+      if (to >= 0 && to < all.length) {
+        context.act.change(() => context.act.memberId = all[to].id);
+      }
     }
-    final unread = s.unread, alerts = s.myAlerts.where((a) => !a.read).length;
-    return ColoredBox(
-      color: t.tint,
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: t.bold,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(38)),
+      ),
       child: SafeArea(
         bottom: false,
         child: Center(
@@ -205,114 +167,30 @@ class _Hero extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 1040),
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(gutter, 8, 8, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final x in s.family.members)
-                                _Name(
-                                  x.name,
-                                  x.id == m.id,
-                                  t,
-                                  () => context.act.change(
-                                    () => context.act.memberId = x.id,
-                                  ),
-                                ),
-                              IconAct(
-                                Ph.plus,
-                                'Add someone',
-                                () => context.push('/f/add'),
-                              ),
-                            ],
-                          ),
+                _TopBar(m),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragEnd: (d) {
+                    final v = d.primaryVelocity ?? 0;
+                    if (v.abs() > 200) turn(v < 0 ? 1 : -1);
+                  },
+                  child: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 320),
+                    switchInCurve: Curves.easeOutCubic,
+                    transitionBuilder: (w, a) => FadeTransition(
+                      opacity: a,
+                      child: SlideTransition(
+                        position: a.drive(
+                          Tween(begin: const Offset(.08, 0), end: Offset.zero),
                         ),
+                        child: w,
                       ),
-                      IconAct(
-                        Ph.chatCircle,
-                        tr('Messages'),
-                        () => context.push('/f/messages'),
-                        badge: unread,
-                      ),
-                      IconAct(
-                        Ph.bell,
-                        'Alerts',
-                        () => context.push('/f/alerts'),
-                        badge: alerts,
-                      ),
-                    ],
-                  ),
-                ),
-                gap(10),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SpanHero(
-                    maxWidth: context.isWide ? 460 : 400,
-                    progress: progress,
-                    tone: t,
-                    notches: notches,
-                    child: Column(
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            big,
-                            style: T.display.copyWith(color: c.ink),
-                          ),
-                        ),
-                        gap(4),
-                        Text(
-                          small,
-                          textAlign: TextAlign.center,
-                          style: T.body.copyWith(
-                            height: 1.25,
-                            color: t.deep,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        gap(12),
-                      ],
                     ),
-                  ),
-                ),
-                // The deck of the bridge doubles as the way to urgent help.
-                Material(
-                  color: c.night,
-                  child: InkWell(
-                    onTap: () => context.push('/f/help'),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: gutter,
-                        vertical: 14,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Ph.firstAid, size: 22, color: c.coral),
-                          gap(12),
-                          Expanded(
-                            child: Text(
-                              m.isPregnant
-                                  ? 'Baby moving less, or something feels wrong?'
-                                  : 'Something feels wrong?',
-                              style: T.small.copyWith(color: c.onNight),
-                            ),
-                          ),
-                          gap(8),
-                          Text(
-                            tr('Get help now'),
-                            style: T.label.copyWith(
-                              fontSize: 15,
-                              color: c.onNight,
-                            ),
-                          ),
-                          gap(4),
-                          Icon(Ph.caretRight, size: 16, color: c.onNight),
-                        ],
-                      ),
+                    child: KeyedSubtree(
+                      key: ValueKey(m.id),
+                      child: cyclic(m, now) ? CycleHero(m) : _Scene(m, plan, t),
                     ),
                   ),
                 ),
@@ -325,329 +203,583 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _Name extends StatelessWidget {
-  const _Name(this.name, this.on, this.t, this.onTap);
-  final String name;
-  final bool on;
-  final Tone t;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: on,
-    button: true,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        margin: const EdgeInsets.only(right: 18),
-        alignment: Alignment.center,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                width: 3,
-                color: on ? context.c.ink : Colors.transparent,
-              ),
-            ),
-          ),
-          child: Text(
-            name,
-            style: T.head.copyWith(color: on ? context.c.ink : t.deep),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _Next extends StatelessWidget {
-  const _Next(this.m, this.i, {required this.more});
+class _TopBar extends StatelessWidget {
+  const _TopBar(this.m);
   final Member m;
-  final PlanItem i;
-  final int more;
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final late = i.stateAt(s.now) == PlanState.overdue;
-    return Pad(
-      top: 26,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 12, 0),
+      child: Row(
         children: [
-          Text(
-            late ? tr('Overdue') : tr('Next'),
-            style: T.label.copyWith(
-              fontSize: 15,
-              color: late ? c.coralDeep : c.tealDeep,
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final x in s.family.members)
+                    Semantics(
+                      button: true,
+                      selected: x.id == m.id,
+                      label: x.name,
+                      excludeSemantics: true,
+                      child: Tooltip(
+                        message: x.name,
+                        child: InkResponse(
+                          onTap: () => context.act.change(
+                            () => context.act.memberId = x.id,
+                          ),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                width: 2.5,
+                                color: x.id == m.id
+                                    ? c.ink
+                                    : c.ink.withValues(alpha: 0),
+                              ),
+                            ),
+                            child: ClipOval(
+                              child: Container(
+                                color: c.surface.withValues(alpha: .75),
+                                alignment: Alignment.bottomCenter,
+                                child: Person(lookOf(x, s.now), width: 35),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  IconAct(
+                    Ph.usersThree,
+                    tr('Family'),
+                    () => context.go('/f/family'),
+                    round: true,
+                  ),
+                ],
+              ),
             ),
           ),
-          gap(4),
-          Text(i.title, style: T.title.copyWith(color: c.ink)),
           gap(6),
-          Text(i.why, style: T.body.copyWith(color: c.soft)),
-          gap(10),
-          Row(
-            children: [
-              Icon(Ph.calendarBlank, size: 20, color: c.ink),
-              gap(8),
-              Expanded(
-                child: Text(
-                  window(i, s.now),
-                  style: T.small.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: c.ink,
-                  ),
-                ),
-              ),
-            ],
+          IconAct(
+            Ph.chatCircle,
+            tr('Messages'),
+            () => context.push('/f/messages'),
+            badge: s.unread,
+            round: true,
           ),
-          gap(18),
-          Row(
-            children: [
-              if (i.need != null) ...[
-                Expanded(
-                  child: Btn(
-                    tr('Book'),
-                    () => context.push('/f/find?need=${i.need}&plan=${i.id}'),
-                  ),
-                ),
-                gap(10),
-              ],
-              Expanded(
-                child: Btn(
-                  i.need == null ? 'See details' : tr('Mark as done'),
-                  () => openPlanItem(context, m, i),
-                  second: true,
-                ),
-              ),
-            ],
+          gap(6),
+          IconAct(
+            Ph.bell,
+            'Alerts',
+            () => context.push('/f/alerts'),
+            badge: s.myAlerts.where((a) => !a.read).length,
+            round: true,
           ),
-          if (more > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Transform.translate(
-                offset: const Offset(-8, 0),
-                child: Quiet(
-                  '$more more due around now',
-                  () => context.go('/f/journey'),
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 }
 
-class _Week extends StatelessWidget {
-  const _Week(this.m);
+class _Scene extends StatelessWidget {
+  const _Scene(this.m, this.plan, this.t);
   final Member m;
+  final List<PlanItem> plan;
+  final Tone t;
   @override
   Widget build(BuildContext context) {
-    final w = Pregnancy.weeksAt(m.edd!, context.store.now).clamp(4, 42);
-    final n = noteFor(w);
-    final size = fetalSize[w.clamp(8, 40)];
-    final c = context.c;
-    return Section(
-      'Your baby this week',
-      top: 28,
-      children: [
-        Panel(
-          tone: ToneName.teal,
-          onTap: () => context.push('/f/week/$w'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final s = context.store, now = s.now, c = context.c;
+    final w = m.isPregnant ? Pregnancy.weeksAt(m.edd!, now) : 0;
+    final start = m.isChild ? m.dob : m.birthDate;
+    final age = start == null ? 0 : daysBetween(start, now);
+    final String over, big, small;
+    final Widget art;
+    final List<Dood> dood;
+    VoidCallback? open;
+    if (m.isPregnant) {
+      final d = Pregnancy.daysAt(m.edd!, now), left = daysBetween(now, m.edd!);
+      over = '${m.name} is';
+      big = '$w weeks';
+      small = left > 0
+          ? '${d % 7 > 0 ? '${count(d % 7, 'day')} in. ' : ''}${count(left, 'day')} to go'
+          : (left == 0 ? 'Due today' : '${count(-left, 'day')} past your date');
+      art = Womb(w.clamp(4, 42), size: 232, tone: t);
+      dood = const [Dood.heart, Dood.star, Dood.spark, Dood.cloud];
+      open = () => context.push('/f/week/${w.clamp(4, 42)}');
+    } else if (!m.isChild) {
+      over = '${m.name} is healing';
+      big = start == null ? m.name : 'Day $age';
+      small = 'since birth. Go gently, and let people help.';
+      art = Person(lookOf(m, now), width: 232);
+      dood = const [Dood.flower, Dood.heart, Dood.leaf, Dood.star];
+      open = () => context.push('/f/health');
+    } else {
+      over = '${m.name} is';
+      big = start == null ? m.name : ageInWords(start, now);
+      final n = plan
+          .where((i) => i.doneOn == null && !i.to.isBefore(day(now)))
+          .firstOrNull;
+      final wait = n == null ? 0 : daysBetween(now, n.from);
+      small = n == null
+          ? 'All caught up'
+          : (wait > 0
+                ? '${n.title} in ${wait > 60 ? '${wait ~/ 30} months' : count(wait, 'day')}'
+                : '${n.title}: due now');
+      art = age < 120
+          ? const Swaddle(size: 212)
+          : Person(lookOf(m, now), width: 222);
+      dood = age < 700
+          ? const [Dood.duck, Dood.rattle, Dood.star, Dood.cloud]
+          : const [Dood.kite, Dood.balloon, Dood.star, Dood.plane];
+      open = () => context.push('/f/milestones/${m.id}');
+    }
+    final k = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: open,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 286),
+          child: Stack(
             children: [
-              Text(
-                'About the size of ${n.like}',
-                style: T.head.copyWith(color: c.tealDeep),
-              ),
-              if (w >= 8)
-                Text(
-                  'Around ${size!.$1} cm and ${size.$2} g',
-                  style: T.small.copyWith(color: c.tealDeep),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _Hills(c.surface.withValues(alpha: .34)),
                 ),
-              gap(10),
-              Text(n.baby, style: T.body.copyWith(color: c.ink)),
-              gap(6),
-              Text(n.you, style: T.body.copyWith(color: c.ink)),
-              gap(10),
-              Text(
-                'See every week',
-                style: T.label.copyWith(fontSize: 15, color: c.tealDeep),
               ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Ahead extends StatelessWidget {
-  const _Ahead(this.m);
-  final Member m;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    final mo = daysBetween(m.dob!, s.now) / 30.4375;
-    final group = milestones.where((x) => x.month >= mo).firstOrNull?.month;
-    if (group == null) return const SizedBox.shrink();
-    return Section(
-      'What ${m.name} may do next',
-      action: 'All',
-      onAction: () => context.push('/f/milestones/${m.id}'),
-      top: 28,
-      children: [
-        Panel(
-          tone: ToneName.amber,
-          onTap: () => context.push('/f/milestones/${m.id}'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'By ${group < 24 ? '$group months' : '${group ~/ 12} years'}',
-                style: T.label.copyWith(color: context.c.amberDeep),
+              Positioned.fill(
+                child: Doodles(
+                  [
+                    (dood[0], .07, .74),
+                    (dood[1], .93, .03),
+                    (dood[2], .42, .93),
+                    (dood[3], .52, .06),
+                  ],
+                  color: c.surface.withValues(alpha: .8),
+                  size: 32,
+                ),
               ),
-              gap(4),
-              for (final x in milestones.where((x) => x.month == group))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Text(
-                    x.text,
-                    style: T.body.copyWith(color: context.c.ink),
+              Positioned(
+                right: m.isPregnant ? 4 : -6,
+                bottom: m.isPregnant ? 18 : 0,
+                child: Opacity(opacity: k > 1.4 ? .35 : 1, child: art),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(gutter, 22, gutter, 30),
+                child: FractionallySizedBox(
+                  widthFactor: k > 1.4 ? 1 : .56,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(over, style: T.strong.copyWith(color: c.ink)),
+                      gap(2),
+                      Text(
+                        big,
+                        style: T.display.copyWith(
+                          fontSize: big.length > 9 ? 36 : 46,
+                          height: 1,
+                          color: c.ink,
+                        ),
+                      ),
+                      gap(10),
+                      Text(small, style: T.small.copyWith(color: c.ink)),
+                      if (m.isPregnant) ...[
+                        gap(16),
+                        _Chip('Size of ${noteFor(w.clamp(4, 42)).like}'),
+                      ],
+                    ],
                   ),
                 ),
+              ),
             ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _Tools extends StatelessWidget {
-  const _Tools(this.m, this.stage);
-  final Member m;
-  final Stage stage;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    final w = m.isPregnant ? Pregnancy.weeksAt(m.edd!, s.now) : 0;
-    final tools = <(IconData, ToneName, String, String, String)>[
-      if (m.isChild) ...[
-        if (stage == Stage.newborn ||
-            (m.dob != null && daysBetween(m.dob!, s.now) < 400))
-          (
-            Ph.notebook,
-            ToneName.amber,
-            tr('Baby diary'),
-            'Feeds, sleep and nappies',
-            '/f/diary/${m.id}',
-          ),
-        (
-          Ph.syringe,
-          ToneName.teal,
-          tr('Vaccines'),
-          'Given and still to come',
-          '/f/vaccines/${m.id}',
-        ),
-        (
-          Ph.ruler,
-          ToneName.blue,
-          tr('Growth'),
-          'Weight, height and head size',
-          '/f/growth/${m.id}',
-        ),
-        (
-          Ph.puzzlePiece,
-          ToneName.amber,
-          tr('Milestones'),
-          'Moving, talking, playing',
-          '/f/milestones/${m.id}',
-        ),
-      ] else ...[
-        if (w >= 34)
-          (
-            Ph.timer,
-            ToneName.coral,
-            'Contraction timer',
-            'Know when to go in',
-            '/f/contractions',
-          ),
-        (
-          Ph.heartbeat,
-          ToneName.coral,
-          tr('Your health'),
-          'Weight and blood pressure',
-          '/f/health',
-        ),
-        (
-          Ph.smiley,
-          ToneName.teal,
-          'How are you feeling?',
-          'Two short questions',
-          '/f/mood',
-        ),
-        if (m.isPregnant && w >= 34)
-          (
-            Ph.babyCarriage,
-            ToneName.amber,
-            'My baby is here',
-            'Start your baby’s plan',
-            '/f/arrived',
-          ),
-      ],
-      (
-        Ph.folderOpen,
-        ToneName.blue,
-        tr('Records'),
-        'Scans, reports, prescriptions',
-        '/f/records',
       ),
-    ];
-    return Section(
-      'For ${m.name}',
-      children: [
-        Rows([
-          for (final (icon, tone, title, sub, to) in tools)
-            Item(
-              lead: Glyph(icon, tone: tone),
-              title: title,
-              sub: sub,
-              go: true,
-              onTap: () => context.push(to),
-            ),
-        ], indent: 78),
-      ],
     );
   }
 }
 
-class _Reminders extends StatelessWidget {
-  const _Reminders(this.m);
+class _Chip extends StatelessWidget {
+  const _Chip(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+    decoration: BoxDecoration(
+      color: context.c.surface,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(text, style: T.label.copyWith(color: context.c.ink)),
+  );
+}
+
+/// Soft ground for the person in the picture to stand on.
+class _Hills extends CustomPainter {
+  _Hills(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size z) {
+    final p = Path()
+      ..moveTo(0, z.height * .9)
+      ..cubicTo(
+        z.width * .25,
+        z.height * .7,
+        z.width * .4,
+        z.height * .98,
+        z.width * .62,
+        z.height * .84,
+      )
+      ..cubicTo(
+        z.width * .8,
+        z.height * .72,
+        z.width * .92,
+        z.height * .78,
+        z.width,
+        z.height * .7,
+      )
+      ..lineTo(z.width, z.height)
+      ..lineTo(0, z.height)
+      ..close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_Hills o) => o.color != color;
+}
+
+class _HelpPill extends StatelessWidget {
+  const _HelpPill(this.m);
   final Member m;
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
+    return Tile(
+      pad: 0,
+      onTap: () => context.push('/f/help'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+        child: Row(
+          children: [
+            const Glyph(Ph.firstAid, tone: ToneName.coral, size: 46),
+            gap(12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('Get help now'),
+                    style: T.strong.copyWith(color: c.ink),
+                  ),
+                  Text(
+                    m.isPregnant
+                        ? 'Baby moving less, or something feels wrong?'
+                        : 'Something feels wrong?',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Ph.caretRight, size: 18, color: c.faint),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---- The deck ---------------------------------------------------------------
+
+class _Card extends StatelessWidget {
+  const _Card({
+    required this.tone,
+    required this.over,
+    required this.title,
+    required this.text,
+    required this.foot,
+    this.face,
+    this.onTap,
+    this.doodle,
+  });
+  final ToneName tone;
+  final String over, title, text;
+  final Widget foot;
+  final Widget? face;
+  final VoidCallback? onTap;
+  final Dood? doodle;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Tile(
+      margin: EdgeInsets.zero,
+      color: c.tone(tone).bold,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(over, style: T.label.copyWith(color: c.ink)),
+                    gap(4),
+                    Text(
+                      title,
+                      style: T.head.copyWith(fontSize: 22, color: c.ink),
+                    ),
+                  ],
+                ),
+              ),
+              if (face != null) ...[gap(10), face!],
+              if (doodle != null) ...[
+                gap(10),
+                Doodle(
+                  doodle!,
+                  size: 42,
+                  color: c.surface.withValues(alpha: .85),
+                  turn: .1,
+                ),
+              ],
+            ],
+          ),
+          gap(6),
+          Text(text, style: T.small.copyWith(color: c.ink)),
+          const Spacer(),
+          gap(14),
+          foot,
+        ],
+      ),
+    );
+  }
+}
+
+class _NextCard extends StatelessWidget {
+  const _NextCard(this.m, this.i, {required this.more});
+  final Member m;
+  final PlanItem i;
+  final int more;
+  @override
+  Widget build(BuildContext context) {
     final s = context.store;
+    final late = i.stateAt(s.now) == PlanState.overdue;
+    return _Card(
+      tone: ToneName.blue,
+      over: '${late ? tr('Overdue') : tr('Next')}. ${window(i, s.now)}',
+      title: i.title,
+      text: more > 0 ? '${i.why}\n$more more due around now.' : i.why,
+      doodle: switch (i.kind) {
+        PlanKind.scan => Dood.spiral,
+        PlanKind.vaccine => Dood.drops,
+        PlanKind.prepare => Dood.star,
+        PlanKind.test => Dood.drops,
+        _ => Dood.heart,
+      },
+      onTap: () => openPlanItem(context, m, i),
+      foot: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (i.need != null)
+            Btn(
+              tr('Book'),
+              () => context.push('/f/find?need=${i.need}&plan=${i.id}'),
+              small: true,
+            ),
+          Btn(
+            i.need == null ? 'See details' : tr('Mark as done'),
+            () => openPlanItem(context, m, i),
+            small: true,
+            second: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VisitCard extends StatelessWidget {
+  const _VisitCard(this.b);
+  final Booking b;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final p = s.provider(b.providerId);
+    return _Card(
+      tone: ToneName.teal,
+      over: When.both(b.start, s.now),
+      title: b.what,
+      text:
+          '${p?.name ?? ''}\nFor ${s.family.member(b.memberId)?.name ?? ''}, ${b.mode.label.toLowerCase()}',
+      face: p == null ? null : ProviderFace(p, size: 70),
+      onTap: () => context.push('/f/booking/${b.id}'),
+      foot: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: BoxDecoration(
+          color: c.surface.withValues(alpha: .75),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          bookingTag(b.status).$1,
+          style: T.label.copyWith(color: c.ink),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReferralCard extends StatelessWidget {
+  const _ReferralCard(this.r, this.p);
+  final Referral r;
+  final Provider p;
+  @override
+  Widget build(BuildContext context) => _Card(
+    tone: ToneName.amber,
+    over:
+        'Suggested by ${context.store.provider(r.fromId)?.name ?? 'your doctor'}',
+    title: p.name,
+    text: '${needOf(p.specialty).label}. ${r.reason}',
+    face: ProviderFace(p, size: 70),
+    onTap: () => context.push('/f/provider/${p.id}'),
+    foot: Btn(
+      'See details',
+      () => context.push('/f/provider/${p.id}'),
+      small: true,
+    ),
+  );
+}
+
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard(this.b);
+  final Booking b;
+  @override
+  Widget build(BuildContext context) => _Card(
+    tone: ToneName.plain,
+    over: 'How was it?',
+    title: b.what,
+    text:
+        'Tell other parents about ${context.store.provider(b.providerId)?.name}.',
+    doodle: Dood.star,
+    onTap: () => context.push('/f/booking/${b.id}'),
+    foot: const Stars(0, size: 26),
+  );
+}
+
+// ---- Tablets and drops ------------------------------------------------------
+
+class _Daily extends StatelessWidget {
+  const _Daily(this.m);
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
     final list =
         s.reminders.where((r) => r.familyId == s.familyId && r.on).toList()
           ..sort((a, b) => a.minutes.compareTo(b.minutes));
-    return Section(
-      tr('Reminders'),
-      action: list.isEmpty ? 'Add' : 'Edit',
-      onAction: () => context.push('/f/reminders'),
+    final k = dayKey(s.now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _Head(
+          tr('Reminders'),
+          action: list.isEmpty ? 'Add' : 'Edit',
+          onAction: () => context.push('/f/reminders'),
+        ),
         if (list.isEmpty)
           Pad(
             child: Text(
               'Set one for tablets, drops or anything daily.',
-              style: T.body.copyWith(color: context.c.soft),
+              style: T.small.copyWith(color: c.soft),
             ),
           )
         else
-          Rows([for (final r in list) ReminderRow(r)], indent: 64),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                for (final r in list)
+                  Builder(
+                    builder: (_) {
+                      final done = r.taken.contains(k);
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: MergeSemantics(
+                          child: Semantics(
+                            checked: done,
+                            child: Material(
+                              color: done ? c.tealBold : c.surface,
+                              borderRadius: BorderRadius.circular(34),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () => context.act.change(
+                                  () =>
+                                      done ? r.taken.remove(k) : r.taken.add(k),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    9,
+                                    9,
+                                    20,
+                                    9,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 42,
+                                        height: 42,
+                                        decoration: BoxDecoration(
+                                          color: done ? c.ink : c.band,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          done ? Ph.check : Ph.pill,
+                                          size: 21,
+                                          color: done ? c.tealBold : c.ink,
+                                        ),
+                                      ),
+                                      gap(11),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            r.title,
+                                            style: T.strong.copyWith(
+                                              fontSize: 16,
+                                              color: c.ink,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${When.minutes(r.minutes)}, ${s.family.member(r.memberId)?.name ?? ''}',
+                                            style: T.small.copyWith(
+                                              color: done ? c.ink : c.soft,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -684,50 +816,258 @@ class ReminderRow extends StatelessWidget {
   }
 }
 
-class _Reads extends StatelessWidget {
-  const _Reads(this.stage);
-  final Stage stage;
-  @override
-  Widget build(BuildContext context) {
-    final list = articles.where((a) => a.stage == stage.name).take(3).toList();
-    return Section(
-      'Good to know',
-      action: tr('Learn'),
-      onAction: () => context.push('/f/learn'),
-      children: [
-        Rows([
-          for (final a in list)
-            Item(
-              title: a.title,
-              sub: '${a.minutes} min read',
-              go: true,
-              onTap: () => context.push('/f/learn/${a.id}'),
-            ),
-        ]),
-      ],
-    );
-  }
-}
+// ---- Living cards -----------------------------------------------------------
 
-class _Worth extends StatelessWidget {
-  const _Worth(this.stage);
-  final Stage stage;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    final list =
-        s.products
+List<Widget> _cells(BuildContext context, Store s, Member m) {
+  final now = s.now, c = context.c;
+  void to(String x) => context.push(x);
+  final stage = CarePlan.stageOf(m, now);
+  List<Measure> of(String k) =>
+      s.measures.where((x) => x.memberId == m.id && x.kind == k).toList()
+        ..sort((a, b) => a.at.compareTo(b.at));
+  List<double> tail(List<Measure> v, [double Function(Measure)? f]) => [
+    for (final x in v.skip(v.length > 8 ? v.length - 8 : 0))
+      f?.call(x) ?? x.value,
+  ];
+  final papers = s.records.where((r) => r.memberId == m.id).length;
+  final read = articles
+      .where((a) => a.stage == (cyclic(m, now) ? 'women' : stage.name))
+      .toList();
+  final papersCell = Cell(
+    tr('Records'),
+    icon: Ph.folderOpen,
+    value: papers == 0 ? 'Empty' : '$papers saved',
+    sub: papers == 0 ? 'Photograph your first report' : 'Scans and reports',
+    doodle: Dood.leaf,
+    onTap: () => to('/f/records'),
+  );
+  final readCell = read.isEmpty
+      ? null
+      : Cell(
+          'Read in ${read[now.day % read.length].minutes} minutes',
+          icon: Ph.bookOpen,
+          value: read[now.day % read.length].title,
+          tone: ToneName.plain,
+          onTap: () => to('/f/learn/${read[now.day % read.length].id}'),
+        );
+
+  if (m.isChild) {
+    final kg = of('weight');
+    final vac = s.planFor(m).where((i) => i.kind == PlanKind.vaccine).toList();
+    final given = vac.where((i) => i.doneOn != null).length;
+    final mo = m.dob == null ? 0.0 : Growth.months(m.dob!, now);
+    final step = milestones
+        .where((x) => x.month >= mo && !s.reached.contains('${m.id}/${x.id}'))
+        .firstOrNull;
+    final feed =
+        s.diary
             .where(
-              (p) => p.listed && p.stock > 0 && p.stages.contains(stage.name),
+              (e) =>
+                  e.memberId == m.id &&
+                  (e.kind == DiaryKind.feed || e.kind == DiaryKind.sleep),
             )
             .toList()
-          ..sort((a, b) => b.shelf.index.compareTo(a.shelf.index));
-    if (list.isEmpty) return const SizedBox.shrink();
-    return Section(
-      'Useful at this stage',
-      action: tr('Shop'),
-      onAction: () => context.go('/f/shop'),
-      children: [gap(6), ProductGrid(list.take(2).toList())],
-    );
+          ..sort((a, b) => b.start.compareTo(a.start));
+    final z = kg.isEmpty || m.dob == null
+        ? null
+        : Growth.z(
+            'weight',
+            m.sex,
+            Growth.months(m.dob!, kg.last.at),
+            kg.last.value,
+          );
+    return [
+      Cell(
+        tr('Growth'),
+        icon: Ph.ruler,
+        value: kg.isEmpty ? 'Add weight' : '${kg.last.value} kg',
+        sub: z == null
+            ? 'See how your child is growing'
+            : (z.abs() > 1.88079 ? 'Show this to your doctor' : 'Growing well'),
+        onTap: () => to('/f/growth/${m.id}'),
+        child: kg.length < 2 ? null : Spark(tail(kg), tone: ToneName.blue),
+      ),
+      Cell(
+        tr('Vaccines'),
+        icon: Ph.syringe,
+        tone: ToneName.teal,
+        onTap: () => to('/f/vaccines/${m.id}'),
+        child: Center(
+          child: Ring(
+            vac.isEmpty ? 0 : given / vac.length,
+            size: 92,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$given',
+                  textScaler: TextScaler.noScaling,
+                  style: T.title.copyWith(height: 1, color: c.ink),
+                ),
+                Text(
+                  'of ${vac.length}',
+                  textScaler: TextScaler.noScaling,
+                  style: T.small.copyWith(fontSize: 13, color: c.ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      if (m.dob != null && daysBetween(m.dob!, now) < 400)
+        Cell(
+          tr('Baby diary'),
+          icon: Ph.notebook,
+          tone: ToneName.amber,
+          value: feed.isEmpty ? 'Start today' : When.ago(feed.first.start, now),
+          sub: feed.isEmpty
+              ? 'Feeds, sleep and nappies'
+              : (feed.first.kind == DiaryKind.feed
+                    ? 'Last feed'
+                    : 'Last sleep'),
+          doodle: Dood.duck,
+          onTap: () => to('/f/diary/${m.id}'),
+        ),
+      if (step != null)
+        Cell(
+          'What may come next',
+          icon: Ph.puzzlePiece,
+          tone: ToneName.coral,
+          value: step.text,
+          sub:
+              'Often by ${step.month < 24 ? '${step.month} months' : '${step.month ~/ 12} years'}',
+          doodle: Dood.blocks,
+          onTap: () => to('/f/milestones/${m.id}'),
+        ),
+      papersCell,
+      ?readCell,
+    ];
   }
+
+  final bp = of('bp'), kg = of('mumWeight');
+  final w = m.isPregnant ? Pregnancy.weeksAt(m.edd!, now) : 0;
+  final size = fetalSize[w];
+  final high =
+      bp.isNotEmpty && (bp.last.value >= 140 || (bp.last.value2 ?? 0) >= 90);
+  final mood = Cell(
+    'How are you feeling?',
+    icon: Ph.smiley,
+    tone: ToneName.amber,
+    sub: 'Two short questions, only for you',
+    doodle: Dood.sun,
+    onTap: () => to('/f/mood'),
+  );
+  final pressure = Cell(
+    'Blood pressure',
+    icon: Ph.heartbeat,
+    value: bp.isEmpty
+        ? 'Add one'
+        : '${bp.last.value.round()}/${bp.last.value2!.round()}',
+    sub: bp.isEmpty
+        ? 'From home or the clinic'
+        : (high ? 'High. Please act on this' : 'In the usual range'),
+    tone: high ? ToneName.coral : null,
+    onTap: () => to('/f/health'),
+    child: bp.length < 2
+        ? null
+        : Spark(
+            tail(bp),
+            low: tail(bp, (x) => x.value2!),
+            tone: ToneName.coral,
+          ),
+  );
+  final weight = Cell(
+    'Weight',
+    icon: Ph.scales,
+    value: kg.isEmpty ? 'Add one' : '${kg.last.value} kg',
+    sub: kg.length < 2
+        ? 'Weigh once a month'
+        : '${(kg.last.value - kg.first.value).toStringAsFixed(1)} kg since ${When.date(kg.first.at)}',
+    onTap: () => to('/f/health'),
+    child: kg.length < 2 ? null : Spark(tail(kg)),
+  );
+
+  if (cyclic(m, now)) {
+    final y = Cycle.of(s.measures, m, now);
+    return [
+      if (y.known && !y.stale) ...[
+        Cell(
+          'Fertile days',
+          icon: Ph.leaf,
+          tone: ToneName.teal,
+          value: y.late > 0
+              ? 'Not known'
+              : '${When.date(y.fertileNext.$1)} to ${When.date(y.fertileNext.$2)}',
+          sub: 'When pregnancy is most likely',
+          doodle: Dood.leaf,
+          onTap: () => to('/f/period'),
+        ),
+        Cell(
+          'Your usual cycle',
+          icon: Ph.arrowClockwise,
+          value: count(y.length, 'day'),
+          sub: y.guess
+              ? 'Gets better as you add periods'
+              : 'From your last ${count(y.lengths.length, 'cycle')}',
+          onTap: () => to('/f/period'),
+        ),
+      ],
+      Cell(
+        'Women’s doctor',
+        icon: Ph.stethoscope,
+        tone: ToneName.coral,
+        sub: 'Periods, pain, planning, or anything you want to ask',
+        doodle: Dood.heart,
+        onTap: () => to('/f/find?need=women'),
+      ),
+      mood,
+      papersCell,
+      ?readCell,
+    ];
+  }
+  return [
+    if (w >= 34)
+      Cell(
+        'Contraction timer',
+        icon: Ph.timer,
+        tone: ToneName.coral,
+        sub: 'Know when to go in',
+        doodle: Dood.drops,
+        onTap: () => to('/f/contractions'),
+      ),
+    if (w >= 34)
+      Cell(
+        'My baby is here',
+        icon: Ph.babyCarriage,
+        tone: ToneName.teal,
+        sub: 'Start your baby’s plan',
+        doodle: Dood.feet,
+        onTap: () => to('/f/arrived'),
+      ),
+    pressure,
+    if (m.isPregnant)
+      Cell(
+        'Your baby this week',
+        icon: Ph.heart,
+        tone: ToneName.teal,
+        value: size == null ? null : '${size.$1} cm',
+        sub: noteFor(w.clamp(4, 42)).baby,
+        onTap: () => to('/f/week/${w.clamp(4, 42)}'),
+      )
+    else
+      mood,
+    if (m.isPregnant) mood,
+    weight,
+    if (!m.isPregnant)
+      Cell(
+        'Period tracker',
+        icon: Ph.calendarBlank,
+        tone: ToneName.coral,
+        sub: 'For when your periods come back',
+        doodle: Dood.flower,
+        onTap: () => to('/f/period'),
+      ),
+    papersCell,
+    ?readCell,
+  ];
 }

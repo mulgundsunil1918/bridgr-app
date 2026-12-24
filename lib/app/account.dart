@@ -74,6 +74,8 @@ class _HomeState extends State<Home> {
           child: Wordmark(size: 26),
         ),
       ),
+      tone: ToneName.amber,
+      doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: f == null && !s.ownPractice && !s.onTeam
           ? 'What brings you here?'
           : 'Where to?',
@@ -292,6 +294,8 @@ class _AccountPageState extends State<AccountPage> {
     final c = context.c;
     return Screen(
       width: 480,
+      tone: ToneName.teal,
+      doodles: const [Dood.star, Dood.heart, Dood.spark],
       title: isNew ? 'Create your account' : 'Sign in',
       lead: isNew
           ? (widget.next == 'provider'

@@ -19,7 +19,7 @@ class FamilyPage extends StatelessWidget {
             ? ageInWords(m.dob!, s.now)
             : (m.birthDate != null
                   ? 'Gave birth ${When.date(m.birthDate!)}'
-                  : ''));
+                  : (cyclic(m, s.now) ? 'Following her cycle' : '')));
 
   @override
   Widget build(BuildContext context) {
@@ -28,56 +28,65 @@ class FamilyPage extends StatelessWidget {
         .where((b) => b.familyId == f.id && b.status.isOpen)
         .length;
     final orders = s.orders.where((o) => o.familyId == f.id).length;
+    void to(String x) => context.push(x);
     return Screen(
       back: false,
+      tone: ToneName.teal,
       title: tr('Family'),
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: gutter),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final m in f.members)
-                Padding(
-                  padding: const EdgeInsets.only(right: 20),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => context.push('/f/member/${m.id}'),
-                    child: SizedBox(
-                      width: 104,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ArchPortrait(
-                            name: m.name,
-                            tone: c.tone(stageTone(CarePlan.stageOf(m, s.now))),
-                            size: 104,
-                          ),
-                          gap(8),
-                          Text(m.name, style: T.strong.copyWith(color: c.ink)),
-                          Text(
-                            about(m, s),
-                            style: T.small.copyWith(color: c.soft),
-                          ),
-                        ],
-                      ),
+      doodles: const [Dood.heart, Dood.star],
+      top: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final m in f.members)
+              Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(26),
+                  onTap: () => to('/f/member/${m.id}'),
+                  child: SizedBox(
+                    width: 112,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Arch(
+                          color: c.surface,
+                          width: 112,
+                          height: 128,
+                          flat: 22,
+                          child: Person(lookOf(m, s.now), width: 102),
+                        ),
+                        gap(8),
+                        Text(m.name, style: T.strong.copyWith(color: c.ink)),
+                        Text(
+                          about(m, s),
+                          style: T.small.copyWith(height: 1.25, color: c.ink),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => context.push('/f/add'),
+              ),
+            Semantics(
+              button: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(26),
+                onTap: () => to('/f/add'),
                 child: SizedBox(
-                  width: 104,
+                  width: 112,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ArchPortrait(
-                        name: '',
-                        tone: c.tone(ToneName.plain),
-                        size: 104,
-                        icon: Ph.plus,
+                      Arch(
+                        color: c.surface.withValues(alpha: .45),
+                        width: 112,
+                        height: 128,
+                        flat: 22,
+                        child: Center(
+                          child: Icon(Ph.plus, size: 34, color: c.ink),
+                        ),
                       ),
                       gap(8),
                       Text(
@@ -88,56 +97,62 @@ class FamilyPage extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        gap(20),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.folderOpen, tone: ToneName.blue),
-            title: tr('Records'),
+      ),
+      children: [
+        Bento([
+          Cell(
+            tr('Records'),
+            icon: Ph.folderOpen,
+            tone: ToneName.blue,
             sub: 'Scans, reports, prescriptions and visit notes',
-            go: true,
-            onTap: () => context.push('/f/records'),
+            doodle: Dood.leaf,
+            onTap: () => to('/f/records'),
           ),
-          Item(
-            lead: const Glyph(Ph.calendarCheck),
-            title: tr('Bookings'),
+          Cell(
+            tr('Bookings'),
+            icon: Ph.calendarCheck,
+            tone: ToneName.coral,
+            value: open == 0 ? null : '$open',
             sub: open == 0
                 ? 'Nothing booked'
-                : '${count(open, 'visit')} coming up',
-            go: true,
-            onTap: () => context.push('/f/bookings'),
+                : (open == 1 ? 'visit coming up' : 'visits coming up'),
+            doodle: Dood.heart,
+            onTap: () => to('/f/bookings'),
           ),
-          Item(
-            lead: const Glyph(Ph.chatCircle),
-            title: tr('Messages'),
-            sub: s.unread == 0 ? 'Talk to your care team' : '${s.unread} new',
-            go: true,
-            onTap: () => context.push('/f/messages'),
+          Cell(
+            tr('Messages'),
+            icon: Ph.chatCircle,
+            value: s.unread == 0 ? null : '${s.unread} new',
+            sub: 'Talk to your care team',
+            doodle: Dood.plane,
+            onTap: () => to('/f/messages'),
           ),
-          Item(
-            lead: const Glyph(Ph.bellRinging, tone: ToneName.amber),
-            title: tr('Reminders'),
-            sub: 'Tablets, drops and daily things',
-            go: true,
-            onTap: () => context.push('/f/reminders'),
-          ),
-          Item(
-            lead: const Glyph(Ph.package, tone: ToneName.coral),
-            title: tr('Orders'),
-            sub: orders == 0 ? 'Nothing ordered yet' : count(orders, 'order'),
-            go: true,
-            onTap: () => context.push('/f/orders'),
-          ),
-          Item(
-            lead: const Glyph(Ph.bookOpen, tone: ToneName.amber),
-            title: tr('Learn'),
+          Cell(
+            tr('Learn'),
+            icon: Ph.bookOpen,
+            tone: ToneName.amber,
             sub: 'Short answers, with sources',
-            go: true,
-            onTap: () => context.push('/f/learn'),
+            doodle: Dood.sun,
+            onTap: () => to('/f/learn'),
           ),
-        ], indent: 78),
+          Cell(
+            tr('Reminders'),
+            icon: Ph.bellRinging,
+            sub: 'Tablets, drops and daily things',
+            doodle: Dood.star,
+            onTap: () => to('/f/reminders'),
+          ),
+          Cell(
+            tr('Orders'),
+            icon: Ph.package,
+            sub: orders == 0 ? 'Nothing ordered yet' : count(orders, 'order'),
+            doodle: Dood.duck,
+            onTap: () => to('/f/orders'),
+          ),
+        ]),
         if (s.live)
           const Adults()
         else
@@ -177,21 +192,23 @@ class FamilyPage extends StatelessWidget {
               ], indent: 76),
             ],
           ),
-        gap(20),
-        const Rule(),
-        Item(
-          title: tr('Settings'),
-          sub: 'Language, night colours, privacy',
-          go: true,
-          onTap: () => context.push('/f/settings'),
-        ),
-        const Rule(),
-        Item(
-          title: 'Ask Bridgr',
-          sub: 'Questions about the app or a booking',
-          go: true,
-          onTap: () => context.push('/f/support'),
-        ),
+        gap(14),
+        Rows([
+          Item(
+            lead: const Glyph(Ph.gear, tone: ToneName.plain),
+            title: tr('Settings'),
+            sub: 'Language, night colours, privacy',
+            go: true,
+            onTap: () => to('/f/settings'),
+          ),
+          Item(
+            lead: const Glyph(Ph.question, tone: ToneName.plain),
+            title: 'Ask Bridgr',
+            sub: 'Questions about the app or a booking',
+            go: true,
+            onTap: () => to('/f/support'),
+          ),
+        ], indent: 78),
       ],
     );
   }
@@ -288,6 +305,8 @@ class _MemberPageState extends State<MemberPage> {
     return Screen(
       home: '/f/family',
       width: 560,
+      tone: toneOf(m, s.now),
+      art: Person(lookOf(m, s.now), width: 118),
       title: '${m.name}’s details',
       bottom: Btn(
         tr('Save'),
@@ -309,7 +328,7 @@ class _MemberPageState extends State<MemberPage> {
               },
       ),
       children: [
-        Pad(
+        Tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -446,14 +465,19 @@ extension on VoidCallback {
 }
 
 class AddMemberPage extends StatefulWidget {
-  const AddMemberPage({super.key});
+  const AddMemberPage({super.key, this.who = 'child'});
+
+  /// child, pregnancy or woman.
+  final String who;
   @override
   State<AddMemberPage> createState() => _AddMemberPageState();
 }
 
 class _AddMemberPageState extends State<AddMemberPage> {
   final name = TextEditingController();
-  bool child = true;
+  late String who = widget.who;
+  bool get child => who == 'child';
+  bool get woman => who == 'woman';
   DateTime? date;
   Sex sex = Sex.unset;
 
@@ -468,11 +492,13 @@ class _AddMemberPageState extends State<AddMemberPage> {
     final s = context.act, today = day(s.now);
     final mother = s.family.mother;
     final ok =
-        date != null &&
+        (woman || date != null) &&
         (name.text.trim().isNotEmpty || (!child && mother != null));
     return Screen(
       home: '/f/family',
       width: 560,
+      tone: ToneName.teal,
+      doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: 'Add to your family',
       bottom: Btn(
         tr('Save'),
@@ -490,26 +516,26 @@ class _AddMemberPageState extends State<AddMemberPage> {
                     s.family.members.add(m);
                     s.memberId = m.id;
                   } else if (mother != null) {
-                    mother.edd = date;
-                    mother.done.removeWhere((k, _) => k.startsWith('p.'));
+                    if (!woman) s.startPregnancy(mother, date!);
                     s.memberId = mother.id;
                   } else {
                     final m = Member(
                       id: s.newId('m'),
                       name: name.text.trim(),
                       role: MemberRole.mother,
-                      edd: date,
+                      edd: woman ? null : date,
                     );
                     s.family.members.insert(0, m);
                     s.memberId = m.id;
                   }
                 });
                 context.go('/f/today');
+                if (woman) context.push('/f/period');
               }
             : null,
       ),
       children: [
-        Pad(
+        Tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -519,18 +545,18 @@ class _AddMemberPageState extends State<AddMemberPage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    Pick(
-                      'A child',
-                      child,
-                      () => setState(() => (child = true, date = null)),
-                    ),
-                    Pick(
-                      'A pregnancy',
-                      !child,
-                      mother?.isPregnant == true
-                          ? null
-                          : () => setState(() => (child = false, date = null)),
-                    ),
+                    for (final (k, w) in [
+                      ('child', 'A child'),
+                      ('pregnancy', 'A pregnancy'),
+                      if (mother == null) ('woman', 'Myself, a woman'),
+                    ])
+                      Pick(
+                        w,
+                        who == k,
+                        k == 'pregnancy' && mother?.isPregnant == true
+                            ? null
+                            : () => setState(() => (who = k, date = null)),
+                      ),
                   ],
                 ),
               ),
@@ -558,19 +584,20 @@ class _AddMemberPageState extends State<AddMemberPage> {
                     ],
                   ),
                 ),
-              Labelled(
-                child ? 'Date of birth' : 'Due date',
-                DateField(
-                  date,
-                  (d) => setState(() => date = d),
-                  key: ValueKey(child),
-                  first: child
-                      ? DateTime(today.year - 18, today.month, today.day)
-                      : today,
-                  last: child ? today : addDays(today, 280),
-                  show: When.full,
+              if (!woman)
+                Labelled(
+                  child ? 'Date of birth' : 'Due date',
+                  DateField(
+                    date,
+                    (d) => setState(() => date = d),
+                    key: ValueKey(child),
+                    first: child
+                        ? DateTime(today.year - 18, today.month, today.day)
+                        : today,
+                    last: child ? today : addDays(today, 280),
+                    show: When.full,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

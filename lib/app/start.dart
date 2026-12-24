@@ -31,12 +31,14 @@ class _Steps extends StatelessWidget {
   Widget build(BuildContext context) => Screen(
     width: 560,
     back: false,
+    tone: tone,
+    doodles: const [Dood.star, Dood.heart, Dood.spark],
     header: Padding(
       padding: const EdgeInsets.fromLTRB(8, 10, gutter, 10),
       child: Row(
         children: [
-          IconAct(Ph.arrowLeft, 'Back', onBack),
-          gap(8),
+          IconAct(Ph.arrowLeft, 'Back', onBack, round: true),
+          gap(12),
           SizedBox(
             width: of * 34.0,
             child: Semantics(
@@ -45,7 +47,7 @@ class _Steps extends StatelessWidget {
                 current: step + 1,
                 progress: 0,
                 height: 19,
-                tones: List.filled(of, context.c.tone(tone).mark),
+                tones: List.filled(of, context.c.ink),
               ),
             ),
           ),
@@ -76,7 +78,9 @@ class _Choice extends StatelessWidget {
     this.onTap,
   );
   final String title, sub;
-  final IconData icon;
+
+  /// A [Dood] or an [IconData].
+  final Object icon;
   final ToneName tone;
   final bool on;
   final VoidCallback onTap;
@@ -89,13 +93,10 @@ class _Choice extends StatelessWidget {
         selected: on,
         button: true,
         child: Material(
-          color: on ? c.tone(tone).tint : c.surface,
+          color: on ? c.tone(tone).bold : c.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(
-              color: on ? c.tone(tone).deep : c.line,
-              width: on ? 2 : 1.2,
-            ),
+            borderRadius: BorderRadius.circular(26),
+            side: BorderSide(color: on ? c.ink : c.surface, width: 2.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -104,7 +105,23 @@ class _Choice extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Glyph(icon, tone: tone),
+                  Container(
+                    width: 62,
+                    height: 62,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: on ? c.surface : c.tone(tone).bold,
+                      shape: BoxShape.circle,
+                    ),
+                    child: switch (icon) {
+                      final Dood d => Doodle(d, size: 38, color: c.ink),
+                      final Object i => Icon(
+                        i as IconData,
+                        size: 28,
+                        color: c.ink,
+                      ),
+                    },
+                  ),
                   gap(14),
                   Expanded(
                     child: Column(
@@ -112,11 +129,14 @@ class _Choice extends StatelessWidget {
                       children: [
                         Text(title, style: T.strong.copyWith(color: c.ink)),
                         if (sub.isNotEmpty)
-                          Text(sub, style: T.small.copyWith(color: c.soft)),
+                          Text(
+                            sub,
+                            style: T.small.copyWith(color: on ? c.ink : c.soft),
+                          ),
                       ],
                     ),
                   ),
-                  if (on) Icon(PhFill.checkCircle, color: c.tone(tone).deep),
+                  if (on) Icon(PhFill.checkCircle, color: c.ink),
                 ],
               ),
             ),
@@ -135,7 +155,11 @@ class StartFamily extends StatefulWidget {
 
 class _StartFamilyState extends State<StartFamily> {
   int step = 0;
-  bool pregnant = false, child = false, byPeriod = false, agreed = false;
+  bool pregnant = false,
+      child = false,
+      cycle = false,
+      byPeriod = false,
+      agreed = false;
   DateTime? date, dob;
   Sex sex = Sex.unset;
   final kid = TextEditingController(),
@@ -159,30 +183,43 @@ class _StartFamilyState extends State<StartFamily> {
     final now = context.store.now, today = day(now), c = context.c;
     void back() => step == 0
         ? (context.canPop() ? context.pop() : context.go('/'))
-        : setState(() => step--);
+        : setState(
+            () => step = step == 2 && !pregnant && !child ? 0 : step - 1,
+          );
     void next() => setState(() => step++);
     return switch (step) {
       0 => _Steps(
         step: 0,
         of: 3,
+        tone: ToneName.amber,
         title: 'Who are we looking after?',
         lead: 'Choose all that apply. You can add more people later.',
         next: tr('Continue'),
         onBack: back,
-        onNext: pregnant || child ? next : null,
+        onNext: pregnant || child
+            ? next
+            : (cycle ? () => setState(() => step = 2) : null),
         children: [
           _Choice(
             'I’m pregnant',
             'Visits, scans and tests, week by week',
-            Ph.heartbeat,
+            Dood.balloon,
             ToneName.teal,
             pregnant,
-            () => setState(() => pregnant = !pregnant),
+            () => setState(() => (pregnant = !pregnant, cycle = false)),
+          ),
+          _Choice(
+            'Myself: periods and women’s health',
+            'Track periods, plan a baby, or avoid one',
+            Dood.flower,
+            ToneName.coral,
+            cycle,
+            () => setState(() => (cycle = !cycle, pregnant = false)),
           ),
           _Choice(
             'I have a child',
             'From a newborn to a teenager',
-            Ph.baby,
+            Dood.duck,
             ToneName.amber,
             child,
             () => setState(() => child = !child),
@@ -356,7 +393,7 @@ class _StartFamilyState extends State<StartFamily> {
       phone: phone.text.trim(),
       city: city,
     );
-    if (pregnant || kidAge <= 90) {
+    if (pregnant || cycle || kidAge <= 90) {
       f.members.add(
         Member(
           id: s.newId('m'),
@@ -375,7 +412,7 @@ class _StartFamilyState extends State<StartFamily> {
         dob: dob,
         sex: sex,
       );
-      pregnant ? f.members.add(m) : f.members.insert(0, m);
+      pregnant || cycle ? f.members.add(m) : f.members.insert(0, m);
     }
     s.families.add(f);
     s.enterFamily(f.id);

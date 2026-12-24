@@ -523,7 +523,8 @@ class Product {
     this.stock = 20,
     this.listed = true,
   });
-  final String id, sellerId, icon;
+  final String id, sellerId;
+  String icon;
   String name, about;
   int price, stock;
   final Shelf shelf;
@@ -656,7 +657,8 @@ class Measure {
   /// Set when the measure is stored on the server.
   String id = '';
 
-  /// weight, length, head, bp, mumWeight, mood
+  /// weight, length, head, bp, mumWeight, mood, period (first day, days of
+  /// bleeding), cycle (usual length, goal)
   final String memberId, kind;
   final DateTime at;
   final double value;
@@ -676,6 +678,9 @@ class Measure {
     (j['w'] as num?)?.toDouble(),
   );
 }
+
+/// Never part of what a provider can open, even when records are shared.
+const privateKinds = {'mood', 'period', 'cycle'};
 
 enum DiaryKind { feed, sleep, nappy, contraction }
 

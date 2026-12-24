@@ -156,6 +156,15 @@ void main() {
     await blind(other, 'someone else’s patient', Find.one(at));
     await blind(other, 'someone else’s visit', Find.one('visits/${b.id}'));
 
+    // Moods and cycles may not sit where a shared record could show them.
+    for (final k in ['mood', 'period', 'cycle']) {
+      await no(fam, 'a $k among shared measures', [
+        Put('families/$f/members/$mum/measures/x_$k', {
+          'k': k, 'v': 1, 'at': DateTime.now(), //
+        }),
+      ]);
+    }
+
     final later = DateTime.now().add(const Duration(days: 300));
     await no(asha, 'extend my own access', [
       Patch(g, {

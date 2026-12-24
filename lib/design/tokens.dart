@@ -31,6 +31,11 @@ class Palette extends ThemeExtension<Palette> {
     required this.blueTint,
     required this.danger,
     required this.dangerTint,
+    required this.tealBold,
+    required this.coralBold,
+    required this.amberBold,
+    required this.blueBold,
+    required this.plainBold,
   });
 
   final Color ground, surface, band, ink, soft, faint, line;
@@ -41,39 +46,47 @@ class Palette extends ThemeExtension<Palette> {
   final Color blue, blueDeep, blueTint;
   final Color danger, dangerTint;
 
+  /// Full-strength grounds. `ink` is readable on every one of them.
+  final Color tealBold, coralBold, amberBold, blueBold, plainBold;
+
   static const day = Palette(
-    ground: Color(0xFFFFFFFF),
+    ground: Color(0xFFF1F4FB),
     surface: Color(0xFFFFFFFF),
-    band: Color(0xFFF1F5F7),
-    ink: Color(0xFF12233B),
-    soft: Color(0xFF47586D),
-    faint: Color(0xFF5F6F82),
-    line: Color(0xFFDCE4EA),
-    action: Color(0xFF007F76),
+    band: Color(0xFFE6EBF5),
+    ink: Color(0xFF17254A),
+    soft: Color(0xFF475577),
+    faint: Color(0xFF5C6985),
+    line: Color(0xFFDCE2EE),
+    action: Color(0xFF00776E),
     onAction: Color(0xFFFFFFFF),
-    night: Color(0xFF12233B),
+    night: Color(0xFF17254A),
     onNight: Color(0xFFFFFFFF),
-    teal: Color(0xFF009990),
+    teal: Color(0xFF1E9C8B),
     tealDeep: Color(0xFF00635C),
-    tealTint: Color(0xFFDCF4EE),
-    coral: Color(0xFFE6816F),
-    coralDeep: Color(0xFF9C3B2A),
-    coralTint: Color(0xFFFCE8E3),
-    amber: Color(0xFFE6B65A),
-    amberDeep: Color(0xFF745000),
-    amberTint: Color(0xFFFBF0D8),
-    blue: Color(0xFF5B8FBE),
-    blueDeep: Color(0xFF1F4F7C),
-    blueTint: Color(0xFFE4EFF8),
-    danger: Color(0xFFB3261E),
-    dangerTint: Color(0xFFFCE4E1),
+    tealTint: Color(0xFFD5F4EC),
+    coral: Color(0xFFE76A52),
+    coralDeep: Color(0xFF9C3322),
+    coralTint: Color(0xFFFFE6DF),
+    amber: Color(0xFFF0AE2E),
+    amberDeep: Color(0xFF6F4A00),
+    amberTint: Color(0xFFFFF1CF),
+    blue: Color(0xFF4A86D8),
+    blueDeep: Color(0xFF1C4C8C),
+    blueTint: Color(0xFFE0EDFF),
+    danger: Color(0xFFC4261D),
+    dangerTint: Color(0xFFFFE3DF),
+    tealBold: Color(0xFF6ADBC6),
+    coralBold: Color(0xFFFFA48D),
+    amberBold: Color(0xFFFFCF66),
+    blueBold: Color(0xFF9BC7FF),
+    plainBold: Color(0xFFDDE4F1),
   );
 
   /// Night theme. Built for the 3 am feed, so it is low-glare navy, not black.
   static const dusk = Palette(
     ground: Color(0xFF0E1B2E),
     surface: Color(0xFF15263D),
-    band: Color(0xFF15263D),
+    band: Color(0xFF223250),
     ink: Color(0xFFEAF1F6),
     soft: Color(0xFFB4C3D2),
     faint: Color(0xFF93A5B8),
@@ -96,6 +109,11 @@ class Palette extends ThemeExtension<Palette> {
     blueTint: Color(0xFF1C3957),
     danger: Color(0xFFFF9A8F),
     dangerTint: Color(0xFF4A2226),
+    tealBold: Color(0xFF17635F),
+    coralBold: Color(0xFF85402F),
+    amberBold: Color(0xFF6B5016),
+    blueBold: Color(0xFF274F82),
+    plainBold: Color(0xFF26395A),
   );
 
   @override
@@ -106,21 +124,22 @@ class Palette extends ThemeExtension<Palette> {
       t < .5 ? this : (other as Palette? ?? this);
 }
 
-/// A colour family: mark for shapes, deep for text, tint for grounds.
+/// A colour family: mark for shapes, deep for text, tint for quiet grounds,
+/// bold for the ones that carry a page.
 class Tone {
-  const Tone(this.mark, this.deep, this.tint);
-  final Color mark, deep, tint;
+  const Tone(this.mark, this.deep, this.tint, this.bold);
+  final Color mark, deep, tint, bold;
 }
 
 enum ToneName { teal, coral, amber, blue, plain }
 
 extension PaletteTones on Palette {
   Tone tone(ToneName n) => switch (n) {
-    ToneName.teal => Tone(teal, tealDeep, tealTint),
-    ToneName.coral => Tone(coral, coralDeep, coralTint),
-    ToneName.amber => Tone(amber, amberDeep, amberTint),
-    ToneName.blue => Tone(blue, blueDeep, blueTint),
-    ToneName.plain => Tone(faint, soft, band),
+    ToneName.teal => Tone(teal, tealDeep, tealTint, tealBold),
+    ToneName.coral => Tone(coral, coralDeep, coralTint, coralBold),
+    ToneName.amber => Tone(amber, amberDeep, amberTint, amberBold),
+    ToneName.blue => Tone(blue, blueDeep, blueTint, blueBold),
+    ToneName.plain => Tone(faint, soft, band, plainBold),
   };
 }
 
@@ -146,8 +165,8 @@ abstract final class T {
     letterSpacing: -1.2,
   );
   static final title = _b.copyWith(
-    fontSize: 29,
-    height: 1.12,
+    fontSize: 32,
+    height: 1.08,
     fontWeight: FontWeight.w700,
     letterSpacing: -.6,
   );
@@ -191,7 +210,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
         surfaceTint: Colors.transparent,
       );
   OutlineInputBorder border(Color c, [double w = 1.4]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(18),
     borderSide: BorderSide(color: c, width: w),
   );
   return ThemeData(
@@ -234,7 +253,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
       backgroundColor: b == Brightness.light ? p.ink : p.tealTint,
       contentTextStyle: T.small.copyWith(color: Colors.white),
       actionTextColor: const Color(0xFF8FE0D6),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       width: 420,
     ),
     bottomSheetTheme: BottomSheetThemeData(
@@ -242,7 +261,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
       surfaceTintColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 560),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
     ),
     switchTheme: SwitchThemeData(

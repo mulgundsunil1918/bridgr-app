@@ -179,11 +179,17 @@ void main() {
 
     fam.s.measures.add(Measure(kid.id, 'weight', fam.s.now, 9.4));
     fam.s.measures.add(Measure(fam.s.family.mother!.id, 'mood', fam.s.now, 14));
+    fam.s.logPeriod(fam.s.family.mother!, addDays(day(fam.s.now), -20), 5);
+    fam.s.setCycle(fam.s.family.mother!, usual: 30);
     fam.s.share(kid.id, doc.s.pid, 30);
     fam.s.share(fam.s.family.mother!.id, doc.s.pid, 30);
     await fam.fine();
     await doc.until(() => doc.s.measures.isNotEmpty, 'weight');
-    expect(doc.s.measures.single.value, 9.4, reason: 'mood stays private');
+    expect(
+      doc.s.measures.single.value,
+      9.4,
+      reason: 'mood and periods stay private',
+    );
 
     for (final g in [...fam.s.grants]) {
       fam.s.unshare(g);

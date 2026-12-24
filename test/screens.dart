@@ -39,15 +39,30 @@ List<Stop> tour() {
     return [
       '/f/today',
       '/f/journey',
+      '/f/tools',
+      '/f/period',
+      for (final x in [
+        'due',
+        'vaccines',
+        'growth',
+        'fertile',
+        'weight',
+        'early',
+        'height',
+        'nope',
+      ])
+        '/f/calc/$x',
       '/f/care',
       '/f/shop',
       '/f/family',
       '/f/find',
       '/f/find?need=scan',
+      '/f/find?need=women&about=Heavy%20periods',
       '/f/find?q=zzz',
       '/f/bookings',
       '/f/arrived',
       '/f/add',
+      '/f/add?who=pregnancy',
       '/f/records',
       '/f/sharing',
       '/f/health',
@@ -139,6 +154,7 @@ List<Stop> tour() {
     ((s) => s.leave(), ['/', '/start/family', '/start/provider']),
     ((s) => s.enterFamily('f1'), [...family('f1'), ...once]),
     ((s) => s.enterFamily('f2'), family('f2')),
+    ((s) => s.enterFamily('f3'), family('f3')),
     for (final p in ['d1', 'd2', 'l1', 'c1', 'x1', 'q1'])
       ((s) => s.enterProvider(p), provider(p)),
     (

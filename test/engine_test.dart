@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:bridgr/domain/care_plan.dart';
 import 'package:bridgr/domain/content.dart';
 import 'package:bridgr/domain/growth.dart';
+import 'package:bridgr/domain/cycle.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/pregnancy.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/family/tracking.dart';
 import 'package:bridgr/practice/sales.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'help.dart';
 
@@ -395,6 +397,31 @@ void main() {
     final t = Store(clock: () => noon)
       ..fromJson(Map<String, dynamic>.from(jsonDecode(j)));
     expect(jsonEncode(t.toJson()), j);
+  });
+
+  test('a preview saved by the first version gains what is new', () async {
+    final s = fresh()..enterFamily('f1');
+    s.families.removeWhere((f) => f.id == 'f3');
+    s.measures.removeWhere((x) => x.memberId == 'm5');
+    s.provider('d1')!.services.removeWhere((x) => x.name.startsWith('Women’s'));
+    s.family.name = 'Changed by me';
+    final old = s.toJson()..remove('world');
+    SharedPreferences.setMockInitialValues({'bridgr.v1': jsonEncode(old)});
+    final prefs = await SharedPreferences.getInstance();
+    final t = Store(prefs: prefs, clock: () => noon)..start();
+    expect(t.familyBy('f3')!.name, 'Nisha Kamath');
+    expect(
+      Cycle.of(t.measures, t.familyBy('f3')!.members.first, noon).known,
+      isTrue,
+    );
+    expect(t.offers(t.provider('d1')!, 'women'), isTrue);
+    expect(t.family.name, 'Changed by me');
+
+    // Once caught up, a family that was erased stays erased.
+    t.eraseFamily('f3');
+    await t.save();
+    final again = Store(prefs: prefs, clock: () => noon)..start();
+    expect(again.familyBy('f3'), isNull);
   });
 
   test('erasing a family leaves nothing of theirs', () async {
