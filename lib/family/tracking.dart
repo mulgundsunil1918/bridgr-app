@@ -13,6 +13,7 @@ import '../domain/growth.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
+import '../domain/vaccines.dart';
 import 'shared.dart';
 import 'keeps.dart';
 import 'learn.dart';
@@ -24,9 +25,13 @@ class VaccinesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, m = s.family.member(id), c = context.c;
     if (m == null) return const Missing(home: '/f/today');
-    final list = s.planFor(m).where((i) => i.kind == PlanKind.vaccine).toList();
+    final card = s.planFor(m).where((i) => i.onCard).toList();
+    final list = card.where((i) => i.kind == PlanKind.vaccine);
     final done = list.where((i) => i.doneOn != null).length;
-    final passed = list.where((i) => !i.from.isAfter(s.now)).length;
+    final skipped = list.where((i) => i.stateAt(s.now) == PlanState.skipped);
+    final passed = list
+        .where((i) => i.skippedOn == null && !i.from.isAfter(s.now))
+        .length;
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
@@ -45,7 +50,13 @@ class VaccinesPage extends StatelessWidget {
                 style: T.title.copyWith(fontSize: 29.5, color: c.ink),
               ),
               Text(
-                done >= passed ? 'Up to date' : '${passed - done} to catch up',
+                [
+                  if (done < passed)
+                    '${passed - done} to catch up'
+                  else if (skipped.isEmpty)
+                    'Up to date',
+                  if (skipped.isNotEmpty) '${skipped.length} skipped',
+                ].join(', '),
                 style: T.small.copyWith(
                   color: c.ink,
                   fontWeight: FontWeight.w600,
@@ -73,7 +84,7 @@ class VaccinesPage extends StatelessWidget {
                   ),
                 ),
                 Pick(
-                  'Government (free)',
+                  'Government (NIS)',
                   s.family.governmentSchedule,
                   () => context.act.change(
                     () => s.family.governmentSchedule = true,
@@ -82,16 +93,18 @@ class VaccinesPage extends StatelessWidget {
               ],
             ),
             help: s.family.governmentSchedule
-                ? 'Given free at government centres.'
-                : 'Used by most private paediatricians. Includes extra vaccines.',
+                ? 'The National Immunisation Schedule, given at government centres. It leaves out flu, typhoid, mumps, hepatitis A and chickenpox. Ask a paediatrician about those.'
+                : 'Used by most private paediatricians. It has everything on the government list, and more.',
           ),
         ),
         Rows([
-          for (final i in list)
+          for (final i in card)
             Item(
               lead: Icon(
                 i.doneOn != null
                     ? PhFill.checkCircle
+                    : i.skippedOn != null
+                    ? Ph.question
                     : (i.stateAt(s.now) == PlanState.later
                           ? Ph.circleDashed
                           : Ph.circle),
@@ -109,6 +122,67 @@ class VaccinesPage extends StatelessWidget {
               go: true,
             ),
         ], indent: 62),
+        Section(
+          'Only for some children',
+          children: [
+            Pad(
+              bottom: 6,
+              child: Text(
+                'Switch one on if a doctor or health worker advises it. Its doses and reminders then join the plan.',
+                style: T.small.copyWith(color: c.soft),
+              ),
+            ),
+            for (final x in extraVaccines)
+              x.hasDates
+                  ? SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: gutter,
+                      ),
+                      value: m.extras.contains(x.id),
+                      onChanged: (v) => context.act.change(
+                        () => v ? m.extras.add(x.id) : m.extras.remove(x.id),
+                      ),
+                      title: Text(
+                        x.name,
+                        style: T.strong.copyWith(color: c.ink),
+                      ),
+                      subtitle: _some(context, x),
+                    )
+                  : Pad(
+                      top: 8,
+                      bottom: 8,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(x.name, style: T.strong.copyWith(color: c.ink)),
+                          _some(context, x),
+                        ],
+                      ),
+                    ),
+          ],
+        ),
+        Section(
+          'Questions about vaccines?',
+          top: 18,
+          children: [
+            Rows([
+              Item(
+                lead: const Glyph(Ph.bookOpen, tone: ToneName.child),
+                title: 'About each vaccine',
+                sub: 'Why, side effects, how it is given, cost',
+                go: true,
+                onTap: () => context.push('/f/vaccine'),
+              ),
+              Item(
+                lead: const Glyph(Ph.thermometer, tone: ToneName.child),
+                title: 'Fever after a vaccine?',
+                sub: 'How much paracetamol, by weight',
+                go: true,
+                onTap: () => context.push('/f/calc/fever'),
+              ),
+            ], indent: 78),
+          ],
+        ),
         LearnMore([
           'after-vaccine',
           if (m.sex != Sex.boy &&
@@ -120,6 +194,21 @@ class VaccinesPage extends StatelessWidget {
     );
   }
 }
+
+Widget _some(BuildContext context, ExtraVaccine x) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    Text(
+      '${x.why} ${x.who}\n${x.when}',
+      style: T.small.copyWith(color: context.c.soft),
+    ),
+    if (vaccineOf(x.id) != null)
+      Transform.translate(
+        offset: const Offset(-8, 0),
+        child: Quiet('Read about it', () => context.push('/f/vaccine/${x.id}')),
+      ),
+  ],
+);
 
 /// For a family that joins with an older child: copy the paper card once,
 /// so past vaccines are not mistaken for missed ones.
@@ -238,7 +327,7 @@ class _GrowthPageState extends State<GrowthPage> {
   static String _early(Member m, DateTime now) {
     if (m.pretermWeeks == null) return '';
     return Growth.ageOf(m, now) < 0
-        ? ' ${m.name} was born early. These lines start from the due date. Until then, your baby’s doctor uses a chart made for early babies.'
+        ? ' ${m.name} was born early. These lines start from the due date. Until then, your baby’s doctor uses a chart made for early babies, such as the Fenton chart.'
         : ' ${m.name} was born early, so until 2 years the dots are placed by age from the due date.';
   }
 
@@ -254,6 +343,7 @@ class _GrowthPageState extends State<GrowthPage> {
     final z = last == null
         ? null
         : Growth.z(kind, m.sex, Growth.ageOf(m, last.at), last.value);
+    final fall = kind == 'weight' ? Growth.fall(m.dob!, pts) : null;
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
@@ -265,6 +355,14 @@ class _GrowthPageState extends State<GrowthPage> {
           for (final e in _kinds.entries)
             Pick(e.value.$1, kind == e.key, () => setState(() => kind = e.key)),
         ]),
+        if (fall != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Note(
+              fall.long,
+              tone: fall.alert ? ToneName.alert : ToneName.child,
+            ),
+          ),
         if (m.sex == Sex.unset)
           Padding(
             padding: const EdgeInsets.only(top: 18),
@@ -286,6 +384,15 @@ class _GrowthPageState extends State<GrowthPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  '$label for age, ${m.sex == Sex.boy ? 'boys' : 'girls'}',
+                  style: T.head.copyWith(color: c.ink),
+                ),
+                Text(
+                  'WHO Child Growth Standards, birth to 5 years',
+                  style: T.small.copyWith(color: c.soft),
+                ),
+                gap(12),
                 if (last != null) ...[
                   Text(
                     '${last.value} $unit',
@@ -295,7 +402,8 @@ class _GrowthPageState extends State<GrowthPage> {
                     'On ${When.full(last.at)}',
                     style: T.small.copyWith(color: c.soft),
                   ),
-                  if (z != null) ...[
+                  // A fall in weight is said above; “usual range” would undo it.
+                  if (z != null && fall == null) ...[
                     gap(8),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -347,8 +455,9 @@ class _GrowthPageState extends State<GrowthPage> {
                 for (final x in pts.reversed)
                   Item(
                     title: '${x.value} $unit',
-                    sub:
-                        '${When.full(x.at)}, at ${ageInWords(m.dob!, x.at).toLowerCase()}',
+                    sub: daysBetween(m.dob!, x.at) == 0
+                        ? '${When.full(x.at)}, the day of birth'
+                        : '${When.full(x.at)}, at ${ageInWords(m.dob!, x.at).toLowerCase()}',
                     trail: IconAct(Ph.trash, 'Remove', () {
                       context.act.change(() => s.measures.remove(x));
                       say(

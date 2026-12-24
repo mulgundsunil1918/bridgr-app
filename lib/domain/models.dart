@@ -1,3 +1,5 @@
+import 'places.dart';
+
 // Plain data. Everything serialises to JSON so the same shapes can be stored on
 // the device today and sent to a server later.
 
@@ -23,6 +25,10 @@ enum Sex { girl, boy, unset }
 
 enum MemberRole { mother, child }
 
+Map<String, DateTime> _days(Object? v) => ((v as Map?) ?? {}).map(
+  (k, v) => MapEntry(k as String, DateTime.parse(v as String)),
+);
+
 class Member {
   Member({
     required this.id,
@@ -37,7 +43,11 @@ class Member {
     this.conditions = '',
     this.pretermWeeks,
     Map<String, DateTime>? done,
-  }) : done = done ?? {};
+    Map<String, DateTime>? skipped,
+    Set<String>? extras,
+  }) : done = done ?? {},
+       skipped = skipped ?? {},
+       extras = extras ?? {};
 
   final String id;
   String name;
@@ -58,6 +68,20 @@ class Member {
   /// Care-plan item id -> date completed.
   final Map<String, DateTime> done;
 
+  /// Care-plan item id -> the day the family chose to skip it, after saying
+  /// they understand the risk.
+  final Map<String, DateTime> skipped;
+
+  /// Vaccines only some children need, added because a doctor advised them.
+  final Set<String> extras;
+
+  /// Forgets everything ticked or skipped in these parts of the plan.
+  void clearPlan(List<String> parts) {
+    bool gone(String k, DateTime _) => parts.any(k.startsWith);
+    done.removeWhere(gone);
+    skipped.removeWhere(gone);
+  }
+
   bool get isChild => role == MemberRole.child;
   bool get isPregnant => edd != null;
   bool get rhNegative => blood.endsWith('-');
@@ -75,6 +99,8 @@ class Member {
     'conditions': conditions,
     'pretermWeeks': pretermWeeks,
     'done': done.map((k, v) => MapEntry(k, v.toIso8601String())),
+    'skipped': skipped.map((k, v) => MapEntry(k, v.toIso8601String())),
+    'extras': extras.toList(),
   };
   static Member of(Json j) => Member(
     id: j['id'],
@@ -88,9 +114,9 @@ class Member {
     allergies: j['allergies'] ?? '',
     conditions: j['conditions'] ?? '',
     pretermWeeks: j['pretermWeeks'],
-    done: ((j['done'] as Map?) ?? {}).map(
-      (k, v) => MapEntry(k as String, DateTime.parse(v)),
-    ),
+    done: _days(j['done']),
+    skipped: _days(j['skipped']),
+    extras: {...((j['extras'] as List?) ?? []).cast<String>()},
   );
 }
 
@@ -108,17 +134,19 @@ class Family {
     required this.name,
     required this.phone,
     required this.city,
+    String? state,
     this.address = '',
     this.governmentSchedule = false,
     List<Member>? members,
     List<Caregiver>? caregivers,
     Set<String>? saved,
-  }) : members = members ?? [],
+  }) : state = state ?? stateOf(city),
+       members = members ?? [],
        caregivers = caregivers ?? [],
        saved = saved ?? {};
 
   final String id;
-  String name, phone, city, address;
+  String name, phone, city, state, address;
 
   /// National Immunisation Schedule instead of the IAP schedule.
   bool governmentSchedule;
@@ -147,6 +175,7 @@ class Family {
     'name': name,
     'phone': phone,
     'city': city,
+    'state': state,
     'address': address,
     'gov': governmentSchedule,
     'members': [for (final m in members) m.toJson()],
@@ -158,6 +187,7 @@ class Family {
     name: j['name'],
     phone: j['phone'],
     city: j['city'],
+    state: j['state'],
     address: j['address'] ?? '',
     governmentSchedule: j['gov'] ?? false,
     members: _l(j['members'], Member.of),
@@ -219,6 +249,7 @@ class Provider {
     required this.kind,
     required this.specialty,
     required this.city,
+    String? state,
     this.area = '',
     this.qualification = '',
     this.registration = '',
@@ -236,13 +267,22 @@ class Provider {
     List<Service>? services,
     Map<int, List<int>>? hours,
     Set<String>? blocked,
-  }) : languages = languages ?? ['English', 'Kannada'],
+  }) : state = state ?? stateOf(city),
+       languages = languages ?? languagesOf(state ?? stateOf(city)),
        services = services ?? [],
        hours = hours ?? {},
        blocked = blocked ?? {};
 
   final String id;
-  String name, specialty, city, area, qualification, registration, about, place;
+  String name,
+      specialty,
+      city,
+      state,
+      area,
+      qualification,
+      registration,
+      about,
+      place;
   String phone;
 
   /// Where families pay this provider directly, like `clinic@bank`.
@@ -275,6 +315,7 @@ class Provider {
     'kind': kind.name,
     'specialty': specialty,
     'city': city,
+    'state': state,
     'area': area,
     'qualification': qualification,
     'registration': registration,
@@ -299,6 +340,7 @@ class Provider {
     kind: _e(ProviderKind.values, j['kind']),
     specialty: j['specialty'],
     city: j['city'],
+    state: j['state'],
     area: j['area'] ?? '',
     qualification: j['qualification'] ?? '',
     registration: j['registration'] ?? '',

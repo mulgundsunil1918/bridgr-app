@@ -15,6 +15,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'help.dart';
 
 void main() {
+  test('a fall in weight is never called growing well', () {
+    final born = DateTime(2026, 12, 22);
+    ({String short, String long, bool alert})? f(List<(int, double)> v) =>
+        Growth.fall(born, [
+          for (final (d, kg) in v)
+            Measure('x', 'weight', DateTime(2026, 12, 22 + d), kg),
+        ]);
+    expect(f([(0, 3), (2, 2.6)])!.short, contains('today'));
+    expect(f([(0, 3), (2, 2.7)])!.short, contains('today'));
+    expect(f([(0, 3), (1, 2.85), (3, 2.76)])!.alert, isTrue);
+    expect(f([(0, 3), (2, 2.9)])!.alert, isFalse);
+    expect(f([(0, 3), (3, 2.8), (6, 2.9)])!.alert, isFalse);
+    expect(f([(0, 3), (20, 2.95)])!.short, contains('birth weight'));
+    expect(f([(0, 3), (90, 6), (120, 5.8)])!.alert, isTrue);
+    expect(f([(400, 10), (430, 9.8)])!.alert, isFalse);
+    expect(f([(0, 3), (30, 4)]), isNull);
+    expect(f([(0, 3)]), isNull);
+  });
+
   group('Pregnancy dates', () {
     test('due date is 280 days after the last period', () async {
       expect(Pregnancy.eddFromLmp(DateTime(2026, 1, 1)), DateTime(2026, 10, 8));

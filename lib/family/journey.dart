@@ -22,8 +22,9 @@ class _Stop {
     this.state,
     this.stage,
     this.icon,
-    this.tap,
-  );
+    this.tap, [
+    this.from,
+  ]);
   final String title, sub;
   final PlanState state;
 
@@ -31,6 +32,9 @@ class _Stop {
   final (String, ToneName) stage;
   final IconData icon;
   final VoidCallback? tap;
+
+  /// When this step opens. Periods leave it empty.
+  final DateTime? from;
 }
 
 /// The plan as a road: what is behind, where we stand, and what lies ahead.
@@ -55,7 +59,16 @@ class _JourneyPageState extends State<JourneyPage> {
     final s = context.store, now = s.now, c = context.c;
     final m = s.member;
     final stops = cyclic(m, now) ? _months(context, m) : _plan(context, m);
-    var here = stops.indexWhere((x) => x.state == PlanState.now);
+    // Where today falls, not the oldest thing left undone: the newest step
+    // that has opened and still needs doing, or else the next one to come.
+    var here = -1;
+    for (final (i, x) in stops.indexed) {
+      if (x.state != PlanState.now) continue;
+      if (here < 0 ||
+          (x.from != null && x.from!.isAfter(stops[here].from ?? x.from!))) {
+        here = i;
+      }
+    }
     if (here < 0) here = stops.indexWhere((x) => x.state == PlanState.later);
     if (here < 0) here = stops.length - 1;
     final k = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.2);
@@ -227,16 +240,15 @@ class _JourneyPageState extends State<JourneyPage> {
             b != null
                 ? 'Booked for ${When.bothIn(b.start, now)}'
                 : (missed ? 'Not marked as done' : window(i, now)),
-            b != null && st != PlanState.done
+            b != null && st != PlanState.done && !i.from.isAfter(now)
                 ? PlanState.now
-                : (missed
-                      ? PlanState.overdue
-                      : (due.contains(i) ? PlanState.now : st)),
+                : st,
             land(i.stage),
             planIcon(i.kind),
             () => b == null
                 ? openPlanItem(context, m, i)
                 : context.push('/f/booking/${b.id}'),
+            i.from,
           );
         }(),
       if (m.isPregnant)
@@ -402,7 +414,8 @@ class _StopRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c, t = c.tone(x.stage.$2);
     final done = x.state == PlanState.done,
-        missed = x.state == PlanState.overdue;
+        missed = x.state == PlanState.overdue,
+        skipped = x.state == PlanState.skipped;
     final size = here ? 74.0 : 52.0;
     final node = SizedBox(
       width: w * .34 - 12,
@@ -414,16 +427,26 @@ class _StopRow extends StatelessWidget {
           alignment: here ? Alignment.bottomCenter : Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: done ? t.mark : (here ? t.bold : c.surface),
+            color: done
+                ? t.mark
+                : (here ? t.bold : (skipped ? c.line : c.surface)),
             border: Border.all(
               width: here ? 4 : 3.5,
               color: here
                   ? c.ink
-                  : (missed ? c.danger : (done ? c.surface : t.mark)),
+                  : (missed
+                        ? c.danger
+                        : (done || skipped ? c.surface : t.mark)),
             ),
           ),
           child: here
               ? Person(lookOf(m, context.store.now), width: 54)
+              : skipped
+              ? Text(
+                  '?',
+                  textScaler: TextScaler.noScaling,
+                  style: T.head.copyWith(color: c.soft, height: 1),
+                )
               : Icon(
                   done ? Ph.check : x.icon,
                   size: 23,
@@ -437,7 +460,9 @@ class _StopRow extends StatelessWidget {
       child: Align(
         alignment: left ? Alignment.centerLeft : Alignment.centerRight,
         child: Material(
-          color: here ? c.ink : c.surface.withValues(alpha: done ? .72 : 1),
+          color: here
+              ? c.ink
+              : c.surface.withValues(alpha: done || skipped ? .72 : 1),
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

@@ -232,14 +232,6 @@ Need needOf(String id) => id == 'women'
     ? womenNeed
     : needs.firstWhere((n) => n.id == id, orElse: () => needs.first);
 
-const cities = [
-  'Bengaluru',
-  'Mysuru',
-  'Mangaluru',
-  'Hubballi–Dharwad',
-  'Belagavi',
-];
-
 const productIcons = <String, IconData>{
   'bag': Ph.suitcaseSimple,
   'belt': Ph.heart,
@@ -358,7 +350,7 @@ const hotlines = [
     'Mother and baby ambulance',
     'Free transport for pregnancy and newborns',
   ),
-  Hotline('104', 'Health helpline', 'Advice and information, Karnataka'),
+  Hotline('104', 'Health helpline', 'Advice and information, in many states'),
   Hotline('14416', 'Tele-MANAS', 'Mental health support, 24 hours'),
   Hotline('181', 'Women’s helpline', 'Violence or danger at home, 24 hours'),
   Hotline('1098', 'Childline', 'A child in danger or distress'),

@@ -20,6 +20,7 @@ import '../family/shop.dart';
 import '../family/today.dart';
 import '../family/tools.dart';
 import '../family/tracking.dart';
+import '../family/vaccine.dart';
 import '../ops/ops.dart';
 import '../practice/calendar.dart';
 import '../practice/money.dart';
@@ -28,6 +29,7 @@ import '../practice/sales.dart';
 import '../practice/visit.dart';
 import '../practice/workday.dart';
 import 'account.dart';
+import 'privacy.dart';
 import 'shell.dart';
 import 'start.dart';
 import 'welcome.dart';
@@ -80,6 +82,7 @@ GoRouter buildRouter(Store store, String? at) {
           '/account',
           (s) => AccountPage(isNew: q(s, 'new') != null, next: q(s, 'for')),
         ),
+      page('/privacy', (_) => const PrivacyPage()),
       page('/start/family', (_) => const StartFamily()),
       page('/start/provider', (_) => const StartProvider()),
       ShellRoute(
@@ -136,6 +139,7 @@ GoRouter buildRouter(Store store, String? at) {
             (s) => switch (id(s)) {
               'due' => const DueCalc(),
               'vaccines' => const VaccineCalc(),
+              'fever' => const FeverCalc(),
               'growth' => const GrowthCalc(),
               'fertile' => const FertileCalc(),
               'weight' => const GainCalc(),
@@ -153,6 +157,8 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/order/:id', (s) => OrderPage(id(s))),
           page('/f/help', (_) => const HelpPage()),
           tab('/f/learn', (_) => const LearnPage()),
+          page('/f/vaccine', (_) => const VaccineListPage()),
+          page('/f/vaccine/:id', (s) => VaccinePage(id(s))),
           page('/f/learn/:id', (s) => LessonPage(id(s))),
           page('/f/topic/:id', (s) => TopicPage(id(s))),
           page('/f/myths', (_) => const MythsPage()),

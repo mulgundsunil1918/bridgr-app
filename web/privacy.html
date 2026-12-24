@@ -4,50 +4,77 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy, Bridgr</title>
+<!-- Made from lib/domain/privacy.dart. Change it there, then run: WRITE=1 flutter test test/privacy_test.dart -->
 <style>
 body{margin:0;background:#F1F4FB;color:#17254A;font:17px/1.6 system-ui,sans-serif}
 main{max-width:680px;margin:0 auto;padding:40px 22px 80px}h1{font-size:34px;line-height:1.15;margin:0 0 6px}
-h2{font-size:21px;margin:34px 0 6px}a{color:inherit}p,ul{margin:0 0 12px}li{margin-bottom:6px}
-table{border-collapse:collapse;width:100%;background:#fff;border-radius:16px;overflow:hidden}
-td,th{text-align:left;vertical-align:top;padding:11px 14px;border-top:1px solid #DDE3EF}th{border:0}small{color:#5A6685}
-@media(prefers-color-scheme:dark){body{background:#101A33;color:#EDF1FA}table{background:#182544}td{border-color:#2B3A60}small{color:#A9B4CF}}
+h2{font-size:21px;margin:34px 0 6px}a{color:inherit}p,ul{margin:0 0 12px}li{margin-bottom:6px}small{color:#5A6685}
+.short{background:#fff;border-radius:16px;padding:16px 20px 6px;margin:20px 0}
+@media(prefers-color-scheme:dark){body{background:#101A33;color:#EDF1FA}.short{background:#182544}small{color:#A9B4CF}}
 </style>
 </head>
 <body>
 <main>
 <h1>Privacy</h1>
 <p><small>Draft of 24 December 2026. A lawyer must check it before real families use Bridgr.</small></p>
-<p>Bridgr helps a family follow periods, pregnancy, birth and a child’s health, and book the people who look after them. Health details belong to the family. This page says what is kept, who sees it and how to remove it.</p>
+<div class="short">
+<p><b>In short</b></p>
+<ul>
+<li>Health details belong to your family.</li>
+<li>A provider sees a person only while you share them, until the date you set.</li>
+<li>The Bridgr team cannot open health details.</li>
+<li>We do not sell data or show adverts.</li>
+<li>You can take a copy, correct it or erase it at any time.</li>
+</ul>
+</div>
 <h2>If you are looking at the preview</h2>
-<p>The preview has made-up people. Everything you type or photograph stays in your own browser or phone. Nothing is sent to us. Reset it at any time in Settings.</p>
-<h2>If you have an account</h2>
-<table>
-<tr><th>What</th><th>Why</th><th>Who can see it</th></tr>
-<tr><td>Email address and a password we cannot read</td><td>To sign you in</td><td>You</td></tr>
-<tr><td>Family members’ names, dates of birth or due dates, and basic health facts</td><td>To build each person’s plan</td><td>Your family, and a provider only while you share that person</td></tr>
-<tr><td>Records, growth, blood pressure, vaccines</td><td>To keep them in one place</td><td>Your family, and a provider only while you share that person</td></tr>
-<tr><td>Periods, mood answers, photo diary, birth wishes, questions, helper lists</td><td>For you</td><td>Your family only. Never a provider, never the Bridgr team</td></tr>
-<tr><td>Bookings, with your name, phone, the reason and an address for home visits</td><td>So the provider can see you</td><td>Your family and that provider. The Bridgr team sees only that a booking exists, its time and price</td></tr>
-<tr><td>Messages</td><td>To talk to your provider</td><td>Your family and that provider</td></tr>
-</table>
+<p>The people in it are made up. What you type or photograph stays in your own browser or phone, and is not sent to us. The website is hosted by GitHub, which sees your internet address, as any host does.</p>
+<h2>What we keep, and why</h2>
+<p>If you have an account:</p>
+<ul>
+<li>Email address, and a password we cannot read: to sign you in.</li>
+<li>Names, dates of birth or due dates, and basic health facts: to plan visits, tests and vaccines.</li>
+<li>Records, growth, blood pressure, vaccines and medicines given: to keep them in one place.</li>
+<li>Periods, mood answers, photos, birth wishes, questions and lists: for you.</li>
+<li>Phone number, state, city, and an address for home visits: so a provider can reach you.</li>
+<li>Bookings, orders and messages: to arrange care.</li>
+<li>From providers: name, qualification, registration number, prices and place of work, so we can check them and families can choose.</li>
+</ul>
+<h2>Who can see it</h2>
+<ul>
+<li>Your family: everything.</li>
+<li>A provider: the bookings and messages you send them. Records, growth and vaccines only while you share that person.</li>
+<li>Never a provider: periods, mood answers, photo diary, birth wishes, questions and helper lists.</li>
+<li>The Bridgr team: that a booking exists, its time and its price, and what you write to Ask Bridgr. Not health details.</li>
+<li>Google Firebase stores accounts for us. Data is encrypted while it travels and where it is stored.</li>
+</ul>
 <h2>What we do not do</h2>
 <ul>
 <li>We do not sell data, show adverts or use tracking tools.</li>
-<li>We do not take payments. You pay a provider directly, in cash or in your own UPI app.</li>
+<li>We do not take payments. You pay a provider directly.</li>
 <li>We never ask for or show the sex of an unborn baby.</li>
-<li>Phone reminders are set on your phone. They are not sent through a server.</li>
+<li>Phone reminders are set on your phone, not sent through a server.</li>
 </ul>
-<h2>Where it is kept</h2>
-<p>Accounts are kept with Google Firebase. Data travels encrypted and is encrypted where it is stored.</p>
 <h2>Children</h2>
-<p>A parent or guardian makes the account and enters a child’s details. Children do not have accounts.</p>
-<h2>Your choices</h2>
+<p>A parent or guardian makes the account, agrees for the child and enters the details. Children do not have accounts. We never use a child’s details to track them or show them adverts.</p>
+<h2>How long we keep it</h2>
+<p>Until you remove it or delete your account. A provider keeps their own notes and the booking details of visits that took place, as clinics must.</p>
+<h2>Your rights</h2>
+<p>India’s Digital Personal Data Protection Act, 2023 gives you these rights. We answer within 90 days.</p>
 <ul>
-<li>Stop sharing with a provider at any time, under Records, Who can see records. Sharing also ends by itself on the date shown.</li>
+<li>See and copy: Settings, Get a copy of my data.</li>
 <li>Correct or remove any person, record or entry in the app.</li>
-<li><a href="delete-account.html">Delete your account and data</a>.</li>
-<li>Questions or a complaint: open Family, Ask Bridgr in the app.</li>
+<li>Take back your agreement: stop sharing under Who can see records, or delete your account in Settings.</li>
+<li>Name someone to act for you if you die or cannot act yourself: write to Ask Bridgr.</li>
+<li>Complain: write to Ask Bridgr first. If that does not settle it, you can go to the Data Protection Board of India.</li>
 </ul>
+<h2>If something goes wrong</h2>
+<p>If your data is ever lost or seen by someone who should not have it, we will tell you without delay: what happened, what it could mean for you, what we are doing, and what you can do.</p>
+<h2>If this page changes</h2>
+<p>We will tell you in the app before a change that matters.</p>
+<h2>Ask us</h2>
+<p>In the app, open Family, then Ask Bridgr.</p>
+<p><a href="delete-account.html">Delete your account and data</a></p>
 </main>
 </body>
 </html>

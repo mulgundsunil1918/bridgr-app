@@ -6,6 +6,7 @@ import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
+import '../domain/store.dart';
 import '../family/booking.dart';
 import '../family/records.dart';
 import '../family/shared.dart';
@@ -329,8 +330,10 @@ class _VisitPageState extends State<VisitPage> {
             )
             .toList()
           ..sort((x, y) {
-            final city = s.familyBy(b.familyId)?.city;
-            int near(Provider p) => p.city == city ? 0 : 1;
+            final f = s.familyBy(b.familyId);
+            int near(Provider p) => Store.inPlace(p, f?.city, f?.state)
+                ? 0
+                : (Store.inPlace(p, null, f?.state) ? 1 : 2);
             final n = near(x).compareTo(near(y));
             return n != 0
                 ? n

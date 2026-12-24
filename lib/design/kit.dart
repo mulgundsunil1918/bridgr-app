@@ -1146,7 +1146,10 @@ void say(
             ? MediaQuery.sizeOf(context).width - 32
             : 420,
         content: Text(text),
-        duration: const Duration(seconds: 4),
+        duration: Duration(seconds: undo == null ? 4 : 5),
+        // Flutter keeps a message with a button open for good unless told
+        // otherwise. Only someone using a screen reader needs that.
+        persist: undo != null && MediaQuery.accessibleNavigationOf(context),
         action: undo == null
             ? null
             : SnackBarAction(label: undo, onPressed: onUndo ?? () {}),

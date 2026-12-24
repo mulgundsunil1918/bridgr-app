@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'care_plan.dart';
 import 'cycle.dart';
 import 'content.dart';
+import 'places.dart';
 import 'models.dart';
 import 'nudge.dart';
 import 'seed.dart';
@@ -154,8 +155,14 @@ class Store extends ChangeNotifier {
   List<PlanItem> planFor(Member m, [Family? f]) =>
       CarePlan.forMember(m, government: (f ?? family).governmentSchedule);
 
-  void setDone(Member m, String item, DateTime? on) =>
-      change(() => on == null ? m.done.remove(item) : m.done[item] = day(on));
+  void setDone(Member m, String item, DateTime? on) => change(() {
+    m.skipped.remove(item);
+    on == null ? m.done.remove(item) : m.done[item] = day(on);
+  });
+
+  /// Skipping stops reminders for one step. It can be undone at any time.
+  void setSkipped(Member m, String item, bool on) =>
+      change(() => on ? m.skipped[item] = day(now) : m.skipped.remove(item));
 
   // ── Her cycle ────────────────────────────────────────────────────────────
   /// The first day of a period. A second start within ten days of one already
@@ -199,7 +206,7 @@ class Store extends ChangeNotifier {
     m
       ..edd = day(due)
       ..birthDate = null
-      ..done.removeWhere((k, _) => k.startsWith('p.') || k.startsWith('m.'));
+      ..clearPlan(['p.', 'm.']);
     memberId = m.id;
   });
 
@@ -209,7 +216,7 @@ class Store extends ChangeNotifier {
     m
       ..edd = null
       ..birthDate = null
-      ..done.removeWhere((k, _) => k.startsWith('p.') || k.startsWith('m.'));
+      ..clearPlan(['p.', 'm.']);
     measures.add(Measure(m.id, 'loss', day(on), 1));
   });
 
@@ -247,7 +254,7 @@ class Store extends ChangeNotifier {
       mother
         ..edd = null
         ..birthDate = day(on)
-        ..done.removeWhere((k, _) => k.startsWith('m.'));
+        ..clearPlan(['m.']);
       family.members.insert(1, baby);
       if (weightKg != null) {
         measures.add(Measure(baby.id, 'weight', day(on), weightKg));
@@ -273,10 +280,17 @@ class Store extends ChangeNotifier {
       (need == 'hearing' &&
           p.services.any((s) => s.name.toLowerCase().contains('hearing')));
 
+  /// Whether a family in this place can meet [p] in person. No city means
+  /// anywhere in the state, and no state means anywhere.
+  static bool inPlace(Provider p, String? city, String? state) => city == null
+      ? state == null || state == '' || p.state == state
+      : sameCity(p.city, p.state, city, state ?? '');
+
   List<Provider> search({
     String text = '',
     String? need,
     String? city,
+    String? state,
     Mode? mode,
     bool savedOnly = false,
     String sort = 'soonest',
@@ -286,18 +300,19 @@ class Store extends ChangeNotifier {
       if (!p.isLive || p.kind == ProviderKind.shop) return false;
       if (savedOnly && !family.saved.contains(p.id)) return false;
       if (need != null && !offers(p, need)) return false;
-      if (city != null && p.city != city && !(p.modes.contains(Mode.video))) {
+      if (!inPlace(p, city, state) && !p.modes.contains(Mode.video)) {
         return false;
       }
       if (mode != null && !p.modes.contains(mode)) return false;
       if (q.isEmpty) return true;
       final n = needOf(p.specialty);
       return [
-        p.name, n.label, n.plain, p.area, p.city, p.place, p.about, //
+        p.name, n.label, n.plain, p.area, p.city, p.state, p.place, p.about, //
         ...p.services.map((s) => s.name), ...p.languages,
       ].any((s) => s.toLowerCase().contains(q));
     }).toList();
-    int near(Provider p) => city == null || p.city == city ? 0 : 1;
+    int near(Provider p) =>
+        inPlace(p, city, state) ? 0 : (inPlace(p, null, state) ? 1 : 2);
     int by(Provider a, Provider b) => switch (sort) {
       'price' => a.fromPrice.compareTo(b.fromPrice),
       'rating' => (rating(b.id) ?? 0).compareTo(rating(a.id) ?? 0),

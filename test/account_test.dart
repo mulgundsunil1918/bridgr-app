@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bridgr/app/place.dart';
 import 'package:bridgr/cloud/cloud.dart';
 import 'package:bridgr/cloud/live.dart';
 import 'package:bridgr/design/kit.dart';
@@ -96,6 +97,10 @@ void main() {
     await tap(t, find.text('OK'));
     await tap(t, find.text('Continue'));
     await fill(t, 0, 'Nisha Rao');
+    t
+        .widget<PlaceFields>(find.byType(PlaceFields))
+        .onPick('Karnataka', 'Mangaluru');
+    await t.pumpAndSettle();
     expect(find.textContaining('Bridgr’s server'), findsOneWidget);
     await tap(t, find.byType(CheckboxListTile));
     await tap(t, find.text('Open my plan'));

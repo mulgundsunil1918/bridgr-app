@@ -371,7 +371,8 @@ service cloud.firestore {
     match /links/{l} {
       allow read: if inFam(was().f) || me(was().p);
       allow create, update: if inFam(now().f) && l == now().f + '_' + now().p
-        && text(now().fam, 80) && text(now().city, 60);
+        && text(now().fam, 80) && text(now().city, 60)
+        && text(now().get('state', ''), 60);
       allow delete: if inFam(was().f);
     }
 

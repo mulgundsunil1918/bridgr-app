@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bridgr/domain/vaccines.dart';
 import 'package:bridgr/domain/lessons.dart';
 import 'package:bridgr/family/learn.dart';
 import 'package:bridgr/domain/models.dart';
@@ -129,6 +130,9 @@ List<Stop> tour() {
     ],
     for (final p in s.products) '/f/product/${p.id}',
     for (final a in lessons) '/f/learn/${a.id}',
+    for (final v in vaccineInfo) '/f/vaccine/${v.id}',
+    '/f/vaccine',
+    '/f/calc/fever',
     for (final t in topics.keys) '/f/topic/$t',
     for (final w in [4, 12, 25, 40]) '/f/week/$w',
   ];
@@ -171,7 +175,7 @@ List<Stop> tour() {
   }
 
   return [
-    ((s) => s.leave(), ['/', '/start/family', '/start/provider']),
+    ((s) => s.leave(), ['/', '/privacy', '/start/family', '/start/provider']),
     ((s) => s.enterFamily('f1'), [...family('f1'), ...once]),
     ((s) => s.enterFamily('f2'), family('f2')),
     ((s) => s.enterFamily('f3'), family('f3')),

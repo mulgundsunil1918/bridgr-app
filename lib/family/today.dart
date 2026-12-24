@@ -343,7 +343,7 @@ class _Scene extends StatelessWidget {
       over = '${m.name} is';
       big = start == null ? m.name : ageInWords(start, now);
       final n = plan
-          .where((i) => i.doneOn == null && !i.to.isBefore(day(now)))
+          .where((i) => i.isOpen && !i.to.isBefore(day(now)))
           .firstOrNull;
       final wait = n == null ? 0 : daysBetween(now, n.from);
       small = n == null
@@ -914,14 +914,21 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
     final z = kg.isEmpty || m.dob == null
         ? null
         : Growth.z('weight', m.sex, Growth.ageOf(m, kg.last.at), kg.last.value);
+    final fall = m.dob == null ? null : Growth.fall(m.dob!, kg);
     return [
       Cell(
         tr('Growth'),
         icon: Ph.ruler,
         value: kg.isEmpty ? 'Add weight' : '${kg.last.value} kg',
-        sub: z == null
+        sub: fall != null
+            ? fall.short
+            : z == null
             ? 'See how your child is growing'
-            : (z.abs() > 1.88079 ? 'Show this to your doctor' : 'Growing well'),
+            : z.abs() > 1.88079
+            ? 'Show this to your doctor'
+            : kg.length < 2
+            ? 'In the usual range'
+            : 'Growing well',
         onTap: () => to('/f/growth/${m.id}'),
         child: kg.length < 2 ? null : Spark(tail(kg), tone: ToneName.child),
       ),

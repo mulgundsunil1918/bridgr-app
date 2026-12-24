@@ -10,8 +10,10 @@ import '../domain/models.dart';
 import '../domain/myths.dart';
 import '../domain/photos.dart';
 import '../domain/store.dart';
+import '../domain/vaccines.dart';
 import 'booking.dart';
 import 'shared.dart';
+import 'vaccine.dart';
 
 const topics = {
   'women': ('Women’s health', 'Periods, planning, health checks', Ph.drop),
@@ -279,6 +281,16 @@ class _LearnPageState extends State<LearnPage> {
                     .contains(t),
               )
               .toList();
+    final shots = t.isEmpty
+        ? const <VaccineInfo>[]
+        : vaccineInfo
+              .where(
+                (v) =>
+                    '${v.name} ${v.brands.map((b) => b.$1).join(' ')} vaccine'
+                        .toLowerCase()
+                        .contains(t),
+              )
+              .toList();
     final now = lessonsFor(s, m), odd = mythsFor(s, m);
     return Screen(
       back: false,
@@ -302,7 +314,9 @@ class _LearnPageState extends State<LearnPage> {
       ),
       children: [
         if (t.isNotEmpty) ...[
-          if (hit.isEmpty)
+          if (shots.isNotEmpty)
+            Rows([for (final v in shots) VaccineRow(v)], indent: 78),
+          if (hit.isEmpty && shots.isEmpty)
             const Blank(
               'Nothing on that yet',
               'Your doctor or the 104 health helpline can answer it.',
@@ -336,6 +350,17 @@ class _LearnPageState extends State<LearnPage> {
             top: 14,
             children: [
               Rows([
+                Item(
+                  lead: const Glyph(Ph.syringe, tone: ToneName.child),
+                  title: 'About each vaccine',
+                  sub: 'Why, side effects, how it is given, cost',
+                  trail: Text(
+                    '${vaccineInfo.length}',
+                    style: T.label.copyWith(color: c.faint),
+                  ),
+                  go: true,
+                  onTap: () => context.push('/f/vaccine'),
+                ),
                 for (final e in topics.entries)
                   Item(
                     lead: Glyph(e.value.$3, tone: stageHue(e.key)),
@@ -479,6 +504,7 @@ class LessonPage extends StatelessWidget {
           ),
         ),
         gap(12),
+        if (id == 'after-vaccine') ...[const FeverCard(), gap(12)],
         Panel(
           tone: ToneName.alert,
           child: Column(

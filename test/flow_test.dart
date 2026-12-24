@@ -1,3 +1,5 @@
+import 'package:bridgr/app/place.dart';
+import 'package:bridgr/app/privacy.dart';
 import 'package:bridgr/design/kit.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
@@ -44,7 +46,7 @@ void main() {
     await tap(t, find.text('Kavya and Aarav'));
     expect(find.text('25 weeks'), findsOneWidget);
 
-    await tap(t, find.text('Doctors'));
+    await tap(t, find.text('Services'));
     await tap(t, find.text('Pregnancy doctor'));
     await tap(t, find.text('Dr. Ananya Kulkarni'));
     await tap(t, find.widgetWithText(Btn, 'Book'));
@@ -134,9 +136,21 @@ void main() {
       await tap(t, find.text('Continue'));
       await t.enterText(find.byType(EditableText).first, 'Nisha Rao');
       await t.pumpAndSettle();
+      t
+          .widget<PlaceFields>(find.byType(PlaceFields))
+          .onPick('Maharashtra', 'Nagpur');
+      await t.pumpAndSettle();
+      expect(find.text('Your rights'), findsNothing);
+      await tap(t, find.text('Read the privacy policy'));
+      await reach(t, find.text('Your rights'));
+      await tap(t, find.text('Open it as a page'));
+      expect(find.byType(PrivacyPage), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
       await tap(t, find.byType(CheckboxListTile));
       await tap(t, find.text('Open my plan'));
       expect(s.family.name, 'Nisha Rao');
+      expect((s.family.city, s.family.state), ('Nagpur', 'Maharashtra'));
       expect(s.member.name, 'Isha');
       expect(CardCopy.open(s, s.member).length, greaterThan(3));
       await tap(t, find.text('Copy from the card'));
@@ -169,6 +183,10 @@ void main() {
     await fill(1, 'MBBS, MD');
     await fill(2, 'Test only');
     await tap(t, find.text('Continue'));
+    t
+        .widget<PlaceFields>(find.byType(PlaceFields))
+        .onPick('Karnataka', 'Mangaluru');
+    await t.pumpAndSettle();
     await fill(0, 'Hampankatta');
     await tap(t, find.text('Continue'));
     await fill(0, 'Child visit');

@@ -17,7 +17,7 @@ const _family = [
   _Tab('/f/today', 'Today', Ph.sunHorizon, PhFill.sunHorizon),
   _Tab('/f/tools', 'Track', Ph.chartLineUp, PhFill.chartLineUp),
   _Tab('/f/learn', 'Learn', Ph.bookOpen, Ph.bookOpen),
-  _Tab('/f/care', 'Doctors', Ph.stethoscope, PhFill.stethoscope),
+  _Tab('/f/care', 'Services', Ph.stethoscope, PhFill.stethoscope),
   _Tab('/f/records', 'Records', Ph.folderOpen, Ph.folderOpen),
 ];
 

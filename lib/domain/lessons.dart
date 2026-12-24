@@ -102,6 +102,72 @@ const refs = <String, Ref>{
     '2024',
     'https://pib.gov.in/PressReleasePage.aspx?PRID=2028350',
   ),
+  'nhmFever': Ref(
+    'Ministry of Health',
+    'Guidelines on use of syrup paracetamol following vaccinations',
+    '',
+    'https://nhm.gov.in/New_Updates_2018/NHM_Components/Immunization/Guildelines_for_immunization/Paracetamol_Guidelines.pdf',
+  ),
+  'iapAcvip': Ref(
+    'Indian Academy of Pediatrics',
+    'Vaccine recommendations of the advisory committee (ACVIP)',
+    '2025',
+    'https://doi.org/10.1007/s13312-026-00311-w',
+  ),
+  'needles': Ref(
+    'CDC, United States',
+    'Vaccine administration: needle gauge and length',
+    '2026',
+    'https://www.cdc.gov/vaccines/hcp/admin/downloads/vaccine-administration-needle-length.pdf',
+  ),
+  'cdcSide': Ref(
+    'CDC, United States',
+    'Possible side effects from vaccines',
+    '2024',
+    'https://www.cdc.gov/vaccines/basics/possible-side-effects.html',
+  ),
+  'cdcTyphoid': Ref(
+    'CDC, United States',
+    'Typhoid vaccine information',
+    '2019',
+    'https://www.cdc.gov/vaccines/hcp/current-vis/typhoid.html',
+  ),
+  'cdcJe': Ref(
+    'CDC, United States',
+    'Japanese encephalitis vaccine information',
+    '2019',
+    'https://www.cdc.gov/vaccines/hcp/current-vis/japanese-encephalitis.html',
+  ),
+  'chop': Ref(
+    'Children’s Hospital of Philadelphia',
+    'Fever and vaccines',
+    '',
+    'https://www.chop.edu/vaccine-education-center/vaccine-safety/other-vaccine-safety-concerns/fever-and-vaccines',
+  ),
+  'priceA': Ref(
+    'Medyzen',
+    'Printed prices on Tata 1mg',
+    'November 2026',
+    'https://www.medyzen.in/vaccines',
+  ),
+  'priceB': Ref(
+    'PharmEasy',
+    'Vaccine prices',
+    'December 2026',
+    'https://pharmeasy.in/vaccines/',
+  ),
+  'priceC': Ref(
+    'Babynama',
+    'Baby vaccination cost in India',
+    'September 2026',
+    'https://babynama.com/blog/vaccination/baby-vaccination-cost-india',
+  ),
+  'priceD': Ref(
+    'TinyDose',
+    'Baby vaccination cost in India',
+    'July 2026',
+    'https://alpstack.com/tinydose/blog/baby-vaccination-cost-india-2026-government-vs-private',
+  ),
   'uip': Ref(
     'Ministry of Health',
     'National vaccination schedule',
@@ -1280,8 +1346,8 @@ const lessons = <Lesson>[
     2,
     [
       (
-        'Wait a day for the first one',
-        'The white coating protects the skin, so do not scrub it off. Small or early babies wait longer. Ask your doctor.',
+        'Sponge first, tub later',
+        'Wait a day, then wipe with a soft, damp cloth until the cord falls off and the navel is dry. After that, use the tub. Leave the white coating on. Small or early babies wait longer, so ask your doctor.',
       ),
       (
         'Warm room, warm water',
@@ -1542,7 +1608,7 @@ const lessons = <Lesson>[
       ),
       (
         'What helps',
-        'Extra feeds and cuddles, and a cool cloth on the spot. No rubbing, no oil. Ask the clinic about fever medicine before you leave.',
+        'Extra feeds and cuddles, and a cool cloth on the spot. No rubbing, no oil. Fever medicine only if fever comes, never before the vaccine.',
       ),
       (
         'Mild cold? Still go',
@@ -1550,7 +1616,7 @@ const lessons = <Lesson>[
       ),
     ],
     'Go in for trouble breathing, swelling of the face, a fit, crying for more than 3 hours, or fever beyond 2 days.',
-    ['uip', 'iapParents'],
+    ['nhmFever', 'uip', 'iapParents'],
     'paediatrician',
     from: 0,
     to: 2 * _y,

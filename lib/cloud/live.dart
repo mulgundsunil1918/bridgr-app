@@ -498,6 +498,7 @@ class LiveStore extends Store {
             name: l['fam'],
             phone: '',
             city: l['city'] ?? '',
+            state: l['state'],
             governmentSchedule: l['gov'] ?? false,
           );
         }
@@ -625,7 +626,8 @@ class LiveStore extends Store {
       final at = 'families/${f.id}';
       if (role == Role.family) {
         d[at] = {
-          'id': f.id, 'name': f.name, 'phone': f.phone, 'city': f.city, //
+          'id': f.id, 'name': f.name, 'phone': f.phone, //
+          'city': f.city, 'state': f.state,
           'address': f.address, 'gov': f.governmentSchedule,
           'saved': f.saved.toList(),
         };
@@ -635,7 +637,8 @@ class LiveStore extends Store {
         };
         for (final p in _links) {
           d['links/${f.id}_$p'] = {
-            'f': f.id, 'p': p, 'fam': f.name, 'city': f.city, //
+            'f': f.id, 'p': p, 'fam': f.name, //
+            'city': f.city, 'state': f.state,
             'gov': f.governmentSchedule,
           };
         }

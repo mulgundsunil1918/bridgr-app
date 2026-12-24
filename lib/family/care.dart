@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/place.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
@@ -35,7 +36,7 @@ class CarePage extends StatelessWidget {
       ...s.family.saved,
     }.map(s.provider).nonNulls.where((p) => p.isLive).toList();
     final soon = s
-        .search(city: s.family.city)
+        .search(city: s.family.city, state: s.family.state)
         .where((p) => p.kind == ProviderKind.person && s.nextSlot(p) != null)
         .take(8)
         .toList();
@@ -374,7 +375,7 @@ class FindPage extends StatefulWidget {
 class _FindPageState extends State<FindPage> {
   late final q = TextEditingController(text: widget.text);
   late String? need = widget.need;
-  late String? city = context.act.family.city;
+  late String? city = context.act.family.city, state = context.act.family.state;
   Mode? mode;
   String sort = 'soonest';
   bool saved = false;
@@ -393,6 +394,7 @@ class _FindPageState extends State<FindPage> {
       text: q.text,
       need: need,
       city: city,
+      state: state,
       mode: mode,
       sort: sort,
       savedOnly: saved,
@@ -438,12 +440,7 @@ class _FindPageState extends State<FindPage> {
           ),
         ),
         PickRow([
-          Pick(
-            city ?? 'All cities',
-            city != null,
-            () => _city(context),
-            icon: Ph.mapPin,
-          ),
+          Pick(_where, state != null, () => _city(context), icon: Ph.mapPin),
           for (final m in Mode.values)
             Pick(
               m.label,
@@ -487,12 +484,12 @@ class _FindPageState extends State<FindPage> {
         if (list.isEmpty)
           Blank(
             'No one matches yet',
-            city == null
+            state == null
                 ? 'Try a different word or remove a filter.'
-                : 'Bridgr is still growing in $city. Try all cities, or a video call.',
+                : 'Bridgr is still growing in ${city ?? state}. Look across India, or try a video call.',
             action: 'Clear filters',
             onAction: () => setState(() {
-              city = null;
+              city = state = null;
               mode = null;
               saved = false;
               q.clear();
@@ -500,7 +497,12 @@ class _FindPageState extends State<FindPage> {
           )
         else
           for (final p in list)
-            ProviderRow(p, plan: widget.plan, city: city, about: about),
+            ProviderRow(
+              p,
+              plan: widget.plan,
+              about: about,
+              away: !Store.inPlace(p, city, state),
+            ),
         gap(12),
         if (need == 'scan')
           const Note(
@@ -511,23 +513,48 @@ class _FindPageState extends State<FindPage> {
     );
   }
 
-  void _city(BuildContext context) => sheet(
-    context,
-    title: 'City',
-    body: (ctx, _) => Column(
-      children: [
-        for (final x in [null, ...cities])
+  String get _where =>
+      city ?? (state == null || state == '' ? 'All of India' : 'All of $state');
+
+  void _city(BuildContext context) {
+    final f = context.act.family;
+    sheet(
+      context,
+      title: 'Where should we look?',
+      body: (ctx, _) => Column(
+        children: [
+          for (final (c, st) in <(String?, String?)>{
+            if (city != null) (city, state),
+            if (f.city != '') (f.city, f.state),
+            if (state case final String x when x != '') (null, x),
+            if (f.state != '') (null, f.state),
+            (null, null),
+          })
+            Item(
+              title: c ?? (st == null ? 'All of India' : 'All of $st'),
+              trail: city == c && state == st
+                  ? Icon(Ph.check, color: ctx.c.action)
+                  : null,
+              onTap: () {
+                setState(() => (city = c, state = st));
+                Navigator.pop(ctx);
+              },
+            ),
           Item(
-            title: x ?? 'All cities',
-            trail: city == x ? Icon(Ph.check, color: ctx.c.action) : null,
-            onTap: () {
-              setState(() => city = x);
+            title: 'Another city or town',
+            go: true,
+            onTap: () async {
               Navigator.pop(ctx);
+              final p = await pickCity(context);
+              if (p != null && mounted) {
+                setState(() => (city = p.city, state = p.state));
+              }
             },
           ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class ProviderPage extends StatelessWidget {

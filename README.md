@@ -60,7 +60,7 @@ The server enforces this, not only the screens. With accounts, a family pays the
 ## Choices worth knowing
 
 - **No kick counter.** Less movement leads straight to help, because counting can delay care.
-- **No drug doses** are shown to parents.
+- **No drug doses** are shown to parents, with one exception: paracetamol 15 mg/kg for fever after a vaccine, with safety stops.
 - **No formula, bottles, teats or baby food** in the shop, and sellers cannot list them (Infant Milk Substitutes Act, 1992).
 - **Fetal sex is never asked for or shown** (PCPNDT Act, 1994).
 - **Records are private by default.** Sharing is for one person, with one provider, until a set date.

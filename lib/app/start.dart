@@ -5,6 +5,8 @@ import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
+import 'place.dart';
+import 'privacy.dart';
 import 'scope.dart';
 
 /// One question at a time. Progress is drawn as spans.
@@ -169,7 +171,7 @@ class _StartFamilyState extends State<StartFamily> {
   final kid = TextEditingController(),
       you = TextEditingController(),
       phone = TextEditingController();
-  String city = cities.first;
+  String state = '', city = '';
 
   @override
   void dispose() {
@@ -332,7 +334,7 @@ class _StartFamilyState extends State<StartFamily> {
         title: 'And you?',
         next: 'Open my plan',
         onBack: back,
-        onNext: agreed && you.text.trim().isNotEmpty
+        onNext: agreed && city != '' && you.text.trim().isNotEmpty
             ? () => _finish(context)
             : null,
         children: [
@@ -350,16 +352,10 @@ class _StartFamilyState extends State<StartFamily> {
             ),
             help: 'Optional. Providers call this number about a booking.',
           ),
-          Labelled(
-            'City',
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final x in cities)
-                  Pick(x, city == x, () => setState(() => city = x)),
-              ],
-            ),
+          PlaceFields(
+            state: state,
+            city: city,
+            onPick: (s, c) => setState(() => (state = s, city = c)),
           ),
           Text('Your privacy', style: T.strong.copyWith(color: c.ink)),
           gap(4),
@@ -367,6 +363,8 @@ class _StartFamilyState extends State<StartFamily> {
             '${context.act.live ? 'Your family’s details are kept in your account on Bridgr’s server.' : 'Your family’s details are kept on this device.'} A provider sees a person’s records only when you share them, and only until the date you set. You can erase everything at any time.',
             style: T.small.copyWith(color: c.soft),
           ),
+          gap(10),
+          const PrivacyFold(),
           gap(6),
           CheckboxListTile(
             value: agreed,
@@ -377,8 +375,8 @@ class _StartFamilyState extends State<StartFamily> {
             checkColor: c.onAction,
             title: Text(
               child
-                  ? 'I agree, and I am this child’s parent or guardian'
-                  : 'I agree',
+                  ? 'I agree to the privacy policy, and I am this child’s parent or guardian'
+                  : 'I agree to the privacy policy',
               style: T.body.copyWith(color: c.ink),
             ),
           ),
@@ -396,6 +394,7 @@ class _StartFamilyState extends State<StartFamily> {
       name: name,
       phone: phone.text.trim(),
       city: city,
+      state: state,
     );
     if (pregnant || cycle || kidAge <= 90) {
       f.members.add(
@@ -442,7 +441,7 @@ class _StartProviderState extends State<StartProvider> {
       about = TextEditingController(),
       service = TextEditingController(),
       price = TextEditingController();
-  String city = cities.first;
+  String state = '', city = '';
   Mode mode = Mode.clinic;
   int minutes = 20;
   final days = {1, 2, 3, 4, 5, 6};
@@ -515,7 +514,7 @@ class _StartProviderState extends State<StartProvider> {
       'scan' => 'PCPNDT registration number',
       'lab' => 'Laboratory registration number',
       'shop' => 'GST or Udyam number',
-      'clinic' => 'KPME registration number',
+      'clinic' => 'Clinic registration number (KPME in Karnataka)',
       'obgyn' ||
       'paediatrician' ||
       'neonatologist' ||
@@ -564,6 +563,27 @@ class _StartProviderState extends State<StartProvider> {
         ],
       );
     }
+    final agree = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PrivacyFold(),
+        gap(6),
+        CheckboxListTile(
+          value: truthful,
+          onChanged: (v) => setState(() => truthful = v!),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          activeColor: c.action,
+          checkColor: c.onAction,
+          title: Text(
+            spec == 'scan'
+                ? 'These details are true, we never disclose the sex of a baby, and I agree to the privacy policy'
+                : 'These details are true, my registration is current, and I agree to the privacy policy',
+            style: T.body.copyWith(color: c.ink),
+          ),
+        ),
+      ],
+    );
     if (step == 2) {
       return _Steps(
         tone: ToneName.care,
@@ -572,20 +592,14 @@ class _StartProviderState extends State<StartProvider> {
         title: 'Where do you work?',
         next: sells ? 'Send for checking' : tr('Continue'),
         onBack: back,
-        onNext: area.text.trim().isEmpty
+        onNext: city == '' || area.text.trim().isEmpty || (sells && !truthful)
             ? null
             : (sells ? () => _finish(context) : next),
         children: [
-          Labelled(
-            'City',
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final x in cities)
-                  Pick(x, city == x, () => setState(() => city = x)),
-              ],
-            ),
+          PlaceFields(
+            state: state,
+            city: city,
+            onPick: (s, c) => setState(() => (state = s, city = c)),
           ),
           Labelled(
             'Area',
@@ -605,6 +619,7 @@ class _StartProviderState extends State<StartProvider> {
             'What should families know about you?',
             Input(about, label: 'About', lines: 3, max: 300),
           ),
+          if (sells) agree,
         ],
       );
     }
@@ -694,20 +709,7 @@ class _StartProviderState extends State<StartProvider> {
           ),
           help: 'Set to 10 am to 1 pm and 5 pm to 8 pm for now.',
         ),
-        CheckboxListTile(
-          value: truthful,
-          onChanged: (v) => setState(() => truthful = v!),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-          activeColor: c.action,
-          checkColor: c.onAction,
-          title: Text(
-            spec == 'scan'
-                ? 'These details are true, and we never disclose the sex of a baby'
-                : 'These details are true and my registration is current',
-            style: T.body.copyWith(color: c.ink),
-          ),
-        ),
+        agree,
       ],
     );
   }
@@ -720,6 +722,7 @@ class _StartProviderState extends State<StartProvider> {
       kind: kind,
       specialty: spec!,
       city: city,
+      state: state,
       area: area.text.trim(),
       qualification: qual.text.trim(),
       registration: reg.text.trim(),

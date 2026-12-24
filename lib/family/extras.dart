@@ -472,7 +472,7 @@ class MedicinesPage extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.only(top: 14),
           child: Note(
-            'Bridgr does not work out doses. Follow the label or your doctor’s note.',
+            'Follow the label or your doctor’s note. The only dose Bridgr works out is paracetamol for fever after a vaccine.',
           ),
         ),
       ],

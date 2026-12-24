@@ -65,6 +65,21 @@ void main() {
     await t.pump(const Duration(seconds: 6));
   }
 
+  testWidgets('a message with Undo goes away by itself', (t) async {
+    final s = fresh()..enterFamily('f1');
+    await open(t, s, '/f/medicines/m2');
+    await t.tap(find.text('Write down a medicine'));
+    await still(t);
+    await t.enterText(find.byType(TextField), 'Iron');
+    await t.tap(find.text('Save'));
+    await still(t);
+    expect(find.text('Undo'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+    await still(t);
+    expect(find.text('Undo'), findsNothing);
+    await close(t);
+  });
+
   testWidgets('a second dose within four hours is questioned', (t) async {
     final s = fresh()..enterFamily('f1');
     await open(t, s, '/f/medicines/m2');

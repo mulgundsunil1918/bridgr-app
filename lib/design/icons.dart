@@ -18,6 +18,7 @@ abstract final class Ph {
   static const calendarBlank = IconData(0xe10a, fontFamily: 'Ph');
   static const calendarCheck = IconData(0xe712, fontFamily: 'Ph');
   static const camera = IconData(0xe10e, fontFamily: 'Ph');
+  static const caretDown = IconData(0xe136, fontFamily: 'Ph');
   static const caretLeft = IconData(0xe138, fontFamily: 'Ph');
   static const caretRight = IconData(0xe13a, fontFamily: 'Ph');
   static const carrot = IconData(0xed38, fontFamily: 'Ph');

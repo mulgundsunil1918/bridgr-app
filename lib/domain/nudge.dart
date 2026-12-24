@@ -114,7 +114,7 @@ List<Nudge> nudgesFor(Store s) {
     if (on.contains(Nudging.plan)) {
       for (final m in f.members) {
         for (final i in s.planFor(m, f)) {
-          if (i.doneOn != null) continue;
+          if (!i.isOpen) continue;
           add(
             atHour(i.from, 10),
             '${i.title} for ${m.name}',

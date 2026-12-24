@@ -343,7 +343,15 @@ class SummaryPage extends StatelessWidget {
           '${bp.value.round()}/${bp.value2!.round()} on ${When.full(bp.at)}',
         ),
       if (vax.isNotEmpty)
-        ('Vaccines due', due.isEmpty ? 'Up to date' : due.join(', ')),
+        ('Vaccines due', due.isEmpty ? 'None now' : due.join(', ')),
+      if (vax.any((i) => i.stateAt(s.now) == PlanState.skipped))
+        (
+          'Vaccines skipped',
+          vax
+              .where((i) => i.stateAt(s.now) == PlanState.skipped)
+              .map((i) => i.title)
+              .join(', '),
+        ),
     ];
   }
 

@@ -50,6 +50,72 @@ abstract final class Growth {
         : (math.pow(value / med, l) - 1) / (l * s);
   }
 
+  /// What a fall in weight means, or null when there is none. [kg] is one
+  /// child's weights, oldest first. A loss of 10% or more is for a doctor the
+  /// same day; most newborns lose a little and regain it by two weeks.
+  static ({String short, String long, bool alert})? fall(
+    DateTime dob,
+    List<Measure> kg,
+  ) {
+    if (kg.length < 2) return null;
+    final last = kg.last, age = daysBetween(dob, last.at);
+    final before = kg.sublist(0, kg.length - 1);
+    // In the first two weeks compare with the heaviest so far, so that several
+    // small falls add up. Later, compare with the time before.
+    final from = age <= 14
+        ? before.map((x) => x.value).reduce(math.max)
+        : before.last.value;
+    final part = (from - last.value) / from * 100;
+    final pct = part.round();
+    if (part >= 9.95) {
+      return (
+        short: 'Lost weight. See a doctor today',
+        long:
+            'Weight is down $pct% from $from kg. That is a big drop. Weigh again if you can, and see a doctor today. Go now if your baby is very sleepy, feeds poorly or has few wet nappies.',
+        alert: true,
+      );
+    }
+    if (age <= 14) {
+      if (part <= 0) return null;
+      return part >= 7
+          ? (
+              short: 'Lost weight. Call your doctor',
+              long:
+                  'Weight is down $pct% from $from kg. Call your doctor today to have feeding checked and your baby weighed again.',
+              alert: true,
+            )
+          : (
+              short: 'A small early drop',
+              long:
+                  'Weight is a little down from $from kg. Most newborns lose some in the first days and are back to birth weight by 2 weeks. Feed often and weigh again in a day or two.',
+              alert: false,
+            );
+    }
+    final birth = before.where((x) => daysBetween(dob, x.at) <= 1).firstOrNull;
+    if (age <= 60 && birth != null && last.value < birth.value) {
+      return (
+        short: 'Below birth weight. Call your doctor',
+        long:
+            'Your baby is still below the birth weight of ${birth.value} kg. Most babies are back to it by 2 weeks. Call your doctor today.',
+        alert: true,
+      );
+    }
+    if (part <= 0) return null;
+    return age > 365 && part < 3
+        ? (
+            short: 'A little lower than last time',
+            long:
+                'Weight is a little lower than last time, $from kg. Clothes, meals and different scales can do this. Weigh again in a week or two.',
+            alert: false,
+          )
+        : (
+            short: 'Lost weight. Show your doctor',
+            long:
+                'Weight is lower than last time, $from kg. Children should not lose weight. Weigh again, and show this to your doctor.',
+            alert: true,
+          );
+  }
+
   static double percentile(double z) {
     // Abramowitz & Stegun 7.1.26; error below 1.5e-7.
     final x = z.abs() / math.sqrt2;

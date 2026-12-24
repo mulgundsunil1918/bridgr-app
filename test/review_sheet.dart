@@ -11,6 +11,7 @@ import 'package:bridgr/domain/lessons.dart';
 import 'package:bridgr/domain/myths.dart';
 import 'package:bridgr/domain/photos.dart';
 import 'package:bridgr/domain/pregnancy.dart';
+import 'package:bridgr/domain/vaccines.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Opened and read while the lessons were written. Everything else was only
@@ -27,6 +28,17 @@ const read = {
   'nhsMove',
   'mhs',
   'uip',
+  'nhmFever',
+  'iapAcvip',
+  'needles',
+  'cdcSide',
+  'cdcTyphoid',
+  'cdcJe',
+  'chop',
+  'priceA',
+  'priceB',
+  'priceC',
+  'priceD',
 };
 
 /// What the check against published guidelines changed, December 2026.
@@ -61,7 +73,7 @@ const checked = [
   ),
   (
     'Third polio injection at 9 months',
-    'Added as “where your state gives it”. Maharashtra’s schedule lists it. The central summary of March 2026 does not.',
+    'Listed for every baby on the government plan, as in the Health Ministry’s schedule slides. A central summary of March 2026 leaves it out.',
   ),
   (
     'Zinc',
@@ -81,7 +93,23 @@ const checked = [
   ),
   (
     'IAP vaccine timetable',
-    'Compared line by line with the IAP’s 2025 paper. All ages match. The HPV line now says one dose for girls before 15.',
+    'Compared line by line with the IAP’s 2025 paper. Doses are now numbered. Added: the yearly flu dose at age 1, and a second HPV dose for boys. The yearly flu doses now fall 12 months apart.',
+  ),
+  (
+    'Government vaccine timetable',
+    'Every line of the National Immunisation Schedule is now listed, with dose numbers. Added: vitamin A doses 3 to 9.',
+  ),
+  (
+    'Vaccines only some children need',
+    'Added for families to switch on when advised: Japanese encephalitis, meningococcal (MCV), flu after 5, PPSV23 and cholera. Rabies, yellow fever and the RSV antibody are explained without dates. Who needs each one was partly written from general knowledge and needs a careful look.',
+  ),
+  (
+    'A page about each vaccine',
+    'New. Side effects, fever figures, needles and prices are from the papers named. Three things were written from general knowledge and need a careful look: the sites and routes of vaccines outside the government list, who should wait, and what to expect after BCG, cholera and vitamin A.',
+  ),
+  (
+    'Paracetamol for fever after a vaccine',
+    'New, and the only dose in the app. 15 mg for each kg, rounded down, at most 500 mg, 4 to 6 hours apart, no more than 4 in 24 hours, only once fever comes. The Health Ministry says 10 to 15 mg for each kg. Under 6 weeks no dose is shown; under 3 months it says to call a doctor first.',
   ),
 ];
 
@@ -139,6 +167,20 @@ void main() {
     }
     for (final (set, title, why, s) in planWording) {
       add('Care plan: $set', 'p:$set:$title', title, [why], s);
+    }
+    for (final v in vaccineInfo) {
+      add('About each vaccine', 'x:${v.id}', v.name, [
+        'Why: ${v.why}',
+        'Safe? ${v.safe}',
+        'How: ${v.way.label}. ${v.where} ${v.way.needle}',
+        'After: ${v.expect}',
+        'Fever: ${v.fever}',
+        'Tell the doctor first: ${v.wait}',
+        for (final (n, x, p) in v.brands)
+          [n, x, p].where((a) => a != '').join(', '),
+        if (v.cost != '') v.cost,
+        if (v.also != '') v.also,
+      ], src(v.sources));
     }
     for (final w in weekNotes) {
       add('Pregnancy week by week', 'w:${w.from}', 'From week ${w.from}', [

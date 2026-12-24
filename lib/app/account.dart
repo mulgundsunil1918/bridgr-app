@@ -7,6 +7,7 @@ import '../cloud/cloud.dart';
 import '../cloud/live.dart';
 import '../design/kit.dart';
 import '../domain/store.dart';
+import 'privacy.dart';
 import 'scope.dart';
 import 'session.dart';
 import 'welcome.dart';
@@ -360,6 +361,7 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ],
                 gap(16),
+                if (isNew) ...[const PrivacyFold(), gap(16)],
                 Btn(
                   busy ? 'One moment' : (isNew ? 'Create account' : 'Sign in'),
                   ok && !busy ? _go : null,

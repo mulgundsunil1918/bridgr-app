@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/account.dart';
 import '../app/nudges.dart';
+import '../app/privacy.dart';
 import '../app/scope.dart';
 import '../cloud/live.dart';
 import '../app/shell.dart';
@@ -783,21 +783,28 @@ class SettingsPage extends StatelessWidget {
                       : 'On this device only. Nothing is sent to a server in this preview.',
                 ),
                 Item(
-                  title: 'Privacy',
-                  sub: 'What is kept, who sees it, how to delete it',
+                  title: 'Privacy policy',
+                  sub: 'What is kept, who sees it, your rights',
                   go: true,
-                  onTap: () => launchUrl(
-                    kIsWeb
-                        ? Uri.base.resolve('privacy.html')
-                        : Uri.parse(
-                            'https://mulgundsunil1918.github.io/bridgr-app/privacy.html',
-                          ),
-                    mode: LaunchMode.externalApplication,
-                  ),
+                  onTap: () => context.push('/privacy'),
+                ),
+                Item(
+                  title: 'Get a copy of my data',
+                  sub: 'Everything about your family, as text',
+                  go: true,
+                  onTap: () => copyMyData(context),
                 ),
               ]),
             ],
           ),
+        if (!fam)
+          Rows([
+            Item(
+              title: 'Privacy policy',
+              go: true,
+              onTap: () => context.push('/privacy'),
+            ),
+          ]),
         if (s.role == Role.provider)
           const NudgeSwitches([
             (

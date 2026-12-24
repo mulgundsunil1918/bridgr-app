@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/place.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
+import '../domain/places.dart';
 import '../family/care.dart';
 import '../family/pay.dart';
 import '../family/faces.dart';
@@ -531,7 +533,7 @@ class _ProfilePageState extends State<ProfilePage> {
       place = TextEditingController(text: me.place),
       area = TextEditingController(text: me.area),
       upi = TextEditingController(text: me.upi);
-  late String city = me.city;
+  late String city = me.city, state = me.state;
   late String? clinic = me.clinicId;
   late final langs = {...me.languages};
 
@@ -550,7 +552,7 @@ class _ProfilePageState extends State<ProfilePage> {
       (p) =>
           p.kind == ProviderKind.clinic &&
           p.isLive &&
-          (p.city == city || p.id == clinic),
+          (sameCity(p.city, p.state, city, state) || p.id == clinic),
     );
     return Screen(
       home: '/p/practice',
@@ -560,7 +562,8 @@ class _ProfilePageState extends State<ProfilePage> {
       title: 'Profile',
       bottom: Btn(
         me.isLive ? tr('Save') : 'Save and send for checking',
-        [name, qual, reg, area].any((t) => t.text.trim().isEmpty) ||
+        city == '' ||
+                [name, qual, reg, area].any((t) => t.text.trim().isEmpty) ||
                 langs.isEmpty ||
                 (upi.text.trim().isNotEmpty &&
                     !upiShape.hasMatch(upi.text.trim()))
@@ -582,6 +585,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ..area = area.text.trim()
                     ..upi = upi.text.trim()
                     ..city = city
+                    ..state = state
                     ..clinicId = clinic
                     ..languages = langs.toList();
                 });
@@ -621,16 +625,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 'About',
                 Input(about, label: 'About', lines: 4, max: 300),
               ),
-              Labelled(
-                'City',
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final x in cities)
-                      Pick(x, city == x, () => setState(() => city = x)),
-                  ],
-                ),
+              PlaceFields(
+                state: state,
+                city: city,
+                onPick: (s, c) => setState(() => (state = s, city = c)),
               ),
               Labelled(
                 'Area',
@@ -694,6 +692,11 @@ class _ProfilePageState extends State<ProfilePage> {
                       'Tamil',
                       'Telugu',
                       'Malayalam',
+                      'Gujarati',
+                      'Bengali',
+                      'Odia',
+                      'Punjabi',
+                      'Assamese',
                       ...me.languages,
                     })
                       Pick(
@@ -791,7 +794,7 @@ class TeamPage extends StatelessWidget {
           (p) =>
               p.clinicId == null &&
               p.kind == ProviderKind.person &&
-              p.city == s.me.city &&
+              sameCity(p.city, p.state, s.me.city, s.me.state) &&
               p.isLive,
         )
         .toList();

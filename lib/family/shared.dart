@@ -8,6 +8,7 @@ import '../domain/content.dart';
 import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
+import '../domain/vaccines.dart';
 import 'faces.dart';
 import 'learn.dart';
 
@@ -52,6 +53,7 @@ IconData recordIcon(RecordType t) => switch (t) {
 String window(PlanItem i, DateTime now) {
   final n = daysBetween(now, i.to);
   if (i.doneOn != null) return 'Done on ${When.full(i.doneOn!)}';
+  if (i.skippedOn != null) return 'Skipped. It can still be done.';
   if (daysBetween(i.from, i.to) == 0) return When.near(i.from, now);
   final w = '${When.date(i.from)} to ${When.nearIn(i.to, now)}';
   return switch (i.stateAt(now)) {
@@ -85,6 +87,26 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
             Ph.info,
             'Your paediatrician will plan the catch-up. Nothing has to start again from the beginning.',
           ),
+        if (vaccinesIn(i, government: s.family.governmentSchedule)
+            case final inside when inside.isNotEmpty) ...[
+          Text(
+            'What is in it? Tap to read about each',
+            style: T.small.copyWith(color: c.soft),
+          ),
+          gap(8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final v in inside)
+                Pick(v.name, false, () {
+                  Navigator.pop(ctx);
+                  context.push('/f/vaccine/${v.id}');
+                }),
+            ],
+          ),
+          gap(6),
+        ],
         if (lesson(lessonForPlan(i) ?? '') case final l?)
           Align(
             alignment: Alignment.centerLeft,
@@ -99,6 +121,13 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
             Navigator.pop(ctx);
             context.push('/f/find?need=${i.need}&plan=${i.id}');
           }),
+          gap(8),
+        ],
+        if (state == PlanState.skipped) ...[
+          Btn('Put it back in the plan', () {
+            s.setSkipped(m, i.id, false);
+            Navigator.pop(ctx);
+          }, second: true),
           gap(8),
         ],
         if (state == PlanState.done)
@@ -127,10 +156,77 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
               onUndo: () => s.setDone(m, i.id, null),
             );
           }, second: true),
+        if (state != PlanState.done && state != PlanState.skipped)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Quiet('Skip this', () {
+                Navigator.pop(ctx);
+                skipPlanItem(context, m, i);
+              }),
+            ),
+          ),
       ],
     );
   },
 );
+
+/// Leaving a step out is the family's choice, made after reading the risk.
+Future<void> skipPlanItem(BuildContext context, Member m, PlanItem i) {
+  var sure = false;
+  return sheet(
+    context,
+    title: 'Skip ${i.title.toLowerCase()}?',
+    body: (ctx, set) {
+      final c = ctx.c, s = ctx.act;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Note(CarePlan.risk(i), tone: ToneName.alert, icon: Ph.warning),
+          gap(12),
+          Text(
+            'Talk to your doctor first if you can. If it was already done somewhere else, go back and tap Mark as done.',
+            style: T.body.copyWith(color: c.ink),
+          ),
+          gap(6),
+          CheckboxListTile(
+            value: sure,
+            onChanged: (v) => set(() => sure = v!),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            activeColor: c.action,
+            checkColor: c.onAction,
+            title: Text(
+              'I understand the risk',
+              style: T.strong.copyWith(color: c.ink),
+            ),
+          ),
+          gap(8),
+          Btn(
+            'Skip this',
+            !sure
+                ? null
+                : () {
+                    s.setSkipped(m, i.id, true);
+                    Navigator.pop(ctx);
+                    say(
+                      context,
+                      '${i.title}: skipped',
+                      undo: 'Undo',
+                      onUndo: () => s.setSkipped(m, i.id, false),
+                    );
+                  },
+          ),
+          gap(8),
+          Btn('Go back', () {
+            Navigator.pop(ctx);
+            openPlanItem(context, m, i);
+          }, second: true),
+        ],
+      );
+    },
+  );
+}
 
 class _Fact extends StatelessWidget {
   const _Fact(this.icon, this.text);
@@ -225,11 +321,19 @@ class DateBlock extends StatelessWidget {
 
 /// One provider, one card, with the next free time where a thumb expects it.
 class ProviderRow extends StatelessWidget {
-  const ProviderRow(this.p, {super.key, this.plan, this.city, this.about});
+  const ProviderRow(
+    this.p, {
+    super.key,
+    this.plan,
+    this.about,
+    this.away = false,
+  });
   final Provider p;
 
-  /// The city being searched. Someone elsewhere is listed for video only.
-  final String? plan, city, about;
+  final String? plan, about;
+
+  /// Outside the place being searched, so listed for video only.
+  final bool away;
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
@@ -257,9 +361,7 @@ class ProviderRow extends StatelessWidget {
                     style: T.small.copyWith(color: c.soft),
                   ),
                   Text(
-                    city != null && p.city != city
-                        ? 'By video, from ${p.city}'
-                        : '${p.area}, ${p.city}',
+                    away ? 'By video, from ${p.city}' : '${p.area}, ${p.city}',
                     style: T.small.copyWith(color: c.soft),
                   ),
                   gap(8),
@@ -516,7 +618,7 @@ class Missing extends StatelessWidget {
 }
 
 List<PlanItem> openPlan(Store s, Member m) =>
-    s.planFor(m).where((i) => i.doneOn == null).toList();
+    s.planFor(m).where((i) => i.isOpen).toList();
 
 /// The colour of what a lesson is about.
 ToneName stageHue(String stage) => switch (stage) {

@@ -9,6 +9,7 @@ import '../domain/cycle.dart';
 import '../domain/growth.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
+import '../domain/vaccines.dart';
 import 'cycle.dart';
 import 'keeps.dart';
 import 'shared.dart';
@@ -395,6 +396,11 @@ class AnswersPage extends StatelessWidget {
           'All the dates from the birthday',
           'calc/vaccines',
         ),
+        (
+          'Fever after a vaccine?',
+          'How much paracetamol, by weight',
+          'calc/fever',
+        ),
         ('Is my child growing well?', 'Check weight and height', 'calc/growth'),
         (
           'My baby came early',
@@ -585,7 +591,7 @@ class _SexPick extends StatelessWidget {
 
 double? _number(TextEditingController x, double lo, double hi) {
   final v = double.tryParse(x.text.trim().replaceAll(',', '.'));
-  return v == null || v < lo || v > hi ? null : v;
+  return v != null && v >= lo && v <= hi ? v : null;
 }
 
 String? _range(TextEditingController x, double lo, double hi, String unit) =>
@@ -942,10 +948,17 @@ class _VaccineCalcState extends State<VaccineCalc> {
     final list = dob == null
         ? <PlanItem>[]
         : CarePlan.forMember(
-            Member(id: '-', name: '', role: MemberRole.child, dob: dob)
-              ..done.addAll(kid?.done ?? {}),
+            Member(
+              id: '-',
+              name: '',
+              role: MemberRole.child,
+              dob: dob,
+              sex: kid?.sex ?? Sex.unset,
+              extras: kid?.extras,
+              done: kid?.done,
+            ),
             government: free,
-          ).where((i) => i.kind == PlanKind.vaccine).toList();
+          ).where((i) => i.onCard).toList();
     final next = list
         .where((i) => i.doneOn == null && !i.to.isBefore(today))
         .firstOrNull;
@@ -957,7 +970,7 @@ class _VaccineCalcState extends State<VaccineCalc> {
       tone: ToneName.child,
       doodles: const [Dood.drops, Dood.star, Dood.rattle],
       source: free
-          ? 'From the national immunisation schedule. Free at government centres.'
+          ? 'From the National Immunisation Schedule, given at government centres.'
           : 'From the Indian Academy of Pediatrics schedule, 2025.',
       ask: [
         _KidPick(kid, (k) => setState(() => (kid = k, dob = k?.dob))),
@@ -983,7 +996,7 @@ class _VaccineCalcState extends State<VaccineCalc> {
                 !free,
                 () => setState(() => free = false),
               ),
-              Pick('Government, free', free, () => setState(() => free = true)),
+              Pick('Government (NIS)', free, () => setState(() => free = true)),
             ],
           ),
         ),
@@ -1036,6 +1049,10 @@ class _VaccineCalcState extends State<VaccineCalc> {
                             : 'Until ${When.full(i.to)}'),
                 ),
           ], indent: 84),
+          gap(12),
+          const Note(
+            'Some children also need Japanese encephalitis (JE), meningococcal (MCV) or yearly flu vaccines after 5. You can add these on the vaccine card.',
+          ),
           gap(12),
           Pad(
             child: kid != null
@@ -1640,4 +1657,300 @@ class _HeightCalcState extends State<HeightCalc> {
       ],
     );
   }
+}
+
+// ---- Fever after a vaccine --------------------------------------------------
+
+class FeverCalc extends StatefulWidget {
+  const FeverCalc({super.key});
+  @override
+  State<FeverCalc> createState() => _FeverCalcState();
+}
+
+class _FeverCalcState extends State<FeverCalc> {
+  final kg = TextEditingController();
+  Member? kid;
+  DateTime? weighed;
+
+  /// Days old, for a child who is not in the family here.
+  int? age;
+  Strength? label;
+  bool sure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = context.act, all = s.family.children.where((k) => k.dob != null);
+    _take(all.where((k) => k.id == s.member.id).firstOrNull ?? all.firstOrNull);
+  }
+
+  void _take(Member? k) {
+    kid = k;
+    age = null;
+    sure = false;
+    weighed = null;
+    kg.clear();
+    if (k == null) return;
+    final s = context.act;
+    final last =
+        s.measures
+            .where((x) => x.memberId == k.id && x.kind == 'weight')
+            .toList()
+          ..sort((a, b) => b.at.compareTo(a.at));
+    if (last.isEmpty) return;
+    // A small baby’s weight from weeks ago is no longer the weight.
+    final old = daysBetween(last.first.at, s.now);
+    if (old > (daysBetween(k.dob!, s.now) < 365 ? 21 : 120)) return;
+    weighed = last.first.at;
+    kg.text = '${last.first.value}'.replaceFirst(RegExp(r'\.0$'), '');
+  }
+
+  @override
+  void dispose() {
+    kg.dispose();
+    super.dispose();
+  }
+
+  /// A slip such as 75 for 7.5 would be a tenfold dose, so it is asked again.
+  bool _odd(double w, int days) {
+    if (days < 0) return false;
+    final mo = days / 30.4375;
+    if (mo > 60) return w < 11;
+    final sex = kid == null || kid!.sex == Sex.unset ? Sex.boy : kid!.sex;
+    final z = Growth.z('weight', sex, mo, w);
+    return z != null && z.abs() > 3;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final days = kid?.dob == null ? age : daysBetween(kid!.dob!, s.now);
+    final w = _number(kg, Paracetamol.lightest, Paracetamol.heaviest);
+    final tiny = days != null && days < Paracetamol.fromDays;
+    final small = days != null && !tiny && days < 91;
+    // For a child not in the family only the age group is known.
+    final odd =
+        w != null &&
+        days != null &&
+        !tiny &&
+        (kid == null
+            ? (small && w > 9) || (age == 91 && w < 3.5)
+            : _odd(w, days));
+    final dose = days == null || tiny || w == null || label == null
+        ? null
+        : Paracetamol.dose(w, label!);
+    final hold = kid == null
+        ? null
+        : Paracetamol.hold(
+            s.keeps
+                .where(
+                  (k) =>
+                      k.memberId == kid!.id &&
+                      k.kind == KeepKind.medicine &&
+                      Paracetamol.isIn(k.text),
+                )
+                .map((k) => k.at),
+            s.now,
+          );
+    return _Calc(
+      title: 'Fever after a vaccine',
+      tone: ToneName.child,
+      doodles: const [Dood.drops, Dood.heart],
+      source:
+          'The Health Ministry advises 10 to 15 mg of paracetamol for each kg, only once fever comes. This uses 15 mg, rounded down.',
+      ask: [
+        _KidPick(kid, (k) => setState(() => _take(k))),
+        if (kid == null)
+          Labelled(
+            'How old?',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (t, d) in const [
+                  ('Under 6 weeks', 0),
+                  ('6 weeks to 3 months', 42),
+                  ('Over 3 months', 91),
+                ])
+                  Pick(t, age == d, () => setState(() => age = d)),
+              ],
+            ),
+          ),
+        if (!tiny) ...[
+          Labelled(
+            'Weight now',
+            Input(
+              kg,
+              label: 'Weight now',
+              suffix: 'kg',
+              type: _decimal,
+              error: _range(
+                kg,
+                Paracetamol.lightest,
+                Paracetamol.heaviest,
+                'kg',
+              ),
+              onChanged: (_) => setState(() => (weighed = null, sure = false)),
+            ),
+            help: weighed == null
+                ? 'Weigh today if you can.'
+                : 'Weighed on ${When.full(weighed!)}. Change it if you have a newer one.',
+          ),
+          Labelled(
+            'What does the bottle say?',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final x in Strength.values)
+                  Pick(x.label, label == x, () => setState(() => label = x)),
+              ],
+            ),
+            help:
+                'Drops are much stronger than syrup. Read the label, and choose nothing if it does not match.',
+          ),
+        ],
+      ],
+      answer: [
+        if (tiny)
+          const _Says(
+            'Under 6 weeks',
+            'Call your doctor now',
+            tone: ToneName.alert,
+            doodle: Dood.heart,
+            text:
+                'Fever in a baby this young needs a doctor the same day. Do not give any fever medicine first.',
+          )
+        else if (hold != null)
+          _Says(
+            'Not yet',
+            'Wait',
+            tone: ToneName.alert,
+            doodle: Dood.drops,
+            text: hold,
+            child: _left(
+              Btn(
+                'See the doses given',
+                () => context.push('/f/medicines/${kid!.id}'),
+                small: true,
+              ),
+            ),
+          )
+        else if (dose != null && odd && !sure)
+          _Says(
+            'Check the weight',
+            '${kg.text.trim()} kg?',
+            tone: ToneName.alert,
+            doodle: Dood.duck,
+            text:
+                'That is unusual for this age. A wrong weight gives a wrong dose.',
+            child: _left(
+              Btn(
+                'I checked, it is right',
+                () => setState(() => sure = true),
+                small: true,
+              ),
+            ),
+          )
+        else if (dose != null) ...[
+          if (small)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Panel(
+                tone: ToneName.alert,
+                child: Text(
+                  'Under 3 months: call your doctor before giving this. Fever this young can be more than the vaccine.',
+                ),
+              ),
+            ),
+          _Says(
+            'One dose, only if there is fever',
+            '${_ml(dose.ml)} ml',
+            tone: ToneName.child,
+            doodle: Dood.drops,
+            text:
+                '${dose.mg} mg of paracetamol. ${label == Strength.drops ? 'Use the dropper from this bottle.' : 'Use the cup or a syringe, not a kitchen spoon.'}',
+            child: kid == null
+                ? null
+                : _left(
+                    Btn('Given now, write it down', () {
+                      final k = newKeep(
+                        s,
+                        KeepKind.medicine,
+                        'Paracetamol, ${_ml(dose.ml)} ml (${dose.mg} mg)',
+                        of: kid!.id,
+                      );
+                      context.act.change(() => s.keeps.add(k));
+                      say(
+                        context,
+                        '${When.time(s.now)}. Written down.',
+                        undo: 'Undo',
+                        onUndo: () => s.change(() => s.keeps.remove(k)),
+                      );
+                    }, small: true),
+                  ),
+          ),
+          Tile(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, (h, t)) in const [
+                  (
+                    'When',
+                    'Only at 38°C (100.4°F) or more, or if your child feels hot. Never before a vaccine: it can weaken it.',
+                  ),
+                  (
+                    'Again?',
+                    'Wait 4 to 6 hours. No more than 4 doses in 24 hours.',
+                  ),
+                  (
+                    'Not together',
+                    'Many cold medicines also have paracetamol. Never give both. Ask first if your child has liver trouble.',
+                  ),
+                  (
+                    'Also helps',
+                    'Extra feeds, light clothes, and holding your baby close.',
+                  ),
+                ].indexed) ...[
+                  if (i > 0) gap(12),
+                  Text(h, style: T.strong.copyWith(color: c.ink)),
+                  Text(t, style: T.body.copyWith(color: c.soft)),
+                ],
+              ],
+            ),
+          ),
+          gap(10),
+        ],
+        if (days != null) ...[
+          Panel(
+            tone: ToneName.alert,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Go to hospital for',
+                  style: T.head.copyWith(color: c.danger),
+                ),
+                gap(4),
+                Text(
+                  'A fit, fast or hard breathing, blue lips, bleeding spots, vomiting everything, not feeding, or a child who is hard to wake. Also for fever beyond 2 days.',
+                  style: T.body.copyWith(color: c.ink),
+                ),
+              ],
+            ),
+          ),
+          gap(12),
+          Pad(
+            child: Btn(
+              'Find a child doctor',
+              () => context.push('/f/find?need=paediatrician'),
+              second: true,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static String _ml(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
 }

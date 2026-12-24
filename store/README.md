@@ -54,7 +54,7 @@ Without `key.properties` the build still works, but is signed for testing only a
 > DOCTORS: pregnancy, women’s and child doctors, tests and home care near you.
 > RECORDS: scans and reports in one place. You choose who sees them, and until when.
 >
-> Reminders work without internet. No adverts. No kick counters. No medicine doses.
+> Reminders work without internet. No adverts. No kick counters. 
 >
 > Bridgr does not diagnose or treat. In an emergency call 108.
 

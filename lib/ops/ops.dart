@@ -318,7 +318,7 @@ class _VerifyOnePageState extends State<VerifyOnePage> {
       'scan' => 'PCPNDT certificate is current and on display',
       'lab' => 'Laboratory registration and NABL or equivalent quality scheme',
       'shop' => 'GST or Udyam number matches the business',
-      'clinic' => 'KPME registration is current',
+      'clinic' => 'Clinic registration (KPME in Karnataka) is current',
       'obgyn' ||
       'paediatrician' ||
       'neonatologist' ||
@@ -390,7 +390,12 @@ class _VerifyOnePageState extends State<VerifyOnePage> {
               FactRow(Ph.identificationCard, 'Registration: ${p.registration}'),
               FactRow(
                 Ph.mapPin,
-                [p.place, p.area, p.city].where((x) => x.isNotEmpty).join(', '),
+                [
+                  p.place,
+                  p.area,
+                  p.city,
+                  p.state,
+                ].where((x) => x.isNotEmpty).join(', '),
               ),
               if (p.years > 0) FactRow(Ph.clock, count(p.years, 'year')),
               if (p.about.isNotEmpty) FactRow(Ph.textAlignLeft, p.about),
@@ -580,6 +585,18 @@ class SupplyPage extends StatelessWidget {
     int at(String n, String city) => s.providers
         .where((p) => p.isLive && p.city == city && s.offers(p, n))
         .length;
+    final seen = <String, int>{};
+    for (final p in s.providers.where((p) => p.isLive)) {
+      seen[p.city] = (seen[p.city] ?? 0) + 1;
+    }
+    for (final f in s.families) {
+      if (f.city != '') seen[f.city] ??= 0;
+    }
+    // The busiest places first. A table wider than this is hard to read.
+    final cities =
+        (seen.keys.toList()..sort((a, b) => seen[b]!.compareTo(seen[a]!)))
+            .take(12)
+            .toList();
     final gaps = [
       for (final city in cities)
         (city, kinds.where((n) => at(n.id, city) == 0).length),
