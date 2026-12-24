@@ -7,10 +7,12 @@ import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/cycle.dart';
 import '../domain/growth.dart';
+import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'cycle.dart';
+import 'learn.dart';
 import 'shared.dart';
 import 'tracking.dart';
 
@@ -84,18 +86,39 @@ class TodayPage extends StatelessWidget {
                 children: [
                   gap(14),
                   _HelpPill(m),
+                  if (s.grieving(m))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Tile(
+                        onTap: () => context.push('/f/learn/after-loss'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Take your time',
+                              style: T.strong.copyWith(color: context.c.ink),
+                            ),
+                            Text(
+                              'Nothing here needs doing. When you are ready, this explains what your body does now, and who you can talk to.',
+                              style: T.small.copyWith(color: context.c.soft),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   CardCopy(m),
                   if (cards.isNotEmpty) ...[
                     _Head(
                       'Next for you',
-                      action: upcoming.isEmpty ? null : 'All bookings',
-                      onAction: () => context.push('/f/bookings'),
+                      action: 'Full plan',
+                      onAction: () => context.push('/f/journey'),
                     ),
                     Deck(cards),
                   ],
                   _Daily(m),
                   _Head('${m.name} today', doodle: Dood.sun),
-                  Bento(_cells(context, s, m)),
+                  Bento(_cells(context, s, m).take(4).toList()),
+                  _GoodToKnow(m),
                 ],
               ),
             ),
@@ -114,7 +137,7 @@ class _Head extends StatelessWidget {
   final Dood? doodle;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(gutter, 20, 12, 6),
+    padding: const EdgeInsets.fromLTRB(gutter, 14, 12, 4),
     child: Row(
       children: [
         Flexible(
@@ -124,10 +147,7 @@ class _Head extends StatelessWidget {
             child: Text(text, style: T.head.copyWith(color: context.c.ink)),
           ),
         ),
-        if (doodle != null) ...[
-          gap(8),
-          Doodle(doodle!, size: 24, color: context.c.amber, pen: 7),
-        ],
+        if (doodle != null) ...[gap(8), Doodle(doodle!, size: 30)],
         if (action != null) Quiet(action!, onAction),
       ],
     ),
@@ -158,7 +178,7 @@ class _Hero extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: t.bold,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(38)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
       ),
       child: SafeArea(
         bottom: false,
@@ -210,7 +230,7 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(12, 4, 10, 0),
       child: Row(
         children: [
           Expanded(
@@ -231,8 +251,8 @@ class _TopBar extends StatelessWidget {
                             () => context.act.memberId = x.id,
                           ),
                           child: Container(
-                            width: 48,
-                            height: 48,
+                            width: 44,
+                            height: 44,
                             margin: const EdgeInsets.only(right: 6),
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
@@ -248,7 +268,7 @@ class _TopBar extends StatelessWidget {
                               child: Container(
                                 color: c.surface.withValues(alpha: .75),
                                 alignment: Alignment.bottomCenter,
-                                child: Person(lookOf(x, s.now), width: 35),
+                                child: Person(lookOf(x, s.now), width: 31),
                               ),
                             ),
                           ),
@@ -309,14 +329,14 @@ class _Scene extends StatelessWidget {
       small = left > 0
           ? '${d % 7 > 0 ? '${count(d % 7, 'day')} in. ' : ''}${count(left, 'day')} to go'
           : (left == 0 ? 'Due today' : '${count(-left, 'day')} past your date');
-      art = Womb(w.clamp(4, 42), size: 232, tone: t);
+      art = Womb(w.clamp(4, 42), size: 176, tone: t);
       dood = const [Dood.heart, Dood.star, Dood.spark, Dood.cloud];
       open = () => context.push('/f/week/${w.clamp(4, 42)}');
     } else if (!m.isChild) {
       over = '${m.name} is healing';
       big = start == null ? m.name : 'Day $age';
       small = 'since birth. Go gently, and let people help.';
-      art = Person(lookOf(m, now), width: 232);
+      art = Person(lookOf(m, now), width: 172);
       dood = const [Dood.flower, Dood.heart, Dood.leaf, Dood.star];
       open = () => context.push('/f/health');
     } else {
@@ -332,8 +352,8 @@ class _Scene extends StatelessWidget {
                 ? '${n.title} in ${wait > 60 ? '${wait ~/ 30} months' : count(wait, 'day')}'
                 : '${n.title}: due now');
       art = age < 120
-          ? const Swaddle(size: 212)
-          : Person(lookOf(m, now), width: 222);
+          ? const Swaddle(size: 162)
+          : Person(lookOf(m, now), width: 166);
       dood = age < 700
           ? const [Dood.duck, Dood.rattle, Dood.star, Dood.cloud]
           : const [Dood.kite, Dood.balloon, Dood.star, Dood.plane];
@@ -346,7 +366,7 @@ class _Scene extends StatelessWidget {
         onTap: open,
         child: Container(
           width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 286),
+          constraints: const BoxConstraints(minHeight: 200),
           child: Stack(
             children: [
               Positioned.fill(
@@ -355,24 +375,18 @@ class _Scene extends StatelessWidget {
                 ),
               ),
               Positioned.fill(
-                child: Doodles(
-                  [
-                    (dood[0], .07, .74),
-                    (dood[1], .93, .03),
-                    (dood[2], .42, .93),
-                    (dood[3], .52, .06),
-                  ],
-                  color: c.surface.withValues(alpha: .8),
-                  size: 32,
-                ),
+                child: Doodles([
+                  (dood[0], .42, .93),
+                  (dood[3], .52, .06),
+                ], size: 40),
               ),
               Positioned(
                 right: m.isPregnant ? 4 : -6,
-                bottom: m.isPregnant ? 18 : 0,
+                bottom: m.isPregnant ? 10 : 0,
                 child: Opacity(opacity: k > 1.4 ? .35 : 1, child: art),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(gutter, 22, gutter, 30),
+                padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 20),
                 child: FractionallySizedBox(
                   widthFactor: k > 1.4 ? 1 : .56,
                   alignment: Alignment.centerLeft,
@@ -384,7 +398,7 @@ class _Scene extends StatelessWidget {
                       Text(
                         big,
                         style: T.display.copyWith(
-                          fontSize: big.length > 9 ? 36 : 46,
+                          fontSize: big.length > 9 ? 29 : 37,
                           height: 1,
                           color: c.ink,
                         ),
@@ -412,7 +426,7 @@ class _Chip extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
     decoration: BoxDecoration(
       color: context.c.surface,
       borderRadius: BorderRadius.circular(20),
@@ -468,7 +482,7 @@ class _HelpPill extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
         child: Row(
           children: [
-            const Glyph(Ph.firstAid, tone: ToneName.coral, size: 46),
+            const Glyph(Ph.firstAid, tone: ToneName.alert, size: 46),
             gap(12),
             Expanded(
               child: Column(
@@ -535,7 +549,7 @@ class _Card extends StatelessWidget {
                     gap(4),
                     Text(
                       title,
-                      style: T.head.copyWith(fontSize: 22, color: c.ink),
+                      style: T.head.copyWith(fontSize: 19, color: c.ink),
                     ),
                   ],
                 ),
@@ -543,12 +557,7 @@ class _Card extends StatelessWidget {
               if (face != null) ...[gap(10), face!],
               if (doodle != null) ...[
                 gap(10),
-                Doodle(
-                  doodle!,
-                  size: 42,
-                  color: c.surface.withValues(alpha: .85),
-                  turn: .1,
-                ),
+                Doodle(doodle!, size: 42, turn: .1),
               ],
             ],
           ),
@@ -573,7 +582,7 @@ class _NextCard extends StatelessWidget {
     final s = context.store;
     final late = i.stateAt(s.now) == PlanState.overdue;
     return _Card(
-      tone: ToneName.blue,
+      tone: toneOf(m, s.now),
       over: '${late ? tr('Overdue') : tr('Next')}. ${window(i, s.now)}',
       title: i.title,
       text: more > 0 ? '${i.why}\n$more more due around now.' : i.why,
@@ -615,7 +624,7 @@ class _VisitCard extends StatelessWidget {
     final s = context.store, c = context.c;
     final p = s.provider(b.providerId);
     return _Card(
-      tone: ToneName.teal,
+      tone: ToneName.care,
       over: When.both(b.start, s.now),
       title: b.what,
       text:
@@ -643,7 +652,7 @@ class _ReferralCard extends StatelessWidget {
   final Provider p;
   @override
   Widget build(BuildContext context) => _Card(
-    tone: ToneName.amber,
+    tone: ToneName.care,
     over:
         'Suggested by ${context.store.provider(r.fromId)?.name ?? 'your doctor'}',
     title: p.name,
@@ -715,10 +724,11 @@ class _Daily extends StatelessWidget {
                         padding: const EdgeInsets.only(right: 8),
                         child: MergeSemantics(
                           child: Semantics(
+                            enabled: true,
                             checked: done,
                             child: Material(
-                              color: done ? c.tealBold : c.surface,
-                              borderRadius: BorderRadius.circular(34),
+                              color: done ? c.plainBold : c.surface,
+                              borderRadius: BorderRadius.circular(26),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: () => context.act.change(
@@ -744,7 +754,7 @@ class _Daily extends StatelessWidget {
                                         child: Icon(
                                           done ? Ph.check : Ph.pill,
                                           size: 21,
-                                          color: done ? c.tealBold : c.ink,
+                                          color: done ? c.surface : c.ink,
                                         ),
                                       ),
                                       gap(11),
@@ -755,7 +765,7 @@ class _Daily extends StatelessWidget {
                                           Text(
                                             r.title,
                                             style: T.strong.copyWith(
-                                              fontSize: 16,
+                                              fontSize: 14,
                                               color: c.ink,
                                             ),
                                           ),
@@ -816,12 +826,67 @@ class ReminderRow extends StatelessWidget {
   }
 }
 
+// ---- One lesson, one saying ---
+
+class _GoodToKnow extends StatelessWidget {
+  const _GoodToKnow(this.m);
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final list = lessonsFor(s, m).take(3).toList();
+    final odd = mythsFor(s, m);
+    if (list.isEmpty) return const SizedBox.shrink();
+    final l = list[s.now.day % list.length];
+    final x = odd.isEmpty ? null : odd[s.now.day % odd.length];
+    final big = Tile(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      pad: 0,
+      onTap: () => context.push('/f/learn/${l.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PhotoArt(l.id, height: 178, stage: l.stage),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.title, style: T.head.copyWith(color: c.ink)),
+                gap(3),
+                Text(
+                  '${l.minutes} min read',
+                  style: T.small.copyWith(color: c.soft),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Head(
+          'Good to know',
+          action: 'More',
+          onAction: () => context.go('/f/learn'),
+        ),
+        Columns(
+          at: 760,
+          left: [big],
+          right: [if (x != null) MythCard(x, key: ValueKey(x.id))],
+        ),
+      ],
+    );
+  }
+}
+
 // ---- Living cards -----------------------------------------------------------
 
 List<Widget> _cells(BuildContext context, Store s, Member m) {
   final now = s.now, c = context.c;
   void to(String x) => context.push(x);
-  final stage = CarePlan.stageOf(m, now);
   List<Measure> of(String k) =>
       s.measures.where((x) => x.memberId == m.id && x.kind == k).toList()
         ..sort((a, b) => a.at.compareTo(b.at));
@@ -829,28 +894,6 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
     for (final x in v.skip(v.length > 8 ? v.length - 8 : 0))
       f?.call(x) ?? x.value,
   ];
-  final papers = s.records.where((r) => r.memberId == m.id).length;
-  final read = articles
-      .where((a) => a.stage == (cyclic(m, now) ? 'women' : stage.name))
-      .toList();
-  final papersCell = Cell(
-    tr('Records'),
-    icon: Ph.folderOpen,
-    value: papers == 0 ? 'Empty' : '$papers saved',
-    sub: papers == 0 ? 'Photograph your first report' : 'Scans and reports',
-    doodle: Dood.leaf,
-    onTap: () => to('/f/records'),
-  );
-  final readCell = read.isEmpty
-      ? null
-      : Cell(
-          'Read in ${read[now.day % read.length].minutes} minutes',
-          icon: Ph.bookOpen,
-          value: read[now.day % read.length].title,
-          tone: ToneName.plain,
-          onTap: () => to('/f/learn/${read[now.day % read.length].id}'),
-        );
-
   if (m.isChild) {
     final kg = of('weight');
     final vac = s.planFor(m).where((i) => i.kind == PlanKind.vaccine).toList();
@@ -885,12 +928,12 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
             ? 'See how your child is growing'
             : (z.abs() > 1.88079 ? 'Show this to your doctor' : 'Growing well'),
         onTap: () => to('/f/growth/${m.id}'),
-        child: kg.length < 2 ? null : Spark(tail(kg), tone: ToneName.blue),
+        child: kg.length < 2 ? null : Spark(tail(kg), tone: ToneName.child),
       ),
       Cell(
         tr('Vaccines'),
         icon: Ph.syringe,
-        tone: ToneName.teal,
+        tone: ToneName.child,
         onTap: () => to('/f/vaccines/${m.id}'),
         child: Center(
           child: Ring(
@@ -907,7 +950,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
                 Text(
                   'of ${vac.length}',
                   textScaler: TextScaler.noScaling,
-                  style: T.small.copyWith(fontSize: 13, color: c.ink),
+                  style: T.small.copyWith(fontSize: 12, color: c.ink),
                 ),
               ],
             ),
@@ -918,7 +961,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
         Cell(
           tr('Baby diary'),
           icon: Ph.notebook,
-          tone: ToneName.amber,
+          tone: ToneName.child,
           value: feed.isEmpty ? 'Start today' : When.ago(feed.first.start, now),
           sub: feed.isEmpty
               ? 'Feeds, sleep and nappies'
@@ -932,15 +975,13 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
         Cell(
           'What may come next',
           icon: Ph.puzzlePiece,
-          tone: ToneName.coral,
+          tone: ToneName.child,
           value: step.text,
           sub:
               'Often by ${step.month < 24 ? '${step.month} months' : '${step.month ~/ 12} years'}',
           doodle: Dood.blocks,
           onTap: () => to('/f/milestones/${m.id}'),
         ),
-      papersCell,
-      ?readCell,
     ];
   }
 
@@ -952,8 +993,8 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
   final mood = Cell(
     'How are you feeling?',
     icon: Ph.smiley,
-    tone: ToneName.amber,
-    sub: 'Two short questions, only for you',
+    tone: ToneName.mother,
+    sub: 'Two questions. Doctors never see it',
     doodle: Dood.sun,
     onTap: () => to('/f/mood'),
   );
@@ -966,14 +1007,14 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
     sub: bp.isEmpty
         ? 'From home or the clinic'
         : (high ? 'High. Please act on this' : 'In the usual range'),
-    tone: high ? ToneName.coral : null,
+    tone: high ? ToneName.alert : null,
     onTap: () => to('/f/health'),
     child: bp.length < 2
         ? null
         : Spark(
             tail(bp),
             low: tail(bp, (x) => x.value2!),
-            tone: ToneName.coral,
+            tone: ToneName.mother,
           ),
   );
   final weight = Cell(
@@ -994,7 +1035,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
         Cell(
           'Fertile days',
           icon: Ph.leaf,
-          tone: ToneName.teal,
+          tone: ToneName.cycle,
           value: y.late > 0
               ? 'Not known'
               : '${When.date(y.fertileNext.$1)} to ${When.date(y.fertileNext.$2)}',
@@ -1015,14 +1056,12 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
       Cell(
         'Women’s doctor',
         icon: Ph.stethoscope,
-        tone: ToneName.coral,
+        tone: ToneName.cycle,
         sub: 'Periods, pain, planning, or anything you want to ask',
         doodle: Dood.heart,
         onTap: () => to('/f/find?need=women'),
       ),
       mood,
-      papersCell,
-      ?readCell,
     ];
   }
   return [
@@ -1030,7 +1069,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
       Cell(
         'Contraction timer',
         icon: Ph.timer,
-        tone: ToneName.coral,
+        tone: ToneName.mother,
         sub: 'Know when to go in',
         doodle: Dood.drops,
         onTap: () => to('/f/contractions'),
@@ -1039,35 +1078,33 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
       Cell(
         'My baby is here',
         icon: Ph.babyCarriage,
-        tone: ToneName.teal,
+        tone: ToneName.mother,
         sub: 'Start your baby’s plan',
         doodle: Dood.feet,
         onTap: () => to('/f/arrived'),
       ),
-    pressure,
     if (m.isPregnant)
       Cell(
         'Your baby this week',
         icon: Ph.heart,
-        tone: ToneName.teal,
+        tone: ToneName.mother,
         value: size == null ? null : '${size.$1} cm',
         sub: noteFor(w.clamp(4, 42)).baby,
         onTap: () => to('/f/week/${w.clamp(4, 42)}'),
       )
     else
       mood,
-    if (m.isPregnant) mood,
+    pressure,
     weight,
+    if (m.isPregnant) mood,
     if (!m.isPregnant)
       Cell(
         'Period tracker',
         icon: Ph.calendarBlank,
-        tone: ToneName.coral,
+        tone: ToneName.cycle,
         sub: 'For when your periods come back',
         doodle: Dood.flower,
         onTap: () => to('/f/period'),
       ),
-    papersCell,
-    ?readCell,
   ];
 }

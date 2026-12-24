@@ -8,6 +8,7 @@ rules_version = '2';
 //   bookings/{id}     time, price, status. Family, provider, Bridgr team.
 //   visits/{id}       reason, address, notes. Family and provider only.
 //   busy/{provider}   taken times, no names. Stops double booking.
+//   limits/{account}  how many bookings and orders were made in 24 hours.
 
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -120,10 +121,11 @@ service cloud.firestore {
         match /measures/{x} {
           allow read: if inFam(f) || granted();
           allow create, delete: if inFam(f) && now_ok();
-          function now_ok() { return request.method == 'delete' || !(now().k in ['mood', 'period', 'cycle']); }
+          function now_ok() { return request.method == 'delete' || !(now().k in ['mood', 'period', 'cycle', 'sign', 'water', 'strip', 'loss']); }
         }
       }
       match /diary/{x} { allow read, write: if inFam(f); }
+      match /keeps/{x} { allow read, write: if inFam(f); }
       match /reminders/{x} { allow read, write: if inFam(f); }
       match /care/{x} { allow read: if inFam(f); allow write: if inFam(f) || starting(f); }
     }
@@ -145,6 +147,22 @@ service cloud.firestore {
       allow delete: if inFam(was().f);
     }
 
+    // ── Limits ────────────────────────────────────────────────────────────
+    // One count per account. Every new booking or order must raise it in the
+    // same write, so nobody can flood providers with requests.
+    match /limits/{u} {
+      allow get: if signed() && u == uid();
+      allow create, update: if signed() && u == uid()
+        && now().keys().hasOnly(['t', 'n', 'last'])
+        && ((resource == null || was().t < request.time - duration.value(1, 'd'))
+            ? (now().t == request.time && now().n == 1)
+            : (now().t == was().t && now().n == was().n + 1 && now().n <= 10
+               && now().last != was().last));
+    }
+    function counted(id) {
+      return getAfter(/databases/$(db)/documents/limits/$(uid())).data.last == id;
+    }
+
     // ── Providers ─────────────────────────────────────────────────────────
     match /providers/{p} {
       // `seen` is set by the Bridgr team at first approval and never by the
@@ -157,7 +175,9 @@ service cloud.firestore {
 
       function sane() {
         return text(now().name, 100) && now().name.size() > 0 && text(now().about, 1000)
-          && now().services.size() <= 60;
+          && now().services.size() <= 60
+          && (now().upi == '' || (text(now().upi, 80)
+              && now().upi.matches('[A-Za-z0-9._-]{2,49}@[A-Za-z][A-Za-z0-9]{1,29}')));
       }
       function own() {
         return me(p) && !changed().hasAny(['seen', 'sample', 'id', 'kind'])
@@ -211,6 +231,7 @@ service cloud.firestore {
       allow create: if inFam(now().f) && fair() && held()
         && now().status == 'requested' && now().pay == 'atVisit'
         && now().paid == false && now().refunded == false
+        && now().told == false && now().owed == false && counted(b)
         && existsAfter(/databases/$(db)/documents/visits/$(b));
       allow update: if (inFam(was().f) && byFamily())
         || ((me(was().p) || me(was().c)) && byProvider());
@@ -231,16 +252,34 @@ service cloud.firestore {
       }
       function moved() { return !changed().hasAny(['start', 'day', 'cells']) || held(); }
       function byFamily() {
-        return was().status in ['requested', 'confirmed']
-          && changed().hasOnly(['status', 'start', 'day', 'cells'])
-          && (now().status == 'cancelled' || (now().status == 'requested' && moved()));
+        return (was().status in ['requested', 'confirmed']
+            && changed().hasOnly(['status', 'start', 'day', 'cells', 'owed'])
+            && ((now().status == 'cancelled' && (now().owed == false || sent()))
+                || (now().status == 'requested' && now().owed == was().owed && moved())))
+          // Saying a payment was sent changes nothing else.
+          || (was().status in ['confirmed', 'started'] && !was().paid
+            && changed().hasOnly(['told']) && now().told == true);
+      }
+      function sent() { return was().paid || was().told; }
+
+      // Only the provider can say money arrived, and never takes that back.
+      // Ending a visit that was already paid for leaves the money owed.
+      function honest() {
+        let ended = was().status != now().status && now().status in ['cancelled', 'declined'];
+        return (now().paid == was().paid ? now().status != 'completed' || was().paid
+                : now().paid && !ended && (now().status == 'completed' || was().told))
+          && (now().told == was().told || (was().told && !now().told && !was().paid && !now().paid
+              && now().status == was().status && now().status != 'cancelled'))
+          && (ended ? now().owed == sent() : (now().owed == was().owed || (was().owed && now().refunded)))
+          && (now().refunded == was().refunded || (now().refunded && was().owed && !now().owed));
       }
       function byProvider() {
         let a = was().status;
         let z = now().status;
-        return changed().hasOnly(['status', 'start', 'day', 'cells', 'paid']) && moved()
-          && now().paid == (z == 'completed')
-          && ((a == z && a in ['requested', 'confirmed'])
+        return changed().hasOnly(['status', 'start', 'day', 'cells', 'paid', 'told', 'owed', 'refunded'])
+          && moved() && honest()
+          && ((a == z && a in ['requested', 'confirmed', 'started'])
+              || (a == z && a in ['cancelled', 'declined'] && was().owed)
               || (a == 'requested' && z in ['confirmed', 'declined', 'cancelled'])
               || (a == 'confirmed' && z in ['started', 'completed', 'missed', 'cancelled'])
               || (a == 'started' && z in ['completed', 'cancelled']));
@@ -311,6 +350,7 @@ service cloud.firestore {
       }
       allow read: if inFam(was().f) || me(was().s) || ops();
       allow create: if inFam(now().f) && now().status == 'placed' && now().pay == 'atVisit'
+        && counted(o)
         && now().lines.size() > 0 && now().lines.size() <= 6
         && sells(0) && sells(1) && sells(2) && sells(3) && sells(4) && sells(5)
         && now().delivery is int && now().delivery >= 0 && now().delivery <= 49

@@ -28,7 +28,7 @@ class SellerHome extends StatelessWidget {
     return Screen(
       back: false,
       width: 820,
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       title: tr('Orders'),
       lead: s.me.name,
       actions: [
@@ -51,19 +51,19 @@ class SellerHome extends StatelessWidget {
                   of(OrderStatus.placed).length,
                   'to pack',
                   Ph.package,
-                  ToneName.coral,
+                  ToneName.plain,
                 ),
                 (
                   of(OrderStatus.packed).length,
                   'to send',
                   Ph.bag,
-                  ToneName.amber,
+                  ToneName.plain,
                 ),
                 (
                   of(OrderStatus.shipped).length,
                   'on the way',
                   Ph.truck,
-                  ToneName.teal,
+                  ToneName.plain,
                 ),
               ].indexed) ...[
                 if (i > 0) gap(8),
@@ -95,7 +95,7 @@ class SellerHome extends StatelessWidget {
             padding: const EdgeInsets.only(top: 10),
             child: Note(
               'Running low: ${low.map((p) => p.name).join(', ')}.',
-              tone: ToneName.amber,
+              tone: ToneName.plain,
             ),
           ),
         for (final e in next.entries)
@@ -176,7 +176,7 @@ class SellerOrderPage extends StatelessWidget {
     };
     return Screen(
       home: '/p/today',
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       doodles: const [Dood.plane, Dood.star],
       title: 'Order for ${s.familyBy(o.familyId)?.name ?? 'Removed'}',
       bottom: step == null ? null : Btn(step, () => context.act.advance(o)),
@@ -219,7 +219,7 @@ class ProductsPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 820,
-      tone: ToneName.blue,
+      tone: ToneName.plain,
       doodles: const [Dood.duck],
       title: tr('Products'),
       bottom: Btn('Add a product', () => _edit(context, null), icon: Ph.plus),
@@ -273,15 +273,15 @@ class ProductsPage extends StatelessWidget {
                         Text(
                           '${p.stock} in stock, ${s.orders.where((o) => o.sellerId == s.me.id && o.status != OrderStatus.cancelled).expand((o) => o.lines).where((l) => l.ref == p.id).fold(0, (a, l) => a + l.qty)} sold',
                           style: T.small.copyWith(
-                            fontSize: 14,
-                            color: p.stock < 6 ? c.coralDeep : c.soft,
+                            fontSize: 12,
+                            color: p.stock < 6 ? c.danger : c.soft,
                           ),
                         ),
                         if (!p.listed)
                           Text(
                             'Hidden from the shop',
                             style: T.small.copyWith(
-                              fontSize: 14,
+                              fontSize: 12,
                               color: c.soft,
                             ),
                           ),

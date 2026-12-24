@@ -14,7 +14,8 @@ const _words = <String, (String, String)>{
   'Today': ('ಇಂದು', 'आज'),
   'Journey': ('ಪಯಣ', 'सफ़र'),
   'Care': ('ಆರೈಕೆ', 'देखभाल'),
-  'Tools': ('ಉಪಕರಣ', 'टूल'),
+  'Track': ('ಟ್ರ್ಯಾಕ್', 'ट्रैक'),
+  'Doctors': ('ವೈದ್ಯರು', 'डॉक्टर'),
   'Shop': ('ಅಂಗಡಿ', 'दुकान'),
   'Family': ('ಕುಟುಂಬ', 'परिवार'),
   'Get help now': ('ಈಗಲೇ ಸಹಾಯ', 'अभी मदद लें'),
@@ -34,7 +35,6 @@ const _words = <String, (String, String)>{
   'Bookings': ('ಬುಕಿಂಗ್‌ಗಳು', 'बुकिंग'),
   'Orders': ('ಆರ್ಡರ್‌ಗಳು', 'ऑर्डर'),
   'Settings': ('ಸೆಟ್ಟಿಂಗ್‌ಗಳು', 'सेटिंग'),
-  'Doctors': ('ವೈದ್ಯರು', 'डॉक्टर'),
   'Support': ('ಬೆಂಬಲ', 'सहारा'),
   'Tests & services': ('ಪರೀಕ್ಷೆ ಮತ್ತು ಸೇವೆ', 'जाँच और सेवाएँ'),
   'Pregnancy': ('ಗರ್ಭಾವಸ್ಥೆ', 'गर्भावस्था'),
@@ -58,3 +58,6 @@ const _words = <String, (String, String)>{
   'Practice': ('ಪ್ರಾಕ್ಟೀಸ್', 'प्रैक्टिस'),
   'Products': ('ಉತ್ಪನ್ನಗಳು', 'उत्पाद'),
 };
+
+/// Every translated word, for the language review.
+Map<String, (String, String)> get translated => _words;

@@ -130,6 +130,7 @@ class Fire implements Cloud {
 
   static Object? _value(Object? v) => switch (v) {
     Gone() => FieldValue.delete(),
+    Stamp() => FieldValue.serverTimestamp(),
     Plus(:final n) => FieldValue.increment(n),
     Append(:final value) => FieldValue.arrayUnion([value]),
     _ => v,
@@ -145,7 +146,7 @@ class Fire implements Cloud {
     final d = _db.doc(w.path);
     switch (w) {
       case Put(:final data):
-        set(d, data);
+        set(d, {for (final e in data.entries) e.key: _value(e.value)});
       case Patch(:final fields):
         update(d, {
           for (final e in fields.entries) FieldPath(e.key): _value(e.value),

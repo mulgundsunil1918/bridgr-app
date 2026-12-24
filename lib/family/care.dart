@@ -21,6 +21,9 @@ class CarePage extends StatelessWidget {
       for (final b in s.bookings)
         if (b.memberId == m.id && b.status.isOpen) b.planItem,
     };
+    final open = s.bookings
+        .where((b) => b.familyId == s.familyId && b.status.isOpen)
+        .length;
     final due = CarePlan.due(
       s.planFor(m),
       s.now,
@@ -39,7 +42,7 @@ class CarePage extends StatelessWidget {
     return Screen(
       back: false,
       width: 960,
-      tone: ToneName.blue,
+      tone: ToneName.care,
       title: 'Who would you like to see?',
       doodles: const [Dood.heart],
       top: Padding(
@@ -136,6 +139,32 @@ class CarePage extends StatelessWidget {
               ),
             ),
           ),
+        gap(12),
+        Rows([
+          Item(
+            lead: const Glyph(Ph.calendarCheck, tone: ToneName.care),
+            title: tr('Bookings'),
+            sub: open == 0
+                ? 'Nothing booked'
+                : count(open, 'visit coming up', 'visits coming up'),
+            go: true,
+            onTap: () => context.push('/f/bookings'),
+          ),
+          Item(
+            lead: const Glyph(Ph.chatCircle, tone: ToneName.care),
+            title: tr('Messages'),
+            sub: s.unread == 0 ? 'Talk to your care team' : '${s.unread} new',
+            go: true,
+            onTap: () => context.push('/f/messages'),
+          ),
+          Item(
+            lead: const Glyph(Ph.bag, tone: ToneName.plain),
+            title: tr('Shop'),
+            sub: 'Only what each stage needs',
+            go: true,
+            onTap: () => context.push('/f/shop'),
+          ),
+        ], indent: 78),
         Section(
           'Help, tests and more',
           top: 20,
@@ -155,7 +184,6 @@ class CarePage extends StatelessWidget {
                           'obgyn',
                           'paediatrician',
                           'shop',
-                          'clinic',
                         }.contains(x.id))
                           Bubble(
                             x.say,
@@ -209,7 +237,7 @@ class CarePage extends StatelessWidget {
                                     p.name,
                                     textAlign: TextAlign.center,
                                     style: T.small.copyWith(
-                                      fontSize: 14,
+                                      fontSize: 12,
                                       height: 1.2,
                                       fontWeight: FontWeight.w500,
                                       color: c.ink,
@@ -226,16 +254,6 @@ class CarePage extends StatelessWidget {
               ),
             ],
           ),
-        Section(
-          'Clinics with a whole team',
-          top: 20,
-          children: [
-            for (final p in s.providers.where(
-              (p) => p.kind == ProviderKind.clinic && p.isLive,
-            ))
-              ProviderRow(p),
-          ],
-        ),
       ],
     );
   }
@@ -246,21 +264,21 @@ const _doctors = [
     'Pregnancy doctor',
     'Visits, scans, birth',
     'obgyn',
-    ToneName.coral,
+    ToneName.mother,
     Look(hair: Hair.bun, coat: true, top: Color(0xFF1E9C8B)),
   ),
   (
     'Women’s doctor',
     'Periods, planning, health',
     'women',
-    ToneName.amber,
+    ToneName.cycle,
     Look(hair: Hair.bob, skin: 2, coat: true, glasses: true),
   ),
   (
     'Child doctor',
     'Fever, vaccines, growth',
     'paediatrician',
-    ToneName.teal,
+    ToneName.child,
     Look(hair: Hair.short, skin: 1, coat: true, top: Color(0xFFFFCB5C)),
   ),
 ];
@@ -277,7 +295,7 @@ class _Doctor extends StatelessWidget {
       button: true,
       child: Material(
         color: c.tone(tone).bold,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/f/find?need=$need'),
@@ -292,7 +310,7 @@ class _Doctor extends StatelessWidget {
                       label,
                       textAlign: TextAlign.center,
                       style: T.strong.copyWith(
-                        fontSize: 16.5,
+                        fontSize: 14.5,
                         height: 1.15,
                         color: c.ink,
                       ),
@@ -302,7 +320,7 @@ class _Doctor extends StatelessWidget {
                       sub,
                       textAlign: TextAlign.center,
                       style: T.small.copyWith(
-                        fontSize: 13.5,
+                        fontSize: 12,
                         height: 1.2,
                         color: c.ink,
                       ),
@@ -334,11 +352,11 @@ class _Soon extends StatelessWidget {
         children: [
           Center(child: ProviderFace(p, size: 96)),
           gap(10),
-          Text(p.name, style: T.strong.copyWith(fontSize: 15.5, color: c.ink)),
-          Text(roleOf(p), style: T.small.copyWith(fontSize: 14, color: c.soft)),
+          Text(p.name, style: T.strong.copyWith(fontSize: 13.5, color: c.ink)),
+          Text(roleOf(p), style: T.small.copyWith(fontSize: 12, color: c.soft)),
           const Spacer(),
           gap(8),
-          Tag(When.both(s.nextSlot(p)!, s.now), tone: ToneName.teal),
+          Tag(When.both(s.nextSlot(p)!, s.now), tone: ToneName.care),
         ],
       ),
     );
@@ -384,7 +402,7 @@ class _FindPageState extends State<FindPage> {
         : s.planFor(s.member).where((i) => i.id == widget.plan).firstOrNull;
     return Screen(
       home: '/f/care',
-      tone: need == null ? ToneName.blue : needOf(need!).tone,
+      tone: need == null ? ToneName.care : needOf(need!).tone,
       doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: need == null ? 'Find care' : needOf(need!).say,
       lead: plan == null
@@ -750,7 +768,7 @@ class ReviewRow extends StatelessWidget {
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.only(left: 12),
               decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: c.teal, width: 3)),
+                border: Border(left: BorderSide(color: c.blue, width: 3)),
               ),
               child: Text(
                 'Reply: ${r.reply}',

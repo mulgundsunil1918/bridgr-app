@@ -5,9 +5,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
+import '../domain/cycle.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import 'care.dart';
+import 'keeps.dart';
+import 'pay.dart';
 import 'shared.dart';
 
 class BookPage extends StatefulWidget {
@@ -136,7 +139,7 @@ class _BookPageState extends State<BookPage> {
         if (problem != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: Note(problem!, tone: ToneName.coral, icon: Ph.warning),
+            child: Note(problem!, tone: ToneName.alert, icon: Ph.warning),
           ),
         if (s.family.members.length > 1)
           _Part(
@@ -224,7 +227,7 @@ class _BookPageState extends State<BookPage> {
                   ],
                 ),
                 help: s.live
-                    ? 'Pay your provider directly, by cash or UPI. Bridgr does not take payments yet.'
+                    ? 'Cash or UPI, straight to your provider. Once they confirm, you can pay from the booking page.'
                     : 'This is a preview, so no money is taken.',
               ),
               SwitchListTile(
@@ -379,7 +382,7 @@ class _Service extends StatelessWidget {
         selected: on,
         button: true,
         child: Material(
-          color: on ? c.amberBold : c.ground,
+          color: on ? c.blueBold : c.ground,
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -498,7 +501,7 @@ class BookingsPage extends StatelessWidget {
     final past = all.where((b) => !b.status.isOpen).toList();
     return Screen(
       home: '/f/family',
-      tone: ToneName.coral,
+      tone: ToneName.care,
       doodles: const [Dood.heart, Dood.star, Dood.cloud],
       title: tr('Bookings'),
       children: [
@@ -535,6 +538,11 @@ class BookingPage extends StatelessWidget {
     final p = s.provider(b.providerId)!, m = s.family.member(b.memberId);
     final (label, tone) = bookingTag(b.status);
     final rev = s.reviewFor(b.id);
+    final asks = keepsOf(
+      s,
+      KeepKind.ask,
+      b.memberId,
+    ).where((x) => !x.done).toList();
     final canMove =
         b.status == BookingStatus.requested ||
         b.status == BookingStatus.confirmed;
@@ -575,7 +583,7 @@ class BookingPage extends StatelessWidget {
                 Viaduct(
                   current: at,
                   progress: at == 3 ? .5 : 0,
-                  tones: List.filled(4, c.teal),
+                  tones: List.filled(4, c.blue),
                   height: 34,
                 ),
                 Container(height: 2, color: c.ink),
@@ -588,7 +596,7 @@ class BookingPage extends StatelessWidget {
                           x,
                           textAlign: TextAlign.center,
                           style: T.label.copyWith(
-                            fontSize: 13,
+                            fontSize: 12,
                             color: i < at ? c.ink : c.faint,
                           ),
                         ),
@@ -596,6 +604,21 @@ class BookingPage extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+          ),
+        if (b.status.isOpen)
+          if (moneyLine(b, p.name) case final x?)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Note(x, icon: Ph.wallet),
+            ),
+        if (s.canPay(b))
+          Pad(
+            top: 12,
+            child: Btn(
+              'Pay ${money(b.total)} by UPI',
+              () => paySheet(context, b),
+              icon: Ph.wallet,
             ),
           ),
         if (b.status == BookingStatus.requested)
@@ -620,11 +643,12 @@ class BookingPage extends StatelessWidget {
           Note(switch (b.status) {
             BookingStatus.missed => 'This visit was marked as missed.',
             _ =>
-              b.refunded
-                  ? 'Your payment of ${money(b.total)} goes back to where it came from.'
-                  : (b.paid
-                        ? 'This was cancelled less than ${Store.freeCancelHours} hours before, so it is not refunded.'
-                        : 'Nothing was charged.'),
+              moneyLine(b, p.name) ??
+                  (b.refunded
+                      ? 'Your payment of ${money(b.total)} goes back to where it came from.'
+                      : (b.paid
+                            ? 'This was cancelled less than ${Store.freeCancelHours} hours before, so it is not refunded.'
+                            : 'Nothing was charged.')),
           }),
         if (b.visitNote.isNotEmpty)
           Section(
@@ -632,7 +656,7 @@ class BookingPage extends StatelessWidget {
             top: 20,
             children: [
               Panel(
-                tone: ToneName.teal,
+                tone: ToneName.care,
                 child: SelectableText(
                   b.visitNote,
                   style: T.body.copyWith(color: c.ink),
@@ -644,7 +668,7 @@ class BookingPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Item(
-              lead: const Glyph(Ph.arrowClockwise, tone: ToneName.amber),
+              lead: const Glyph(Ph.arrowClockwise, tone: ToneName.care),
               title: 'Follow-up around ${When.nearIn(b.followUp!, s.now)}',
               sub: 'Suggested by ${p.name}',
               trail: Btn(
@@ -697,7 +721,9 @@ class BookingPage extends StatelessWidget {
                               ? 'Refunded'
                               : (b.paid
                                     ? 'Paid by ${b.pay == PayWith.atVisit ? 'you at the visit' : b.pay.label}'
-                                    : 'To pay at the visit'),
+                                    : (b.told
+                                          ? 'Paid, being checked'
+                                          : 'To pay')),
                           b.total,
                           strong: true,
                         ),
@@ -709,6 +735,34 @@ class BookingPage extends StatelessWidget {
             ),
           ],
         ),
+        if (b.status.isOpen && m != null)
+          Section(
+            'Questions to ask',
+            top: 16,
+            action: 'Edit',
+            onAction: () {
+              context.act.change(() => context.act.memberId = m.id);
+              context.push('/f/ask');
+            },
+            children: [
+              if (asks.isEmpty)
+                Pad(
+                  child: Text(
+                    'Write them down before you go. They show here.',
+                    style: T.body.copyWith(color: c.soft),
+                  ),
+                )
+              else
+                Rows([
+                  for (final x in asks)
+                    TickRow(
+                      x.text,
+                      x.done,
+                      () => s.change(() => x.done = !x.done),
+                    ),
+                ], indent: 58),
+            ],
+          ),
         gap(20),
         if (b.status == BookingStatus.completed && rev == null) _WriteReview(b),
         if (rev != null)
@@ -772,7 +826,7 @@ class BookingPage extends StatelessWidget {
     final ok = await confirm(
       context,
       title: 'Cancel this booking?',
-      text: !b.paid
+      text: !b.paid && !b.told
           ? 'You have not paid, so there is nothing to refund.'
           : (s.refundable(b)
                 ? 'You will get ${money(b.total)} back in full.'
@@ -853,7 +907,7 @@ class _WriteReviewState extends State<_WriteReview> {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 20),
     child: Panel(
-      tone: ToneName.amber,
+      tone: ToneName.care,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

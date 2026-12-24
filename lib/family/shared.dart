@@ -5,9 +5,11 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
+import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import 'faces.dart';
+import 'learn.dart';
 
 export 'faces.dart';
 
@@ -30,19 +32,19 @@ IconData recordIcon(RecordType t) => switch (t) {
 };
 
 (String, ToneName) bookingTag(BookingStatus s) => switch (s) {
-  BookingStatus.requested => ('Waiting for reply', ToneName.amber),
-  BookingStatus.confirmed => ('Confirmed', ToneName.teal),
-  BookingStatus.started => ('In progress', ToneName.blue),
+  BookingStatus.requested => ('Waiting for reply', ToneName.plain),
+  BookingStatus.confirmed => ('Confirmed', ToneName.care),
+  BookingStatus.started => ('In progress', ToneName.care),
   BookingStatus.completed => ('Completed', ToneName.plain),
   BookingStatus.cancelled => ('Cancelled', ToneName.plain),
-  BookingStatus.declined => ('Not available', ToneName.coral),
-  BookingStatus.missed => ('Missed', ToneName.coral),
+  BookingStatus.declined => ('Not available', ToneName.alert),
+  BookingStatus.missed => ('Missed', ToneName.alert),
 };
 
 (String, ToneName) orderTag(OrderStatus s) => switch (s) {
-  OrderStatus.placed => ('Placed', ToneName.amber),
-  OrderStatus.packed => ('Packed', ToneName.blue),
-  OrderStatus.shipped => ('On the way', ToneName.teal),
+  OrderStatus.placed => ('Placed', ToneName.plain),
+  OrderStatus.packed => ('Packed', ToneName.plain),
+  OrderStatus.shipped => ('On the way', ToneName.plain),
   OrderStatus.delivered => ('Delivered', ToneName.plain),
   OrderStatus.cancelled => ('Cancelled', ToneName.plain),
 };
@@ -82,6 +84,14 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
           _Fact(
             Ph.info,
             'Your paediatrician will plan the catch-up. Nothing has to start again from the beginning.',
+          ),
+        if (lesson(lessonForPlan(i) ?? '') case final l?)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Quiet('Read: ${l.title}', () {
+              Navigator.pop(ctx);
+              context.push('/f/learn/${l.id}');
+            }),
           ),
         gap(18),
         if (state != PlanState.done && i.need != null) ...[
@@ -161,7 +171,7 @@ class BookingRow extends StatelessWidget {
     return Item(
       lead: DateBlock(
         b.start,
-        tone: b.status.isOpen ? ToneName.teal : ToneName.plain,
+        tone: b.status.isOpen ? ToneName.care : ToneName.care,
       ),
       title: b.what,
       sub: '${When.time(b.start)}, ${p.name}',
@@ -177,7 +187,7 @@ class BookingRow extends StatelessWidget {
 }
 
 class DateBlock extends StatelessWidget {
-  const DateBlock(this.d, {super.key, this.tone = ToneName.teal});
+  const DateBlock(this.d, {super.key, this.tone = ToneName.care});
   final DateTime d;
   final ToneName tone;
   @override
@@ -203,7 +213,7 @@ class DateBlock extends StatelessWidget {
               Text(
                 When.date(d).split(' ').last,
                 textScaler: TextScaler.noScaling,
-                style: T.label.copyWith(fontSize: 13, color: context.c.ink),
+                style: T.label.copyWith(fontSize: 12, color: context.c.ink),
               ),
             ],
           ),
@@ -259,7 +269,7 @@ class ProviderRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (next != null)
-                        Tag(When.both(next, s.now), tone: ToneName.teal),
+                        Tag(When.both(next, s.now), tone: ToneName.care),
                       if (r != null) StarTag(r),
                       if (p.fromPrice > 0)
                         Text(
@@ -285,13 +295,13 @@ class StarTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
-      color: context.c.amberTint,
+      color: context.c.band,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(PhFill.star, size: 14, color: context.c.amber),
+        Icon(PhFill.star, size: 14, color: context.c.ink),
         gap(4),
         Text(
           value.toStringAsFixed(1),
@@ -316,10 +326,10 @@ class ProductTile extends StatelessWidget {
   final Product p;
 
   static ToneName tone(Product p) => switch (p.shelf) {
-    Shelf.mother => ToneName.coral,
-    Shelf.newborn => ToneName.amber,
-    Shelf.child => ToneName.blue,
-    Shelf.bundle => ToneName.teal,
+    Shelf.mother => ToneName.mother,
+    Shelf.newborn => ToneName.child,
+    Shelf.child => ToneName.child,
+    Shelf.bundle => ToneName.plain,
   };
 
   @override
@@ -327,7 +337,7 @@ class ProductTile extends StatelessWidget {
     final c = context.c, t = c.tone(tone(p));
     return Material(
       color: c.surface,
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/f/product/${p.id}'),
@@ -507,3 +517,10 @@ class Missing extends StatelessWidget {
 
 List<PlanItem> openPlan(Store s, Member m) =>
     s.planFor(m).where((i) => i.doneOn == null).toList();
+
+/// The colour of what a lesson is about.
+ToneName stageHue(String stage) => switch (stage) {
+  'women' => ToneName.cycle,
+  'pregnancy' || 'birth' => ToneName.mother,
+  _ => ToneName.child,
+};

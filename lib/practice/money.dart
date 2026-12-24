@@ -46,7 +46,7 @@ class _EarningsPageState extends State<EarningsPage> {
     return Screen(
       back: false,
       width: 820,
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       doodles: const [Dood.star],
       title: tr('Earnings'),
       top: Column(
@@ -102,7 +102,7 @@ class _EarningsPageState extends State<EarningsPage> {
                               child: Container(
                                 height: 16,
                                 decoration: BoxDecoration(
-                                  color: c.teal,
+                                  color: c.blue,
                                   borderRadius: const BorderRadius.horizontal(
                                     left: Radius.circular(8),
                                     right: Radius.circular(3),
@@ -234,7 +234,7 @@ class WeekBars extends StatelessWidget {
                                 ? (bold ? c.ink : c.action)
                                 : (bold
                                       ? c.surface.withValues(alpha: .75)
-                                      : c.teal.withValues(alpha: .4)),
+                                      : c.blue.withValues(alpha: .4)),
                             borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(8),
                             ),

@@ -6,6 +6,7 @@ import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../family/care.dart';
+import '../family/pay.dart';
 import '../family/faces.dart';
 import 'workday.dart';
 
@@ -39,7 +40,7 @@ class PracticePage extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 22),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Tag('Live on Bridgr', tone: ToneName.teal),
+                child: Tag('Live on Bridgr', tone: ToneName.care),
               ),
             )
           : null,
@@ -50,7 +51,7 @@ class PracticePage extends StatelessWidget {
             Cell(
               'Reviews',
               icon: Ph.star,
-              tone: ToneName.amber,
+              tone: ToneName.plain,
               value: revs.isEmpty
                   ? 'None yet'
                   : (revs.fold(0, (a, r) => a + r.stars) / revs.length)
@@ -74,7 +75,7 @@ class PracticePage extends StatelessWidget {
                   ? 'Tests and prices'
                   : 'Services and prices',
               icon: Ph.listBullets,
-              tone: ToneName.blue,
+              tone: ToneName.care,
               value: '${me.services.length}',
               sub: me.services.isEmpty
                   ? 'Add one so families can book'
@@ -85,7 +86,7 @@ class PracticePage extends StatelessWidget {
             Cell(
               'Working hours',
               icon: Ph.clock,
-              tone: ToneName.teal,
+              tone: ToneName.care,
               sub: me.hours.values.every((x) => x.isEmpty)
                   ? 'Not set, so no one can book'
                   : null,
@@ -113,7 +114,7 @@ class PracticePage extends StatelessWidget {
                           Text(
                             weekdays[d - 1][0],
                             textScaler: TextScaler.noScaling,
-                            style: T.label.copyWith(fontSize: 13, color: c.ink),
+                            style: T.label.copyWith(fontSize: 12, color: c.ink),
                           ),
                         ],
                       ),
@@ -125,7 +126,7 @@ class PracticePage extends StatelessWidget {
             Cell(
               'Team',
               icon: Ph.usersThree,
-              tone: ToneName.blue,
+              tone: ToneName.care,
               value: '${desk(s).length - 1}',
               sub: 'working here',
               doodle: Dood.flower,
@@ -135,7 +136,7 @@ class PracticePage extends StatelessWidget {
             Cell(
               'Families seen',
               icon: Ph.heart,
-              tone: ToneName.coral,
+              tone: ToneName.plain,
               value: '${byFamily.length}',
               sub: '$back came back',
               doodle: Dood.heart,
@@ -145,7 +146,7 @@ class PracticePage extends StatelessWidget {
         gap(12),
         Rows([
           Item(
-            lead: const Glyph(Ph.question, tone: ToneName.coral),
+            lead: const Glyph(Ph.question, tone: ToneName.plain),
             title: 'Ask Bridgr',
             sub: 'Payments, bookings or your listing',
             go: true,
@@ -168,7 +169,7 @@ class PracticePage extends StatelessWidget {
             me.specialty == 'obgyn'
                 ? 'For calculators, protocols and drug references, use ObgAid. This workspace is for your bookings and families.'
                 : 'For calculators, growth charts and drug doses, use PediAid. This workspace is for your bookings and families.',
-            tone: ToneName.blue,
+            tone: ToneName.plain,
             icon: Ph.firstAidKit,
           ),
         ],
@@ -202,7 +203,7 @@ class ServicesPage extends StatelessWidget {
     final lab = me.kind == ProviderKind.lab;
     return Screen(
       home: '/p/practice',
-      tone: ToneName.blue,
+      tone: ToneName.care,
       doodles: const [Dood.leaf, Dood.star, Dood.spark],
       title: lab ? 'Tests and prices' : 'Services and prices',
       bottom: Btn(
@@ -344,7 +345,7 @@ class HoursPage extends StatelessWidget {
     final s = context.store, c = context.c, me = s.me;
     return Screen(
       home: '/p/practice',
-      tone: ToneName.teal,
+      tone: ToneName.care,
       doodles: const [Dood.sun, Dood.moon, Dood.star],
       title: 'Working hours',
       lead:
@@ -528,14 +529,15 @@ class _ProfilePageState extends State<ProfilePage> {
       reg = TextEditingController(text: me.registration),
       about = TextEditingController(text: me.about),
       place = TextEditingController(text: me.place),
-      area = TextEditingController(text: me.area);
+      area = TextEditingController(text: me.area),
+      upi = TextEditingController(text: me.upi);
   late String city = me.city;
   late String? clinic = me.clinicId;
   late final langs = {...me.languages};
 
   @override
   void dispose() {
-    for (final c in [name, qual, reg, about, place, area]) {
+    for (final c in [name, qual, reg, about, place, area, upi]) {
       c.dispose();
     }
     super.dispose();
@@ -553,13 +555,15 @@ class _ProfilePageState extends State<ProfilePage> {
     return Screen(
       home: '/p/practice',
       width: 560,
-      tone: ToneName.coral,
+      tone: ToneName.care,
       doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: 'Profile',
       bottom: Btn(
         me.isLive ? tr('Save') : 'Save and send for checking',
         [name, qual, reg, area].any((t) => t.text.trim().isEmpty) ||
-                langs.isEmpty
+                langs.isEmpty ||
+                (upi.text.trim().isNotEmpty &&
+                    !upiShape.hasMatch(upi.text.trim()))
             ? null
             : () {
                 final recheck =
@@ -576,6 +580,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ..about = about.text.trim()
                     ..place = place.text.trim()
                     ..area = area.text.trim()
+                    ..upi = upi.text.trim()
                     ..city = city
                     ..clinicId = clinic
                     ..languages = langs.toList();
@@ -657,6 +662,22 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               Labelled('Clinic or place name', Input(place, label: 'Place')),
               Labelled(
+                'UPI ID for payments',
+                Input(
+                  upi,
+                  label: 'UPI ID',
+                  hint: 'name@bank',
+                  error:
+                      upi.text.trim().isEmpty ||
+                          upiShape.hasMatch(upi.text.trim())
+                      ? null
+                      : 'It should look like name@bank',
+                  onChanged: (_) => setState(() {}),
+                ),
+                help:
+                    'Families with a confirmed booking can pay straight into this account. Leave it empty to take cash only.',
+              ),
+              Labelled(
                 'Languages',
                 Wrap(
                   spacing: 8,
@@ -704,7 +725,7 @@ class ReviewsPage extends StatelessWidget {
           ..sort((a, b) => b.at.compareTo(a.at));
     return Screen(
       home: '/p/practice',
-      tone: ToneName.amber,
+      tone: ToneName.care,
       doodles: const [Dood.star, Dood.heart, Dood.sun],
       title: 'Reviews',
       lead: 'Only families who completed a visit can write one.',
@@ -776,7 +797,7 @@ class TeamPage extends StatelessWidget {
         .toList();
     return Screen(
       home: '/p/practice',
-      tone: ToneName.blue,
+      tone: ToneName.care,
       doodles: const [Dood.flower, Dood.heart, Dood.star],
       title: 'Team',
       lead: 'Bookings for everyone here appear on the clinic’s day list.',

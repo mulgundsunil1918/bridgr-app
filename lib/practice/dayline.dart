@@ -57,16 +57,16 @@ class DayLine extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(vertical: 3),
             decoration: BoxDecoration(
-              color: c.coralBold,
+              color: c.blueBold,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               When.time(s.now),
               textScaler: TextScaler.noScaling,
-              style: T.label.copyWith(fontSize: 13, color: c.ink),
+              style: T.label.copyWith(fontSize: 12, color: c.ink),
             ),
           ),
-          Expanded(child: Container(height: 2.5, color: c.coral)),
+          Expanded(child: Container(height: 2.5, color: c.blue)),
         ],
       ),
     );
@@ -124,7 +124,7 @@ class _Slot extends StatelessWidget {
                   When.time(b.start),
                   textScaler: TextScaler.noScaling,
                   style: T.strong.copyWith(
-                    fontSize: 14,
+                    fontSize: 12,
                     color: past ? c.faint : c.ink,
                   ),
                 ),
@@ -158,7 +158,7 @@ class _Slot extends StatelessWidget {
                               Text(
                                 note,
                                 style: T.small.copyWith(
-                                  fontSize: 14,
+                                  fontSize: 12,
                                   height: 1.3,
                                   color: c.faint,
                                 ),

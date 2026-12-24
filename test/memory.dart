@@ -89,7 +89,10 @@ class Client implements Cloud {
     for (final x in w) {
       switch (x) {
         case Put(:final data):
-          on.docs[x.path] = Map.of(data);
+          on.docs[x.path] = {
+            for (final e in data.entries)
+              e.key: e.value is Stamp ? DateTime.now() : e.value,
+          };
         case Drop():
           on.docs.remove(x.path);
         case Patch(:final fields):

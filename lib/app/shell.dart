@@ -15,10 +15,10 @@ class _Tab {
 
 const _family = [
   _Tab('/f/today', 'Today', Ph.sunHorizon, PhFill.sunHorizon),
-  _Tab('/f/journey', 'Journey', Ph.path, PhFill.path),
-  _Tab('/f/tools', 'Tools', Ph.compassTool, Ph.compassTool),
-  _Tab('/f/care', 'Care', Ph.stethoscope, PhFill.stethoscope),
-  _Tab('/f/shop', 'Shop', Ph.bag, PhFill.bag),
+  _Tab('/f/tools', 'Track', Ph.chartLineUp, PhFill.chartLineUp),
+  _Tab('/f/learn', 'Learn', Ph.bookOpen, Ph.bookOpen),
+  _Tab('/f/care', 'Doctors', Ph.stethoscope, PhFill.stethoscope),
+  _Tab('/f/records', 'Records', Ph.folderOpen, Ph.folderOpen),
 ];
 
 /// On a wide screen there is room for this beside the others. On a phone it
@@ -63,7 +63,7 @@ class Shell extends StatelessWidget {
     int badge(_Tab t) => switch (t.path) {
       '/o/verify' =>
         s.providers.where((p) => p.status == Verification.submitted).length,
-      '/f/shop' => s.cartCount,
+      '/f/care' => s.unread,
       _ => 0,
     };
 
@@ -145,7 +145,7 @@ class Shell extends StatelessWidget {
                 margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                 decoration: BoxDecoration(
                   color: c.surface,
-                  borderRadius: BorderRadius.circular(34),
+                  borderRadius: BorderRadius.circular(26),
                   boxShadow: lift(c),
                 ),
                 child: Material(
@@ -154,77 +154,18 @@ class Shell extends StatelessWidget {
                     children: [
                       for (final (i, t) in tabs.indexed)
                         Expanded(
-                          child: t.path == '/f/tools'
-                              ? _Middle(t, i == at, () => context.go(t.path))
-                              : _Bottom(
-                                  t,
-                                  i == at,
-                                  badge(t),
-                                  () => context.go(t.path),
-                                ),
+                          child: _Bottom(
+                            t,
+                            i == at,
+                            badge(t),
+                            () => context.go(t.path),
+                          ),
                         ),
                     ],
                   ),
                 ),
               ),
             ),
-    );
-  }
-}
-
-/// The raised button in the middle: log something, or work something out.
-class _Middle extends StatelessWidget {
-  const _Middle(this.tab, this.on, this.onTap);
-  final _Tab tab;
-  final bool on;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Semantics(
-      selected: on,
-      button: true,
-      label: tr(tab.label),
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Transform.translate(
-              offset: const Offset(0, -9),
-              child: Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: on ? c.coralBold : c.ink,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.surface, width: 3),
-                ),
-                child: Doodle(
-                  Dood.spark,
-                  size: 34,
-                  pen: 9,
-                  color: on ? c.ink : c.amberBold,
-                ),
-              ),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -8),
-              child: Text(
-                tr(tab.label),
-                maxLines: 1,
-                textScaler: MediaQuery.textScalerOf(
-                  context,
-                ).clamp(maxScaleFactor: 1.2),
-                style: T.label.copyWith(fontSize: 13, color: c.ink),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -244,7 +185,7 @@ class _Side extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 2),
         child: Material(
-          color: on ? c.amberBold : Colors.transparent,
+          color: on ? c.plainBold : Colors.transparent,
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -266,7 +207,7 @@ class _Side extends StatelessWidget {
                     ),
                   ),
                   if (badge > 0)
-                    Text('$badge', style: T.label.copyWith(color: c.coralDeep)),
+                    Text('$badge', style: T.label.copyWith(color: c.danger)),
                 ],
               ),
             ),
@@ -291,15 +232,15 @@ class _Bottom extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(22),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(2, 9, 2, 9),
+          padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Badge(
                 isLabelVisible: badge > 0,
-                backgroundColor: c.coralDeep,
+                backgroundColor: c.danger,
                 textColor: c.ground,
                 label: Text('$badge', textScaler: TextScaler.noScaling),
                 child: AnimatedContainer(
@@ -309,12 +250,12 @@ class _Bottom extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: on ? c.amberBold : c.amberBold.withValues(alpha: 0),
+                    color: on ? c.plainBold : c.plainBold.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
                     on ? tab.on : tab.icon,
-                    size: 24,
+                    size: 22,
                     color: on ? c.ink : c.faint,
                   ),
                 ),
@@ -328,7 +269,7 @@ class _Bottom extends StatelessWidget {
                   context,
                 ).clamp(maxScaleFactor: 1.2),
                 style: T.label.copyWith(
-                  fontSize: 13,
+                  fontSize: 12,
                   color: on ? c.ink : c.faint,
                 ),
               ),

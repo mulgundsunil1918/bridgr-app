@@ -4,149 +4,139 @@ import 'package:go_router/go_router.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
+import '../domain/content.dart';
 import '../domain/cycle.dart';
 import '../domain/growth.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import 'cycle.dart';
+import 'keeps.dart';
 import 'shared.dart';
 
-/// Write something down, follow something, or work something out.
-class ToolsPage extends StatelessWidget {
-  const ToolsPage({super.key});
+/// Everything a family follows for one person, in three short groups.
+class TrackPage extends StatelessWidget {
+  const TrackPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, now = s.now, c = context.c;
-    final mum = s.family.mother;
-    final kids = s.family.children.toList();
-    final baby = kids
-        .where((k) => k.dob != null && daysBetween(k.dob!, now) < 400)
-        .firstOrNull;
-    final kid =
-        baby ??
-        (s.member.isChild ? s.member : null) ??
-        kids.where((k) => k.dob != null).firstOrNull;
-    final w = mum != null && mum.isPregnant
-        ? Pregnancy.weeksAt(mum.edd!, now)
-        : 0;
+    final s = context.store, now = s.now, c = context.c, m = s.member;
     void to(String x) => context.push(x);
-    final y = mum == null || mum.isPregnant
-        ? null
-        : Cycle.of(s.measures, mum, now);
-    final logs = <Widget>[
-      if (baby != null)
-        Bubble(
-          'Feed, sleep, nappy',
-          Ph.notebook,
-          ToneName.amber,
-          () => to('/f/diary/${baby.id}'),
-        ),
-      if (kid != null)
-        Bubble(
-          '${kid.name}’s weight',
-          Ph.scales,
-          ToneName.blue,
-          () => to('/f/growth/${kid.id}'),
-        ),
-      if (y != null)
-        Bubble('Period', Ph.drop, ToneName.coral, () => to('/f/period')),
-      if (mum != null)
-        Bubble(
-          'Blood pressure',
-          Ph.heartbeat,
-          ToneName.coral,
-          () => to('/f/health'),
-        ),
-      if (w >= 34)
-        Bubble(
-          'Contractions',
-          Ph.timer,
-          ToneName.coral,
-          () => to('/f/contractions'),
-        ),
-      if (mum != null)
-        Bubble('My mood', Ph.smiley, ToneName.amber, () => to('/f/mood')),
-      Bubble(
-        'Photo of a report',
-        Ph.camera,
-        ToneName.teal,
-        () => to('/f/records'),
-      ),
-      Bubble('Reminder', Ph.bell, ToneName.blue, () => to('/f/reminders')),
-    ];
-    Widget ask(String q, String sub, ToneName tone, Dood d, String path) =>
-        Tile(
-          margin: EdgeInsets.zero,
-          color: c.tone(tone).bold,
-          pad: 16,
-          onTap: () => to(path),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: 128,
-              minWidth: double.infinity,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Doodle(d, size: 40, color: c.ink, pen: 5.5, turn: -.08),
-                gap(12),
-                Text(
-                  q,
-                  style: T.head.copyWith(
-                    fontSize: 18.5,
-                    height: 1.18,
-                    color: c.ink,
-                  ),
-                ),
-                gap(4),
-                Text(sub, style: T.small.copyWith(height: 1.3, color: c.ink)),
-              ],
-            ),
-          ),
+    final tone = toneOf(m, now);
+    Widget row(IconData i, String title, String sub, String path) => Item(
+      lead: Glyph(i, tone: tone),
+      title: title,
+      sub: sub,
+      go: true,
+      onTap: () => to(path),
+    );
+    Measure? last(String k) => s.measures
+        .where((x) => x.memberId == m.id && x.kind == k)
+        .fold<Measure?>(
+          null,
+          (a, b) => a == null || b.at.isAfter(a.at) ? b : a,
         );
-    return Screen(
-      back: false,
-      width: 1040,
-      tone: ToneName.coral,
-      title: tr('Tools'),
-      lead: 'Write it down, or work it out.',
-      doodles: const [Dood.spark, Dood.star, Dood.heart],
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: logs,
-          ),
+    int kept(KeepKind k) =>
+        keepsOf(s, k).where((x) => x.memberId == m.id).length;
+    final follow = <Widget>[], keep = <Widget>[], baby = <Widget>[];
+    Widget? hero;
+
+    if (m.isChild) {
+      final age = m.dob == null ? 0 : daysBetween(m.dob!, now);
+      final kg = last('weight');
+      final vac = s
+          .planFor(m)
+          .where((i) => i.kind == PlanKind.vaccine)
+          .toList();
+      final seen = milestones
+          .where((x) => s.reached.contains('${m.id}/${x.id}'))
+          .length;
+      follow.addAll([
+        row(
+          Ph.chartLineUp,
+          'Growth chart',
+          kg == null
+              ? 'Weight, height and head size'
+              : '${kg.value} kg on ${When.date(kg.at)}',
+          '/f/growth/${m.id}',
         ),
-        gap(12),
-        Tile(
-          color: c.surface,
+        row(
+          Ph.syringe,
+          tr('Vaccines'),
+          '${vac.where((i) => i.doneOn != null).length} of ${vac.length} given',
+          '/f/vaccines/${m.id}',
+        ),
+        row(
+          Ph.puzzlePiece,
+          'Milestones',
+          seen == 0 ? 'Smiling, sitting, talking' : '$seen ticked so far',
+          '/f/milestones/${m.id}',
+        ),
+        if (age > 150 && age < 1100)
+          row(
+            Ph.bowlFood,
+            'First foods',
+            kept(KeepKind.food) == 0
+                ? 'What was tried, and how it went'
+                : '${kept(KeepKind.food)} tried so far',
+            '/f/foods/${m.id}',
+          ),
+        row(
+          Ph.pill,
+          'Medicines given',
+          'So nobody gives the same dose twice',
+          '/f/medicines/${m.id}',
+        ),
+        if (age < 400)
+          row(
+            Ph.notebook,
+            'Feeds, sleep and nappies',
+            'One tap each',
+            '/f/diary/${m.id}',
+          ),
+        row(
+          Ph.path,
+          'The full plan',
+          'Every visit, test and vaccine by date',
+          '/f/journey',
+        ),
+      ]);
+      keep.addAll([
+        row(
+          Ph.camera,
+          'Firsts, with photos',
+          kept(KeepKind.moment) == 0
+              ? 'First smile, first word, first steps'
+              : count(kept(KeepKind.moment), 'moment'),
+          '/f/firsts/${m.id}',
+        ),
+        if (age > 90 && age < 2400)
+          row(
+            Ph.tooth,
+            'Milk teeth',
+            '${kept(KeepKind.tooth)} of 20 so far',
+            '/f/teeth/${m.id}',
+          ),
+      ]);
+    } else {
+      final bp = last('bp'), kg = last('mumWeight');
+      final w = m.isPregnant ? Pregnancy.weeksAt(m.edd!, now) : 0;
+      final y = Cycle.of(s.measures, m, now);
+      if (cyclic(m, now)) {
+        hero = Tile(
           onTap: () => to('/f/period'),
           child: Row(
             children: [
-              if (y != null && y.known && !y.stale)
+              if (y.known && !y.stale)
                 CycleRing(
                   y,
-                  size: 116,
+                  size: 104,
                   child: Text(
                     '${y.today}',
-                    style: T.display.copyWith(color: c.ink),
+                    style: T.title.copyWith(color: c.ink),
                   ),
                 )
               else
-                Container(
-                  width: 104,
-                  height: 104,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.coralBold,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Doodle(Dood.flower, size: 64, color: c.ink),
-                ),
+                const Glyph(Ph.drop, tone: ToneName.cycle, size: 64),
               gap(16),
               Expanded(
                 child: Column(
@@ -154,13 +144,13 @@ class ToolsPage extends StatelessWidget {
                   children: [
                     Text(
                       'Period tracker',
-                      style: T.head.copyWith(fontSize: 22, color: c.ink),
+                      style: T.head.copyWith(fontSize: 19, color: c.ink),
                     ),
                     gap(3),
                     Text(
-                      y != null && y.known
-                          ? '${cycleLine(y, now)}. Private to you.'
-                          : 'Next period, fertile days, and days with a lower chance of pregnancy. Private to you.',
+                      y.known
+                          ? '${cycleLine(y, now)}. Doctors never see it.'
+                          : 'Next period, fertile days, and days with a lower chance of pregnancy. Doctors never see it.',
                       style: T.small.copyWith(color: c.soft),
                     ),
                   ],
@@ -168,81 +158,293 @@ class ToolsPage extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        Section(
-          'Quick answers',
-          top: 20,
-          children: [
-            Bento([
-              ask(
-                'When is my baby due?',
-                'And how many weeks am I?',
-                ToneName.coral,
-                Dood.balloon,
-                '/f/calc/due',
-              ),
-              ask(
-                'Which vaccines, when?',
-                'All the dates from the birthday',
-                ToneName.teal,
-                Dood.drops,
-                '/f/calc/vaccines',
-              ),
-              ask(
-                'Is my child growing well?',
-                'Check weight and height',
-                ToneName.blue,
-                Dood.duck,
-                '/f/calc/growth',
-              ),
-              ask(
-                'When can I get pregnant?',
-                'Fertile days, and lower-chance days',
-                ToneName.amber,
-                Dood.flower,
-                '/f/calc/fertile',
-              ),
-              ask(
-                'How much weight should I gain?',
-                'For your height, in pregnancy',
-                ToneName.plain,
-                Dood.leaf,
-                '/f/calc/weight',
-              ),
-              ask(
-                'Is it time to go to hospital?',
-                'Time your contractions',
-                ToneName.coral,
-                Dood.sun,
-                '/f/contractions',
-              ),
-              ask(
-                'My baby came early',
-                'Find the age to judge progress by',
-                ToneName.amber,
-                Dood.feet,
-                '/f/calc/early',
-              ),
-              ask(
-                'How tall will my child be?',
-                'A guess from the parents',
-                ToneName.teal,
-                Dood.kite,
-                '/f/calc/height',
-              ),
-            ]),
-          ],
-        ),
-        Pad(
-          top: 18,
-          child: Text(
-            'These are guides, not a diagnosis. Your doctor knows your full story.',
-            style: T.small.copyWith(color: c.faint),
+        );
+      }
+      follow.addAll([
+        if (m.isPregnant)
+          row(
+            Ph.path,
+            'The full plan',
+            'Every visit, scan and test by date',
+            '/f/journey',
           ),
+        if (m.isPregnant)
+          row(
+            Ph.babyCarriage,
+            'Your baby, week by week',
+            'You are in week $w',
+            '/f/week/${w.clamp(4, 42)}',
+          ),
+        row(
+          Ph.heartbeat,
+          'Blood pressure and weight',
+          [
+            if (bp != null) '${bp.value.round()}/${bp.value2!.round()}',
+            if (kg != null) '${kg.value} kg',
+          ].join(', ').ifEmpty('From home or the clinic'),
+          '/f/health',
+        ),
+        row(
+          Ph.personArmsSpread,
+          'Your body today',
+          m.isPregnant || !cyclic(m, now)
+              ? 'What you notice, and water'
+              : 'Cramps, sleep, tests and water',
+          '/f/body',
+        ),
+        row(
+          Ph.smiley,
+          'Mood',
+          'Two questions. Doctors never see it',
+          '/f/mood',
+        ),
+        if (w >= 34)
+          row(
+            Ph.timer,
+            'Contractions',
+            'Know when to go in',
+            '/f/contractions',
+          ),
+        if (!m.isPregnant && !cyclic(m, now)) ...[
+          row(
+            Ph.path,
+            'The full plan',
+            'Every check after birth, by date',
+            '/f/journey',
+          ),
+          row(
+            Ph.drop,
+            'Period tracker',
+            'For when your periods come back',
+            '/f/period',
+          ),
+        ],
+      ]);
+      if (m.isPregnant) {
+        final packed = keepsOf(s, KeepKind.bag).where((x) => x.done).length;
+        keep.addAll([
+          row(
+            Ph.suitcaseSimple,
+            'Hospital bag',
+            packed == 0 ? 'A list to pack from' : '$packed packed',
+            '/f/bag',
+          ),
+          row(
+            Ph.note,
+            'Birth wishes',
+            'What matters to you, on one page',
+            '/f/wishes',
+          ),
+        ]);
+      }
+      if (m.isPregnant) {
+        keep.add(
+          row(
+            Ph.wallet,
+            'Money for the birth',
+            'What to keep ready, and government help',
+            '/f/money',
+          ),
+        );
+        baby.addAll([
+          row(
+            Ph.star,
+            'Baby names',
+            keepsOf(s, KeepKind.name).isEmpty
+                ? 'With meanings, and a shortlist'
+                : '${count(keepsOf(s, KeepKind.name).length, 'name')} you like',
+            '/f/names',
+          ),
+          row(
+            Ph.heart,
+            'Dear baby',
+            kept(KeepKind.letter) == 0
+                ? 'Bump photos and little letters'
+                : count(kept(KeepKind.letter), 'page'),
+            '/f/letters/${m.id}',
+          ),
+        ]);
+      } else if (kept(KeepKind.letter) > 0) {
+        keep.add(
+          row(
+            Ph.heart,
+            'Dear baby',
+            count(kept(KeepKind.letter), 'page'),
+            '/f/letters/${m.id}',
+          ),
+        );
+      }
+      if (m.isPregnant || !cyclic(m, now)) {
+        keep.add(
+          row(
+            Ph.leaf,
+            'Breathing and pelvic floor',
+            'Two minutes, guided',
+            '/f/breathe',
+          ),
+        );
+      }
+    }
+    final jobs = keepsOf(s, KeepKind.task).where((x) => !x.done).length;
+    final asks = keepsOf(s, KeepKind.ask, m.id).where((x) => !x.done).length;
+    return Screen(
+      back: false,
+      width: 760,
+      tone: tone,
+      title: tr('Track'),
+      doodles: const [Dood.kite],
+      top: const Align(alignment: Alignment.centerLeft, child: WhoRow()),
+      children: [
+        gap(12),
+        if (hero != null) ...[hero, gap(10)],
+        Rows(follow, indent: 78),
+        if (keep.isNotEmpty)
+          Section(
+            m.isPregnant ? 'Getting ready' : 'To look back on',
+            top: 18,
+            children: [Rows(keep, indent: 78)],
+          ),
+        if (baby.isNotEmpty)
+          Section('For your baby', top: 18, children: [Rows(baby, indent: 78)]),
+        Section(
+          'For the whole family',
+          top: 18,
+          children: [
+            Rows([
+              Item(
+                lead: const Glyph(Ph.bellRinging),
+                title: tr('Reminders'),
+                sub: 'Tablets, visits, vaccines and periods',
+                go: true,
+                onTap: () => to('/f/reminders'),
+              ),
+              Item(
+                lead: const Glyph(Ph.question),
+                title: 'Questions for the doctor',
+                sub: asks == 0 ? 'Write them as they come' : '$asks waiting',
+                go: true,
+                onTap: () => to('/f/ask'),
+              ),
+              Item(
+                lead: const Glyph(Ph.usersThree),
+                title: 'Helping hands',
+                sub: jobs == 0
+                    ? 'For fathers, grandparents and friends'
+                    : count(jobs, 'job'),
+                go: true,
+                onTap: () => to('/f/helpers'),
+              ),
+              Item(
+                lead: const Glyph(Ph.compassTool),
+                title: 'Quick answers',
+                sub: 'Due date, vaccine dates, fertile days and more',
+                go: true,
+                onTap: () => to('/f/answers'),
+              ),
+            ], indent: 78),
+          ],
         ),
       ],
     );
   }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// The calculators, named by the question they answer.
+class AnswersPage extends StatelessWidget {
+  const AnswersPage({super.key});
+
+  static const _list = [
+    (
+      'Pregnancy',
+      ToneName.mother,
+      [
+        ('When is my baby due?', 'And how many weeks am I?', 'calc/due'),
+        (
+          'How much weight should I gain?',
+          'For your height, in pregnancy',
+          'calc/weight',
+        ),
+        (
+          'Is it time to go to hospital?',
+          'Time your contractions',
+          'contractions',
+        ),
+      ],
+    ),
+    (
+      'Periods',
+      ToneName.cycle,
+      [
+        (
+          'When can I get pregnant?',
+          'Fertile days, and lower-chance days',
+          'calc/fertile',
+        ),
+      ],
+    ),
+    (
+      'Children',
+      ToneName.child,
+      [
+        (
+          'Which vaccines, when?',
+          'All the dates from the birthday',
+          'calc/vaccines',
+        ),
+        ('Is my child growing well?', 'Check weight and height', 'calc/growth'),
+        (
+          'My baby came early',
+          'Find the age to judge progress by',
+          'calc/early',
+        ),
+        (
+          'How tall will my child be?',
+          'A guess from the parents',
+          'calc/height',
+        ),
+      ],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Screen(
+    home: '/f/tools',
+    width: 760,
+    tone: ToneName.plain,
+    doodles: const [Dood.spark],
+    title: 'Quick answers',
+    lead: 'Pick the question. Nothing you type here is saved.',
+    children: [
+      for (final (title, tone, list) in _list)
+        Section(
+          title,
+          top: 14,
+          children: [
+            Rows([
+              for (final (q, sub, path) in list)
+                Item(
+                  lead: Glyph(Ph.compassTool, tone: tone),
+                  title: q,
+                  sub: sub,
+                  go: true,
+                  onTap: () => context.push('/f/$path'),
+                ),
+            ], indent: 78),
+          ],
+        ),
+      Pad(
+        top: 18,
+        child: Text(
+          'These are guides, not a diagnosis. Your doctor knows your full story.',
+          style: T.small.copyWith(color: context.c.faint),
+        ),
+      ),
+    ],
+  );
 }
 
 // ---- Shared parts -----------------------------------------------------------
@@ -263,7 +465,7 @@ class _Calc extends StatelessWidget {
   final String? source;
   @override
   Widget build(BuildContext context) => Screen(
-    home: '/f/tools',
+    home: '/f/answers',
     width: 960,
     tone: tone,
     title: title,
@@ -345,7 +547,7 @@ class _Says extends StatelessWidget {
             Text(
               big,
               style: T.display.copyWith(
-                fontSize: 34,
+                fontSize: 29.5,
                 height: 1.08,
                 color: c.ink,
               ),
@@ -460,7 +662,7 @@ class _DueCalcState extends State<DueCalc> {
         '${When.date(Pregnancy.dateOf(due!, a))} to ${When.date(Pregnancy.dateOf(due, b, 6))}';
     return _Calc(
       title: 'When is my baby due?',
-      tone: ToneName.coral,
+      tone: ToneName.mother,
       doodles: const [Dood.balloon, Dood.heart, Dood.star],
       source:
           'Counted as 40 weeks from the last period. A scan before 14 weeks gives the best date.',
@@ -544,13 +746,13 @@ class _DueCalcState extends State<DueCalc> {
         if (due != null && !ok)
           const Note(
             'That does not add up to a pregnancy today. Please check the date.',
-            tone: ToneName.coral,
+            tone: ToneName.alert,
           )
         else if (due != null) ...[
           _Says(
             'Your baby may arrive around',
             When.full(due),
-            tone: ToneName.coral,
+            tone: ToneName.mother,
             doodle: Dood.balloon,
             text:
                 'You are ${count(at ~/ 7, 'week')}${at % 7 > 0 ? ' and ${count(at % 7, 'day')}' : ''} pregnant.',
@@ -558,10 +760,10 @@ class _DueCalcState extends State<DueCalc> {
           ),
           Rows([
             for (final (t, a, b, tone, icon) in [
-              ('First detailed scan', 11, 13, ToneName.blue, Ph.waveform),
-              ('Baby’s body check scan', 18, 20, ToneName.teal, Ph.waveform),
-              ('Sugar test', 24, 28, ToneName.amber, Ph.testTube),
-              ('Baby can come any day', 37, 41, ToneName.coral, Ph.baby),
+              ('First detailed scan', 11, 13, ToneName.mother, Ph.waveform),
+              ('Baby’s body check scan', 18, 20, ToneName.mother, Ph.waveform),
+              ('Sugar test', 24, 28, ToneName.mother, Ph.testTube),
+              ('Baby can come any day', 37, 41, ToneName.mother, Ph.baby),
             ])
               Item(
                 lead: Glyph(icon, tone: tone),
@@ -752,7 +954,7 @@ class _VaccineCalcState extends State<VaccineCalc> {
         .length;
     return _Calc(
       title: 'Which vaccines, when?',
-      tone: ToneName.teal,
+      tone: ToneName.child,
       doodles: const [Dood.drops, Dood.star, Dood.rattle],
       source: free
           ? 'From the national immunisation schedule. Free at government centres.'
@@ -791,7 +993,7 @@ class _VaccineCalcState extends State<VaccineCalc> {
           _Says(
             next == null ? 'All done' : 'Next',
             next == null ? 'Nothing left to give' : next.title,
-            tone: ToneName.teal,
+            tone: ToneName.child,
             doodle: Dood.drops,
             text: next == null
                 ? null
@@ -823,7 +1025,7 @@ class _VaccineCalcState extends State<VaccineCalc> {
                 Item(
                   lead: DateBlock(
                     i.from,
-                    tone: i == next ? ToneName.teal : ToneName.plain,
+                    tone: i == next ? ToneName.child : ToneName.child,
                   ),
                   title: i.title,
                   sub: i.why,
@@ -898,7 +1100,7 @@ class _GrowthCalcState extends State<GrowthCalc> {
     final worry = out.any((x) => x.$3.abs() > 1.88079);
     return _Calc(
       title: 'Is my child growing well?',
-      tone: ToneName.blue,
+      tone: ToneName.child,
       doodles: const [Dood.duck, Dood.star, Dood.blocks],
       source: 'Compared with the WHO Child Growth Standards, birth to 5 years.',
       ask: [
@@ -949,7 +1151,7 @@ class _GrowthCalcState extends State<GrowthCalc> {
           _Says(
             worry ? 'Show this to a doctor' : 'Looks fine',
             worry ? 'Outside the usual range' : 'In the usual range',
-            tone: worry ? ToneName.coral : ToneName.blue,
+            tone: worry ? ToneName.alert : ToneName.child,
             doodle: Dood.duck,
             text: worry
                 ? 'This can be normal for some children. A doctor should check it.'
@@ -968,11 +1170,7 @@ class _GrowthCalcState extends State<GrowthCalc> {
                   gap(4),
                   _Bar(
                     at: Growth.percentile(z) / 100,
-                    parts: [
-                      (.08, c.coralBold),
-                      (.84, c.tealBold),
-                      (.08, c.coralBold),
-                    ],
+                    parts: [(.08, c.band), (.84, c.tealBold), (.08, c.band)],
                   ),
                   gap(2),
                   Text(_inTen(z), style: T.small.copyWith(color: c.soft)),
@@ -1062,7 +1260,7 @@ class _FertileCalcState extends State<FertileCalc> {
     final regular = short >= 26 && long <= 32;
     return _Calc(
       title: 'When can I get pregnant?',
-      tone: ToneName.amber,
+      tone: ToneName.cycle,
       doodles: const [Dood.flower, Dood.heart, Dood.star],
       source:
           'An estimate. The egg can be released days earlier or later than expected, even with regular periods.',
@@ -1109,13 +1307,13 @@ class _FertileCalcState extends State<FertileCalc> {
         if (y != null && old)
           Note(
             'Your next period was expected around ${When.date(y.next)}. If it is late and you could be pregnant, take a home test.',
-            tone: ToneName.coral,
+            tone: ToneName.cycle,
           )
         else if (y != null && !lower) ...[
           _Says(
             y.fertileNow ? 'Now is a good time' : 'Best days to try',
             '${When.date(y.fertileNext.$1)} to ${When.date(y.fertileNext.$2)}',
-            tone: ToneName.teal,
+            tone: ToneName.cycle,
             doodle: Dood.leaf,
             text:
                 'Next period around ${When.date(y.next)}. Sex every 2 or 3 days all month works just as well as counting.',
@@ -1125,7 +1323,7 @@ class _FertileCalcState extends State<FertileCalc> {
             _Says(
               'Higher chance of pregnancy',
               '${When.date(addDays(on!, Cycle.unsafeFrom - 1))} to ${When.date(addDays(on!, Cycle.unsafeTo - 1))}',
-              tone: ToneName.coral,
+              tone: ToneName.cycle,
               doodle: Dood.cloud,
               text:
                   'The other days before your next period have a lower chance, but never zero.',
@@ -1134,13 +1332,13 @@ class _FertileCalcState extends State<FertileCalc> {
             const _Says(
               'Counting days will not protect you',
               'No lower-chance days',
-              tone: ToneName.coral,
+              tone: ToneName.cycle,
               doodle: Dood.cloud,
               text:
                   'It only works when every gap is 26 to 32 days. Use protection on every day.',
             ),
           Panel(
-            tone: ToneName.amber,
+            tone: ToneName.plain,
             child: Text(
               'About 1 in 8 women who rely on counting days get pregnant within a year. Pills, injections and a copper-T protect far better. Only condoms also protect you from infections. If protection failed, an emergency pill works best straight away, and up to 5 days at most.',
               style: T.small.copyWith(color: c.ink),
@@ -1208,7 +1406,7 @@ class _GainCalcState extends State<GainCalc> {
     final now = b == null ? null : Sums.gainBy(b, week);
     return _Calc(
       title: 'How much weight should I gain?',
-      tone: ToneName.plain,
+      tone: ToneName.mother,
       doodles: const [Dood.leaf, Dood.heart],
       source:
           'For one baby, from the 2009 US Institute of Medicine ranges. Your doctor may use slightly different numbers for Indian women, for twins or for diabetes.',
@@ -1245,7 +1443,7 @@ class _GainCalcState extends State<GainCalc> {
           _Says(
             'By the end, aim to gain',
             '${n(all!.$1)} to ${n(all.$2)} kg',
-            tone: ToneName.teal,
+            tone: ToneName.mother,
             doodle: Dood.leaf,
             text:
                 'By week $week, about ${n(now!.$1)} to ${n(now.$2)} kg. That means weighing ${n(w! + now.$1)} to ${n(w + now.$2)} kg now.',
@@ -1285,7 +1483,7 @@ class _EarlyCalcState extends State<EarlyCalc> {
     final n = dob == null ? null : Sums.correctedDays(dob!, weeks, days, today);
     return _Calc(
       title: 'My baby came early',
-      tone: ToneName.amber,
+      tone: ToneName.child,
       doodles: const [Dood.feet, Dood.star, Dood.heart],
       ask: [
         Labelled(
@@ -1331,7 +1529,7 @@ class _EarlyCalcState extends State<EarlyCalc> {
             n < 0
                 ? 'Not yet at the due date'
                 : ageInWords(addDays(today, -n), today),
-            tone: ToneName.amber,
+            tone: ToneName.child,
             doodle: Dood.feet,
             text: n < 0
                 ? '${count(-n, 'day')} to go until the day your baby was due. Your baby is still doing the growing that would have happened inside you.'
@@ -1339,7 +1537,7 @@ class _EarlyCalcState extends State<EarlyCalc> {
           ),
           const Rows([
             Item(
-              lead: Glyph(Ph.ruler, tone: ToneName.blue),
+              lead: Glyph(Ph.ruler, tone: ToneName.child),
               title: 'Growth, sitting, walking, talking',
               sub: 'Use the corrected age until 2 years',
             ),
@@ -1395,7 +1593,7 @@ class _HeightCalcState extends State<HeightCalc> {
 
     return _Calc(
       title: 'How tall will my child be?',
-      tone: ToneName.teal,
+      tone: ToneName.child,
       doodles: const [Dood.kite, Dood.plane, Dood.star],
       source:
           'The middle of the parents’ heights. Food, sleep and health matter too.',
@@ -1422,7 +1620,7 @@ class _HeightCalcState extends State<HeightCalc> {
           _Says(
             'As an adult, about',
             '${h.round()} cm',
-            tone: ToneName.teal,
+            tone: ToneName.child,
             doodle: Dood.kite,
             text:
                 'That is ${feet(h)}. Most children end up between ${(h - 8.5).round()} and ${(h + 8.5).round()} cm.',

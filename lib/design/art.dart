@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 
@@ -828,30 +829,37 @@ class Doodle extends StatelessWidget {
     this.kind, {
     super.key,
     this.size = 28,
-    required this.color,
+    this.color,
     this.turn = 0,
-    this.pen = 5,
+    this.pen = 3.4,
   });
   final Dood kind;
   final double size, turn, pen;
-  final Color color;
+
+  /// Left out, it is the same quiet ink on every page.
+  final Color? color;
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Transform.rotate(
-      angle: turn,
-      child: CustomPaint(
-        size: Size.square(size),
-        painter: _Art((c) => _doodle(c, kind, color, pen), (kind, color, pen)),
+  Widget build(BuildContext context) {
+    final ink = color ?? context.c.ink.withValues(alpha: .58);
+    // A pen keeps its width however big the drawing is.
+    final w = pen * math.sqrt(40 / size.clamp(20, 90));
+    return ExcludeSemantics(
+      child: Transform.rotate(
+        angle: turn,
+        child: CustomPaint(
+          size: Size.square(size),
+          painter: _Art((c) => _doodle(c, kind, ink, w), (kind, ink, w)),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A few doodles at fixed places: x and y run from 0 to 1.
 class Doodles extends StatelessWidget {
-  const Doodles(this.items, {super.key, required this.color, this.size = 26});
+  const Doodles(this.items, {super.key, this.color, this.size = 26});
   final List<(Dood, double, double)> items;
-  final Color color;
+  final Color? color;
   final double size;
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -872,36 +880,172 @@ class Doodles extends StatelessWidget {
   );
 }
 
+/// Draws a line the way a hurried hand does: pressing and lifting, wandering,
+/// going over it a second time, and running past where it began.
+void _byHand(Canvas c, Path path, Paint p, {bool twice = true}) {
+  final ink = _fill(p.color);
+  for (final (n, m) in path.computeMetrics().indexed) {
+    _stroke(c, m, ink, p.strokeWidth, n * 1.7, 0, m.isClosed ? 1.09 : 1.0);
+    if (twice && m.length > 34) {
+      _stroke(c, m, ink, p.strokeWidth * .62, n * 1.7 + 2.6, .1, .93, 1.9);
+    }
+  }
+}
+
+/// One pass of the pen, as a ribbon that is thick where the hand presses.
+void _stroke(
+  Canvas c,
+  PathMetric m,
+  Paint ink,
+  double w,
+  double seed,
+  double from,
+  double to, [
+  double stray = 1,
+]) {
+  final a = m.length * from, b = m.length * to;
+  final n = math.max(4, ((b - a) / 3.2).round());
+  final left = <Offset>[], right = <Offset>[];
+  for (var i = 0; i <= n; i++) {
+    final k = i / n, d = a + (b - a) * k;
+    final over = d > m.length;
+    final t = m.getTangentForOffset(
+      over && m.isClosed ? d - m.length : math.min(d, m.length),
+    );
+    if (t == null) continue;
+    final side = Offset(-t.vector.dy, t.vector.dx);
+    final sway =
+        (math.sin(d * .11 + seed) * 1.0 +
+            math.sin(d * .29 + seed * 2.3) * .45 +
+            (m.isClosed ? 3.0 * k : 0)) *
+        stray;
+    final press =
+        w *
+        (.68 + .32 * math.sin(d * .075 + seed * 1.4)) *
+        (.35 + .65 * math.min(1, math.min(k, 1 - k) * 7));
+    final at = t.position + side * sway;
+    left.add(at + side * (press * .62));
+    right.add(at - side * (press * .62));
+  }
+  if (left.length < 3) return;
+  final q = Path()..moveTo(left.first.dx, left.first.dy);
+  void run(List<Offset> v) {
+    for (var i = 1; i < v.length - 1; i++) {
+      final mid = (v[i] + v[i + 1]) / 2;
+      q.quadraticBezierTo(v[i].dx, v[i].dy, mid.dx, mid.dy);
+    }
+    q.lineTo(v.last.dx, v.last.dy);
+  }
+
+  run(left);
+  final back = right.reversed.toList();
+  q.lineTo(back.first.dx, back.first.dy);
+  run(back);
+  q.close();
+  c.drawPath(q, ink);
+}
+
+/// Loose back-and-forth shading inside a shape, never quite to its edges.
+void _scribble(Canvas c, Path shape, Paint p, {double gap = 11}) {
+  final r = shape.getBounds().deflate(3);
+  final q = Path();
+  var up = true, first = true;
+  // Slanted, like a right hand moving across.
+  for (var x = r.left - r.height * .35; x < r.right; x += gap / 2) {
+    final wob = math.sin(x * .9) * 3.4;
+    final y = up ? r.top + 3 + wob : r.bottom - 3 + wob;
+    final dx = up ? r.height * .35 : 0.0;
+    first ? q.moveTo(x + dx, y) : q.lineTo(x + dx, y);
+    first = false;
+    up = !up;
+  }
+  c.save();
+  c.clipPath(shape);
+  c.drawPath(
+    q,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = p.strokeWidth * .5
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = p.color.withValues(alpha: p.color.a * .7),
+  );
+  c.restore();
+}
+
+/// A quick pen line under a word.
+class Underline extends StatelessWidget {
+  const Underline({super.key, this.width = 84});
+  final double width;
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.c.ink.withValues(alpha: .5);
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: width,
+        height: 9,
+        child: CustomPaint(painter: _Line(ink)),
+      ),
+    );
+  }
+}
+
+class _Line extends CustomPainter {
+  _Line(this.ink);
+  final Color ink;
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width;
+    final q = Path()
+      ..moveTo(1, 4)
+      ..cubicTo(w * .3, 0, w * .7, 1, w - 2, 3)
+      ..cubicTo(w * .7, 4, w * .4, 5, w * .16, 8)
+      ..cubicTo(w * .4, 6, w * .6, 6, w * .78, 7);
+    for (final m in q.computeMetrics()) {
+      _stroke(c, m, _fill(ink), 2.1, .8, 0, 1, .35);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Line old) => old.ink != ink;
+}
+
 void _doodle(Canvas c, Dood k, Color col, double w) {
   final p = _pen(col, w);
-  void line(List<double> v, [bool close = false]) {
+  void line(List<double> v, [bool close = false, bool shade = false]) {
     final q = Path()..moveTo(v[0], v[1]);
     for (var i = 2; i < v.length; i += 2) {
       q.lineTo(v[i], v[i + 1]);
     }
     if (close) q.close();
-    c.drawPath(q, p);
+    if (shade) _scribble(c, q, p);
+    _byHand(c, q, p);
   }
 
-  void curve(List<double> v) {
+  void curve(List<double> v, [bool shade = false]) {
     final q = Path()..moveTo(v[0], v[1]);
     for (var i = 2; i + 5 < v.length; i += 6) {
       q.cubicTo(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5]);
     }
-    c.drawPath(q, p);
+    if (shade) _scribble(c, q, p);
+    _byHand(c, q, p);
   }
 
   switch (k) {
     case Dood.star:
-      line([
-        50, 10, 61, 38, 91, 40, 68, 59, 77, 89, 50, 72, 24, 90, 32, 59, 9, 41,
-        38, 38, //
-      ], true);
+      line(
+        [
+          50, 10, 61, 38, 91, 40, 68, 59, 77, 89, 50, 72, 24, 90, 32, 59, 9, 41,
+          38, 38, //
+        ],
+        true,
+        true,
+      );
     case Dood.heart:
       curve([
         50, 86, 8, 56, 8, 18, 32, 18, 44, 18, 50, 30, 50, 36, //
         51, 28, 58, 16, 70, 18, 94, 22, 92, 58, 50, 86,
-      ]);
+      ], true);
     case Dood.squiggle:
       curve([
         6, 56, 14, 30, 24, 30, 30, 50, 36, 70, 46, 70, 52, 50, //
@@ -915,9 +1059,12 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
     case Dood.spark:
       for (var i = 0; i < 6; i++) {
         final a = i * math.pi / 3 + .3;
-        c.drawLine(
-          Offset(50 + 20 * math.cos(a), 50 + 20 * math.sin(a)),
-          Offset(50 + 40 * math.cos(a), 50 + 40 * math.sin(a)),
+        _byHand(
+          c,
+          Path()..addPolygon([
+            Offset(50 + 20 * math.cos(a), 50 + 20 * math.sin(a)),
+            Offset(50 + 40 * math.cos(a), 50 + 40 * math.sin(a)),
+          ], false),
           p,
         );
       }
@@ -926,38 +1073,53 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
         c.save();
         c.translate(x, y);
         c.rotate(r);
-        c.drawPath(
-          Path()
-            ..moveTo(-11, -8)
-            ..cubicTo(-14, -20, 14, -20, 12, -6)
-            ..cubicTo(10, 6, 10, 26, 0, 27)
-            ..cubicTo(-12, 27, -6, 8, -11, -8)
-            ..close(),
-          _fill(col),
-        );
-        for (var i = 0; i < 5; i++)
-          c.drawCircle(
-            Offset(-12 + i * 6.2, -25 - math.sin(i * .75) * 4.5),
-            3.9 - i * .35,
+        final sole = Path()
+          ..moveTo(-11, -8)
+          ..cubicTo(-14, -20, 14, -20, 12, -6)
+          ..cubicTo(10, 6, 10, 26, 0, 27)
+          ..cubicTo(-12, 27, -6, 8, -11, -8)
+          ..close();
+        _scribble(c, sole, p, gap: 9);
+        _byHand(c, sole, p, twice: false);
+        for (var i = 0; i < 5; i++) {
+          c.drawOval(
+            Rect.fromCenter(
+              center: Offset(-13 + i * 6.8, -26 - math.sin(i * .75) * 4.5),
+              width: 6.4 - i * .5,
+              height: 7.6 - i * .6,
+            ),
             _fill(col),
           );
+        }
         c.restore();
       }
     case Dood.flower:
       for (var i = 0; i < 6; i++) {
         final a = i * math.pi / 3;
-        c.drawCircle(
-          Offset(50 + 25 * math.cos(a), 50 + 25 * math.sin(a)),
-          14,
+        _byHand(
+          c,
+          Path()..addOval(
+            Rect.fromCircle(
+              center: Offset(50 + 25 * math.cos(a), 50 + 25 * math.sin(a)),
+              radius: 14,
+            ),
+          ),
           p,
+          twice: false,
         );
       }
-      c.drawCircle(const Offset(50, 50), 8, _fill(col));
+      _scribble(
+        c,
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(50, 50), radius: 11)),
+        p,
+        gap: 6,
+      );
     case Dood.cloud:
       curve([
         22, 74, 0, 74, 2, 46, 24, 48, 24, 22, 60, 18, 64, 42, //
         92, 36, 98, 74, 74, 74, 60, 74, 40, 74, 22, 74,
-      ]);
+      ], true);
     case Dood.leaf:
       curve([
         16, 84, 10, 40, 40, 12, 86, 14, 90, 58, 58, 88, 16, 84, //
@@ -966,19 +1128,29 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
       line([38, 62, 38, 44]);
       line([42, 58, 60, 58]);
     case Dood.rattle:
-      c.drawCircle(const Offset(38, 34), 22, p);
+      _byHand(
+        c,
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(38, 34), radius: 22)),
+        p,
+      );
       curve([20, 28, 30, 38, 46, 38, 57, 28]);
       line([54, 50, 74, 74]);
-      c.drawCircle(const Offset(81, 81), 9, p);
+      _byHand(
+        c,
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(81, 81), radius: 9)),
+        p,
+      );
     case Dood.boat:
-      line([10, 58, 90, 58, 74, 84, 26, 84], true);
+      line([10, 58, 90, 58, 74, 84, 26, 84], true, true);
       line([50, 58, 50, 14, 80, 50, 50, 50]);
       line([42, 50, 42, 26, 22, 50, 42, 50]);
     case Dood.plane:
       line([8, 46, 92, 12, 62, 84, 44, 58], true);
       line([92, 12, 44, 58, 42, 82, 52, 68]);
     case Dood.kite:
-      line([58, 6, 86, 36, 48, 68, 34, 24], true);
+      line([58, 6, 86, 36, 48, 68, 34, 24], true, true);
       line([58, 6, 48, 68]);
       line([34, 24, 86, 36]);
       curve([48, 68, 40, 76, 52, 84, 40, 88, 28, 92, 28, 80, 14, 94]);
@@ -986,14 +1158,22 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
       curve([
         62, 12, 20, 14, 8, 56, 36, 78, 58, 94, 82, 84, 90, 64, //
         62, 76, 38, 48, 62, 12,
-      ]);
+      ], true);
     case Dood.sun:
-      c.drawCircle(const Offset(50, 50), 18, p);
+      _byHand(
+        c,
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(50, 50), radius: 18)),
+        p,
+      );
       for (var i = 0; i < 8; i++) {
         final a = i * math.pi / 4 + .15;
-        c.drawLine(
-          Offset(50 + 30 * math.cos(a), 50 + 30 * math.sin(a)),
-          Offset(50 + 43 * math.cos(a), 50 + 43 * math.sin(a)),
+        _byHand(
+          c,
+          Path()..addPolygon([
+            Offset(50 + 30 * math.cos(a), 50 + 30 * math.sin(a)),
+            Offset(50 + 43 * math.cos(a), 50 + 43 * math.sin(a)),
+          ], false),
           p,
         );
       }
@@ -1003,28 +1183,27 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
         (68.0, 30.0, .8),
         (52.0, 68.0, 1.15),
       ]) {
-        c.drawPath(
-          Path()
-            ..moveTo(x, y - 20 * r)
-            ..cubicTo(
-              x + 18 * r,
-              y + 4 * r,
-              x + 10 * r,
-              y + 16 * r,
-              x,
-              y + 16 * r,
-            )
-            ..cubicTo(
-              x - 10 * r,
-              y + 16 * r,
-              x - 18 * r,
-              y + 4 * r,
-              x,
-              y - 20 * r,
-            )
-            ..close(),
-          p,
-        );
+        final q = Path()
+          ..moveTo(x, y - 20 * r)
+          ..cubicTo(
+            x + 18 * r,
+            y + 4 * r,
+            x + 10 * r,
+            y + 16 * r,
+            x,
+            y + 16 * r,
+          )
+          ..cubicTo(
+            x - 10 * r,
+            y + 16 * r,
+            x - 18 * r,
+            y + 4 * r,
+            x,
+            y - 20 * r,
+          )
+          ..close();
+        if (r > 1) _scribble(c, q, p);
+        _byHand(c, q, p, twice: false);
       }
     case Dood.spiral:
       final q = Path()..moveTo(50, 50);
@@ -1032,7 +1211,7 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
         final a = i * .28, r = i * .68;
         q.lineTo(50 + r * math.cos(a), 50 + r * math.sin(a));
       }
-      c.drawPath(q, p);
+      _byHand(c, q, p);
     case Dood.duck:
       curve([
         20, 52, 24, 86, 78, 90, 86, 50, 74, 60, 60, 58, 54, 48, //
@@ -1044,12 +1223,18 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
     case Dood.blocks:
       line([12, 52, 46, 50, 48, 86, 14, 87], true);
       line([54, 50, 88, 53, 86, 88, 53, 86], true);
-      line([32, 14, 66, 12, 68, 46, 34, 47], true);
-      c.drawCircle(const Offset(50, 30), 6, p);
+      line([32, 14, 66, 12, 68, 46, 34, 47], true, true);
+      _byHand(
+        c,
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(50, 30), radius: 6)),
+        p,
+      );
       line([24, 76, 30, 60, 37, 76]);
       line([64, 70, 77, 70]);
     case Dood.balloon:
-      c.drawOval(_oval(52, 36, 24, 28), p);
+      _scribble(c, Path()..addOval(_oval(52, 36, 24, 28)), p);
+      _byHand(c, Path()..addOval(_oval(52, 36, 24, 28)), p);
       line([48, 70, 56, 70, 52, 63], true);
       curve([52, 70, 62, 80, 42, 86, 52, 98]);
       curve([60, 20, 66, 24, 68, 30, 68, 36]);

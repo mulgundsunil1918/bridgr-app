@@ -8,11 +8,14 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
+import '../domain/cycle.dart';
 import '../domain/growth.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'shared.dart';
+import 'keeps.dart';
+import 'learn.dart';
 
 class VaccinesPage extends StatelessWidget {
   const VaccinesPage(this.id, {super.key});
@@ -26,7 +29,7 @@ class VaccinesPage extends StatelessWidget {
     final passed = list.where((i) => !i.from.isAfter(s.now)).length;
     return Screen(
       home: '/f/today',
-      tone: ToneName.teal,
+      tone: ToneName.child,
       doodles: const [Dood.star, Dood.balloon, Dood.heart, Dood.spark],
       title: '${m.name}’s vaccines',
       top: Padding(
@@ -34,12 +37,12 @@ class VaccinesPage extends StatelessWidget {
         child: SpanHero(
           maxWidth: 300,
           progress: list.isEmpty ? 0 : done / list.length,
-          tone: c.tone(ToneName.teal),
+          tone: c.tone(ToneName.child),
           child: Column(
             children: [
               Text(
                 '$done of ${list.length}',
-                style: T.title.copyWith(fontSize: 34, color: c.ink),
+                style: T.title.copyWith(fontSize: 29.5, color: c.ink),
               ),
               Text(
                 done >= passed ? 'Up to date' : '${passed - done} to catch up',
@@ -96,7 +99,7 @@ class VaccinesPage extends StatelessWidget {
                 color: i.doneOn != null
                     ? c.action
                     : (i.stateAt(s.now) == PlanState.overdue
-                          ? c.coral
+                          ? c.danger
                           : c.faint),
               ),
               title: i.title,
@@ -106,6 +109,13 @@ class VaccinesPage extends StatelessWidget {
               go: true,
             ),
         ], indent: 62),
+        LearnMore([
+          'after-vaccine',
+          if (m.sex != Sex.boy &&
+              m.dob != null &&
+              daysBetween(m.dob!, s.now) > 3200)
+            'hpv',
+        ]),
       ],
     );
   }
@@ -131,7 +141,7 @@ class CardCopy extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 6),
       child: Panel(
-        tone: ToneName.amber,
+        tone: ToneName.child,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -239,7 +249,7 @@ class _GrowthPageState extends State<GrowthPage> {
         : Growth.z(kind, m.sex, Growth.months(m.dob!, last.at), last.value);
     return Screen(
       home: '/f/today',
-      tone: ToneName.blue,
+      tone: ToneName.child,
       art: Person(lookOf(m, s.now), width: 104),
       title: '${m.name}’s growth',
       bottom: Btn('Add a measurement', () => _add(context, m), icon: Ph.plus),
@@ -253,7 +263,7 @@ class _GrowthPageState extends State<GrowthPage> {
             padding: const EdgeInsets.only(top: 18),
             child: Note(
               'Choose girl or boy in ${m.name}’s details to see the growth lines.',
-              tone: ToneName.amber,
+              tone: ToneName.child,
             ),
           )
         else if (Growth.months(m.dob!, s.now) > 60)
@@ -272,7 +282,7 @@ class _GrowthPageState extends State<GrowthPage> {
                 if (last != null) ...[
                   Text(
                     '${last.value} $unit',
-                    style: T.title.copyWith(fontSize: 36, color: c.ink),
+                    style: T.title.copyWith(fontSize: 31.5, color: c.ink),
                   ),
                   Text(
                     'On ${When.full(last.at)}',
@@ -285,8 +295,8 @@ class _GrowthPageState extends State<GrowthPage> {
                       child: Tag(
                         Growth.inWords(z),
                         tone: z.abs() > 1.88079
-                            ? ToneName.coral
-                            : ToneName.teal,
+                            ? ToneName.alert
+                            : ToneName.child,
                       ),
                     ),
                   ],
@@ -345,6 +355,12 @@ class _GrowthPageState extends State<GrowthPage> {
               ]),
           ],
         ),
+        LearnMore(switch (Growth.months(m.dob!, s.now)) {
+          < 6 => ['enough-milk', 'play-baby'],
+          < 24 => ['solids', 'how-much'],
+          < 60 => ['how-much', 'fussy'],
+          _ => const [],
+        }),
         gap(14),
         Pad(
           child: Text(
@@ -505,19 +521,19 @@ class _GrowthPainter extends CustomPainter {
       final mo = span * i / 60;
       band.lineTo(x(mo), y(val(mo, -1.88079)));
     }
-    canvas.drawPath(band..close(), Paint()..color = c.blueTint);
+    canvas.drawPath(band..close(), Paint()..color = c.tealTint);
     for (final e in Growth.lines.entries) {
       canvas.drawPath(
         line(e.value),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = e.key == 50 ? 2 : 1
-          ..color = c.blue.withValues(alpha: e.key == 50 ? 1 : .55),
+          ..color = c.teal.withValues(alpha: e.key == 50 ? 1 : .55),
       );
       text(
         '${e.key}',
         Offset(size.width - r + 6, y(val(span, e.value))),
-        color: c.blueDeep,
+        color: c.tealDeep,
       );
     }
     final mine = [
@@ -537,7 +553,7 @@ class _GrowthPainter extends CustomPainter {
     }
     for (final o in mine) {
       canvas.drawCircle(o, 6, Paint()..color = c.ground);
-      canvas.drawCircle(o, 4.5, Paint()..color = c.coral);
+      canvas.drawCircle(o, 4.5, Paint()..color = c.ink);
     }
   }
 
@@ -567,7 +583,7 @@ class MilestonesPage extends StatelessWidget {
         .toList();
     return Screen(
       home: '/f/today',
-      tone: ToneName.amber,
+      tone: ToneName.child,
       art: Person(lookOf(m, s.now), width: 104),
       title: '${m.name}’s milestones',
       lead: 'Tick what you have seen. Children reach these at different times.',
@@ -576,7 +592,7 @@ class MilestonesPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 20),
             child: Panel(
-              tone: ToneName.amber,
+              tone: ToneName.child,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -622,9 +638,24 @@ class MilestonesPage extends StatelessWidget {
                             ),
                             title: x.text,
                             sub: x.area,
-                            onTap: () => context.act.change(
-                              () => on ? s.reached.remove(k) : s.reached.add(k),
-                            ),
+                            onTap: () {
+                              s.change(
+                                () =>
+                                    on ? s.reached.remove(k) : s.reached.add(k),
+                              );
+                              if (!on) {
+                                say(
+                                  context,
+                                  'Lovely. Keep the day too?',
+                                  undo: 'Add a photo',
+                                  onUndo: () {
+                                    if (context.mounted) {
+                                      addMoment(context, m, text: x.text);
+                                    }
+                                  },
+                                );
+                              }
+                            },
                           ),
                         ),
                       );
@@ -636,8 +667,9 @@ class MilestonesPage extends StatelessWidget {
         gap(20),
         const Note(
           'At any age, see a doctor soon if your child loses words or skills they had, or does not respond to sound.',
-          tone: ToneName.coral,
+          tone: ToneName.alert,
         ),
+        LearnMore(age < 12 ? ['play-baby', 'talking'] : ['talking', 'screens']),
         gap(14),
         Pad(
           child: Text(
@@ -669,7 +701,7 @@ class HealthPage extends StatelessWidget {
         bp.isNotEmpty && (bp.first.value >= 160 || bp.first.value2! >= 110);
     return Screen(
       home: '/f/today',
-      tone: ToneName.coral,
+      tone: ToneName.mother,
       doodles: const [Dood.heart, Dood.star, Dood.flower],
       title: tr('Your health'),
       lead: 'Readings you take at home, ready for your next visit.',
@@ -678,7 +710,7 @@ class HealthPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Panel(
-              tone: ToneName.coral,
+              tone: ToneName.alert,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -686,7 +718,7 @@ class HealthPage extends StatelessWidget {
                     severe
                         ? 'This reading is very high. Go to hospital now.'
                         : 'This reading is high',
-                    style: T.head.copyWith(color: c.coralDeep),
+                    style: T.head.copyWith(color: c.danger),
                   ),
                   gap(4),
                   Text(
@@ -712,7 +744,7 @@ class HealthPage extends StatelessWidget {
               Cell(
                 'Blood pressure',
                 icon: Ph.heartbeat,
-                tone: high ? ToneName.coral : ToneName.teal,
+                tone: high ? ToneName.alert : ToneName.mother,
                 value: '${bp.first.value.round()}/${bp.first.value2!.round()}',
                 sub: high ? 'High' : 'In range',
                 child: bp.length < 3
@@ -721,14 +753,14 @@ class HealthPage extends StatelessWidget {
                         height: 40,
                         child: Spark([
                           for (final x in bp.take(8).toList().reversed) x.value,
-                        ], tone: high ? ToneName.coral : ToneName.teal),
+                        ], tone: high ? ToneName.alert : ToneName.mother),
                       ),
               ),
             if (w.isNotEmpty)
               Cell(
                 'Weight',
                 icon: Ph.scales,
-                tone: ToneName.amber,
+                tone: ToneName.mother,
                 value: '${w.first.value} kg',
                 sub: w.length < 2
                     ? null
@@ -739,7 +771,7 @@ class HealthPage extends StatelessWidget {
                         height: 40,
                         child: Spark([
                           for (final x in w.take(8).toList().reversed) x.value,
-                        ], tone: ToneName.amber),
+                        ], tone: ToneName.mother),
                       ),
               ),
           ]),
@@ -763,8 +795,8 @@ class HealthPage extends StatelessWidget {
                     title: '${x.value.round()}/${x.value2!.round()}',
                     sub: When.near(x.at, s.now),
                     trail: x.value >= 140 || x.value2! >= 90
-                        ? const Tag('High', tone: ToneName.coral)
-                        : const Tag('In range', tone: ToneName.teal),
+                        ? const Tag('High', tone: ToneName.alert)
+                        : const Tag('In range', tone: ToneName.plain),
                   ),
               ]),
           ],
@@ -796,6 +828,13 @@ class HealthPage extends StatelessWidget {
                   ),
               ]),
           ],
+        ),
+        LearnMore(
+          m.isPregnant
+              ? const ['pressure', 'eating', 'exercise']
+              : (cyclic(m, s.now)
+                    ? const ['checks', 'low-blood']
+                    : const ['recovery']),
         ),
       ],
     );
@@ -941,7 +980,7 @@ class _MoodPageState extends State<MoodPage> {
       return Screen(
         home: '/f/today',
         width: 560,
-        tone: low ? ToneName.coral : ToneName.teal,
+        tone: low ? ToneName.mother : ToneName.mother,
         doodles: const [Dood.heart, Dood.flower, Dood.sun],
         title: low
             ? 'Please talk to someone soon'
@@ -952,7 +991,7 @@ class _MoodPageState extends State<MoodPage> {
         children: [
           if (low) ...[
             Item(
-              lead: const Glyph(Ph.phone, tone: ToneName.coral),
+              lead: const Glyph(Ph.phone, tone: ToneName.mother),
               title: 'Call Tele-MANAS, 14416',
               sub: 'Free, 24 hours, in Kannada, Hindi and English',
               go: true,
@@ -969,7 +1008,7 @@ class _MoodPageState extends State<MoodPage> {
           gap(16),
           const Note(
             'If you ever think of harming yourself or your baby, call 14416 or 112 now, and stay with someone you trust.',
-            tone: ToneName.coral,
+            tone: ToneName.alert,
             icon: Ph.heart,
           ),
           gap(20),
@@ -986,7 +1025,7 @@ class _MoodPageState extends State<MoodPage> {
     return Screen(
       home: '/f/today',
       width: 560,
-      tone: ToneName.blue,
+      tone: ToneName.mother,
       doodles: const [Dood.cloud, Dood.sun, Dood.heart, Dood.flower],
       title: 'How are you feeling?',
       lead: 'Over the last two weeks, how often have you had these?',
@@ -1029,10 +1068,11 @@ class _MoodPageState extends State<MoodPage> {
           ),
         Pad(
           child: Text(
-            'Only you see this, unless you share it. Questions: PHQ-2.',
+            'No doctor or Bridgr team member can open this. Questions: PHQ-2.',
             style: T.small.copyWith(color: c.faint),
           ),
         ),
+        const LearnMore(['mood', 'crying']),
       ],
     );
   }
@@ -1083,7 +1123,7 @@ class _ContractionsPageState extends State<ContractionsPage> {
     return Screen(
       home: '/f/today',
       width: 560,
-      tone: ToneName.coral,
+      tone: ToneName.mother,
       doodles: const [Dood.heart, Dood.cloud, Dood.star, Dood.feet],
       title: 'Contraction timer',
       top: Padding(
@@ -1092,7 +1132,7 @@ class _ContractionsPageState extends State<ContractionsPage> {
           progress: live == null
               ? 0
               : (s.now.difference(live.start).inSeconds / 60).clamp(0, 1),
-          tone: c.tone(ToneName.coral),
+          tone: c.tone(ToneName.mother),
           child: Column(
             children: [
               Text(
@@ -1102,7 +1142,7 @@ class _ContractionsPageState extends State<ContractionsPage> {
                           : clock(s.now.difference(done.first.start)))
                     : clock(s.now.difference(live.start)),
                 style: T.display.copyWith(
-                  fontSize: 54,
+                  fontSize: 47,
                   color: c.ink,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -1143,13 +1183,13 @@ class _ContractionsPageState extends State<ContractionsPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: Panel(
-              tone: ToneName.coral,
+              tone: ToneName.alert,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Time to go in',
-                    style: T.head.copyWith(color: c.coralDeep),
+                    style: T.head.copyWith(color: c.danger),
                   ),
                   gap(4),
                   Text(
@@ -1171,7 +1211,7 @@ class _ContractionsPageState extends State<ContractionsPage> {
           ),
         const Note(
           'Go in straight away for bleeding, green or brown water, or less movement, whatever the timer says.',
-          tone: ToneName.coral,
+          tone: ToneName.alert,
           icon: Ph.warning,
         ),
         if (done.isNotEmpty)
@@ -1210,6 +1250,7 @@ class _ContractionsPageState extends State<ContractionsPage> {
               ]),
             ],
           ),
+        const LearnMore(['labour', 'ready']),
       ],
     );
   }

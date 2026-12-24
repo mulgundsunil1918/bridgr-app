@@ -8,12 +8,14 @@ import '../design/kit.dart';
 import '../domain/cycle.dart';
 import '../domain/models.dart';
 import 'shared.dart';
+import '../domain/lessons.dart';
+import 'learn.dart';
 
 Color dayColor(Palette c, DayKind k) => switch (k) {
-  DayKind.period => c.coral,
-  DayKind.expected => c.coralBold,
-  DayKind.fertile => c.tealBold,
-  DayKind.peak => c.teal,
+  DayKind.period => c.ink,
+  DayKind.expected => c.ink.withValues(alpha: .4),
+  DayKind.fertile => c.amberBold,
+  DayKind.peak => c.amber,
   DayKind.plain => c.band,
 };
 
@@ -94,16 +96,10 @@ class CycleHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     final y = Cycle.of(s.measures, m, s.now);
-    final spots = Doodles(
-      const [
-        (Dood.flower, .04, .1),
-        (Dood.star, .97, .16),
-        (Dood.leaf, .96, .92),
-        (Dood.heart, .05, .9),
-      ],
-      color: c.surface.withValues(alpha: .85),
-      size: 34,
-    );
+    final spots = Doodles(const [
+      (Dood.flower, .04, .1),
+      (Dood.leaf, .96, .92),
+    ], size: 34);
     if (!y.known) {
       return Stack(
         children: [
@@ -111,10 +107,10 @@ class CycleHero extends StatelessWidget {
           Positioned(
             right: -8,
             bottom: 0,
-            child: Person(lookOf(m, s.now), width: 190),
+            child: Person(lookOf(m, s.now), width: 158),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(gutter, 26, 150, 34),
+            padding: const EdgeInsets.fromLTRB(gutter, 14, 130, 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -147,11 +143,11 @@ class CycleHero extends StatelessWidget {
           children: [
             Positioned.fill(child: spots),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
               child: Center(
                 child: CycleRing(
                   y,
-                  size: 262,
+                  size: 206,
                   child: _RingWords(y, s.now, over: 'Hello ${m.name}'),
                 ),
               ),
@@ -180,7 +176,7 @@ class _RingWords extends StatelessWidget {
         ),
         Text(
           'Day ${y.today}',
-          style: T.display.copyWith(fontSize: 46, height: 1.1, color: c.ink),
+          style: T.display.copyWith(fontSize: 40, height: 1.1, color: c.ink),
         ),
         Text(
           cycleLine(y, now),
@@ -307,7 +303,7 @@ class _PeriodPageState extends State<PeriodPage> {
     if (m == null) {
       return Screen(
         home: '/f/tools',
-        tone: ToneName.amber,
+        tone: ToneName.cycle,
         title: 'Period tracker',
         doodles: const [Dood.flower, Dood.star],
         children: [
@@ -324,7 +320,7 @@ class _PeriodPageState extends State<PeriodPage> {
     if (m.isPregnant) {
       return Screen(
         home: '/f/tools',
-        tone: ToneName.amber,
+        tone: ToneName.cycle,
         title: 'Period tracker',
         doodles: const [Dood.flower, Dood.star],
         children: [
@@ -344,7 +340,7 @@ class _PeriodPageState extends State<PeriodPage> {
     return Screen(
       home: '/f/tools',
       width: 960,
-      tone: ToneName.amber,
+      tone: ToneName.cycle,
       title: 'Period tracker',
       doodles: const [Dood.flower, Dood.star],
       bottom: Row(
@@ -364,7 +360,7 @@ class _PeriodPageState extends State<PeriodPage> {
             padding: EdgeInsets.only(bottom: 12),
             child: Note(
               'Periods can take months to come back after a birth, longer if you breastfeed. You can get pregnant before the first one.',
-              tone: ToneName.amber,
+              tone: ToneName.cycle,
             ),
           ),
         if (!y.known)
@@ -408,7 +404,7 @@ class _PeriodPageState extends State<PeriodPage> {
               gap(10),
               if (y.flags.isNotEmpty) ...[
                 Panel(
-                  tone: ToneName.coral,
+                  tone: ToneName.cycle,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -439,6 +435,12 @@ class _PeriodPageState extends State<PeriodPage> {
               _Past(m, y),
             ],
           ),
+        LearnMore([
+          ...lessonsFor(s, m).where((l) => l.cond != null).map((l) => l.id),
+          'normal-period',
+          'pads',
+          'irregular',
+        ]),
         gap(12),
         const Note(
           'Private. Doctors never see this, even when you share your records with them.',
@@ -466,7 +468,7 @@ class _Late extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Tile(
-        color: c.coralBold,
+        color: c.amberBold,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -563,17 +565,17 @@ class _Answer extends StatelessWidget {
     );
     Text head(String x) => Text(x, style: T.label.copyWith(color: c.ink));
     Text big(String x) =>
-        Text(x, style: T.title.copyWith(fontSize: 27, color: c.ink));
+        Text(x, style: T.title.copyWith(fontSize: 23.5, color: c.ink));
     Text small(String x) => Text(x, style: T.small.copyWith(color: c.ink));
     return switch (y.goal) {
-      CycleGoal.track => box(ToneName.teal, Dood.leaf, [
+      CycleGoal.track => box(ToneName.cycle, Dood.leaf, [
         head('Next period'),
         big('Around ${When.near(y.next, now)}'),
         gap(12),
         head('Fertile days'),
         big(range(y.fertileNext)),
       ]),
-      CycleGoal.baby => box(ToneName.teal, Dood.feet, [
+      CycleGoal.baby => box(ToneName.cycle, Dood.feet, [
         head(y.fertileNow ? 'Now is a good time' : 'Best days to try'),
         big(range(y.fertileNext)),
         gap(4),
@@ -619,7 +621,7 @@ class LowerDays extends StatelessWidget {
     return Column(
       children: [
         Tile(
-          color: c.tone(ok && !risky ? ToneName.blue : ToneName.coral).bold,
+          color: c.tone(ok && !risky ? ToneName.cycle : ToneName.cycle).bold,
           doodle: Dood.cloud,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -627,7 +629,7 @@ class LowerDays extends StatelessWidget {
               if (ok) ...[
                 Text(
                   risky ? 'Higher chance today' : 'Lower chance today',
-                  style: T.title.copyWith(fontSize: 27, color: c.ink),
+                  style: T.title.copyWith(fontSize: 23.5, color: c.ink),
                 ),
                 gap(6),
                 p(
@@ -650,7 +652,7 @@ class LowerDays extends StatelessWidget {
         ),
         gap(10),
         Panel(
-          tone: ToneName.amber,
+          tone: ToneName.plain,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -833,7 +835,7 @@ class _Day extends StatelessWidget {
                   context,
                 ).clamp(maxScaleFactor: 1.3),
                 style: T.strong.copyWith(
-                  fontSize: 15.5,
+                  fontSize: 13.5,
                   height: 1,
                   color: k == DayKind.period || k == DayKind.peak
                       ? c.ground
@@ -935,7 +937,7 @@ class _Past extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
                             widthFactor: b == 0 ? .01 : math.min(1, b / n),
-                            child: Container(color: c.coral),
+                            child: Container(color: c.ink),
                           ),
                         ),
                       ),

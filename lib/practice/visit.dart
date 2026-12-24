@@ -137,13 +137,13 @@ class _VisitPageState extends State<VisitPage> {
         ],
         if (b.visitNote.isNotEmpty) ...[
           Panel(
-            tone: ToneName.teal,
+            tone: ToneName.care,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Notes sent to the family',
-                  style: T.label.copyWith(color: c.tealDeep),
+                  style: T.label.copyWith(color: c.blueDeep),
                 ),
                 gap(4),
                 SelectableText(
@@ -172,13 +172,64 @@ class _VisitPageState extends State<VisitPage> {
               ),
               FactRow(
                 Ph.wallet,
-                '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : 'collect at the visit')}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
+                '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : (b.told ? 'they say it is paid' : 'collect at the visit'))}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
               ),
               if (f != null && f.phone.isNotEmpty)
                 FactRow(Ph.phone, '+91 ${f.phone}'),
             ],
           ),
         ),
+        if ((b.told && !b.paid && b.status.isOpen) || b.owed)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Panel(
+              tone: ToneName.care,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    b.owed
+                        ? 'Please send ${money(b.total)} back'
+                        : 'Did ${money(b.total)} reach you?',
+                    style: T.strong.copyWith(color: c.ink),
+                  ),
+                  gap(4),
+                  Text(
+                    b.owed
+                        ? 'This visit was cancelled after the family paid you. Return it from your own UPI app or in cash.'
+                        : 'The family says they paid by UPI. Look in your own UPI or bank app, not at a screenshot.',
+                    style: T.small.copyWith(color: c.ink),
+                  ),
+                  gap(12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: b.owed
+                        ? [
+                            Btn(
+                              'I have sent it back',
+                              () => context.act.sentBack(b),
+                              small: true,
+                            ),
+                          ]
+                        : [
+                            Btn(
+                              'Money received',
+                              () => context.act.gotMoney(b),
+                              small: true,
+                            ),
+                            Btn(
+                              'It has not arrived',
+                              () => context.act.noMoney(b),
+                              small: true,
+                              second: true,
+                            ),
+                          ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (m != null && f != null) SharedRecords(f, m),
         gap(20),
         Pad(
@@ -224,7 +275,7 @@ class _VisitPageState extends State<VisitPage> {
                       context,
                       title: 'Cancel this visit?',
                       text:
-                          'The family is told straight away${b.paid ? ' and gets a full refund' : ''}.',
+                          'The family is told straight away.${b.paid || b.told ? ' They get their money back in full.' : ''}',
                       yes: 'Cancel visit',
                       no: 'Keep it',
                       danger: true,
@@ -297,7 +348,7 @@ class _VisitPageState extends State<VisitPage> {
             'Reason, for the family',
             Input(why, label: 'Reason', lines: 2),
           ),
-          Text('To', style: T.label.copyWith(fontSize: 15, color: ctx.c.ink)),
+          Text('To', style: T.label.copyWith(fontSize: 13, color: ctx.c.ink)),
           for (final p in list)
             Item(
               title: p.name,

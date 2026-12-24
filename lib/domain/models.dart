@@ -225,6 +225,7 @@ class Provider {
     this.about = '',
     this.place = '',
     this.phone = '',
+    this.upi = '',
     this.clinicId,
     this.status = Verification.draft,
     this.reviewNote = '',
@@ -242,6 +243,9 @@ class Provider {
   final String id;
   String name, specialty, city, area, qualification, registration, about, place;
   String phone;
+
+  /// Where families pay this provider directly, like `clinic@bank`.
+  String upi;
   final ProviderKind kind;
   int years;
   String? clinicId;
@@ -277,6 +281,7 @@ class Provider {
     'about': about,
     'place': place,
     'phone': phone,
+    'upi': upi,
     'clinicId': clinicId,
     'status': status.name,
     'reviewNote': reviewNote,
@@ -300,6 +305,7 @@ class Provider {
     about: j['about'] ?? '',
     place: j['place'] ?? '',
     phone: j['phone'] ?? '',
+    upi: j['upi'] ?? '',
     clinicId: j['clinicId'],
     status: _e(Verification.values, j['status']),
     reviewNote: j['reviewNote'] ?? '',
@@ -366,6 +372,8 @@ class Booking {
     this.pay = PayWith.atVisit,
     this.paid = false,
     this.refunded = false,
+    this.told = false,
+    this.owed = false,
     this.address = '',
     this.reason = '',
     this.planItem,
@@ -386,6 +394,13 @@ class Booking {
   BookingStatus status;
   PayWith pay;
   bool paid, refunded;
+
+  /// The family says the money was sent; the provider has not confirmed yet.
+  bool told;
+
+  /// Paid straight to the provider, then cancelled in time: the provider
+  /// still has to send it back.
+  bool owed;
   String address, reason, visitNote;
   String? planItem;
 
@@ -415,6 +430,8 @@ class Booking {
     'pay': pay.name,
     'paid': paid,
     'refunded': refunded,
+    'told': told,
+    'owed': owed,
     'address': address,
     'reason': reason,
     'planItem': planItem,
@@ -437,6 +454,8 @@ class Booking {
     pay: _e(PayWith.values, j['pay']),
     paid: j['paid'],
     refunded: j['refunded'] ?? false,
+    told: j['told'] ?? false,
+    owed: j['owed'] ?? false,
     address: j['address'] ?? '',
     reason: j['reason'] ?? '',
     planItem: j['planItem'],
@@ -658,7 +677,8 @@ class Measure {
   String id = '';
 
   /// weight, length, head, bp, mumWeight, mood, period (first day, days of
-  /// bleeding), cycle (usual length, goal)
+  /// bleeding), cycle (usual length, goal), sign (which one, from [Sign]),
+  /// water (glasses), strip (ovulation test, 1 or 0), loss
   final String memberId, kind;
   final DateTime at;
   final double value;
@@ -680,7 +700,15 @@ class Measure {
 }
 
 /// Never part of what a provider can open, even when records are shared.
-const privateKinds = {'mood', 'period', 'cycle'};
+const privateKinds = {
+  'mood',
+  'period',
+  'cycle',
+  'sign',
+  'water',
+  'strip',
+  'loss',
+};
 
 enum DiaryKind { feed, sleep, nappy, contraction }
 
@@ -712,6 +740,78 @@ class DiaryEntry {
     _d(j['s'])!,
     _d(j['e']),
     j['d'],
+  );
+}
+
+/// Small things a family keeps: a question for the doctor, a line on the
+/// hospital-bag list, a wish for the birth, a first step, a tooth, a job
+/// someone can take on. Only the family ever sees them.
+enum KeepKind {
+  ask,
+  bag,
+  wish,
+  moment,
+  tooth,
+  task,
+
+  /// A line or a photo for a baby not born yet.
+  letter,
+
+  /// A name on the shortlist.
+  name,
+
+  /// A first food; `who` holds how it went.
+  food,
+
+  /// A medicine that was given; `who` holds by whom.
+  medicine,
+
+  /// Money to keep ready; `who` holds the amount in rupees.
+  cost,
+}
+
+class Keep {
+  Keep(
+    this.id,
+    this.familyId,
+    this.memberId,
+    this.kind,
+    this.text,
+    this.at, {
+    this.done = false,
+    this.who = '',
+    this.image,
+  });
+  final String id, familyId, memberId;
+  final KeepKind kind;
+  final String text;
+  final DateTime at;
+  bool done;
+
+  /// Who has offered to do it.
+  String who;
+  final String? image;
+  Json toJson() => {
+    'id': id,
+    'f': familyId,
+    'm': memberId,
+    'k': kind.name,
+    't': text,
+    'at': at.toIso8601String(),
+    'done': done,
+    'who': who,
+    'image': image,
+  };
+  static Keep of(Json j) => Keep(
+    j['id'],
+    j['f'],
+    j['m'],
+    _e(KeepKind.values, j['k']),
+    j['t'],
+    _d(j['at'])!,
+    done: j['done'] ?? false,
+    who: j['who'] ?? '',
+    image: j['image'],
   );
 }
 

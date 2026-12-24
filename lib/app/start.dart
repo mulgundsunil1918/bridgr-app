@@ -18,7 +18,7 @@ class _Steps extends StatelessWidget {
     required this.next,
     required this.onNext,
     required this.onBack,
-    this.tone = ToneName.teal,
+    this.tone = ToneName.plain,
   });
   final int step, of;
   final String title, next;
@@ -95,7 +95,7 @@ class _Choice extends StatelessWidget {
         child: Material(
           color: on ? c.tone(tone).bold : c.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(20),
             side: BorderSide(color: on ? c.ink : c.surface, width: 2.5),
           ),
           clipBehavior: Clip.antiAlias,
@@ -114,7 +114,11 @@ class _Choice extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: switch (icon) {
-                      final Dood d => Doodle(d, size: 38, color: c.ink),
+                      final Dood d => Doodle(
+                        d,
+                        size: 38,
+                        color: c.ink.withValues(alpha: .7),
+                      ),
                       final Object i => Icon(
                         i as IconData,
                         size: 28,
@@ -191,7 +195,7 @@ class _StartFamilyState extends State<StartFamily> {
       0 => _Steps(
         step: 0,
         of: 3,
-        tone: ToneName.amber,
+        tone: ToneName.plain,
         title: 'Who are we looking after?',
         lead: 'Choose all that apply. You can add more people later.',
         next: tr('Continue'),
@@ -204,7 +208,7 @@ class _StartFamilyState extends State<StartFamily> {
             'I’m pregnant',
             'Visits, scans and tests, week by week',
             Dood.balloon,
-            ToneName.teal,
+            ToneName.mother,
             pregnant,
             () => setState(() => (pregnant = !pregnant, cycle = false)),
           ),
@@ -212,7 +216,7 @@ class _StartFamilyState extends State<StartFamily> {
             'Myself: periods and women’s health',
             'Track periods, plan a baby, or avoid one',
             Dood.flower,
-            ToneName.coral,
+            ToneName.cycle,
             cycle,
             () => setState(() => (cycle = !cycle, pregnant = false)),
           ),
@@ -220,7 +224,7 @@ class _StartFamilyState extends State<StartFamily> {
             'I have a child',
             'From a newborn to a teenager',
             Dood.duck,
-            ToneName.amber,
+            ToneName.child,
             child,
             () => setState(() => child = !child),
           ),
@@ -277,7 +281,7 @@ class _StartFamilyState extends State<StartFamily> {
                 padding: const EdgeInsets.only(bottom: 24),
                 child: Text(
                   'You are ${count(Pregnancy.weeksAt(edd!, now), 'week')} pregnant${byPeriod ? ', due around ${When.full(edd!)}' : ''}.',
-                  style: T.strong.copyWith(color: c.tealDeep),
+                  style: T.strong.copyWith(color: c.ink),
                 ),
               ),
           ],
@@ -481,7 +485,7 @@ class _StartProviderState extends State<StartProvider> {
     final of = sells ? 3 : 4;
     if (step == 0) {
       return _Steps(
-        tone: ToneName.coral,
+        tone: ToneName.care,
         step: 0,
         of: of,
         title: 'What do you offer?',
@@ -520,7 +524,7 @@ class _StartProviderState extends State<StartProvider> {
     };
     if (step == 1) {
       return _Steps(
-        tone: ToneName.coral,
+        tone: ToneName.care,
         step: 1,
         of: of,
         title: kind == ProviderKind.person
@@ -562,7 +566,7 @@ class _StartProviderState extends State<StartProvider> {
     }
     if (step == 2) {
       return _Steps(
-        tone: ToneName.coral,
+        tone: ToneName.care,
         step: 2,
         of: of,
         title: 'Where do you work?',
@@ -606,7 +610,7 @@ class _StartProviderState extends State<StartProvider> {
     }
     final p = int.tryParse(price.text) ?? 0;
     return _Steps(
-      tone: ToneName.coral,
+      tone: ToneName.care,
       step: 3,
       of: 4,
       title: 'Your first service',

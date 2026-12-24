@@ -44,7 +44,7 @@ void main() {
     await tap(t, find.text('Kavya and Aarav'));
     expect(find.text('25 weeks'), findsOneWidget);
 
-    await tap(t, find.text('Care'));
+    await tap(t, find.text('Doctors'));
     await tap(t, find.text('Pregnancy doctor'));
     await tap(t, find.text('Dr. Ananya Kulkarni'));
     await tap(t, find.widgetWithText(Btn, 'Book'));
@@ -189,6 +189,33 @@ void main() {
     }
     await tap(t, find.text('Approve'));
     expect(s.search().any((p) => p.id == id), isTrue);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('text size and dark mode change at once and are kept', (t) async {
+    final s = fresh()..enterFamily('f1');
+    await t.pumpWidget(BridgrApp(s, at: '/f/settings'));
+    await t.pump(const Duration(seconds: 1));
+    double tall() => t.getSize(find.text('Privacy').first).height;
+    final before = tall();
+    await t.tap(find.byKey(const ValueKey('text-5')));
+    await t.pump(const Duration(seconds: 1));
+    expect(s.textSize, 5);
+    expect(tall(), greaterThan(before * 1.3));
+    await t.ensureVisible(find.text('Dark'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Dark'));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    final at = t.element(find.text('Dark'));
+    expect(Theme.of(at).brightness, Brightness.dark);
+
+    final again = fresh()..fromJson(s.toJson());
+    expect((again.textSize, again.shade), (5, 'dark'));
+    // Someone who had the old night switch on stays in the dark.
+    again.fromJson({...s.toJson(), 'shade': null, 'dusk': true});
+    expect(again.shade, 'dark');
+    await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));
   });
 }

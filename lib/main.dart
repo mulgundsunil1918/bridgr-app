@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'package:provider/provider.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/l10n.dart';
+import 'app/nudges.dart';
 import 'app/router.dart';
 import 'app/scope.dart';
 import 'app/session.dart';
@@ -55,11 +57,13 @@ class _BridgrAppState extends State<BridgrApp> {
     _use(widget.at);
     _session.addListener(_swap);
     widget.account?.addListener(_tell);
+    Nudges.it.onOpen = (route) => _router.push(route);
   }
 
   void _use(String? at) {
     _store = _session.store;
     _router = buildRouter(_store, at);
+    if (Nudges.possible) unawaited(Nudges.it.follow(_store));
   }
 
   void _swap() {
@@ -90,6 +94,16 @@ class _BridgrAppState extends State<BridgrApp> {
     super.dispose();
   }
 
+  /// The chosen size times the phone's own, but choosing larger here never
+  /// pushes past what the screens can hold.
+  TextScaler _words(BuildContext context, int size) {
+    final phone = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final k = textSizes[size];
+    return TextScaler.linear(
+      k > 1 ? math.max(phone, math.min(phone * k, 1.8)) : phone * k,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [
@@ -107,24 +121,36 @@ class _BridgrAppState extends State<BridgrApp> {
           scaffoldMessengerKey: _bar,
           theme: buildTheme(Palette.day, Brightness.light),
           darkTheme: buildTheme(Palette.dusk, Brightness.dark),
-          themeMode: s.dusk ? ThemeMode.dark : ThemeMode.light,
+          themeMode: switch (s.shade) {
+            'dark' => ThemeMode.dark,
+            'auto' => ThemeMode.system,
+            _ => ThemeMode.light,
+          },
           routerConfig: _router,
           // The page runs behind the phone's own bars, in the page's colours.
-          builder: (_, page) => AnnotatedRegion(
-            value:
-                (s.dusk
-                        ? SystemUiOverlayStyle.light
-                        : SystemUiOverlayStyle.dark)
-                    .copyWith(
-                      statusBarColor: Colors.transparent,
-                      systemNavigationBarColor: Colors.transparent,
-                      systemNavigationBarIconBrightness: s.dusk
-                          ? Brightness.light
-                          : Brightness.dark,
-                      systemNavigationBarContrastEnforced: false,
-                    ),
-            child: page!,
-          ),
+          builder: (context, page) {
+            final dark = Theme.of(context).brightness == Brightness.dark;
+            return AnnotatedRegion(
+              value:
+                  (dark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(
+                        statusBarColor: Colors.transparent,
+                        systemNavigationBarColor: Colors.transparent,
+                        systemNavigationBarIconBrightness: dark
+                            ? Brightness.light
+                            : Brightness.dark,
+                        systemNavigationBarContrastEnforced: false,
+                      ),
+              child: MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: _words(context, s.textSize)),
+                child: page!,
+              ),
+            );
+          },
         );
       },
     ),

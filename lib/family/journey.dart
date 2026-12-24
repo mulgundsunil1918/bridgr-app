@@ -7,9 +7,11 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/cycle.dart';
+import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import 'cycle.dart';
+import 'learn.dart';
 import 'shared.dart';
 
 /// One place on the road.
@@ -80,14 +82,23 @@ class _JourneyPageState extends State<JourneyPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(gutter, 4, 20, 12),
+                        padding: const EdgeInsets.fromLTRB(12, 0, 20, 12),
                         child: Row(
                           children: [
+                            IconAct(
+                              Ph.arrowLeft,
+                              'Back',
+                              () => context.canPop()
+                                  ? context.pop()
+                                  : context.go('/f/today'),
+                              round: true,
+                            ),
+                            gap(12),
                             Expanded(
                               child: Semantics(
                                 header: true,
                                 child: Text(
-                                  '${m.name}’s ${tr('Journey').toLowerCase()}',
+                                  '${m.name}’s full plan',
                                   style: T.title.copyWith(color: c.ink),
                                 ),
                               ),
@@ -95,7 +106,6 @@ class _JourneyPageState extends State<JourneyPage> {
                             Doodle(
                               cyclic(m, now) ? Dood.flower : Dood.kite,
                               size: 38,
-                              color: c.surface,
                               turn: .15,
                             ),
                           ],
@@ -169,7 +179,7 @@ class _JourneyPageState extends State<JourneyPage> {
                                 child: Text(
                                   'Back to now',
                                   style: T.label.copyWith(
-                                    fontSize: 15,
+                                    fontSize: 13,
                                     color: c.surface,
                                   ),
                                 ),
@@ -256,7 +266,7 @@ class _JourneyPageState extends State<JourneyPage> {
             addDays(y.starts[i], (y.bleeds[i] > 0 ? y.bleeds[i] : y.bleed) - 1),
           ),
           PlanState.done,
-          ('Behind you', ToneName.coral),
+          ('Behind you', ToneName.cycle),
           Ph.drop,
           open,
         ),
@@ -267,7 +277,7 @@ class _JourneyPageState extends State<JourneyPage> {
               'Fertile days',
               span(y.fertile(k).$1, y.fertile(k).$2),
               k == 0 && y.fertileNow ? PlanState.now : PlanState.later,
-              ('Ahead', ToneName.teal),
+              ('Ahead', ToneName.cycle),
               Ph.leaf,
               open,
             ),
@@ -275,7 +285,7 @@ class _JourneyPageState extends State<JourneyPage> {
             'Period expected',
             'Around ${When.date(addDays(y.last!, y.length * (k + 1)))}',
             PlanState.later,
-            ('Ahead', ToneName.teal),
+            ('Ahead', ToneName.cycle),
             Ph.drop,
             open,
           ),
@@ -285,7 +295,7 @@ class _JourneyPageState extends State<JourneyPage> {
           'Waiting for your next period',
           'Tap to add it when it starts',
           PlanState.now,
-          ('Now', ToneName.amber),
+          ('Now', ToneName.cycle),
           Ph.drop,
           open,
         ),
@@ -344,12 +354,7 @@ class _Road extends StatelessWidget {
                   child: Doodle(
                     _scenery[(i * 3 + m.name.length) % _scenery.length],
                     size: 34,
-                    pen: 5.5,
                     turn: i % 4 < 2 ? -.12 : .14,
-                    color: c
-                        .tone(stops[i].stage.$2)
-                        .mark
-                        .withValues(alpha: .55),
                   ),
                 ),
               for (final (i, (name, tone)) in lands)
@@ -414,7 +419,7 @@ class _StopRow extends StatelessWidget {
               width: here ? 4 : 3.5,
               color: here
                   ? c.ink
-                  : (missed ? c.coral : (done ? c.surface : t.mark)),
+                  : (missed ? c.danger : (done ? c.surface : t.mark)),
             ),
           ),
           child: here
@@ -446,14 +451,14 @@ class _StopRow extends StatelessWidget {
                   if (here)
                     Text(
                       'You are here',
-                      style: T.label.copyWith(fontSize: 13, color: c.amberBold),
+                      style: T.label.copyWith(fontSize: 12, color: c.plainBold),
                     ),
                   Text(
                     x.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: T.strong.copyWith(
-                      fontSize: 16,
+                      fontSize: 14,
                       height: 1.2,
                       color: ink,
                     ),
@@ -464,9 +469,9 @@ class _StopRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: T.small.copyWith(
-                      fontSize: 14,
+                      fontSize: 12,
                       height: 1.22,
-                      color: here ? c.surface : (missed ? c.coralDeep : c.soft),
+                      color: here ? c.surface : (missed ? c.danger : c.soft),
                     ),
                   ),
                 ],
@@ -552,7 +557,7 @@ class _WeekPageState extends State<WeekPage> {
     final edd = s.family.mother?.edd;
     return Screen(
       home: '/f/today',
-      tone: ToneName.coral,
+      tone: ToneName.mother,
       title: 'Week $w',
       lead: edd == null
           ? 'Part ${Pregnancy.trimester(w)} of 3'
@@ -560,7 +565,7 @@ class _WeekPageState extends State<WeekPage> {
       doodles: const [Dood.heart, Dood.star, Dood.cloud],
       top: Padding(
         padding: const EdgeInsets.only(bottom: 18),
-        child: Center(child: Womb(w, size: 250, tone: c.tone(ToneName.coral))),
+        child: Center(child: Womb(w, size: 250, tone: c.tone(ToneName.mother))),
       ),
       bottom: Row(
         children: [
@@ -589,7 +594,7 @@ class _WeekPageState extends State<WeekPage> {
             children: [
               Text(
                 'About the size of ${n.like}',
-                style: T.head.copyWith(fontSize: 22, color: c.ink),
+                style: T.head.copyWith(fontSize: 19, color: c.ink),
               ),
               if (size != null) ...[
                 gap(4),
@@ -606,14 +611,14 @@ class _WeekPageState extends State<WeekPage> {
           Cell(
             'Your baby',
             icon: Ph.baby,
-            tone: ToneName.teal,
+            tone: ToneName.mother,
             doodle: Dood.feet,
             child: Text(n.baby, style: T.body.copyWith(color: c.ink)),
           ),
           Cell(
             'You',
             icon: Ph.heart,
-            tone: ToneName.amber,
+            tone: ToneName.plain,
             doodle: Dood.flower,
             child: Text(n.you, style: T.body.copyWith(color: c.ink)),
           ),
@@ -625,6 +630,15 @@ class _WeekPageState extends State<WeekPage> {
             style: T.small.copyWith(color: c.faint),
           ),
         ),
+        LearnMore([
+          for (final l in lessons)
+            if (l.stage == 'pregnancy' &&
+                l.from != null &&
+                l.cond == null &&
+                w >= l.from! &&
+                w <= l.to!)
+              l.id,
+        ]),
       ],
     );
   }
@@ -657,7 +671,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
     return Screen(
       home: '/f/journey',
       width: 560,
-      tone: ToneName.teal,
+      tone: ToneName.child,
       art: const Swaddle(size: 136),
       title: 'Hello, little one',
       lead:

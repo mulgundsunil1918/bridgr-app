@@ -3,26 +3,20 @@ import 'package:flutter/material.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
+import '../domain/cycle.dart';
 import '../domain/models.dart';
 
-/// A woman whose days turn around her own cycle: not pregnant, and past the
-/// first three months after a birth.
-bool cyclic(Member m, DateTime now) =>
-    !m.isChild &&
-    !m.isPregnant &&
-    (m.birthDate == null || daysBetween(m.birthDate!, now) > 84);
-
 ToneName stageTone(Stage s) => switch (s) {
-  Stage.pregnancy => ToneName.coral,
-  Stage.birth => ToneName.teal,
-  Stage.newborn => ToneName.amber,
-  Stage.childhood => ToneName.blue,
-  Stage.development => ToneName.teal,
+  Stage.pregnancy => ToneName.mother,
+  Stage.birth => ToneName.mother,
+  Stage.newborn => ToneName.child,
+  Stage.childhood => ToneName.child,
+  Stage.development => ToneName.child,
 };
 
 /// The colour a person carries through the app.
 ToneName toneOf(Member m, DateTime now) =>
-    cyclic(m, now) ? ToneName.amber : stageTone(CarePlan.stageOf(m, now));
+    cyclic(m, now) ? ToneName.cycle : stageTone(CarePlan.stageOf(m, now));
 
 const _tops = [
   Color(0xFF1E9C8B),

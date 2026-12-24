@@ -22,7 +22,8 @@ class Session extends ChangeNotifier {
     to.change(() {
       to
         ..lang = from.lang
-        ..dusk = from.dusk
+        ..shade = from.shade
+        ..textSize = from.textSize
         ..role = Role.none;
     });
     notifyListeners();

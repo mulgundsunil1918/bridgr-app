@@ -30,7 +30,7 @@ const needs = <Need>[
     'Obstetrician & gynaecologist',
     'Pregnancy and women’s health',
     Ph.heartbeat,
-    ToneName.teal,
+    ToneName.care,
     'Doctors',
     'Pregnancy doctor',
   ),
@@ -39,7 +39,7 @@ const needs = <Need>[
     'Paediatrician',
     'Children from birth to 18',
     Ph.baby,
-    ToneName.amber,
+    ToneName.care,
     'Doctors',
     'Child doctor',
   ),
@@ -48,7 +48,7 @@ const needs = <Need>[
     'Neonatologist',
     'Early or unwell newborns',
     Ph.babyCarriage,
-    ToneName.coral,
+    ToneName.care,
     'Doctors',
     'Newborn expert',
   ),
@@ -57,7 +57,7 @@ const needs = <Need>[
     'Children’s specialist',
     'Heart, brain, kidneys and more',
     _i,
-    ToneName.blue,
+    ToneName.care,
     'Doctors',
     'Child specialist',
   ),
@@ -66,7 +66,7 @@ const needs = <Need>[
     'Lactation consultant',
     'Breastfeeding help',
     Ph.drop,
-    ToneName.coral,
+    ToneName.care,
     'Support',
     'Breast-feeding',
   ),
@@ -75,7 +75,7 @@ const needs = <Need>[
     'Nutritionist',
     'Eating well, starting solids',
     Ph.carrot,
-    ToneName.teal,
+    ToneName.care,
     'Support',
     'Food & diet',
   ),
@@ -84,7 +84,7 @@ const needs = <Need>[
     'Physiotherapist',
     'Back, pelvic floor, movement',
     Ph.personArmsSpread,
-    ToneName.blue,
+    ToneName.care,
     'Support',
     'Physio',
   ),
@@ -93,7 +93,7 @@ const needs = <Need>[
     'Nurse or midwife',
     'Care at home after birth',
     Ph.firstAidKit,
-    ToneName.coral,
+    ToneName.care,
     'Support',
     'Nurse at home',
   ),
@@ -102,7 +102,7 @@ const needs = <Need>[
     'Speech & occupational therapist',
     'Talking, playing, learning',
     Ph.puzzlePiece,
-    ToneName.amber,
+    ToneName.care,
     'Support',
     'Speech & play',
   ),
@@ -111,7 +111,7 @@ const needs = <Need>[
     'Psychologist & counsellor',
     'Your mood, or your child’s',
     Ph.chatsCircle,
-    ToneName.teal,
+    ToneName.care,
     'Support',
     'Someone to talk to',
   ),
@@ -120,7 +120,7 @@ const needs = <Need>[
     'Blood & urine tests',
     'Sample collected at home',
     Ph.testTube,
-    ToneName.blue,
+    ToneName.care,
     'Tests & services',
     'Blood tests',
   ),
@@ -129,7 +129,7 @@ const needs = <Need>[
     'Pregnancy scans',
     'Registered ultrasound centres',
     Ph.waveform,
-    ToneName.teal,
+    ToneName.care,
     'Tests & services',
     'Scans',
   ),
@@ -138,7 +138,7 @@ const needs = <Need>[
     'Vaccination',
     'At a clinic or at home',
     Ph.syringe,
-    ToneName.amber,
+    ToneName.care,
     'Tests & services',
     'Vaccines',
   ),
@@ -147,7 +147,7 @@ const needs = <Need>[
     'Hearing tests',
     'Newborns and children',
     Ph.ear,
-    ToneName.blue,
+    ToneName.care,
     'Tests & services',
     'Hearing test',
   ),
@@ -156,7 +156,7 @@ const needs = <Need>[
     'Mother & baby shop',
     'Everyday essentials',
     Ph.shoppingBag,
-    ToneName.coral,
+    ToneName.care,
     'Shop',
     'Shop',
   ),
@@ -165,7 +165,7 @@ const needs = <Need>[
     'Clinic or hospital',
     'A team in one place',
     Ph.hospital,
-    ToneName.blue,
+    ToneName.care,
     'Clinics',
     'Clinic',
   ),
@@ -177,7 +177,7 @@ const womenNeed = Need(
   'Women’s doctor',
   'Periods, planning and everything else',
   Ph.heart,
-  ToneName.amber,
+  ToneName.care,
   'Doctors',
   'Women’s doctor',
 );
@@ -308,7 +308,7 @@ const dangerSigns = <String, List<Danger>>{
       'Call Tele-MANAS on 14416 now, and do not stay alone.',
     ),
   ],
-  'Baby under 2 months': [
+  'Baby under 3 months': [
     Danger('Not feeding, or much less than usual'),
     Danger(
       'Fever of 38 °C or more, or feels cold to touch',
@@ -352,433 +352,6 @@ const hotlines = [
   Hotline('14416', 'Tele-MANAS', 'Mental health support, 24 hours'),
   Hotline('181', 'Women’s helpline', 'Violence or danger at home, 24 hours'),
   Hotline('1098', 'Childline', 'A child in danger or distress'),
-];
-
-class Article {
-  const Article(
-    this.id,
-    this.title,
-    this.stage,
-    this.minutes,
-    this.points,
-    this.when,
-    this.source,
-    this.need,
-  );
-  final String id, title, stage, when, source, need;
-  final int minutes;
-  final List<(String, String)> points;
-}
-
-const articles = <Article>[
-  Article(
-    'normal-period',
-    'What is a normal period?',
-    'women',
-    2,
-    [
-      (
-        '24 to 38 days apart',
-        'Count from the first day of one to the first day of the next. A few days either way is fine.',
-      ),
-      (
-        'Up to 8 days of bleeding',
-        'Changing a full pad every 3 or 4 hours on the heavy days is usual.',
-      ),
-      (
-        'Cramps you can live with',
-        'Warmth and gentle movement help. Pain that keeps you from work or school is not something to put up with.',
-      ),
-    ],
-    'See a doctor if you soak a pad every hour, bleed between periods or after sex, or miss three periods in a row.',
-    'FIGO, 2018; ACOG',
-    'women',
-  ),
-  Article(
-    'irregular',
-    'Periods that come and go',
-    'women',
-    2,
-    [
-      (
-        'Common, and worth checking',
-        'Stress, weight changes, thyroid trouble and polycystic ovaries (PCOS) can all change your periods.',
-      ),
-      (
-        'Signs of PCOS',
-        'Periods more than 38 days apart, hair on the chin or chest, and acne that will not go.',
-      ),
-      (
-        'It can be treated',
-        'Sleep, movement and food make a real difference, and there are good medicines. Most women with PCOS can have children.',
-      ),
-    ],
-    'See a doctor if your periods are often more than 38 days apart, or have stopped for three months.',
-    'International PCOS guideline, 2023',
-    'women',
-  ),
-  Article(
-    'protection',
-    'Ways to avoid pregnancy',
-    'women',
-    3,
-    [
-      (
-        'Fit and forget',
-        'A copper-T or hormone coil works for years. Fewer than 1 in 100 women get pregnant in a year. It comes out whenever you want a baby.',
-      ),
-      (
-        'Every day, or every three months',
-        'Pills and injections work well when taken on time. A doctor checks which suits you.',
-      ),
-      (
-        'Condoms',
-        'The only one that also protects from infections. Use a new one each time, from start to finish.',
-      ),
-      (
-        'Counting days',
-        'The least reliable. About 1 in 8 women get pregnant within a year, and it only suits very regular periods.',
-      ),
-    ],
-    'Had sex without protection? See a doctor or chemist today. An emergency pill works best straight away.',
-    'WHO family planning handbook, 2022; CDC, 2024',
-    'women',
-  ),
-  Article(
-    'planning',
-    'Getting ready for a baby',
-    'women',
-    2,
-    [
-      (
-        'Folic acid first',
-        'Start before you get pregnant. Ask your doctor which one is right for you.',
-      ),
-      (
-        'One visit saves many',
-        'Check blood count, sugar, thyroid, rubella protection and any medicines you take.',
-      ),
-      (
-        'Give it time',
-        'Most couples get pregnant within a year of trying. Sex every 2 or 3 days is enough.',
-      ),
-    ],
-    'See a doctor after a year of trying, or after 6 months if you are 35 or older.',
-    'WHO preconception care; NICE CG156',
-    'women',
-  ),
-  Article(
-    'checks',
-    'Checks worth having',
-    'women',
-    2,
-    [
-      (
-        'A cervical screen from 30',
-        'It finds changes years before cancer. In India it is offered every 5 years from 30 to 65, free at many government centres.',
-      ),
-      (
-        'The HPV vaccine',
-        'It prevents most cervical cancer. Best between 9 and 14, and still useful later.',
-      ),
-      (
-        'Know your breasts',
-        'Tell a doctor about any new lump, dimple or discharge.',
-      ),
-      (
-        'Blood pressure and sugar',
-        'Once a year from 30, sooner if they run in your family.',
-      ),
-    ],
-    'See a doctor soon for bleeding after sex, or any new breast lump.',
-    'Government of India screening framework; WHO',
-    'women',
-  ),
-  Article(
-    'movements',
-    'Your baby’s movements',
-    'pregnancy',
-    2,
-    [
-      (
-        'Learn the pattern',
-        'From about 24 weeks you will notice when your baby is usually active. That pattern is what matters, not a number.',
-      ),
-      (
-        'You do not need to count',
-        'Counting to ten has not been shown to keep babies safer, and it can make people wait when they should go in.',
-      ),
-      (
-        'Movements do not slow down near the end',
-        'Babies keep moving right up to labour. “Less room to move” is a myth.',
-      ),
-    ],
-    'If movements are fewer, weaker or just different, go to your hospital now. If it happens again, go again.',
-    'RCOG Green-top Guideline 57',
-    'obgyn',
-  ),
-  Article(
-    'eating',
-    'Eating in pregnancy',
-    'pregnancy',
-    3,
-    [
-      (
-        'One extra meal is enough',
-        'About a bowl of dal and rice more than usual from the fourth month. You are not eating for two.',
-      ),
-      (
-        'Iron with something sour',
-        'Greens, ragi, dal, dates or egg with lemon or amla. Keep tea and coffee an hour away from meals and iron tablets.',
-      ),
-      (
-        'Common fruit is safe',
-        'There is no good evidence that ordinary amounts of ripe papaya or pineapple cause miscarriage.',
-      ),
-      (
-        'Leave these out',
-        'Alcohol, tobacco in any form, unboiled milk, raw egg or meat, and cut fruit left standing.',
-      ),
-    ],
-    'See a doctor if you cannot keep food or water down for a day, or if you are losing weight.',
-    'ICMR-NIN Dietary Guidelines, 2024',
-    'nutrition',
-  ),
-  Article(
-    'labour',
-    'How to tell labour has started',
-    'pregnancy',
-    2,
-    [
-      (
-        'Tightenings that build',
-        'Real contractions come regularly, last longer and get stronger. Walking or resting does not stop them.',
-      ),
-      (
-        'A plug of mucus',
-        'It can come away days before labour. A little pink is normal. Bright red bleeding is not.',
-      ),
-      (
-        'Your water may break',
-        'It can gush or trickle. Note the time and colour and go in.',
-      ),
-    ],
-    'Go in when contractions are about 5 minutes apart, or straight away for bleeding, green or brown water, or less movement.',
-    'WHO intrapartum care, 2018',
-    'obgyn',
-  ),
-  Article(
-    'first-feed',
-    'The first days of breastfeeding',
-    'newborn',
-    3,
-    [
-      (
-        'Start in the first hour',
-        'Skin to skin, as soon as you can, after a normal birth or a caesarean.',
-      ),
-      (
-        'Small tummy, frequent feeds',
-        '8 to 12 feeds in 24 hours is normal. The first thick yellow milk is exactly what your baby needs.',
-      ),
-      (
-        'It should not keep hurting',
-        'If it hurts beyond the first few seconds, the latch can usually be fixed.',
-      ),
-      (
-        'Only breast milk for 6 months',
-        'No water, honey, ghutti or gripe water.',
-      ),
-    ],
-    'Ask for help if there are fewer than 6 wet nappies a day after day 5, or if your baby is too sleepy to feed.',
-    'WHO; IAP',
-    'lactation',
-  ),
-  Article(
-    'jaundice',
-    'Yellow skin in newborns',
-    'newborn',
-    2,
-    [
-      (
-        'It is common',
-        'More than half of babies look a little yellow in the first week.',
-      ),
-      (
-        'Look in daylight',
-        'Press the skin gently and look at the colour underneath. It starts at the face and moves down.',
-      ),
-      (
-        'Sunlight is not treatment',
-        'It can overheat or burn a newborn. If treatment is needed, it is special blue light in hospital.',
-      ),
-    ],
-    'Go today if your baby is yellow in the first 24 hours, has yellow palms or soles, feeds poorly or is very sleepy.',
-    'NNF; IAP',
-    'paediatrician',
-  ),
-  Article(
-    'safe-sleep',
-    'Safe sleep',
-    'newborn',
-    2,
-    [
-      (
-        'On the back, every time',
-        'For naps and at night, until the first birthday.',
-      ),
-      (
-        'Firm and clear',
-        'A firm, flat surface with no pillows, thick quilts or soft toys.',
-      ),
-      (
-        'Same room, own space',
-        'Close enough to reach. Never share a sofa, and never share a bed after alcohol, smoking or sleeping tablets.',
-      ),
-    ],
-    'Call 108 if your baby is blue, limp or not breathing normally.',
-    'AAP safe sleep, 2022; IAP',
-    'paediatrician',
-  ),
-  Article(
-    'fever',
-    'Fever in children',
-    'childhood',
-    2,
-    [
-      (
-        'How the child looks matters more than the number',
-        'A child who drinks, plays and responds is usually coping.',
-      ),
-      (
-        'Fluids and light clothes',
-        'Offer drinks often. Do not use ice, cold water or alcohol on the skin.',
-      ),
-      (
-        'Ask before giving medicine',
-        'The right amount depends on weight. Check with your paediatrician.',
-      ),
-    ],
-    'See a doctor today for any fever under 3 months, fever beyond 3 days, or a child who is drowsy, breathing fast or not drinking.',
-    'IAP; NICE NG143',
-    'paediatrician',
-  ),
-  Article(
-    'solids',
-    'Starting solid food',
-    'childhood',
-    3,
-    [
-      (
-        'Around 6 months',
-        'When your baby sits with support, holds the head steady and shows interest in food.',
-      ),
-      (
-        'Thick, not watery',
-        'Ragi, mashed dal and rice, banana, or vegetables with a little ghee. It should stay on the spoon.',
-      ),
-      (
-        'Add variety early',
-        'Egg, curd, fish and groundnut paste in small amounts can start from 6 months.',
-      ),
-      (
-        'Not before one year',
-        'No honey, added salt or sugar, or cow’s milk as the main drink. No whole nuts before 5.',
-      ),
-    ],
-    'Ask your paediatrician first if your baby has severe eczema or has reacted to a food.',
-    'WHO complementary feeding, 2023; IAP',
-    'nutrition',
-  ),
-  Article(
-    'talking',
-    'Helping your child talk',
-    'childhood',
-    2,
-    [
-      (
-        'Talk through the day',
-        'Name what you see and do. Your home language is the right language, and two or three are fine.',
-      ),
-      (
-        'Wait for the reply',
-        'Count to five in your head. A sound or a point is a reply.',
-      ),
-      ('No screens before 2', 'After that, an hour a day at most, together.'),
-    ],
-    'Ask for a check if there is no babble or pointing by 12 months, no words by 18 months, or no two-word phrases by 2 years, or if your child loses words.',
-    'IAP; AIIMS milestones',
-    'development',
-  ),
-  Article(
-    'mood',
-    'Feeling low after birth',
-    'birth',
-    2,
-    [
-      (
-        'Tears in the first two weeks are common',
-        'The “baby blues” usually pass by themselves with rest and support.',
-      ),
-      (
-        'Longer than two weeks is different',
-        'About one in five new mothers in India has postnatal depression. It is an illness, not a failing.',
-      ),
-      (
-        'It gets better with treatment',
-        'Talking therapy works, and there are medicines that are safe while breastfeeding.',
-      ),
-    ],
-    'Call Tele-MANAS on 14416 any time. If you think of harming yourself or your baby, call now and stay with someone.',
-    'WHO; Upadhyay et al., Bull WHO 2017',
-    'counsellor',
-  ),
-  Article(
-    'recovery',
-    'Recovering from birth',
-    'birth',
-    2,
-    [
-      (
-        'Bleeding fades over weeks',
-        'Bright red at first, then pink, then pale. It can last up to six weeks.',
-      ),
-      (
-        'Eat and drink normally',
-        'Dal, vegetables, fruit, egg and plenty of water. Avoiding foods slows healing.',
-      ),
-      (
-        'Move a little each day',
-        'Short walks lower the risk of clots. Start pelvic floor squeezes when it feels comfortable.',
-      ),
-    ],
-    'Go in if you soak a pad in an hour, or have fever, a bad headache, chest pain or one swollen leg.',
-    'WHO postnatal care, 2022',
-    'nurse',
-  ),
-  Article(
-    'teen',
-    'Staying close through the teens',
-    'development',
-    2,
-    [
-      (
-        'Sleep comes first',
-        '8 to 10 hours. Phones charge outside the bedroom.',
-      ),
-      (
-        'Ask, then listen',
-        'Side by side, in the car or while cooking, is easier than face to face.',
-      ),
-      (
-        'Privacy with the doctor',
-        'From about 12, part of each visit can be one to one.',
-      ),
-    ],
-    'Get help for lasting low mood, self-harm, weight changes or skipping school. Tele-MANAS is 14416.',
-    'IAP adolescent health',
-    'counsellor',
-  ),
 ];
 
 class Milestone {

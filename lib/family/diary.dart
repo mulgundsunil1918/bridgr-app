@@ -6,6 +6,7 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/models.dart';
 import 'shared.dart';
+import 'learn.dart';
 
 /// Made for one hand in the dark: three large targets, nothing to type.
 class DiaryPage extends StatefulWidget {
@@ -72,22 +73,23 @@ class _DiaryPageState extends State<DiaryPage> {
     bool running(DiaryEntry? e) =>
         e != null && e.kind != DiaryKind.nappy && e.end == null;
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Screen(
       home: '/f/today',
-      tone: ToneName.blue,
+      tone: ToneName.child,
       doodles: const [Dood.moon, Dood.star],
       title: '${m.name}’s diary',
       actions: [
         IconAct(
-          s.dusk ? Ph.sun : Ph.moon,
-          s.dusk ? 'Day colours' : 'Night colours',
-          () => context.act.change(() => s.dusk = !s.dusk),
+          dark ? Ph.sun : Ph.moon,
+          dark ? 'Day colours' : 'Night colours',
+          () => context.act.change(() => s.shade = dark ? 'light' : 'dark'),
           round: true,
         ),
       ],
       children: [
         _Track(
-          tone: ToneName.coral,
+          tone: ToneName.child,
           icon: Ph.drop,
           title: running(feed)
               ? 'Feeding, ${feed!.detail.toLowerCase()} side'
@@ -113,7 +115,7 @@ class _DiaryPageState extends State<DiaryPage> {
               : null,
         ),
         _Track(
-          tone: ToneName.blue,
+          tone: ToneName.child,
           icon: Ph.moon,
           title: running(sleep) ? 'Sleeping' : 'Sleep',
           sub: running(sleep)
@@ -127,7 +129,7 @@ class _DiaryPageState extends State<DiaryPage> {
               : [('Fell asleep', () => add(DiaryKind.sleep, '', open: true))],
         ),
         _Track(
-          tone: ToneName.amber,
+          tone: ToneName.child,
           icon: Ph.baby,
           title: 'Nappy',
           sub: nappy == null
@@ -149,12 +151,13 @@ class _DiaryPageState extends State<DiaryPage> {
             ]),
           ],
         ),
+        if (all.any((e) => daysBetween(e.start, s.now) > 0)) _Week(all, s.now),
         if (age <= 28)
           const Padding(
             padding: EdgeInsets.only(top: 8),
             child: Note(
               'Most newborns feed 8 to 12 times a day and have 6 or more wet nappies after day 5. Fewer than that, or a baby too sleepy to feed, needs a doctor today.',
-              tone: ToneName.amber,
+              tone: ToneName.child,
             ),
           ),
         Section(
@@ -174,9 +177,9 @@ class _DiaryPageState extends State<DiaryPage> {
                       },
                       size: 24,
                       color: c.tone(switch (e.kind) {
-                        DiaryKind.feed => ToneName.coral,
-                        DiaryKind.sleep => ToneName.blue,
-                        _ => ToneName.amber,
+                        DiaryKind.feed => ToneName.child,
+                        DiaryKind.sleep => ToneName.child,
+                        _ => ToneName.child,
                       }).deep,
                     ),
                     title: switch (e.kind) {
@@ -199,6 +202,109 @@ class _DiaryPageState extends State<DiaryPage> {
                   ),
               ], indent: 58),
           ],
+        ),
+        LearnMore(
+          m.dob != null && daysBetween(m.dob!, s.now) > 170
+              ? const ['solids', 'nappies', 'safe-sleep']
+              : const ['latch', 'nappies', 'safe-sleep'],
+        ),
+      ],
+    );
+  }
+}
+
+/// Sleep as bars and feeds as numbers, a day at a time.
+class _Week extends StatelessWidget {
+  const _Week(this.all, this.now);
+  final List<DiaryEntry> all;
+  final DateTime now;
+
+  /// Hours asleep that fall inside one day, also when a sleep crosses midnight.
+  double _asleep(DateTime d) {
+    final end = addDays(d, 1);
+    var m = 0;
+    for (final e in all.where((e) => e.kind == DiaryKind.sleep)) {
+      final a = e.start.isBefore(d) ? d : e.start;
+      final till = e.end ?? now;
+      final b = till.isAfter(end) ? end : till;
+      if (b.isAfter(a)) m += b.difference(a).inMinutes;
+    }
+    return m / 60;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final days = [for (var i = 6; i >= 0; i--) addDays(day(now), -i)];
+    return Section(
+      'This week',
+      children: [
+        Tile(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hours asleep, with the number of feeds below',
+                style: T.small.copyWith(color: c.soft),
+              ),
+              gap(10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final d in days)
+                    Expanded(
+                      child: Builder(
+                        builder: (_) {
+                          final h = _asleep(d);
+                          final f = all
+                              .where(
+                                (e) =>
+                                    e.kind == DiaryKind.feed &&
+                                    daysBetween(e.start, d) == 0,
+                              )
+                              .length;
+                          return Semantics(
+                            label:
+                                '${When.weekday(d)}, ${h.round()} hours asleep, $f feeds',
+                            excludeSemantics: true,
+                            child: Column(
+                              children: [
+                                Text(
+                                  h < .5 ? '' : '${h.round()}',
+                                  style: T.label.copyWith(color: c.ink),
+                                ),
+                                const SizedBox(height: 3),
+                                Container(
+                                  height: 3 + h.clamp(0, 24) * 3.4,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: h < .5
+                                        ? c.line
+                                        : c.tone(ToneName.child).bold,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  When.weekday(d)[0],
+                                  style: T.small.copyWith(color: c.soft),
+                                ),
+                                Text(
+                                  f == 0 ? '–' : '$f',
+                                  style: T.label.copyWith(color: c.ink),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -269,7 +375,7 @@ class _Track extends StatelessWidget {
                     child: InkWell(
                       onTap: go,
                       child: Container(
-                        constraints: const BoxConstraints(minHeight: 60),
+                        constraints: const BoxConstraints(minHeight: 48),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.all(4),
                         child: Text(

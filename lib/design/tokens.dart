@@ -57,7 +57,7 @@ class Palette extends ThemeExtension<Palette> {
     soft: Color(0xFF475577),
     faint: Color(0xFF5C6985),
     line: Color(0xFFDCE2EE),
-    action: Color(0xFF00776E),
+    action: Color(0xFF17254A),
     onAction: Color(0xFFFFFFFF),
     night: Color(0xFF17254A),
     onNight: Color(0xFFFFFFFF),
@@ -91,8 +91,8 @@ class Palette extends ThemeExtension<Palette> {
     soft: Color(0xFFB4C3D2),
     faint: Color(0xFF93A5B8),
     line: Color(0xFF2A3D56),
-    action: Color(0xFF4CC9BD),
-    onAction: Color(0xFF06231F),
+    action: Color(0xFFD5E2F2),
+    onAction: Color(0xFF0E1B2E),
     night: Color(0xFF0A1423),
     onNight: Color(0xFFEAF1F6),
     teal: Color(0xFF2FB5A9),
@@ -131,14 +131,24 @@ class Tone {
   final Color mark, deep, tint, bold;
 }
 
-enum ToneName { teal, coral, amber, blue, plain }
+/// One colour, one thing, on every screen. Named by meaning, so a page cannot
+/// pick a colour because it looks nice there.
+///
+/// mother  pregnancy, birth and the mother      coral
+/// cycle   periods and women's health           yellow
+/// child   babies and children                  green
+/// care    doctors, bookings, tests, messages   blue
+/// alert   danger only                          red
+/// plain   everything else                      white and navy
+enum ToneName { mother, cycle, child, care, alert, plain }
 
 extension PaletteTones on Palette {
   Tone tone(ToneName n) => switch (n) {
-    ToneName.teal => Tone(teal, tealDeep, tealTint, tealBold),
-    ToneName.coral => Tone(coral, coralDeep, coralTint, coralBold),
-    ToneName.amber => Tone(amber, amberDeep, amberTint, amberBold),
-    ToneName.blue => Tone(blue, blueDeep, blueTint, blueBold),
+    ToneName.mother => Tone(coral, coralDeep, coralTint, coralBold),
+    ToneName.cycle => Tone(amber, amberDeep, amberTint, amberBold),
+    ToneName.child => Tone(teal, tealDeep, tealTint, tealBold),
+    ToneName.care => Tone(blue, blueDeep, blueTint, blueBold),
+    ToneName.alert => Tone(danger, danger, dangerTint, dangerTint),
     ToneName.plain => Tone(faint, soft, band, plainBold),
   };
 }
@@ -159,47 +169,47 @@ abstract final class T {
     leadingDistribution: TextLeadingDistribution.even,
   );
   static final display = _b.copyWith(
-    fontSize: 44,
+    fontSize: 36,
     height: 1.0,
     fontWeight: FontWeight.w700,
-    letterSpacing: -1.2,
+    letterSpacing: -.9,
   );
   static final title = _b.copyWith(
-    fontSize: 32,
+    fontSize: 25,
     height: 1.08,
     fontWeight: FontWeight.w700,
-    letterSpacing: -.6,
+    letterSpacing: -.4,
   );
   static final head = _b.copyWith(
-    fontSize: 20,
+    fontSize: 17.5,
     height: 1.2,
     fontWeight: FontWeight.w600,
     letterSpacing: -.2,
   );
   static final body = _b.copyWith(
-    fontSize: 17,
-    height: 1.42,
+    fontSize: 15.5,
+    height: 1.38,
     fontWeight: FontWeight.w400,
   );
   static final strong = _b.copyWith(
-    fontSize: 17,
+    fontSize: 15.5,
     height: 1.3,
     fontWeight: FontWeight.w600,
   );
   static final small = _b.copyWith(
-    fontSize: 15,
-    height: 1.35,
+    fontSize: 13.5,
+    height: 1.33,
     fontWeight: FontWeight.w400,
   );
   static final label = _b.copyWith(
-    fontSize: 14,
+    fontSize: 13,
     height: 1.2,
     fontWeight: FontWeight.w600,
   );
 }
 
 ThemeData buildTheme(Palette p, Brightness b) {
-  final scheme = ColorScheme.fromSeed(seedColor: p.teal, brightness: b)
+  final scheme = ColorScheme.fromSeed(seedColor: p.blue, brightness: b)
       .copyWith(
         primary: p.action,
         onPrimary: p.onAction,
@@ -233,13 +243,13 @@ ThemeData buildTheme(Palette p, Brightness b) {
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: p.action,
-      selectionColor: p.teal.withValues(alpha: .25),
+      selectionColor: p.blue.withValues(alpha: .25),
       selectionHandleColor: p.action,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       hintStyle: T.body.copyWith(color: p.faint),
       errorStyle: T.small.copyWith(color: p.danger),
       errorMaxLines: 3,
@@ -274,6 +284,18 @@ ThemeData buildTheme(Palette p, Brightness b) {
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? p.action : p.faint,
       ),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: p.surface,
+      dialBackgroundColor: p.ground,
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? p.plainBold : p.ground,
+      ),
+      hourMinuteTextColor: p.ink,
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? p.plainBold : p.surface,
+      ),
+      dayPeriodTextColor: p.ink,
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: p.surface,

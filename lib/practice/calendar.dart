@@ -46,7 +46,7 @@ class _CalendarPageState extends State<CalendarPage> {
     return Screen(
       back: false,
       width: 820,
-      tone: ToneName.blue,
+      tone: ToneName.care,
       doodles: const [Dood.plane],
       title: tr('Calendar'),
       top: Column(
@@ -112,7 +112,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                     When.weekday(d),
                                     textScaler: TextScaler.noScaling,
                                     style: T.label.copyWith(
-                                      fontSize: 13,
+                                      fontSize: 12,
                                       color: sel ? c.surface : c.ink,
                                     ),
                                   ),
@@ -124,7 +124,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                       color: sel
                                           ? c.surface
                                           : (daysBetween(d, s.now) == 0
-                                                ? c.coralDeep
+                                                ? c.blueDeep
                                                 : c.ink),
                                     ),
                                   ),
@@ -133,7 +133,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                     width: (n * 5.0).clamp(0, 26),
                                     height: 4,
                                     decoration: BoxDecoration(
-                                      color: sel ? c.coralBold : c.ink,
+                                      color: sel ? c.blueBold : c.ink,
                                       borderRadius: BorderRadius.circular(2),
                                     ),
                                   ),

@@ -215,7 +215,16 @@ class Rest implements Cloud {
         return {'delete': name};
       case Put(:final data):
         return {
-          'update': {'name': name, 'fields': _fields(data)},
+          'update': {
+            'name': name,
+            'fields': _fields({...data}..removeWhere((_, v) => v is Stamp)),
+          },
+          if (data.values.any((v) => v is Stamp))
+            'updateTransforms': [
+              for (final e in data.entries)
+                if (e.value is Stamp)
+                  {'fieldPath': e.key, 'setToServerValue': 'REQUEST_TIME'},
+            ],
         };
       case Patch(:final fields):
         final set = <String, dynamic>{}, mask = <String>[], move = <Json>[];

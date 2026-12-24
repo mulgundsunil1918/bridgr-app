@@ -91,7 +91,7 @@ class OverviewPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 1040,
-      tone: ToneName.blue,
+      tone: ToneName.plain,
       doodles: const [Dood.spark],
       title: 'Overview',
       lead: 'The last eight weeks, calculated from bookings and orders.',
@@ -106,28 +106,28 @@ class OverviewPage extends StatelessWidget {
                   waiting,
                   'Providers to check',
                   Ph.sealCheck,
-                  ToneName.teal,
+                  ToneName.care,
                   () => context.go('/o/verify'),
                 ),
                 (
                   tickets,
                   'Open questions',
                   Ph.chatText,
-                  ToneName.coral,
+                  ToneName.care,
                   () => context.push('/o/support'),
                 ),
                 (
                   slow,
                   'Requests over a day old',
                   Ph.hourglass,
-                  ToneName.amber,
+                  ToneName.care,
                   () => context.go('/o/activity'),
                 ),
                 (
                   s.reviews.length,
                   'Reviews to read',
                   Ph.star,
-                  ToneName.blue,
+                  ToneName.care,
                   () => context.push('/o/reviews'),
                 ),
               ])
@@ -154,9 +154,9 @@ class OverviewPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (v, what, tone) in [
-                (x.completion, 'bookings completed', ToneName.teal),
-                (x.repeat, 'families came back', ToneName.coral),
-                (x.buyers, 'families bought', ToneName.amber),
+                (x.completion, 'bookings completed', ToneName.care),
+                (x.repeat, 'families came back', ToneName.care),
+                (x.buyers, 'families bought', ToneName.care),
               ])
                 Expanded(
                   child: Column(
@@ -216,7 +216,7 @@ class OverviewPage extends StatelessWidget {
                         : '${(x.share / (x.care + x.goods) * 100).toStringAsFixed(1)}% overall',
                     trail: Text(
                       money(x.share),
-                      style: T.head.copyWith(color: c.tealDeep),
+                      style: T.head.copyWith(color: c.blueDeep),
                     ),
                   ),
                 ]),
@@ -263,7 +263,7 @@ class VerifyPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 820,
-      tone: ToneName.teal,
+      tone: ToneName.plain,
       doodles: const [Dood.star],
       title: 'Verify',
       children: [
@@ -340,7 +340,7 @@ class _VerifyOnePageState extends State<VerifyOnePage> {
     final all = list.every(ok.contains);
     return Screen(
       home: '/o/verify',
-      tone: ToneName.teal,
+      tone: ToneName.care,
       doodles: const [Dood.star, Dood.heart, Dood.spark],
       title: p.name,
       lead: needOf(p.specialty).label,
@@ -502,7 +502,7 @@ class _ActivityPageState extends State<ActivityPage> {
     return Screen(
       back: false,
       width: 820,
-      tone: ToneName.coral,
+      tone: ToneName.plain,
       doodles: const [Dood.plane],
       title: 'Activity',
       children: [
@@ -528,7 +528,7 @@ class _ActivityPageState extends State<ActivityPage> {
           if (orders)
             for (final o in goods)
               Item(
-                lead: DateBlock(o.createdAt, tone: ToneName.coral),
+                lead: DateBlock(o.createdAt, tone: ToneName.plain),
                 title: s.provider(o.sellerId)?.name ?? '',
                 sub: o.lines.map((l) => l.name).join(', '),
                 note: '${money(o.total)}, Bridgr ${money(o.commission)}',
@@ -539,7 +539,7 @@ class _ActivityPageState extends State<ActivityPage> {
               Item(
                 lead: DateBlock(
                   b.start,
-                  tone: b.status.isOpen ? ToneName.teal : ToneName.plain,
+                  tone: b.status.isOpen ? ToneName.care : ToneName.care,
                 ),
                 title: s.provider(b.providerId)?.name ?? '',
                 sub: '${b.what}, ${When.time(b.start)}',
@@ -587,7 +587,7 @@ class SupplyPage extends StatelessWidget {
     return Screen(
       back: false,
       width: 1040,
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       doodles: const [Dood.kite],
       title: 'Supply',
       lead:
@@ -639,8 +639,8 @@ class SupplyPage extends StatelessWidget {
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: v == 0
-                                      ? c.coralTint
-                                      : (v == 1 ? c.tealTint : c.action),
+                                      ? c.dangerTint
+                                      : (v == 1 ? c.blueTint : c.action),
                                   borderRadius: const BorderRadius.vertical(
                                     top: Radius.circular(16),
                                     bottom: Radius.circular(5),
@@ -650,8 +650,8 @@ class SupplyPage extends StatelessWidget {
                                   v == 0 ? '0' : '$v',
                                   style: T.label.copyWith(
                                     color: v == 0
-                                        ? c.coralDeep
-                                        : (v == 1 ? c.tealDeep : c.onAction),
+                                        ? c.danger
+                                        : (v == 1 ? c.blueDeep : c.onAction),
                                   ),
                                 ),
                               ),
@@ -676,7 +676,7 @@ class SupplyPage extends StatelessWidget {
                       : '${kinds.length - g} of ${kinds.length} kinds of care covered',
                   trail: Text(
                     g == 0 ? '' : '$g to find',
-                    style: T.small.copyWith(color: c.coralDeep),
+                    style: T.small.copyWith(color: c.danger),
                   ),
                 ),
             ]),
@@ -700,7 +700,7 @@ class RatesPage extends StatelessWidget {
     };
     return Screen(
       back: false,
-      tone: ToneName.blue,
+      tone: ToneName.plain,
       doodles: const [Dood.star],
       title: 'Rates',
       lead:
@@ -765,7 +765,7 @@ class TicketsPage extends StatelessWidget {
       );
     return Screen(
       home: '/o/overview',
-      tone: ToneName.coral,
+      tone: ToneName.plain,
       doodles: const [Dood.cloud, Dood.heart, Dood.star],
       title: 'Questions',
       children: [

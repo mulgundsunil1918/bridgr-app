@@ -42,6 +42,11 @@ dependencies:
   firebase_core: ^5.1.0
   firebase_auth: ^7.0.1
   cloud_firestore: ^7.1.0
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+  qr: ^3.0.0
+  pdf: ^3.12.0
+  printing: ^5.14.3
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +65,8 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   uses-material-design: true
+  assets:
+    - assets/photos/
   fonts:
     - family: Ph
       fonts:
@@ -89,3 +96,7 @@ flutter:
           weight: 400
         - asset: assets/fonts/AnekDevanagari-600.ttf
           weight: 600
+
+# image 4.11 calls an archive method that archive 4.0 does not have.
+dependency_overrides:
+  image: 4.8.0

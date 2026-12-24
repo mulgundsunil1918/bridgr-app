@@ -9,6 +9,9 @@ import '../family/care.dart';
 import '../family/cycle.dart';
 import '../family/diary.dart';
 import '../family/journey.dart';
+import '../family/extras.dart';
+import '../family/keeps.dart';
+import '../family/learn.dart';
 import '../family/more.dart';
 import '../family/people.dart';
 import '../family/records.dart';
@@ -84,10 +87,10 @@ GoRouter buildRouter(Store store, String? at) {
         routes: [
           // Family
           tab('/f/today', (_) => const TodayPage()),
-          tab('/f/journey', (_) => const JourneyPage()),
+          page('/f/journey', (_) => const JourneyPage()),
           tab('/f/care', (_) => const CarePage()),
-          tab('/f/tools', (_) => const ToolsPage()),
-          tab('/f/shop', (_) => const ShopPage()),
+          tab('/f/tools', (_) => const TrackPage()),
+          page('/f/shop', (_) => const ShopPage()),
           tab('/f/family', (_) => const FamilyPage()),
           page(
             '/f/find',
@@ -118,7 +121,7 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/arrived', (_) => const ArrivedPage()),
           page('/f/member/:id', (s) => MemberPage(id(s))),
           page('/f/add', (s) => AddMemberPage(who: q(s, 'who') ?? 'child')),
-          page('/f/records', (_) => const RecordsPage()),
+          tab('/f/records', (_) => const RecordsPage()),
           page('/f/record/:id', (s) => RecordPage(id(s))),
           page('/f/summary/:id', (s) => SummaryPage(id(s))),
           page('/f/sharing', (_) => const SharingPage()),
@@ -149,8 +152,25 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/orders', (_) => const OrdersPage()),
           page('/f/order/:id', (s) => OrderPage(id(s))),
           page('/f/help', (_) => const HelpPage()),
-          page('/f/learn', (_) => const LearnPage()),
-          page('/f/learn/:id', (s) => ArticlePage(id(s))),
+          tab('/f/learn', (_) => const LearnPage()),
+          page('/f/learn/:id', (s) => LessonPage(id(s))),
+          page('/f/topic/:id', (s) => TopicPage(id(s))),
+          page('/f/myths', (_) => const MythsPage()),
+          page('/f/credits', (_) => const CreditsPage()),
+          page('/f/answers', (_) => const AnswersPage()),
+          page('/f/ask', (_) => const AskPage()),
+          page('/f/bag', (_) => const BagPage()),
+          page('/f/wishes', (_) => const WishesPage()),
+          page('/f/helpers', (_) => const HelpersPage()),
+          page('/f/firsts/:id', (s) => MomentsPage(id(s))),
+          page('/f/teeth/:id', (s) => TeethPage(id(s))),
+          page('/f/breathe', (_) => const BreathePage()),
+          page('/f/letters/:id', (s) => MomentsPage(id(s), letters: true)),
+          page('/f/names', (_) => const NamesPage()),
+          page('/f/foods/:id', (s) => FoodsPage(id(s))),
+          page('/f/medicines/:id', (s) => MedicinesPage(id(s))),
+          page('/f/body', (_) => const BodyPage()),
+          page('/f/money', (_) => const MoneyPage()),
           page('/f/messages', (_) => const MessagesPage()),
           page('/f/chat/:id', (s) => ChatPage(id(s))),
           page('/f/alerts', (_) => const AlertsPage()),

@@ -101,7 +101,7 @@ class WorkdayPage extends StatelessWidget {
             ? Tile(
                 child: Row(
                   children: [
-                    Doodle(Dood.sun, size: 44, color: c.tone(tone).mark),
+                    const Doodle(Dood.sun, size: 44),
                     gap(16),
                     Expanded(
                       child: Text(
@@ -133,7 +133,7 @@ class WorkdayPage extends StatelessWidget {
                                     ? 'With you now'
                                     : 'Next, ${When.time(next.start)}',
                                 style: T.label.copyWith(
-                                  fontSize: 15,
+                                  fontSize: 13,
                                   color: c.soft,
                                 ),
                               ),
@@ -209,7 +209,7 @@ class WorkdayPage extends StatelessWidget {
               Cell(
                 'Finished',
                 icon: Ph.check,
-                tone: ToneName.teal,
+                tone: ToneName.plain,
                 child: Ring(
                   today.isEmpty ? 0 : done / today.length,
                   size: 78,
@@ -223,7 +223,7 @@ class WorkdayPage extends StatelessWidget {
               Cell(
                 'Earned today',
                 icon: Ph.wallet,
-                tone: ToneName.amber,
+                tone: ToneName.plain,
                 value: money(earned),
                 sub: earned == 0 ? 'Counts as visits finish' : null,
                 doodle: Dood.star,
@@ -263,15 +263,15 @@ class StatusBanner extends StatelessWidget {
       Verification.live => null,
       Verification.submitted || Verification.draft => (
         'Bridgr is checking your details. Families cannot see you yet. You can set up your services and hours while you wait.',
-        ToneName.amber,
+        ToneName.plain,
       ),
       Verification.changes => (
         'Bridgr needs something: ${me.reviewNote}',
-        ToneName.coral,
+        ToneName.alert,
       ),
       Verification.paused => (
         'Your listing is paused. ${me.reviewNote}',
-        ToneName.coral,
+        ToneName.alert,
       ),
     };
     if (x == null) return const SizedBox.shrink();
@@ -317,7 +317,7 @@ class AgendaRow extends StatelessWidget {
         child: Text(
           date ? When.date(b.start) : When.time(b.start),
           style: T.strong.copyWith(
-            fontSize: 16,
+            fontSize: 14,
             color: b.status == BookingStatus.completed ? c.faint : c.ink,
           ),
         ),
@@ -371,7 +371,7 @@ class RequestCard extends StatelessWidget {
           gap(10),
           Text(
             '${b.what}${who ? ', with ${s.provider(b.providerId)?.name}' : ''}',
-            style: T.strong.copyWith(fontSize: 16, color: c.ink),
+            style: T.strong.copyWith(fontSize: 14, color: c.ink),
           ),
           if (b.reason.isNotEmpty)
             Text(b.reason, style: T.small.copyWith(color: c.soft)),
@@ -442,7 +442,7 @@ class _PatientsPageState extends State<PatientsPage> {
     return Screen(
       back: false,
       width: 1040,
-      tone: ToneName.teal,
+      tone: ToneName.care,
       doodles: const [Dood.heart],
       title: tr('Patients'),
       top: Padding(
@@ -499,7 +499,7 @@ class _PatientsPageState extends State<PatientsPage> {
                             ? 'First visit ${When.nearIn(b.start, s.now)}'
                             : '${count(visits[b.memberId]!, 'visit')}, ${b.start.isAfter(s.now) ? 'next' : 'last'} ${When.nearIn(b.start, s.now)}',
                         style: T.small.copyWith(
-                          fontSize: 14,
+                          fontSize: 12,
                           height: 1.3,
                           color: c.faint,
                         ),

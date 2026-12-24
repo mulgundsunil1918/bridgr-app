@@ -1,14 +1,18 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/account.dart';
+import '../app/nudges.dart';
 import '../app/scope.dart';
 import '../cloud/live.dart';
 import '../app/shell.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
+import '../domain/cycle.dart';
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'shared.dart';
@@ -28,8 +32,8 @@ class _HelpPageState extends State<HelpPage> {
     if (m.isPregnant) return 'I am pregnant';
     if (cyclic(m, s.now)) return 'My periods or women’s health';
     if (!m.isChild) return 'I gave birth recently';
-    return m.dob != null && daysBetween(m.dob!, s.now) < 61
-        ? 'Baby under 2 months'
+    return m.dob != null && daysBetween(m.dob!, s.now) < 92
+        ? 'Baby under 3 months'
         : 'Older child';
   }
 
@@ -48,7 +52,7 @@ class _HelpPageState extends State<HelpPage> {
     final c = context.c, s = context.store;
     return Screen(
       home: '/f/today',
-      tone: ToneName.coral,
+      tone: ToneName.plain,
       doodles: const [Dood.heart, Dood.cloud],
       title: tr('Get help now'),
       children: [
@@ -81,7 +85,7 @@ class _HelpPageState extends State<HelpPage> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
-                        child: Icon(PhFill.warning, size: 22, color: c.coral),
+                        child: Icon(PhFill.warning, size: 22, color: c.danger),
                       ),
                       gap(12),
                       Expanded(
@@ -109,7 +113,7 @@ class _HelpPageState extends State<HelpPage> {
         gap(12),
         const Note(
           'Not on the list, but it feels wrong to you? That is reason enough to go in.',
-          tone: ToneName.teal,
+          tone: ToneName.plain,
           icon: Ph.heart,
         ),
         Section(
@@ -191,205 +195,6 @@ class _Dial extends StatelessWidget {
   }
 }
 
-class LearnPage extends StatefulWidget {
-  const LearnPage({super.key});
-  @override
-  State<LearnPage> createState() => _LearnPageState();
-}
-
-class _LearnPageState extends State<LearnPage> {
-  final q = TextEditingController();
-  @override
-  void dispose() {
-    q.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = q.text.toLowerCase().trim(), c = context.c;
-    final hit = articles
-        .where(
-          (a) =>
-              t.isEmpty ||
-              '${a.title} ${a.points} ${a.when}'.toLowerCase().contains(t),
-        )
-        .toList();
-    const order = {
-      'women': 'Women’s health',
-      'pregnancy': 'Pregnancy',
-      'birth': 'Birth & recovery',
-      'newborn': 'Newborn',
-      'childhood': 'Childhood',
-      'development': 'Growing up',
-    };
-    return Screen(
-      home: '/f/family',
-      tone: ToneName.amber,
-      doodles: const [Dood.sun, Dood.flower, Dood.duck, Dood.star],
-      title: tr('Learn'),
-      lead: 'Short answers, each with its source and when to see a doctor.',
-      children: [
-        Pad(
-          child: Input(
-            q,
-            label: 'Search',
-            hint: 'Search, for example fever',
-            onChanged: (_) => setState(() {}),
-          ),
-        ),
-        if (hit.isEmpty)
-          const Blank(
-            'Nothing on that yet',
-            'Your doctor or the 104 health helpline can answer it.',
-          ),
-        for (final e in order.entries)
-          if (hit.any((a) => a.stage == e.key))
-            Section(
-              tr(e.value),
-              top: 24,
-              children: [
-                Deck([
-                  for (final (i, a)
-                      in hit.where((a) => a.stage == e.key).indexed)
-                    Tile(
-                      margin: EdgeInsets.zero,
-                      pad: 16,
-                      color: c
-                          .tone(
-                            ToneName.values[(i + e.key.length) %
-                                ToneName.values.length],
-                          )
-                          .bold,
-                      doodle: const [
-                        Dood.flower, Dood.sun, Dood.duck, Dood.leaf, //
-                        Dood.heart, Dood.star, Dood.boat, Dood.kite,
-                      ][(i * 3 + e.key.length) % 8],
-                      onTap: () => context.push('/f/learn/${a.id}'),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              a.title,
-                              style: T.strong.copyWith(
-                                height: 1.25,
-                                color: c.ink,
-                              ),
-                            ),
-                            const Spacer(),
-                            gap(34),
-                            Text(
-                              '${a.minutes} min read',
-                              style: T.small.copyWith(color: c.ink),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ], width: 182),
-              ],
-            ),
-      ],
-    );
-  }
-}
-
-class ArticlePage extends StatelessWidget {
-  const ArticlePage(this.id, {super.key});
-  final String id;
-  @override
-  Widget build(BuildContext context) {
-    final a = articles.where((a) => a.id == id).firstOrNull, c = context.c;
-    if (a == null) return const Missing(home: '/f/learn');
-    return Screen(
-      home: '/f/learn',
-      width: 640,
-      tone: ToneName.amber,
-      doodles: const [Dood.sun, Dood.flower, Dood.duck],
-      title: a.title,
-      children: [
-        for (final (i, (h, t)) in a.points.indexed)
-          Tile(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 34,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c
-                        .tone(
-                          const [
-                            ToneName.teal,
-                            ToneName.coral,
-                            ToneName.blue,
-                            ToneName.amber,
-                          ][i % 4],
-                        )
-                        .bold,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(17),
-                      bottom: Radius.circular(9),
-                    ),
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    textScaler: TextScaler.noScaling,
-                    style: T.strong.copyWith(color: c.ink),
-                  ),
-                ),
-                gap(14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(h, style: T.head.copyWith(color: c.ink)),
-                      gap(3),
-                      Text(t, style: T.body.copyWith(color: c.soft)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        Panel(
-          tone: ToneName.coral,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'When to get help',
-                style: T.head.copyWith(color: c.coralDeep),
-              ),
-              gap(4),
-              Text(a.when, style: T.body.copyWith(color: c.ink)),
-            ],
-          ),
-        ),
-        gap(20),
-        Pad(
-          child: Btn(
-            'Talk to someone: ${needOf(a.need).say.toLowerCase()}',
-            () => context.push('/f/find?need=${a.need}'),
-            second: true,
-          ),
-        ),
-        gap(16),
-        Pad(
-          child: Text(
-            'Source: ${a.source}. General information, not advice for your case.',
-            style: T.small.copyWith(color: c.faint),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class RemindersPage extends StatelessWidget {
   const RemindersPage({super.key});
   @override
@@ -399,10 +204,10 @@ class RemindersPage extends StatelessWidget {
       ..sort((a, b) => a.minutes.compareTo(b.minutes));
     return Screen(
       home: '/f/family',
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       doodles: const [Dood.star, Dood.spark, Dood.heart],
       title: tr('Reminders'),
-      lead: 'A daily list to tick off. Sound alerts arrive with the phone app.',
+      lead: 'A daily list to tick off, and what your phone should ring for.',
       bottom: Btn('Add a reminder', () => _add(context), icon: Ph.plus),
       children: [
         if (list.isEmpty)
@@ -434,6 +239,25 @@ class RemindersPage extends StatelessWidget {
               style: T.small.copyWith(color: c.soft),
             ),
           ),
+        NudgeSwitches([
+          (
+            Nudging.daily,
+            'My daily list',
+            'At the time you set, even without internet',
+          ),
+          (Nudging.visits, 'Visits', 'The evening before, and one hour before'),
+          (
+            Nudging.plan,
+            'Vaccines, scans and checks',
+            'When one is due, and once more before it is late',
+          ),
+          if (s.family.members.any((m) => !m.isChild))
+            (
+              Nudging.period,
+              'Period',
+              'Two days before. It never says why on the lock screen',
+            ),
+        ]),
       ],
     );
   }
@@ -510,6 +334,55 @@ class RemindersPage extends StatelessWidget {
   }
 }
 
+/// What the phone rings for. Off until someone switches it on.
+class NudgeSwitches extends StatelessWidget {
+  const NudgeSwitches(this.list, {super.key});
+  final List<(Nudging, String, String)> list;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    return Section(
+      'Ring on this phone',
+      top: 22,
+      children: [
+        Rows([
+          for (final (n, title, sub) in list)
+            SwitchListTile(
+              contentPadding: const EdgeInsets.fromLTRB(18, 4, 14, 4),
+              value: s.nudging.contains(n),
+              onChanged: (v) async {
+                if (!v) {
+                  s.change(() => s.nudging.remove(n));
+                  return;
+                }
+                if (Nudges.possible && !await Nudges.it.ask()) {
+                  if (context.mounted) {
+                    say(
+                      context,
+                      'Your phone is blocking Bridgr. Allow notifications in its settings.',
+                    );
+                  }
+                  return;
+                }
+                s.change(() => s.nudging.add(n));
+              },
+              title: Text(title, style: T.strong.copyWith(color: c.ink)),
+              subtitle: Text(sub, style: T.small.copyWith(color: c.soft)),
+            ),
+        ], indent: 18),
+        if (!Nudges.possible)
+          Pad(
+            top: 10,
+            child: Text(
+              'A web page cannot ring once it is closed. Your choice is kept, and works in the phone app.',
+              style: T.small.copyWith(color: c.faint),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// One inbox page for both sides of a conversation.
 class MessagesPage extends StatelessWidget {
   const MessagesPage({super.key});
@@ -529,7 +402,7 @@ class MessagesPage extends StatelessWidget {
       ..sort((a, b) => threads[b]!.at.compareTo(threads[a]!.at));
     return Screen(
       home: fam ? '/f/today' : '/p/today',
-      tone: ToneName.teal,
+      tone: ToneName.care,
       doodles: const [Dood.plane, Dood.cloud, Dood.star],
       title: tr('Messages'),
       children: [
@@ -555,7 +428,7 @@ class MessagesPage extends StatelessWidget {
                         ? ProviderFace(s.provider(k)!, size: 56)
                         : ArchPortrait(
                             name: name,
-                            tone: c.tone(ToneName.blue),
+                            tone: c.tone(ToneName.care),
                             size: 56,
                           ),
                     title: name,
@@ -563,9 +436,7 @@ class MessagesPage extends StatelessWidget {
                         ? '${m.text.substring(0, 68)}…'
                         : m.text,
                     note: When.ago(m.at, s.now),
-                    trail: fresh
-                        ? const Tag('New', tone: ToneName.coral)
-                        : null,
+                    trail: fresh ? const Tag('New', tone: ToneName.care) : null,
                     onTap: () =>
                         context.push(fam ? '/f/chat/$k' : '/p/chat/$k'),
                   );
@@ -624,7 +495,7 @@ class _ChatPageState extends State<ChatPage> {
 
     return Screen(
       home: fam ? '/f/messages' : '/p/messages',
-      tone: ToneName.teal,
+      tone: ToneName.care,
       reverse: true,
       actions: [
         ConstrainedBox(
@@ -674,7 +545,7 @@ class _ChatPageState extends State<ChatPage> {
               ),
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 9),
               decoration: BoxDecoration(
-                color: m.fromFamily == fam ? c.tealBold : c.surface,
+                color: m.fromFamily == fam ? c.blueBold : c.surface,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -688,7 +559,7 @@ class _ChatPageState extends State<ChatPage> {
                   Text(m.text, style: T.body.copyWith(color: c.ink)),
                   Text(
                     When.ago(m.at, s.now),
-                    style: T.small.copyWith(fontSize: 13, color: c.faint),
+                    style: T.small.copyWith(fontSize: 12, color: c.faint),
                   ),
                 ],
               ),
@@ -699,7 +570,7 @@ class _ChatPageState extends State<ChatPage> {
             padding: EdgeInsets.only(bottom: 14),
             child: Note(
               'Messages are not for emergencies. If it cannot wait, call 108 or go in.',
-              tone: ToneName.coral,
+              tone: ToneName.alert,
               icon: Ph.warning,
             ),
           ),
@@ -737,7 +608,7 @@ class _AlertsPageState extends State<AlertsPage> {
     final list = s.myAlerts.toList();
     return Screen(
       home: s.role == Role.family ? '/f/today' : '/p/today',
-      tone: ToneName.coral,
+      tone: ToneName.plain,
       doodles: const [Dood.spark, Dood.star, Dood.cloud],
       title: 'Alerts',
       children: [
@@ -754,7 +625,7 @@ class _AlertsPageState extends State<AlertsPage> {
                 sub: a.body,
                 note: When.ago(a.at, s.now),
                 trail: fresh.contains(a)
-                    ? const Tag('New', tone: ToneName.coral)
+                    ? const Tag('New', tone: ToneName.plain)
                     : null,
                 go: true,
                 onTap: () =>
@@ -763,6 +634,102 @@ class _AlertsPageState extends State<AlertsPage> {
                     : context.push(a.route),
               ),
           ]),
+      ],
+    );
+  }
+}
+
+/// Six sizes, each shown as it is.
+class TextSizePick extends StatelessWidget {
+  const TextSizePick({super.key});
+  static const names = [
+    'Smallest',
+    'Small',
+    'Normal',
+    'Large',
+    'Larger',
+    'Largest',
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (final (i, k) in textSizes.indexed) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: s.textSize == i,
+                  label: '${names[i]} text',
+                  excludeSemantics: true,
+                  child: Material(
+                    color: s.textSize == i ? c.ink : c.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(
+                        color: s.textSize == i ? c.ink : c.line,
+                        width: 1.2,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: ValueKey('text-$i'),
+                      onTap: () =>
+                          context.act.change(() => context.act.textSize = i),
+                      child: SizedBox(
+                        height: 48,
+                        child: Center(
+                          child: Text(
+                            'A',
+                            textScaler: TextScaler.noScaling,
+                            style: T.strong.copyWith(
+                              fontSize: 17 * k,
+                              color: s.textSize == i ? c.surface : c.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        gap(8),
+        Text(
+          '${names[s.textSize]}. Words look like this.',
+          style: T.body.copyWith(color: c.soft),
+        ),
+      ],
+    );
+  }
+}
+
+class ShadePick extends StatelessWidget {
+  const ShadePick({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (id, name, icon) in [
+          ('light', 'Light', Ph.sun),
+          ('dark', 'Dark', Ph.moon),
+          ('auto', 'Same as phone', null),
+        ])
+          Pick(
+            name,
+            s.shade == id,
+            () => context.act.change(() => context.act.shade = id),
+            icon: icon,
+          ),
       ],
     );
   }
@@ -790,18 +757,11 @@ class SettingsPage extends StatelessWidget {
                 help:
                     'Menus and headings change. Medical wording stays in English until it has been checked by clinicians in each language.',
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: s.dusk,
-                onChanged: (v) => context.act.change(() => s.dusk = v),
-                title: Text(
-                  'Night colours',
-                  style: T.strong.copyWith(color: c.ink),
-                ),
-                subtitle: Text(
-                  'Easier on the eyes for night feeds',
-                  style: T.small.copyWith(color: c.soft),
-                ),
+              const Labelled('Text size', TextSizePick()),
+              const Labelled(
+                'Colours',
+                ShadePick(),
+                help: 'Dark is easier on the eyes for night feeds.',
               ),
             ],
           ),
@@ -822,9 +782,30 @@ class SettingsPage extends StatelessWidget {
                       ? 'In your account on Bridgr’s server. A provider sees a person only while you share them. The Bridgr team cannot open health details.'
                       : 'On this device only. Nothing is sent to a server in this preview.',
                 ),
+                Item(
+                  title: 'Privacy',
+                  sub: 'What is kept, who sees it, how to delete it',
+                  go: true,
+                  onTap: () => launchUrl(
+                    kIsWeb
+                        ? Uri.base.resolve('privacy.html')
+                        : Uri.parse(
+                            'https://mulgundsunil1918.github.io/bridgr-app/privacy.html',
+                          ),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
               ]),
             ],
           ),
+        if (s.role == Role.provider)
+          const NudgeSwitches([
+            (
+              Nudging.visits,
+              'Before each visit',
+              '30 minutes before. It never names the patient',
+            ),
+          ]),
         gap(20),
         Pad(
           child: Column(
@@ -917,7 +898,7 @@ class _SupportPageState extends State<SupportPage> {
     final mine = s.tickets.where((x) => x.from == s.who).toList();
     return Screen(
       home: s.role == Role.family ? '/f/family' : '/p/practice',
-      tone: ToneName.teal,
+      tone: ToneName.plain,
       doodles: const [Dood.plane, Dood.heart, Dood.star],
       title: 'Ask Bridgr',
       lead:

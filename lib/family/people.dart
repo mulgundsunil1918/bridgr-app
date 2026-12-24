@@ -5,6 +5,7 @@ import '../app/account.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
+import '../domain/cycle.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
@@ -24,14 +25,11 @@ class FamilyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c, f = s.family;
-    final open = s.bookings
-        .where((b) => b.familyId == f.id && b.status.isOpen)
-        .length;
     final orders = s.orders.where((o) => o.familyId == f.id).length;
     void to(String x) => context.push(x);
     return Screen(
       back: false,
-      tone: ToneName.teal,
+      tone: ToneName.plain,
       title: tr('Family'),
       doodles: const [Dood.heart, Dood.star],
       top: SingleChildScrollView(
@@ -44,7 +42,7 @@ class FamilyPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 14),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(20),
                   onTap: () => to('/f/member/${m.id}'),
                   child: SizedBox(
                     width: 112,
@@ -72,7 +70,7 @@ class FamilyPage extends StatelessWidget {
             Semantics(
               button: true,
               child: InkWell(
-                borderRadius: BorderRadius.circular(26),
+                borderRadius: BorderRadius.circular(20),
                 onTap: () => to('/f/add'),
                 child: SizedBox(
                   width: 112,
@@ -102,57 +100,30 @@ class FamilyPage extends StatelessWidget {
         ),
       ),
       children: [
-        Bento([
-          Cell(
-            tr('Records'),
-            icon: Ph.folderOpen,
-            tone: ToneName.blue,
-            sub: 'Scans, reports, prescriptions and visit notes',
-            doodle: Dood.leaf,
-            onTap: () => to('/f/records'),
-          ),
-          Cell(
-            tr('Bookings'),
-            icon: Ph.calendarCheck,
-            tone: ToneName.coral,
-            value: open == 0 ? null : '$open',
-            sub: open == 0
-                ? 'Nothing booked'
-                : (open == 1 ? 'visit coming up' : 'visits coming up'),
-            doodle: Dood.heart,
-            onTap: () => to('/f/bookings'),
-          ),
-          Cell(
-            tr('Messages'),
-            icon: Ph.chatCircle,
-            value: s.unread == 0 ? null : '${s.unread} new',
-            sub: 'Talk to your care team',
-            doodle: Dood.plane,
-            onTap: () => to('/f/messages'),
-          ),
-          Cell(
-            tr('Learn'),
-            icon: Ph.bookOpen,
-            tone: ToneName.amber,
-            sub: 'Short answers, with sources',
-            doodle: Dood.sun,
-            onTap: () => to('/f/learn'),
-          ),
-          Cell(
-            tr('Reminders'),
-            icon: Ph.bellRinging,
-            sub: 'Tablets, drops and daily things',
-            doodle: Dood.star,
+        gap(12),
+        Rows([
+          Item(
+            lead: const Glyph(Ph.bellRinging),
+            title: tr('Reminders'),
+            sub: 'Tablets, visits, vaccines and periods',
+            go: true,
             onTap: () => to('/f/reminders'),
           ),
-          Cell(
-            tr('Orders'),
-            icon: Ph.package,
+          Item(
+            lead: const Glyph(Ph.usersThree),
+            title: 'Helping hands',
+            sub: 'Small jobs to share out',
+            go: true,
+            onTap: () => to('/f/helpers'),
+          ),
+          Item(
+            lead: const Glyph(Ph.package),
+            title: tr('Orders'),
             sub: orders == 0 ? 'Nothing ordered yet' : count(orders, 'order'),
-            doodle: Dood.duck,
+            go: true,
             onTap: () => to('/f/orders'),
           ),
-        ]),
+        ], indent: 78),
         if (s.live)
           const Adults()
         else
@@ -197,7 +168,7 @@ class FamilyPage extends StatelessWidget {
           Item(
             lead: const Glyph(Ph.gear, tone: ToneName.plain),
             title: tr('Settings'),
-            sub: 'Language, night colours, privacy',
+            sub: 'Text size, colours, language, privacy',
             go: true,
             onTap: () => to('/f/settings'),
           ),
@@ -433,6 +404,7 @@ class _MemberPageState extends State<MemberPage> {
                     s.family.members.remove(m);
                     s.records.removeWhere((r) => r.memberId == m.id);
                     s.measures.removeWhere((r) => r.memberId == m.id);
+                    s.keeps.removeWhere((r) => r.memberId == m.id);
                     s.diary.removeWhere((r) => r.memberId == m.id);
                     s.reminders.removeWhere((r) => r.memberId == m.id);
                     s.grants.removeWhere((r) => r.memberId == m.id);
@@ -444,6 +416,8 @@ class _MemberPageState extends State<MemberPage> {
                 second: true,
                 danger: true,
               ),
+              if (m.isPregnant)
+                Quiet('This pregnancy has ended', () => lossSheet(context, m)),
               if (s.bookings.any((b) => b.memberId == m.id && b.status.isOpen))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -462,6 +436,59 @@ class _MemberPageState extends State<MemberPage> {
 
 extension on VoidCallback {
   VoidCallback? when(bool ok) => ok ? this : null;
+}
+
+/// Few words, one question, and nothing that has to be explained.
+Future<void> lossSheet(BuildContext context, Member m) {
+  final s = context.act;
+  var at = day(s.now);
+  return sheet(
+    context,
+    title: 'We are so sorry',
+    body: (ctx, set) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Bridgr will stop the pregnancy plan, its reminders and every page about the baby. Your records and anything you wrote stay.',
+          style: T.body.copyWith(color: ctx.c.ink),
+        ),
+        gap(14),
+        Labelled(
+          'When',
+          DateField(
+            at,
+            (d) => set(() => at = d),
+            first: addDays(day(s.now), -300),
+            last: day(s.now),
+            show: When.full,
+          ),
+          help: 'About is fine.',
+        ),
+        Btn('Stop the pregnancy plan', () {
+          Navigator.pop(ctx);
+          final due = m.edd;
+          s.endPregnancy(m, at);
+          context.go('/f/today');
+          say(
+            context,
+            'Everything about the pregnancy has stopped.',
+            undo: 'Undo',
+            onUndo: () => s.change(() {
+              s.family.member(m.id)?.edd = due;
+              s.measures.removeWhere(
+                (x) => x.memberId == m.id && x.kind == 'loss',
+              );
+            }),
+          );
+        }),
+        gap(8),
+        Btn('My baby was born', () {
+          Navigator.pop(ctx);
+          context.push('/f/arrived');
+        }, second: true),
+      ],
+    ),
+  );
 }
 
 class AddMemberPage extends StatefulWidget {
@@ -497,7 +524,7 @@ class _AddMemberPageState extends State<AddMemberPage> {
     return Screen(
       home: '/f/family',
       width: 560,
-      tone: ToneName.teal,
+      tone: ToneName.plain,
       doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: 'Add to your family',
       bottom: Btn(

@@ -13,6 +13,8 @@ import '../domain/growth.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
+import 'keeps.dart';
+import 'paper.dart';
 import 'shared.dart';
 
 class RecordsPage extends StatefulWidget {
@@ -31,23 +33,32 @@ class _RecordsPageState extends State<RecordsPage> {
       ..sort((a, b) => b.date.compareTo(a.date));
     final list = all.where((r) => type == null || r.type == type).toList();
     return Screen(
-      home: '/f/family',
-      tone: ToneName.blue,
+      back: false,
+      tone: ToneName.plain,
       doodles: const [Dood.leaf, Dood.star, Dood.heart],
       title: tr('Records'),
-      bottom: Btn('Add a record', () => _add(context, m), icon: Ph.plus),
+      top: const Align(alignment: Alignment.centerLeft, child: WhoRow()),
       children: [
-        const WhoRow(),
+        gap(14),
+        Pad(child: Btn('Add a record', () => _add(context, m), icon: Ph.plus)),
+        gap(12),
         Rows([
           Item(
             lead: const Glyph(Ph.identificationCard),
             title: 'One-page summary',
-            sub: 'Show or copy ${m.name}’s key details for any doctor',
+            sub: 'Show, print or copy it for any doctor',
             go: true,
             onTap: () => context.push('/f/summary/${m.id}'),
           ),
           Item(
-            lead: const Glyph(Ph.shareNetwork, tone: ToneName.blue),
+            lead: const Glyph(Ph.question),
+            title: 'Questions for the doctor',
+            sub: 'Write them as they come',
+            go: true,
+            onTap: () => context.push('/f/ask'),
+          ),
+          Item(
+            lead: const Glyph(Ph.shareNetwork, tone: ToneName.plain),
             title: 'Who can see records',
             sub: _seen(s),
             go: true,
@@ -72,7 +83,7 @@ class _RecordsPageState extends State<RecordsPage> {
           Rows([
             for (final r in list)
               Item(
-                lead: Glyph(recordIcon(r.type), tone: ToneName.blue),
+                lead: Glyph(recordIcon(r.type), tone: ToneName.plain),
                 title: r.title,
                 sub:
                     '${When.full(r.date)}${r.from.isEmpty ? '' : ', ${r.from}'}',
@@ -232,7 +243,7 @@ class RecordPage extends StatelessWidget {
     if (r == null) return const Missing(home: '/f/records');
     return Screen(
       home: '/f/records',
-      tone: ToneName.blue,
+      tone: ToneName.plain,
       doodles: const [Dood.leaf, Dood.star, Dood.heart],
       title: r.title,
       lead:
@@ -352,6 +363,7 @@ class SummaryPage extends StatelessWidget {
     final s = context.store, c = context.c, m = s.family.member(id);
     if (m == null) return const Missing(home: '/f/records');
     final f = facts(s, m);
+    final asks = keepsOf(s, KeepKind.ask, m.id).where((x) => !x.done).toList();
     final recent =
         (s.records.where((r) => r.memberId == m.id).toList()
               ..sort((a, b) => b.date.compareTo(a.date)))
@@ -361,16 +373,34 @@ class SummaryPage extends StatelessWidget {
       tone: toneOf(m, s.now),
       art: Person(lookOf(m, s.now), width: 104),
       title: m.name,
-      lead: 'Hold this up for any doctor, or copy it into a message.',
-      bottom: Btn('Copy as text', () async {
-        await Clipboard.setData(
-          ClipboardData(
-            text:
-                '${m.name}\n${f.map((e) => '${e.$1}: ${e.$2}').join('\n')}\nEmergency contact: ${s.family.name} ${s.family.phone}',
+      lead: 'Hold this up for any doctor, print it, or send it.',
+      bottom: Btn(
+        'Print or save as PDF',
+        () => printPage(context, '${m.name}, health summary', [
+          PaperHead(
+            m.name,
+            'Health summary, made on ${When.full(s.now)} by the family',
           ),
-        );
-        if (context.mounted) say(context, 'Copied');
-      }, icon: Ph.copy),
+          PaperPart('Key details', [
+            ...f,
+            if (s.family.phone.isNotEmpty)
+              ('Emergency contact', '${s.family.name}, ${s.family.phone}'),
+          ]),
+          if (recent.isNotEmpty)
+            PaperPart('Recent records', [
+              for (final r in recent)
+                (
+                  When.full(r.date),
+                  '${r.title}${r.from.isEmpty ? '' : ', ${r.from}'}${r.note.isEmpty ? '' : '\n${r.note}'}',
+                ),
+            ]),
+          if (asks.isNotEmpty)
+            PaperPart('Questions to ask', [
+              for (final (i, x) in asks.indexed) ('${i + 1}', x.text),
+            ]),
+        ]),
+        icon: Ph.fileText,
+      ),
       children: [
         FactTable(f),
         if (s.family.phone.isNotEmpty)
@@ -391,7 +421,24 @@ class SummaryPage extends StatelessWidget {
               ]),
             ],
           ),
-        gap(20),
+        gap(16),
+        Pad(
+          child: Btn(
+            'Copy as text',
+            () async {
+              await Clipboard.setData(
+                ClipboardData(
+                  text:
+                      '${m.name}\n${f.map((e) => '${e.$1}: ${e.$2}').join('\n')}\nEmergency contact: ${s.family.name} ${s.family.phone}',
+                ),
+              );
+              if (context.mounted) say(context, 'Copied');
+            },
+            second: true,
+            icon: Ph.copy,
+          ),
+        ),
+        gap(8),
         Pad(
           child: Quiet(
             'Edit these details',

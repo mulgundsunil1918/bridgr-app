@@ -74,7 +74,7 @@ class _HomeState extends State<Home> {
           child: Wordmark(size: 26),
         ),
       ),
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: f == null && !s.ownPractice && !s.onTeam
           ? 'What brings you here?'
@@ -92,7 +92,7 @@ class _HomeState extends State<Home> {
             ),
           if (s.ownPractice)
             Item(
-              lead: const Glyph(Ph.firstAidKit, tone: ToneName.coral),
+              lead: const Glyph(Ph.firstAidKit, tone: ToneName.plain),
               title: 'My practice',
               sub: 'Bookings, families and earnings',
               go: true,
@@ -100,7 +100,7 @@ class _HomeState extends State<Home> {
             ),
           if (s.onTeam)
             Item(
-              lead: const Glyph(Ph.compassTool, tone: ToneName.blue),
+              lead: const Glyph(Ph.compassTool, tone: ToneName.plain),
               title: 'Bridgr team',
               sub: 'Verify providers and answer questions',
               go: true,
@@ -115,7 +115,7 @@ class _HomeState extends State<Home> {
               onTap: () => context.push('/start/family'),
             ),
             Item(
-              lead: const Glyph(Ph.shareNetwork, tone: ToneName.amber),
+              lead: const Glyph(Ph.shareNetwork, tone: ToneName.plain),
               title: 'Join my family with a code',
               sub: 'If your partner already uses Bridgr',
               go: true,
@@ -124,7 +124,7 @@ class _HomeState extends State<Home> {
           ],
           if (!s.ownPractice)
             Item(
-              lead: const Glyph(Ph.firstAidKit, tone: ToneName.coral),
+              lead: const Glyph(Ph.firstAidKit, tone: ToneName.plain),
               title: 'List my practice',
               sub: 'Doctors, therapists, nurses, labs, clinics and sellers',
               go: true,
@@ -294,7 +294,7 @@ class _AccountPageState extends State<AccountPage> {
     final c = context.c;
     return Screen(
       width: 480,
-      tone: ToneName.teal,
+      tone: ToneName.plain,
       doodles: const [Dood.star, Dood.heart, Dood.spark],
       title: isNew ? 'Create your account' : 'Sign in',
       lead: isNew
@@ -354,7 +354,7 @@ class _AccountPageState extends State<AccountPage> {
                     child: Text(
                       x,
                       style: T.body.copyWith(
-                        color: problem != null ? c.danger : c.tealDeep,
+                        color: problem != null ? c.danger : c.soft,
                       ),
                     ),
                   ),

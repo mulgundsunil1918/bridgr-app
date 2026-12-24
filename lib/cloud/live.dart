@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/store.dart';
 import 'cloud.dart';
 
@@ -19,7 +20,8 @@ class LiveStore extends Store {
   LiveStore(this.cloud, {super.prefs, super.clock}) {
     final l = jsonDecode(prefs?.getString(_lookKey) ?? '{}') as Map;
     lang = l['lang'] ?? 'en';
-    dusk = l['dusk'] ?? false;
+    readLook(l);
+    nudging = nudgingOf(l['nudging']);
     _remembered = l['member'] ?? '';
     _account = cloud.changed.listen((_) => _sync());
     _sync();
@@ -32,6 +34,8 @@ class LiveStore extends Store {
 
   @override
   bool get live => true;
+  @override
+  bool get settledIn => role != Role.none || cloud.uid == null;
 
   String get uid => cloud.uid ?? '';
   String get pid => 'p_$uid';
@@ -93,6 +97,7 @@ class LiveStore extends Store {
         Find.one('families/$f'),
         Find('families/$f/members'),
         Find('families/$f/diary'),
+        Find('families/$f/keeps'),
         Find('families/$f/reminders'),
         Find('families/$f/care'),
         for (final c in [
@@ -467,6 +472,12 @@ class LiveStore extends Store {
         (x) => x.id,
         (x) => x.toJson(),
       );
+      keeps = _keep(
+        keeps,
+        _read(_docsAt('families/$f/keeps'), Keep.of),
+        (x) => x.id,
+        (x) => x.toJson(),
+      );
       reminders = _keep(
         reminders,
         _read(_docsAt('families/$f/reminders'), Reminder.of),
@@ -477,6 +488,7 @@ class LiveStore extends Store {
       carts = {};
       reached = {};
       diary = [];
+      keeps = [];
       reminders = [];
       if (_going == Role.provider) {
         final by = <String, Family>{};
@@ -653,6 +665,9 @@ class LiveStore extends Store {
       for (final x in diary) {
         d['families/$familyId/diary/${x.id}'] = x.toJson();
       }
+      for (final x in keeps) {
+        d['families/$familyId/keeps/${x.id}'] = x.toJson();
+      }
       for (final x in reminders) {
         d['families/$familyId/reminders/${x.id}'] = x.toJson();
       }
@@ -681,7 +696,7 @@ class LiveStore extends Store {
       d['bookings/${b.id}'] = {
         for (final k in const [
           'id', 'f', 'p', 'lines', 'start', 'min', 'mode', 'at', //
-          'status', 'pay', 'paid', 'refunded', 'pct',
+          'status', 'pay', 'paid', 'refunded', 'told', 'owed', 'pct',
         ])
           k: j[k],
         'c': z['c'],
@@ -729,7 +744,7 @@ class LiveStore extends Store {
   }
 
   static final _erasable = RegExp(
-    r'^(families/[^/]+/(members|diary|reminders|care/(mood|period|cycle)_)|grants/|products/)',
+    r'^(families/[^/]+/(members|diary|keeps|reminders|care/(mood|period|cycle|sign|water|strip|loss)_)|grants/|products/)',
   );
 
   List<Write> _diff(Map<String, Json> was, Map<String, Json> now) {
@@ -871,10 +886,40 @@ class LiveStore extends Store {
       _lookKey,
       jsonEncode({
         'lang': lang,
-        'dusk': dusk,
+        'shade': shade,
+        'textSize': textSize,
+        'nudging': [for (final x in nudging) x.name],
         'member': memberId == '' ? _remembered : memberId,
       }),
     );
+  }
+
+  /// Bookings and orders one account can make in 24 hours. The access rules
+  /// enforce the same number.
+  static const mostPerDay = 10;
+
+  /// Adds one to this account's count, or says no when it is used up.
+  Write _count(Json? c, String id) {
+    final at = 'limits/$uid';
+    final from = switch (c?['t']) {
+      final DateTime d => d,
+      final Object x => (x as dynamic).toDate() as DateTime,
+      null => null,
+    };
+    if (from == null ||
+        from.isBefore(DateTime.now().subtract(const Duration(days: 1)))) {
+      return Put(at, {'t': const Stamp(), 'n': 1, 'last': id});
+    }
+    final n = (c!['n'] as int) + 1;
+    if (n > mostPerDay) {
+      throw const Trouble(
+        'You have made $mostPerDay bookings and orders in one day, which is the most Bridgr allows. Try again tomorrow. If it cannot wait, call 108 or go in.',
+      );
+    }
+    return Patch(at, {
+      const ['n']: n,
+      const ['last']: id,
+    });
   }
 
   static const _open3 = {'requested', 'confirmed', 'started'};
@@ -891,8 +936,20 @@ class LiveStore extends Store {
         if (x.path.startsWith('bookings/')) x.path,
     ].firstOrNull;
     final mine = _cover(w);
-    Future<void> go(List<Write> w) =>
-        b == null ? cloud.commit(w) : _withBusy(w, b, was[b], now[b]!);
+    // Something new is counted, in the same step, so nobody can flood a
+    // provider with requests.
+    final o = [
+      for (final x in w)
+        if (x is Put && x.path.startsWith('orders/')) x.path.split('/').last,
+    ].firstOrNull;
+    final limit = 'limits/$uid';
+    Future<void> go(List<Write> w) => b != null
+        ? _withBusy(w, b, was[b], now[b]!)
+        : (o == null
+              ? cloud.commit(w)
+              : cloud.transact([
+                  limit,
+                ], (found) => [...w, _count(found[limit], o)]));
     try {
       try {
         await go(w);
@@ -923,7 +980,7 @@ class LiveStore extends Store {
   }
 
   Future<void> _withBusy(List<Write> w, String at, Json? old, Json b) async {
-    final busy = 'busy/${b['p']}';
+    final busy = 'busy/${b['p']}', limit = 'limits/$uid';
     const taken = Trouble(
       'Someone just took that time. Please choose another.',
       denied: true,
@@ -931,7 +988,7 @@ class LiveStore extends Store {
     for (var tries = 0; ; tries++) {
       Json? has;
       try {
-        return await cloud.transact([busy], (found) {
+        return await cloud.transact([busy, if (old == null) limit], (found) {
           has = found[busy];
           final days = <String, Set<int>>{};
           Set<int> on(String k) =>
@@ -950,6 +1007,7 @@ class LiveStore extends Store {
           };
           return [
             ...w,
+            if (old == null) _count(found[limit], at.split('/').last),
             if (has == null)
               Put(busy, data)
             else
@@ -1009,6 +1067,14 @@ class LiveStore extends Store {
   @override
   void cancel(Booking b, {required bool byFamily}) =>
       super.cancel(_now(b), byFamily: byFamily);
+  @override
+  void sayPaid(Booking b) => super.sayPaid(_now(b));
+  @override
+  void gotMoney(Booking b) => super.gotMoney(_now(b));
+  @override
+  void noMoney(Booking b) => super.noMoney(_now(b));
+  @override
+  void sentBack(Booking b) => super.sentBack(_now(b));
   @override
   void setLink(Booking b, String link) => super.setLink(_now(b), link);
   @override
@@ -1235,7 +1301,7 @@ class LiveStore extends Store {
           }
           all.add(m);
         }
-        for (final c in ['diary', 'reminders', 'care']) {
+        for (final c in ['diary', 'keeps', 'reminders', 'care']) {
           all.addAll((await cloud.find(Find('families/$f/$c'))).keys);
         }
         for (final c in ['grants', 'messages', 'referrals', 'links']) {

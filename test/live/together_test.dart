@@ -72,6 +72,37 @@ void main() {
     expect(ops.s.records, isEmpty);
   });
 
+  live('paying the doctor directly, and getting it back', () async {
+    final ops = await team(), doc = await provider('Asha');
+    final fam = await family('Kavya');
+    await approve(ops, doc);
+    doc.s.change(() => doc.s.me.upi = 'asha.clinic@okbank');
+    await doc.fine();
+    final id = (await bookTomorrow(fam, doc))!.id;
+    await fam.until(
+      () => fam.s.provider(doc.s.pid)?.upi == 'asha.clinic@okbank',
+      'payment address',
+    );
+    expect(fam.s.canPay(fam.s.booking(id)!), isFalse);
+    await doc.until(() => doc.s.booking(id) != null, 'request');
+    doc.s.accept(doc.s.booking(id)!);
+    await doc.fine();
+    await fam.until(() => fam.s.canPay(fam.s.booking(id)!), 'can pay');
+    fam.s.sayPaid(fam.s.booking(id)!);
+    await fam.fine();
+    await doc.until(() => doc.s.booking(id)!.told, 'word of payment');
+    doc.s.gotMoney(doc.s.booking(id)!);
+    await doc.fine();
+    await fam.until(() => fam.s.booking(id)!.paid, 'received');
+    fam.s.cancel(fam.s.booking(id)!, byFamily: true);
+    await fam.fine();
+    await doc.until(() => doc.s.booking(id)!.owed, 'debt');
+    doc.s.sentBack(doc.s.booking(id)!);
+    await doc.fine();
+    await fam.until(() => fam.s.booking(id)!.refunded, 'money back');
+    expect(fam.s.booking(id)!.owed, isFalse);
+  });
+
   live('two families cannot take the same time', () async {
     final ops = await team(), doc = await provider('Asha');
     final a = await family('Kavya'), b = await family('Meera');

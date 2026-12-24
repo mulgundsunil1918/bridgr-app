@@ -203,3 +203,10 @@ abstract final class Sums {
   static double adultHeight(Sex sex, double mother, double father) =>
       (mother + father + (sex == Sex.boy ? 13 : -13)) / 2;
 }
+
+/// A woman whose days turn around her own cycle: not pregnant, and past the
+/// first three months after a birth.
+bool cyclic(Member m, DateTime now) =>
+    !m.isChild &&
+    !m.isPregnant &&
+    (m.birthDate == null || daysBetween(m.birthDate!, now) > 84);

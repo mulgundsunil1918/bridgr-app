@@ -1,6 +1,7 @@
 // Tries to break the access rules the way a dishonest user would: by talking
 // to the server directly, without the app.
 import 'package:bridgr/cloud/cloud.dart';
+import 'package:bridgr/cloud/live.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,10 @@ Future<void> blind(Person who, String what, Find q) async {
     expect(e.denied, isTrue, reason: '$what: ${who.net.lastRefusal}');
   }
 }
+
+/// The first thing this account books or orders today.
+Write first(Person who, String id) =>
+    Put('limits/${who.s.uid}', {'t': const Stamp(), 'n': 1, 'last': id});
 
 Future<Json> doc(String path) async =>
     (await owner.find(Find.one(path))).values.single;
@@ -157,7 +162,15 @@ void main() {
     await blind(other, 'someone else’s visit', Find.one('visits/${b.id}'));
 
     // Moods and cycles may not sit where a shared record could show them.
-    for (final k in ['mood', 'period', 'cycle']) {
+    for (final k in [
+      'mood',
+      'period',
+      'cycle',
+      'sign',
+      'water',
+      'strip',
+      'loss',
+    ]) {
       await no(fam, 'a $k among shared measures', [
         Put('families/$f/members/$mum/measures/x_$k', {
           'k': k, 'v': 1, 'at': DateTime.now(), //
@@ -297,13 +310,16 @@ void main() {
       List<int>? hold,
       String? on,
       bool noBusy = false,
+      List<Write>? count,
     }) {
+      count ??= [first(fam, 'new')];
       final p = on ?? asha.s.pid;
       return [
         Put('bookings/new', {
           ...ref, 'id': 'new', 'f': f, 'p': p, 'cells': cells, ...change, //
         }),
         Put('visits/new', {...v, 'f': f, 'p': p, 'm': kid, ...visit}),
+        ...count,
         Put('links/${f}_$p', {'f': f, 'p': p, 'fam': 'K', 'city': ''}),
         if (!noBusy)
           p == asha.s.pid
@@ -361,6 +377,13 @@ void main() {
       make(visit: {'m': two.s.family.children.first.id}),
     );
     await no(fam, 'with notes already written', make(visit: {'note': 'Fit'}));
+    await no(fam, 'without counting it', make(count: const []));
+    await no(
+      fam,
+      'counting something else',
+      make(count: [first(fam, 'other')]),
+    );
+    await no(fam, 'already sent the money', make(change: {'told': true}));
     await yes(fam, 'an honest booking', make());
 
     await no(fam, 'free the other family’s time', [
@@ -447,6 +470,7 @@ void main() {
         'qty': {'g': q}, 'prices': {'g': p}, 'pct': 12, 'status': 'placed',
         'pay': 'atVisit', 'delivery': 0, ...more,
       }),
+      first(fam, 'o'),
       Patch('products/g', {
         const ['stock']: Plus(off),
         const ['by']: 'o',
@@ -455,7 +479,7 @@ void main() {
     await no(fam, 'pay 1', order(p: 1));
     await no(fam, 'more than there is', order(q: 9, off: -9));
     await no(fam, 'take one, order two', order(off: -1));
-    await no(fam, 'without taking stock', [order().first]);
+    await no(fam, 'without taking stock', order().sublist(0, 2));
     await no(fam, 'no share for Bridgr', order(more: {'pct': 0}));
     await no(fam, 'paid online', order(more: {'pay': 'upi'}));
     await no(fam, 'delivered already', order(more: {'status': 'delivered'}));
@@ -536,6 +560,135 @@ void main() {
     ]);
   });
 
+  live('nobody can lie about money paid straight to a provider', () async {
+    final ops = await team(), asha = await provider('Asha');
+    final fam = await family('Kavya');
+    await approve(ops, asha);
+    final id = (await bookTomorrow(fam, asha))!.id, at = 'bookings/$id';
+    await fam.fine();
+    Patch set(Json f) => Patch(at, {
+      for (final e in f.entries) [e.key]: e.value,
+    });
+
+    await no(fam, 'say paid before a yes', [
+      set({'told': true}),
+    ]);
+    await no(asha, 'mark paid with no word from the family', [
+      set({'paid': true}),
+    ]);
+    await yes(asha, 'accept', [
+      set({'status': 'confirmed'}),
+    ]);
+    await no(fam, 'mark it received myself', [
+      set({'paid': true}),
+    ]);
+    await no(fam, 'ask for money back that was never sent', [
+      set({'status': 'cancelled', 'owed': true}),
+    ]);
+    await no(asha, 'owe nothing-to-owe', [
+      set({'status': 'cancelled', 'owed': true}),
+    ]);
+    await yes(fam, 'say it was sent', [
+      set({'told': true}),
+    ]);
+    await no(fam, 'take my word back', [
+      set({'told': false}),
+    ]);
+    await yes(asha, 'say it did not arrive', [
+      set({'told': false}),
+    ]);
+    await yes(fam, 'send it again', [
+      set({'told': true}),
+    ]);
+    await yes(asha, 'say it arrived', [
+      set({'paid': true}),
+    ]);
+    await no(asha, 'then say it did not', [
+      set({'paid': false}),
+    ]);
+    await no(asha, 'cancel and keep the money quietly', [
+      set({'status': 'cancelled'}),
+    ]);
+    await yes(asha, 'cancel, and owe it', [
+      set({'status': 'cancelled', 'owed': true}),
+    ]);
+    await no(asha, 'forget the debt', [
+      set({'owed': false}),
+    ]);
+    await no(fam, 'say it came back', [
+      set({'owed': false, 'refunded': true}),
+    ]);
+    await yes(asha, 'send it back', [
+      set({'owed': false, 'refunded': true}),
+    ]);
+
+    final p = 'providers/${asha.s.pid}';
+    for (final x in ['asha', 'a@b', 'asha@bank?am=1', 'x y@bank']) {
+      await no(asha, 'a payment address of $x', [
+        Patch(p, {
+          const ['upi']: x,
+        }),
+      ]);
+    }
+    await yes(asha, 'a real one', [
+      Patch(p, const {
+        ['upi']: 'asha.clinic@okbank',
+      }),
+    ]);
+    await no(fam, 'point a doctor’s payments at me', [
+      Patch(p, const {
+        ['upi']: 'me@okbank',
+      }),
+    ]);
+  });
+
+  live('one account cannot flood providers with requests', () async {
+    final ops = await team(), asha = await provider('Asha');
+    final fam = await family('Kavya'), two = await family('Meera');
+    await approve(ops, asha);
+    for (var i = 0; i < LiveStore.mostPerDay; i++) {
+      expect(await bookTomorrow(fam, asha), isNotNull, reason: 'number $i');
+      await fam.fine();
+    }
+    expect(await bookTomorrow(fam, asha), isNull);
+    expect(fam.s.problem, contains('10 bookings'));
+    expect(
+      await bookTomorrow(two, asha, nth: 15),
+      isNotNull,
+      reason: 'others can book',
+    );
+
+    final mine = 'limits/${fam.s.uid}';
+    await no(fam, 'start the count again', [first(fam, 'x')]);
+    await no(fam, 'delete the count', [Drop(mine)]);
+    await no(fam, 'count past ten', [
+      Patch(mine, const {
+        ['n']: 11,
+        ['last']: 'x',
+      }),
+    ]);
+    await no(fam, 'count down', [
+      Patch(mine, const {
+        ['n']: 1,
+        ['last']: 'x',
+      }),
+    ]);
+    await blind(two, 'someone else’s count', Find.one(mine));
+
+    // A day later the count starts again by itself.
+    await owner.commit([
+      Put(mine, {
+        't': DateTime.now().subtract(const Duration(hours: 25)),
+        'n': 10,
+        'last': 'x',
+      }),
+    ]);
+    fam.s.problem = '';
+    final next = await bookTomorrow(fam, asha);
+    expect(next, isNotNull, reason: '${fam.s.problem} ${fam.net.lastRefusal}');
+    await fam.fine();
+  });
+
   live('junk from one person cannot stop another person’s app', () async {
     final ops = await team(), asha = await provider('Asha');
     final fam = await family('Kavya');
@@ -553,7 +706,9 @@ void main() {
     ]);
     fam.s.send(f, p, 'Real message', fromFamily: true);
     await fam.fine();
+    // Messages and bookings come on separate channels, in either order.
     await asha.until(() => asha.s.messages.isNotEmpty, 'real message');
+    await asha.until(() => asha.s.bookings.isNotEmpty, 'the booking');
     expect(asha.s.messages.single.text, 'Real message');
     expect(asha.s.bookings, hasLength(1));
   });

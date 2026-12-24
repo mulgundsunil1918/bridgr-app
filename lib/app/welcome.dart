@@ -151,7 +151,7 @@ class Welcome extends StatelessWidget {
           '${s.live ? '' : 'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '}'
           'Bridgr gives general information and does not replace a doctor. In an emergency call 108.',
           textAlign: TextAlign.center,
-          style: T.small.copyWith(fontSize: 13.5, color: c.faint),
+          style: T.small.copyWith(fontSize: 12, color: c.faint),
         ),
       ],
     );
@@ -264,7 +264,9 @@ class Welcome extends StatelessWidget {
                     ArchPortrait(
                       name: name,
                       tone: ctx.c.tone(
-                        [ToneName.amber, ToneName.teal, ToneName.blue][i],
+                        i == 0
+                            ? ToneName.plain
+                            : (i == 1 ? ToneName.care : ToneName.plain),
                       ),
                       size: 58,
                       look: look,

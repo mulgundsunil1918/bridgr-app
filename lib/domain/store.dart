@@ -9,6 +9,7 @@ import 'care_plan.dart';
 import 'cycle.dart';
 import 'content.dart';
 import 'models.dart';
+import 'nudge.dart';
 import 'seed.dart';
 
 enum Role { none, family, provider, ops }
@@ -17,6 +18,10 @@ String dayKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 String slotKey(DateTime d) =>
     '${dayKey(d)}T${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// Six steps, on top of whatever size the phone is set to.
+const textSizes = [.85, .92, 1.0, 1.15, 1.3, 1.5];
+const normalText = 2;
 
 /// The marketplace. Families, providers and the Bridgr team all act on this
 /// one set of data, so a booking made in one workspace is real in the others.
@@ -37,8 +42,8 @@ class Store extends ChangeNotifier {
   /// for the sample world kept on this device.
   bool get live => false;
 
-  /// No payment company is connected to live accounts yet, so nothing may
-  /// look paid that is not.
+  /// Real money goes straight from family to provider, so nothing may look
+  /// paid until the provider has seen it.
   List<PayWith> get ways => live ? const [PayWith.atVisit] : PayWith.values;
 
   /// Something the server refused, in words for the person. Shown once.
@@ -48,7 +53,18 @@ class Store extends ChangeNotifier {
   Role role = Role.none;
   String familyId = '', memberId = '', providerId = '';
   String lang = 'en';
-  bool dusk = false;
+
+  /// light, dark, or auto to follow the phone.
+  String shade = 'light';
+
+  /// Which of [textSizes] the words are shown at.
+  int textSize = normalText;
+
+  /// Which phone reminders are on, on this device only.
+  Set<Nudging> nudging = {};
+
+  /// False while we do not know yet who is using this device.
+  bool get settledIn => true;
 
   // Data
   List<Family> families = [];
@@ -60,6 +76,7 @@ class Store extends ChangeNotifier {
   List<HealthRecord> records = [];
   List<Measure> measures = [];
   List<DiaryEntry> diary = [];
+  List<Keep> keeps = [];
   List<Reminder> reminders = [];
   List<Message> messages = [];
   List<Grant> grants = [];
@@ -185,6 +202,26 @@ class Store extends ChangeNotifier {
       ..done.removeWhere((k, _) => k.startsWith('p.') || k.startsWith('m.'));
     memberId = m.id;
   });
+
+  /// A pregnancy that ended without a baby. The plan, its reminders and every
+  /// baby page stop at once; what she wrote and her records stay.
+  void endPregnancy(Member m, DateTime on) => change(() {
+    m
+      ..edd = null
+      ..birthDate = null
+      ..done.removeWhere((k, _) => k.startsWith('p.') || k.startsWith('m.'));
+    measures.add(Measure(m.id, 'loss', day(on), 1));
+  });
+
+  /// True for the eight weeks in which a loss is still close.
+  bool grieving(Member m) =>
+      !m.isPregnant &&
+      measures.any(
+        (x) =>
+            x.memberId == m.id &&
+            x.kind == 'loss' &&
+            daysBetween(x.at, now) <= 56,
+      );
 
   /// Birth closes the pregnancy and opens two new records: recovery for the
   /// mother and a first page for the baby.
@@ -411,32 +448,39 @@ class Store extends ChangeNotifier {
     if (b.status != BookingStatus.requested) return;
     change(() {
       b.status = BookingStatus.declined;
-      b.refunded = b.paid;
+      _giveBack(b);
       _alert(
         'f:${b.familyId}',
         'This time did not work',
         '${provider(b.providerId)?.name}: $why'
-            '${b.paid ? ' You get a full refund.' : ''}',
+            '${b.refunded || b.owed ? ' You get a full refund.' : ''}',
         '/f/booking/${b.id}',
       );
     });
   }
 
+  /// Money taken through Bridgr goes back by itself. Money paid straight to a
+  /// provider has to be sent back by them.
+  static void _giveBack(Booking b) => b.pay == PayWith.atVisit
+      ? b.owed = b.paid || b.told
+      : b.refunded = b.paid;
+
   bool refundable(Booking b) =>
-      b.paid && b.start.difference(now).inMinutes >= freeCancelHours * 60;
+      (b.paid || b.told) &&
+      b.start.difference(now).inMinutes >= freeCancelHours * 60;
 
   void cancel(Booking b, {required bool byFamily}) {
     if (!b.status.isOpen) return;
-    final refund = b.paid && (!byFamily || refundable(b));
+    final refund = (b.paid || b.told) && (!byFamily || refundable(b));
     change(() {
-      b
-        ..status = BookingStatus.cancelled
-        ..refunded = refund;
+      b.status = BookingStatus.cancelled;
+      if (refund) _giveBack(b);
       byFamily
           ? _alert(
               'p:${b.providerId}',
               'Booking cancelled',
-              '${_who(b)} cancelled ${b.what}.',
+              '${_who(b)} cancelled ${b.what}.'
+                  '${b.owed ? ' Please send their payment back.' : ''}',
               '/p/booking/${b.id}',
             )
           : _alert(
@@ -446,6 +490,73 @@ class Store extends ChangeNotifier {
                   '${refund ? ' You get a full refund.' : ''}',
               '/f/booking/${b.id}',
             );
+    });
+  }
+
+  // ── Paying a provider directly ───────────────────────────────────────────
+  /// Open to the family once the provider has said yes, until it is settled.
+  bool canPay(Booking b) {
+    final p = provider(b.providerId);
+    return p != null &&
+        b.pay == PayWith.atVisit &&
+        !b.paid &&
+        !b.told &&
+        (b.status == BookingStatus.confirmed ||
+            b.status == BookingStatus.started) &&
+        (live ? p.upi != '' : true);
+  }
+
+  void sayPaid(Booking b) {
+    if (!canPay(b)) return;
+    change(() {
+      b.told = true;
+      _alert(
+        'p:${b.providerId}',
+        'Check a payment',
+        '${_who(b)} says they paid you by UPI for ${b.what}.',
+        '/p/booking/${b.id}',
+      );
+    });
+  }
+
+  void gotMoney(Booking b) {
+    if (!b.told || b.paid || !b.status.isOpen) return;
+    change(() {
+      b.paid = true;
+      _alert(
+        'f:${b.familyId}',
+        'Payment received',
+        '${provider(b.providerId)?.name} has your payment for ${b.what}.',
+        '/f/booking/${b.id}',
+      );
+    });
+  }
+
+  void noMoney(Booking b) {
+    if (!b.told || b.paid || !b.status.isOpen) return;
+    change(() {
+      b.told = false;
+      _alert(
+        'f:${b.familyId}',
+        'Your payment has not arrived',
+        'Check your UPI app before you pay ${provider(b.providerId)?.name} again.',
+        '/f/booking/${b.id}',
+      );
+    });
+  }
+
+  void sentBack(Booking b) {
+    if (!b.owed) return;
+    change(() {
+      b
+        ..owed = false
+        ..refunded = true;
+      _alert(
+        'f:${b.familyId}',
+        'Your money was sent back',
+        '${provider(b.providerId)?.name} returned your payment for ${b.what}.',
+        '/f/booking/${b.id}',
+      );
     });
   }
 
@@ -876,7 +987,7 @@ class Store extends ChangeNotifier {
   }
 
   /// Which sample world the saved data came from.
-  static const _world = 2;
+  static const _world = 3;
 
   /// Someone who visited before gets the newer sample people and services
   /// too, without losing anything they entered.
@@ -910,16 +1021,30 @@ class Store extends ChangeNotifier {
     for (final p in products) {
       p.icon = fresh.product(p.id)?.icon ?? p.icon;
     }
+    if (keeps.isEmpty) {
+      keeps.addAll(fresh.keeps.where((k) => familyBy(k.familyId) != null));
+    }
   }
 
   void reset() {
-    final l = lang, d = dusk;
+    final l = lang, d = shade, z = textSize;
     fromJson({});
     seed(this);
     change(() {
       lang = l;
-      dusk = d;
+      shade = d;
+      textSize = z;
     });
+  }
+
+  /// The older setting was only a night switch.
+  @protected
+  void readLook(Map<dynamic, dynamic> j) {
+    shade = j['shade'] ?? (j['dusk'] == true ? 'dark' : 'light');
+    textSize = (j['textSize'] as int? ?? normalText).clamp(
+      0,
+      textSizes.length - 1,
+    );
   }
 
   /// Removes one family and everything that belongs to it.
@@ -931,6 +1056,7 @@ class Store extends ChangeNotifier {
     records.removeWhere((b) => ids.contains(b.memberId));
     measures.removeWhere((b) => ids.contains(b.memberId));
     diary.removeWhere((b) => ids.contains(b.memberId));
+    keeps.removeWhere((b) => b.familyId == id || ids.contains(b.memberId));
     reached.removeWhere((r) => ids.contains(r.split('/').first));
     reminders.removeWhere((b) => b.familyId == id);
     messages.removeWhere((b) => b.familyId == id);
@@ -951,7 +1077,9 @@ class Store extends ChangeNotifier {
     'memberId': memberId,
     'providerId': providerId,
     'lang': lang,
-    'dusk': dusk,
+    'shade': shade,
+    'textSize': textSize,
+    'nudging': [for (final x in nudging) x.name],
     'families': [for (final x in families) x.toJson()],
     'providers': [for (final x in providers) x.toJson()],
     'bookings': [for (final x in bookings) x.toJson()],
@@ -961,6 +1089,7 @@ class Store extends ChangeNotifier {
     'records': [for (final x in records) x.toJson()],
     'measures': [for (final x in measures) x.toJson()],
     'diary': [for (final x in diary) x.toJson()],
+    'keeps': [for (final x in keeps) x.toJson()],
     'reminders': [for (final x in reminders) x.toJson()],
     'messages': [for (final x in messages) x.toJson()],
     'grants': [for (final x in grants) x.toJson()],
@@ -985,7 +1114,8 @@ class Store extends ChangeNotifier {
     memberId = j['memberId'] ?? '';
     providerId = j['providerId'] ?? '';
     lang = j['lang'] ?? 'en';
-    dusk = j['dusk'] ?? false;
+    readLook(j);
+    nudging = nudgingOf(j['nudging']);
     families = l('families', Family.of);
     providers = l('providers', Provider.of);
     bookings = l('bookings', Booking.of);
@@ -995,6 +1125,7 @@ class Store extends ChangeNotifier {
     records = l('records', HealthRecord.of);
     measures = l('measures', Measure.of);
     diary = l('diary', DiaryEntry.of);
+    keeps = l('keeps', Keep.of);
     reminders = l('reminders', Reminder.of);
     messages = l('messages', Message.of);
     grants = l('grants', Grant.of);

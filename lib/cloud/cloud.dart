@@ -71,6 +71,11 @@ class Gone {
   const Gone();
 }
 
+/// The server's own clock.
+class Stamp {
+  const Stamp();
+}
+
 class Plus {
   const Plus(this.n);
   final int n;

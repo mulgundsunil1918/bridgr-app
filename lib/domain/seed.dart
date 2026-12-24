@@ -1203,6 +1203,99 @@ void seed(Store s) {
       'm2/$id',
   });
   DateTime ago(int m) => now.subtract(Duration(minutes: m));
+  Keep keep(
+    String id,
+    String f,
+    String m,
+    KeepKind k,
+    String text,
+    int daysAgo, {
+    bool done = false,
+    String who = '',
+  }) => Keep(
+    id,
+    f,
+    m,
+    k,
+    text,
+    addDays(day(now), -daysAgo),
+    done: done,
+    who: who,
+  );
+  s.keeps.addAll([
+    keep(
+      'k1',
+      'f1',
+      'm1',
+      KeepKind.ask,
+      'Is it fine to travel by train at 30 weeks?',
+      3,
+    ),
+    keep(
+      'k2',
+      'f1',
+      'm1',
+      KeepKind.ask,
+      'My feet swell in the evening. Is that normal?',
+      1,
+    ),
+    keep(
+      'k3',
+      'f1',
+      'm1',
+      KeepKind.task,
+      'Pick up iron tablets',
+      1,
+      who: 'Rohan',
+    ),
+    keep('k4', 'f1', 'm1', KeepKind.task, 'Take Aarav to the park', 0),
+    keep('k5', 'f1', 'm2', KeepKind.moment, 'First steps', 380),
+    keep('k6', 'f1', 'm2', KeepKind.moment, 'First word: amma', 420),
+    for (final (i, t) in const [
+      ('B1', 560),
+      ('B2', 555),
+      ('A1', 500),
+      ('A2', 492),
+      ('A3', 430),
+      ('A4', 421),
+      ('B3', 400),
+      ('B4', 395),
+      ('A7', 330),
+      ('B7', 320),
+    ].indexed)
+      keep('kt$i', 'f1', 'm2', KeepKind.tooth, t.$1, t.$2),
+    keep('k9', 'f1', 'm1', KeepKind.name, 'Diya', 6),
+    keep('k10', 'f1', 'm1', KeepKind.name, 'Kiran', 6),
+    keep('k11', 'f1', 'm1', KeepKind.name, 'Vihaan', 2),
+    keep(
+      'k12',
+      'f1',
+      'm1',
+      KeepKind.letter,
+      'Today I felt you move. Like a small fish turning over.',
+      38,
+    ),
+    keep(
+      'k13',
+      'f1',
+      'm1',
+      KeepKind.letter,
+      'Aarav says he will share his blocks with you.',
+      5,
+    ),
+    for (final (i, t) in const [
+      'Rice',
+      'Ragi',
+      'Moong dal',
+      'Banana',
+      'Curd',
+      'Egg, well cooked',
+      'Carrot',
+    ].indexed)
+      keep('kf$i', 'f1', 'm2', KeepKind.food, t, 560 - i * 9, who: 'liked'),
+    keep('k7', 'f2', 'm4', KeepKind.moment, 'Came home', 9),
+    keep('k8', 'f2', 'm3', KeepKind.task, 'Cook dinner on Friday', 0),
+  ]);
   s.diary.addAll([
     // A settled second week: ten feeds, eight wet nappies, plenty of sleep.
     for (var i = 0; i < 11; i++) ...[

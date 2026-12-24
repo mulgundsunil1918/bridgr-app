@@ -44,9 +44,9 @@ class _ShopPageState extends State<ShopPage> {
     final c = context.c;
     final sets = list.where((p) => p.shelf == Shelf.bundle).toList();
     return Screen(
-      back: false,
+      home: '/f/care',
       width: 1040,
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       title: tr('Shop'),
       lead: 'Chosen for every stage. Nothing you do not need.',
       doodles: const [Dood.duck, Dood.star],
@@ -77,10 +77,10 @@ class _ShopPageState extends State<ShopPage> {
             children: [
               for (final (x, art, tone) in [
                 (null, 'gift', ToneName.plain),
-                (Shelf.mother, 'belt', ToneName.coral),
-                (Shelf.newborn, 'moon', ToneName.amber),
-                (Shelf.child, 'puzzle', ToneName.blue),
-                (Shelf.bundle, 'bag', ToneName.teal),
+                (Shelf.mother, 'belt', ToneName.mother),
+                (Shelf.newborn, 'moon', ToneName.child),
+                (Shelf.child, 'puzzle', ToneName.child),
+                (Shelf.bundle, 'bag', ToneName.plain),
               ])
                 Semantics(
                   button: true,
@@ -112,7 +112,7 @@ class _ShopPageState extends State<ShopPage> {
                             x == null ? 'All' : tr(x.label),
                             textAlign: TextAlign.center,
                             style: T.small.copyWith(
-                              fontSize: 14,
+                              fontSize: 12,
                               height: 1.2,
                               fontWeight: FontWeight.w500,
                               color: c.ink,
@@ -290,7 +290,7 @@ class Qty extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: context.c.band,
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(22),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -336,7 +336,7 @@ class _CartPageState extends State<CartPage> {
     if (list.isEmpty) {
       return Screen(
         home: '/f/shop',
-        tone: ToneName.amber,
+        tone: ToneName.plain,
         doodles: const [Dood.duck, Dood.star],
         title: 'Your cart',
         children: [
@@ -353,7 +353,7 @@ class _CartPageState extends State<CartPage> {
     final sellers = {for (final e in list) s.product(e.key)!.sellerId};
     return Screen(
       home: '/f/shop',
-      tone: ToneName.amber,
+      tone: ToneName.plain,
       doodles: const [Dood.duck, Dood.star],
       title: 'Your cart',
       bottom: Btn(
@@ -457,7 +457,7 @@ class OrdersPage extends StatelessWidget {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return Screen(
       home: '/f/family',
-      tone: ToneName.coral,
+      tone: ToneName.plain,
       doodles: const [Dood.plane, Dood.star],
       title: tr('Orders'),
       children: [
@@ -506,7 +506,7 @@ class OrderPage extends StatelessWidget {
     final (label, tone) = orderTag(o.status);
     return Screen(
       home: '/f/orders',
-      tone: ToneName.coral,
+      tone: ToneName.plain,
       doodles: const [Dood.plane, Dood.star],
       title: 'Order from ${s.provider(o.sellerId)?.name}',
       children: [
@@ -605,7 +605,7 @@ class OrderSpans extends StatelessWidget {
           Viaduct(
             current: o.status.index + 1,
             progress: 0,
-            tones: List.filled(4, c.teal),
+            tones: List.filled(4, c.faint),
             height: 34,
           ),
           Container(height: 2, color: c.ink),
@@ -623,7 +623,7 @@ class OrderSpans extends StatelessWidget {
                     x,
                     textAlign: TextAlign.center,
                     style: T.label.copyWith(
-                      fontSize: 13,
+                      fontSize: 12,
                       color: i <= o.status.index ? c.ink : c.faint,
                     ),
                   ),

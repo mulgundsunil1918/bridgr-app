@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:bridgr/domain/content.dart';
+import 'package:bridgr/domain/lessons.dart';
+import 'package:bridgr/family/learn.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/main.dart';
@@ -73,6 +74,19 @@ List<Stop> tour() {
       '/f/orders',
       '/f/help',
       '/f/learn',
+      '/f/myths',
+      '/f/answers',
+      '/f/ask',
+      '/f/bag',
+      '/f/wishes',
+      '/f/helpers',
+      '/f/breathe',
+      '/f/names',
+      '/f/body',
+      '/f/money',
+      '/f/credits',
+      '/f/journey',
+      '/f/shop',
       '/f/messages',
       '/f/alerts',
       '/f/settings',
@@ -82,12 +96,17 @@ List<Stop> tour() {
       for (final m in fam.members) ...[
         '/f/member/${m.id}',
         '/f/summary/${m.id}',
+        '/f/letters/${m.id}',
       ],
       for (final k in kids) ...[
         '/f/vaccines/$k',
         '/f/growth/$k',
         '/f/milestones/$k',
         '/f/diary/$k',
+        '/f/firsts/$k',
+        '/f/teeth/$k',
+        '/f/foods/$k',
+        '/f/medicines/$k',
       ],
       for (final b in s.bookings.where((b) => b.familyId == f))
         '/f/booking/${b.id}',
@@ -109,7 +128,8 @@ List<Stop> tour() {
       if (p.services.isNotEmpty) '/f/book/${p.id}',
     ],
     for (final p in s.products) '/f/product/${p.id}',
-    for (final a in articles) '/f/learn/${a.id}',
+    for (final a in lessons) '/f/learn/${a.id}',
+    for (final t in topics.keys) '/f/topic/$t',
     for (final w in [4, 12, 25, 40]) '/f/week/$w',
   ];
   List<String> provider(String id) {
@@ -195,7 +215,7 @@ void sweep(
           final s = fresh();
           enter(s);
           s
-            ..dusk = dusk
+            ..shade = dusk ? 'dark' : 'light'
             ..lang = lang;
           await t.pumpWidget(BridgrApp(s, at: r, key: UniqueKey()));
           await t.pump(const Duration(milliseconds: 400));

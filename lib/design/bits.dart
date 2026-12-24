@@ -6,12 +6,12 @@ import 'kit.dart';
 
 /// Cards of different heights, packed into as many columns as fit.
 class Bento extends StatelessWidget {
-  const Bento(this.children, {super.key, this.min = 158, this.gapSize = 10});
+  const Bento(this.children, {super.key, this.min = 150, this.gapSize = 8});
   final List<Widget> children;
   final double min, gapSize;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 14),
+    padding: const EdgeInsets.symmetric(horizontal: 12),
     child: LayoutBuilder(
       builder: (_, box) {
         final k = MediaQuery.textScalerOf(context).scale(16) / 16;
@@ -72,13 +72,13 @@ class Cell extends StatelessWidget {
     final c = context.c;
     return Tile(
       margin: EdgeInsets.zero,
-      pad: 16,
+      pad: 13,
       color: tone == null ? null : c.tone(tone!).bold,
       doodle: doodle,
       onTap: onTap,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: tall ? 158 : 104,
+          minHeight: tall ? 122 : 74,
           minWidth: double.infinity,
         ),
         child: Column(
@@ -93,7 +93,7 @@ class Cell extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: T.label.copyWith(fontSize: 14.5, color: c.ink),
+                    style: T.label.copyWith(fontSize: 13.5, color: c.ink),
                   ),
                 ),
               ],
@@ -103,7 +103,7 @@ class Cell extends StatelessWidget {
               Text(
                 value!,
                 style: T.title.copyWith(
-                  fontSize: 25,
+                  fontSize: 21,
                   height: 1.1,
                   color: c.ink,
                 ),
@@ -111,11 +111,15 @@ class Cell extends StatelessWidget {
             ],
             if (sub != null) ...[
               gap(4),
-              Text(
-                sub!,
-                style: T.small.copyWith(
-                  height: 1.3,
-                  color: tone == null ? c.soft : c.ink,
+              // Words keep clear of the drawing in the corner.
+              Padding(
+                padding: EdgeInsets.only(right: doodle == null ? 0 : 30),
+                child: Text(
+                  sub!,
+                  style: T.small.copyWith(
+                    height: 1.3,
+                    color: tone == null ? c.soft : c.ink,
+                  ),
                 ),
               ),
             ],
@@ -129,17 +133,17 @@ class Cell extends StatelessWidget {
 
 /// Cards side by side, to be swiped. All are as tall as the tallest.
 class Deck extends StatelessWidget {
-  const Deck(this.children, {super.key, this.width = 312});
+  const Deck(this.children, {super.key, this.width = 284});
   final List<Widget> children;
   final double width;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (_, box) {
       final one = children.length == 1;
-      final w = one ? box.maxWidth - 28 : math.min(width, box.maxWidth - 56);
+      final w = one ? box.maxWidth - 24 : math.min(width, box.maxWidth - 56);
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -198,7 +202,11 @@ class Bubble extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: doodle != null
-                    ? Doodle(doodle!, size: size * .58, color: c.ink)
+                    ? Doodle(
+                        doodle!,
+                        size: size * .56,
+                        color: c.ink.withValues(alpha: .7),
+                      )
                     : Icon(icon, size: size * .46, color: c.ink),
               ),
               gap(7),
@@ -223,7 +231,7 @@ class Bubble extends StatelessWidget {
 
 /// A line that only shows which way things are going.
 class Spark extends StatelessWidget {
-  const Spark(this.values, {super.key, this.tone = ToneName.teal, this.low});
+  const Spark(this.values, {super.key, this.tone = ToneName.plain, this.low});
   final List<double> values;
 
   /// A second line, such as the lower blood pressure number.
@@ -288,7 +296,7 @@ class Ring extends StatelessWidget {
     super.key,
     this.size = 84,
     this.pen = 11,
-    this.tone = ToneName.teal,
+    this.tone = ToneName.care,
     this.child,
   });
   final double part, size, pen;

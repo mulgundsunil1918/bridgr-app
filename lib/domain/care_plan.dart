@@ -193,6 +193,16 @@ const _pregnancy = <_T>[
     _who,
   ),
   _T(
+    'p.flu',
+    'Ask about the flu vaccine',
+    'Flu is harder on a pregnant woman, and the vaccine also protects your baby in the first months. The injected one is used in pregnancy.',
+    PlanKind.vaccine,
+    14,
+    34,
+    'obgyn',
+    'FOGSI; WHO',
+  ),
+  _T(
     'p.tdap',
     'Ask about the whooping cough vaccine (Tdap)',
     'Given between 27 and 36 weeks, it passes protection to your baby before their own vaccines start.',
@@ -341,6 +351,16 @@ const _recovery = <_T>[
 /// Days after birth, for the baby.
 const _newborn = <_T>[
   _T(
+    'n.vitd',
+    'Start vitamin D drops',
+    'Breast milk has very little vitamin D, so babies need drops every day in the first year. Ask which drops, and how much, at the first check.',
+    PlanKind.check,
+    1,
+    14,
+    'paediatrician',
+    'IAP vitamin D guideline, 2022',
+  ),
+  _T(
     'n.day3',
     'First check after going home',
     'Weight, feeding and jaundice. Jaundice usually peaks between days 3 and 5.',
@@ -381,6 +401,18 @@ const _newborn = <_T>[
     'IAP; NNF',
   ),
 ];
+
+/// Only for a baby born before 34 weeks. Days after birth.
+const _early = _T(
+  'n.rop',
+  'Eye check for babies born early',
+  'Blood vessels at the back of the eye can grow the wrong way after an early birth. Treated in time, sight is saved. It cannot wait.',
+  PlanKind.check,
+  21,
+  30,
+  'paediatrician',
+  'MoHFW and RBSK retinopathy guideline; NNF',
+);
 
 /// Months after birth.
 const _childChecks = <_T>[
@@ -773,6 +805,16 @@ const _nisVaccines = <_T>[
     _nis,
   ),
   _T(
+    'v.hpv',
+    'HPV vaccine for girls',
+    'Prevents cervical cancer. One dose, free at government centres for girls who are 14.',
+    PlanKind.vaccine,
+    168,
+    180,
+    'vaccine',
+    'MoHFW, 2026',
+  ),
+  _T(
     'v.16y',
     '16-year booster',
     'Tetanus and diphtheria (Td).',
@@ -837,6 +879,18 @@ abstract final class CarePlan {
     }
     if (m.isChild && m.dob != null) {
       final b = m.dob!;
+      final early = m.pretermWeeks;
+      if (early != null && early < 34) {
+        final soon = early < 28 ? 7 : 0;
+        out.add(
+          make(
+            _early,
+            addDays(b, _early.from.toInt() - soon),
+            addDays(b, _early.to.toInt() - soon),
+            Stage.newborn,
+          ),
+        );
+      }
       for (final t in _newborn) {
         out.add(
           make(
@@ -851,6 +905,7 @@ abstract final class CarePlan {
         ...(government ? _nisVaccines : _iapVaccines),
         ..._childChecks,
       ]) {
+        if (government && t.id == 'v.hpv' && m.sex == Sex.boy) continue;
         out.add(
           make(
             t,
@@ -914,4 +969,27 @@ String ageInWords(DateTime dob, DateTime now) {
   if (m < 24) return '$m months';
   final y = m ~/ 12, r = m % 12;
   return r == 0 ? '$y years' : '$y years $r months';
+}
+
+/// Every step of every plan as written, for the medical review sheet.
+Iterable<(String, String, String, String)> get planWording sync* {
+  String n(num x) =>
+      x == x.roundToDouble() ? '${x.round()}' : x.toStringAsFixed(1);
+  for (final (name, unit, list) in [
+    ('Pregnancy plan', 'weeks', _pregnancy),
+    ('After birth, mother', 'days', _recovery),
+    ('Newborn', 'days', [..._newborn, _early]),
+    ('Child checks', 'months', _childChecks),
+    ('Vaccines, IAP', 'months', _iapVaccines),
+    ('Vaccines, government', 'months', _nisVaccines),
+  ]) {
+    for (final t in list) {
+      yield (
+        name,
+        '${t.title} (${n(t.from)} to ${n(t.to)} $unit)',
+        t.why,
+        t.source,
+      );
+    }
+  }
 }

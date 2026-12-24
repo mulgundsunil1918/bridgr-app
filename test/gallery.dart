@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/main.dart';
 import 'package:flutter/material.dart';
@@ -13,12 +14,13 @@ import 'screens.dart';
 
 /// Pictures of the main screens, for looking at a design change all at once:
 /// OUT=/some/folder flutter test test/gallery.dart
-/// Optional: SIZE=390x844, SCROLL=600, DUSK=1, ONLY=/f/today,/f/care
+/// Optional: SIZE=390x844, SCROLL=600, DUSK=1, SCALE=3, ONLY=today,care
 void main() {
   final env = Platform.environment, out = env['OUT'];
   if (out == null) return;
   final wh = (env['SIZE'] ?? '390x844').split('x').map(double.parse).toList();
   final scroll = double.parse(env['SCROLL'] ?? '0');
+  final scale = double.parse(env['SCALE'] ?? '1.5');
   final only = env['ONLY']?.split(',');
   setUpAll(() async {
     await fonts();
@@ -33,6 +35,13 @@ void main() {
   void kid(Store s) {
     s.enterFamily('f1');
     s.memberId = s.family.children.first.id;
+  }
+
+  void unpaid(Store s) {
+    kavya(s);
+    s.bookings.lastWhere((b) => b.memberId == 'm1' && b.providerId == 'd1')
+      ..pay = PayWith.atVisit
+      ..paid = false;
   }
 
   void nisha(Store s) => s.enterFamily('f3');
@@ -112,6 +121,29 @@ void main() {
     ('summary', '/f/summary/m1', kavya),
     ('chat', '/f/chat/d1', kavya),
     ('add', '/f/add', kavya),
+    ('trackkid', '/f/tools', kid),
+    ('answers', '/f/answers', kavya),
+    ('learnkid', '/f/learn', kid),
+    ('topic', '/f/topic/newborn', kavya),
+    ('lesson', '/f/learn/nappies', kid),
+    ('myths', '/f/myths', kavya),
+    ('credits', '/f/credits', kavya),
+    ('ask', '/f/ask', kavya),
+    ('bag', '/f/bag', kavya),
+    ('wishes', '/f/wishes', kavya),
+    ('helpers', '/f/helpers', kavya),
+    ('firsts', '/f/firsts/{kid}', kid),
+    ('names', '/f/names', kavya),
+    ('letters', '/f/letters/m1', kavya),
+    ('body', '/f/body', kavya),
+    ('bodynisha', '/f/body', nisha),
+    ('money', '/f/money', kavya),
+    ('foods', '/f/foods/{kid}', kid),
+    ('medicines', '/f/medicines/{kid}', kid),
+    ('diary', '/f/diary/m4', meera),
+    ('teeth', '/f/teeth/{kid}', kid),
+    ('breathe', '/f/breathe', kavya),
+    ('pay', '/f/booking/{visit}', unpaid),
   ];
   for (final (name, at, enter) in shots) {
     if (only != null && !only.contains(name)) continue;
@@ -122,7 +154,7 @@ void main() {
       addTearDown(t.view.reset);
       final s = fresh();
       enter(s);
-      s.dusk = env['DUSK'] != null;
+      s.shade = env['DUSK'] != null ? 'dark' : 'light';
       final key = GlobalKey();
       final to = at
           .replaceAll(
@@ -143,6 +175,10 @@ void main() {
       );
       await t.pump(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 2));
+      if (name == 'pay') {
+        await t.tap(find.textContaining('by UPI').first);
+        await t.pump(const Duration(seconds: 1));
+      }
       if (scroll > 0) {
         await t.drag(
           find.byType(Scrollable).last,
@@ -153,8 +189,13 @@ void main() {
       }
       final box =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      // Photos are decoded outside the test clock.
+      for (final e in find.byType(Image).evaluate().toList()) {
+        await t.runAsync(() => precacheImage((e.widget as Image).image, e));
+      }
+      await t.pump(const Duration(milliseconds: 400));
       await t.runAsync(() async {
-        final img = await box.toImage(pixelRatio: 1.5);
+        final img = await box.toImage(pixelRatio: scale);
         final b = await img.toByteData(format: ui.ImageByteFormat.png);
         File('$out/$name.png').writeAsBytesSync(b!.buffer.asUint8List());
       });

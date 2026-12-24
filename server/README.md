@@ -55,6 +55,7 @@ On an Android virtual phone, first change `BRIDGR_EMULATOR` in `server/local.jso
 
 - A clinician checks the medical wording.
 - Health data about children is covered by India's Digital Personal Data Protection Act. Have a lawyer check the consent wording and the privacy notice.
-- Turn on App Check and a budget alert in Firebase. Nothing yet limits how many bookings one account can request.
+- Turn on App Check and a budget alert in Firebase. One account can make only so many bookings in 24 hours, but nothing stops someone making many accounts.
+- Lesson photos show real people. Their licences cover the picture, not each person's consent to appear in a health app. Before a commercial launch, get your own photos or permission.
 - Turn on scheduled Firestore backups.
 - Times assume everyone is in one time zone.
