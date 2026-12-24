@@ -60,6 +60,7 @@ class Member {
 
   bool get isChild => role == MemberRole.child;
   bool get isPregnant => edd != null;
+  bool get rhNegative => blood.endsWith('-');
 
   Json toJson() => {
     'id': id,

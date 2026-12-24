@@ -898,7 +898,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
     final kg = of('weight');
     final vac = s.planFor(m).where((i) => i.kind == PlanKind.vaccine).toList();
     final given = vac.where((i) => i.doneOn != null).length;
-    final mo = m.dob == null ? 0.0 : Growth.months(m.dob!, now);
+    final mo = m.dob == null ? 0.0 : Growth.ageOf(m, now);
     final step = milestones
         .where((x) => x.month >= mo && !s.reached.contains('${m.id}/${x.id}'))
         .firstOrNull;
@@ -913,12 +913,7 @@ List<Widget> _cells(BuildContext context, Store s, Member m) {
           ..sort((a, b) => b.start.compareTo(a.start));
     final z = kg.isEmpty || m.dob == null
         ? null
-        : Growth.z(
-            'weight',
-            m.sex,
-            Growth.months(m.dob!, kg.last.at),
-            kg.last.value,
-          );
+        : Growth.z('weight', m.sex, Growth.ageOf(m, kg.last.at), kg.last.value);
     return [
       Cell(
         tr('Growth'),

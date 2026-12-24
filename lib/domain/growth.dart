@@ -16,6 +16,13 @@ abstract final class Growth {
   static double months(DateTime dob, DateTime at) =>
       daysBetween(dob, at) / 30.4375;
 
+  /// The age to read a growth chart at. A baby born early is read by the due
+  /// date until 2 years, so this is below zero before the due date.
+  static double ageOf(Member m, DateTime at) {
+    final real = months(m.dob!, at), w = m.pretermWeeks;
+    return w == null || real >= 24 ? real : real - (40 - w) * 7 / 30.4375;
+  }
+
   static List<double>? _lms(String kind, Sex sex, double m) {
     if (sex == Sex.unset || m < 0 || m > 60) return null;
     final t = whoLms['$kind.${sex == Sex.boy ? 'boys' : 'girls'}'];

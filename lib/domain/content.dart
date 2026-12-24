@@ -311,8 +311,8 @@ const dangerSigns = <String, List<Danger>>{
   'Baby under 3 months': [
     Danger('Not feeding, or much less than usual'),
     Danger(
-      'Fever of 38 °C or more, or feels cold to touch',
-      'In a baby this young, any fever needs a doctor today.',
+      'Fever of 37.5 °C or more under the arm, or feels cold to touch',
+      'In a baby this young, any fever needs a doctor today. If cold, hold skin to skin on the way.',
     ),
     Danger('Fast breathing, grunting, or the chest pulling in'),
     Danger('Very sleepy, floppy, or hard to wake'),
@@ -329,9 +329,19 @@ const dangerSigns = <String, List<Danger>>{
     Danger(
       'Fever with a stiff neck, or a rash that does not fade when pressed',
     ),
-    Danger('Swallowed a poison, medicine, battery or magnet'),
+    Danger(
+      'Swallowed a poison, medicine, battery or magnet',
+      'Do not make the child vomit. Take the packet with you.',
+    ),
     Danger('A head injury with vomiting or drowsiness'),
-    Danger('Snake or scorpion sting, or any dog bite'),
+    Danger(
+      'Snake bite or scorpion sting',
+      'Keep the limb still, take off rings and go now. For a snake bite, do not cut, tie, suck or wash it.',
+    ),
+    Danger(
+      'A bite or scratch from a dog, cat or monkey',
+      'Wash it with soap under running water for 15 minutes. Then go the same day for the rabies vaccine, even for a small one.',
+    ),
   ],
 };
 

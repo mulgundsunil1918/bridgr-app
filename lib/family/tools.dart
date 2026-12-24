@@ -1088,11 +1088,15 @@ class _GrowthCalcState extends State<GrowthCalc> {
   @override
   Widget build(BuildContext context) {
     final s = context.store, today = day(s.now), c = context.c;
-    final mo = dob == null ? null : Growth.months(dob!, today);
+    final mo = dob == null
+        ? null
+        : (kid == null
+              ? Growth.months(dob!, today)
+              : Growth.ageOf(kid!, today));
     final old = mo != null && mo > 60;
     final w = _number(kg, .5, 45), h = _number(cm, 30, 140);
     final out = [
-      if (mo != null && !old && sex != Sex.unset) ...[
+      if (mo != null && mo >= 0 && !old && sex != Sex.unset) ...[
         if (w != null) ('Weight', w, Growth.z('weight', sex, mo, w)!),
         if (h != null) ('Height', h, Growth.z('length', sex, mo, h)!),
       ],
@@ -1340,7 +1344,7 @@ class _FertileCalcState extends State<FertileCalc> {
           Panel(
             tone: ToneName.plain,
             child: Text(
-              'About 1 in 8 women who rely on counting days get pregnant within a year. Pills, injections and a copper-T protect far better. Only condoms also protect you from infections. If protection failed, an emergency pill works best straight away, and up to 5 days at most.',
+              'About 1 in 8 women who rely on counting days get pregnant within a year. Pills, injections and a copper-T protect far better. Only condoms also protect you from infections. If protection failed, an emergency pill works best straight away, and up to 5 days at most. A copper-T fitted within 5 days works even better.',
               style: T.small.copyWith(color: c.ink),
             ),
           ),

@@ -115,10 +115,10 @@ const _pregnancy = <_T>[
   _T(
     'p.nt',
     'Early scan',
-    'Confirms the due date and checks early development. It only works between 11 and 14 weeks.',
+    'Confirms the due date and checks early development. It only works from week 11 to the end of week 13.',
     PlanKind.scan,
     11,
-    14,
+    13,
     'scan',
     'ISUOG',
   ),
@@ -195,10 +195,10 @@ const _pregnancy = <_T>[
   _T(
     'p.flu',
     'Ask about the flu vaccine',
-    'Flu is harder on a pregnant woman, and the vaccine also protects your baby in the first months. The injected one is used in pregnancy.',
+    'Flu is harder on a pregnant woman, and the vaccine also protects your baby in the first months. The injected one is safe at any stage. Many doctors give it from 12 weeks.',
     PlanKind.vaccine,
-    14,
-    34,
+    12,
+    36,
     'obgyn',
     'FOGSI; WHO',
   ),
@@ -402,6 +402,28 @@ const _newborn = <_T>[
   ),
 ];
 
+/// Only for a mother whose blood group is a negative one.
+const _rhPregnant = _T(
+  'p.antid',
+  'Ask about the anti-D injection',
+  'Your blood group is a negative one. A blood test, then an injection at about 28 weeks, protects this baby and the next. You also need it after any bleeding.',
+  PlanKind.check,
+  26,
+  29,
+  'obgyn',
+  'FOGSI, 2022',
+);
+const _rhBirth = _T(
+  'm.antid',
+  'Ask about anti-D before you go home',
+  'Your blood group is a negative one. If your baby’s is positive, you need an injection within 3 days of the birth.',
+  PlanKind.check,
+  0,
+  3,
+  'obgyn',
+  'FOGSI, 2022',
+);
+
 /// Only for a baby born before 34 weeks. Days after birth.
 const _early = _T(
   'n.rop',
@@ -437,6 +459,16 @@ const _childChecks = <_T>[
     'WHO; IAP',
   ),
   _T(
+    'c.iron',
+    'Ask about iron syrup',
+    'From 6 months, milk alone does not give enough iron. The government gives the syrup free. Ask how much.',
+    PlanKind.check,
+    6,
+    8,
+    'paediatrician',
+    'Anaemia Mukt Bharat, MoHFW',
+  ),
+  _T(
     'c.9m',
     'Development check at 9 months',
     'Sitting, babbling, reaching and playing.',
@@ -455,6 +487,16 @@ const _childChecks = <_T>[
     14,
     'paediatrician',
     'IAP',
+  ),
+  _T(
+    'c.worm',
+    'First worm tablet',
+    'From 1 year, then twice a year on National Deworming Day in February and August. Free at your Anganwadi.',
+    PlanKind.check,
+    12,
+    18,
+    'paediatrician',
+    'National Deworming Day, MoHFW',
   ),
   _T(
     'c.18m',
@@ -479,7 +521,7 @@ const _childChecks = <_T>[
   _T(
     'c.36m',
     'Yearly check at 3',
-    'Growth, speech, teeth and eyesight.',
+    'Growth, speech, teeth and eyesight. Worm tablets twice a year.',
     PlanKind.visit,
     35,
     39,
@@ -489,7 +531,7 @@ const _childChecks = <_T>[
   _T(
     'c.48m',
     'Yearly check at 4',
-    'Growth, vision, hearing and getting ready for school.',
+    'Growth, vision, hearing and getting ready for school. Worm tablets twice a year.',
     PlanKind.visit,
     47,
     51,
@@ -499,7 +541,7 @@ const _childChecks = <_T>[
   _T(
     'c.60m',
     'Yearly check at 5',
-    'Growth, vision and school readiness.',
+    'Growth, vision and school readiness. Worm tablets twice a year.',
     PlanKind.visit,
     59,
     63,
@@ -704,7 +746,7 @@ const _iapVaccines = <_T>[
   _T(
     'v.hpv',
     'HPV vaccine',
-    'Prevents cervical and other cancers. Works best before 15.',
+    'Prevents cervical and other cancers. Girls need one dose before 15. Boys need two.',
     PlanKind.vaccine,
     108,
     180,
@@ -767,7 +809,7 @@ const _nisVaccines = <_T>[
   _T(
     'v.9m',
     '9 to 12-month vaccines',
-    'Measles and rubella, pneumococcal booster, vitamin A, and Japanese encephalitis in affected districts.',
+    'Measles and rubella, pneumococcal booster, vitamin A, a third polio injection where your state gives it, and Japanese encephalitis in affected districts.',
     PlanKind.vaccine,
     9,
     12,
@@ -854,7 +896,7 @@ abstract final class CarePlan {
     );
     if (m.isPregnant) {
       final e = m.edd!;
-      for (final t in _pregnancy) {
+      for (final t in [..._pregnancy, if (m.rhNegative) _rhPregnant]) {
         out.add(
           make(
             t,
@@ -866,7 +908,7 @@ abstract final class CarePlan {
       }
     }
     if (!m.isChild && m.birthDate != null && !m.isPregnant) {
-      for (final t in _recovery) {
+      for (final t in [..._recovery, if (m.rhNegative) _rhBirth]) {
         out.add(
           make(
             t,
@@ -976,8 +1018,8 @@ Iterable<(String, String, String, String)> get planWording sync* {
   String n(num x) =>
       x == x.roundToDouble() ? '${x.round()}' : x.toStringAsFixed(1);
   for (final (name, unit, list) in [
-    ('Pregnancy plan', 'weeks', _pregnancy),
-    ('After birth, mother', 'days', _recovery),
+    ('Pregnancy plan', 'weeks', [..._pregnancy, _rhPregnant]),
+    ('After birth, mother', 'days', [..._recovery, _rhBirth]),
     ('Newborn', 'days', [..._newborn, _early]),
     ('Child checks', 'months', _childChecks),
     ('Vaccines, IAP', 'months', _iapVaccines),

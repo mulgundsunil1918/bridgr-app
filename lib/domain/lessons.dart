@@ -433,7 +433,7 @@ const lessons = <Lesson>[
         'The least reliable. About 1 in 8 women get pregnant within a year, and it only suits very regular periods.',
       ),
     ],
-    'Had sex without protection? See a doctor or chemist today. An emergency pill works best straight away, and gets weaker each day.',
+    'Had sex without protection? See a doctor or chemist today. An emergency pill works best straight away, and up to 5 days at most. A copper-T fitted within 5 days works even better.',
     ['asha', 'whoFp'],
     'women',
     cond: Cond.avoiding,
@@ -497,7 +497,7 @@ const lessons = <Lesson>[
     [
       (
         'Very common',
-        'About 1 in 3 women has low blood (anaemia). Heavy periods are a frequent cause.',
+        'More than half of women in India have low blood (anaemia). Heavy periods are a frequent cause.',
       ),
       (
         'How it feels',
@@ -532,7 +532,7 @@ const lessons = <Lesson>[
       ),
       (
         'You can still get pregnant',
-        'Use protection until you have had 12 months with no period.',
+        'Over 50, use protection until 12 months after your last period. Under 50, for 2 years.',
       ),
       (
         'Look after bones and heart',
@@ -1680,7 +1680,7 @@ const lessons = <Lesson>[
       ),
       (
         'Zinc for 14 days',
-        'Even if the stools stop early. It makes this one shorter and the next one less likely. The health centre gives it free.',
+        'Even if the stools stop early. It makes this one shorter and the next one less likely. The health centre gives it free, and will tell you how much.',
       ),
       (
         'Keep feeding',
@@ -1716,7 +1716,7 @@ const lessons = <Lesson>[
         'The right amount depends on weight. Check with your paediatrician.',
       ),
     ],
-    'See a doctor today for any fever under 3 months, fever beyond 3 days, or a child who is drowsy, breathing fast or not drinking.',
+    'See a doctor today for any fever under 3 months (37.5 °C or more under the arm), fever beyond 3 days, or a child who is drowsy, breathing fast or not drinking.',
     ['iapParents', 'niceFever'],
     'paediatrician',
     from: 0,

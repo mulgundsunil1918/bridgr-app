@@ -26,36 +26,62 @@ const read = {
   'nhsFood',
   'nhsMove',
   'mhs',
+  'uip',
 };
 
-const doubts = [
+/// What the check against published guidelines changed, December 2026.
+const checked = [
   (
     'Anti-D',
-    'There is no step for a mother with a negative blood group, though the app stores the group. Should the plan add "Ask about the anti-D injection" at 28 weeks and after birth?',
+    'Added for mothers with a negative blood group: a blood test and injection at about 28 weeks, and within 3 days of the birth if the baby is positive. From FOGSI’s 2022 advice, read as a news summary because FOGSI’s site would not open.',
   ),
   (
     'Flu vaccine in pregnancy',
-    'Shown from 14 to 34 weeks. FOGSI’s 2026 file could not be opened. Is any week right, or from the second trimester?',
+    'Now shown from 12 to 36 weeks, and says it is safe at any stage. FOGSI’s own papers differ: one says from 12 weeks, another says any time.',
+  ),
+  (
+    'Early scan',
+    'Was shown until the end of week 14. Corrected to end with week 13.',
+  ),
+  (
+    'Fever in a young baby',
+    'Was 38 °C. Now 37.5 °C or more under the arm, the limit in the Health Ministry’s guideline for babies under 2 months.',
+  ),
+  (
+    'Snake bite and animal bites',
+    'Were one line with no first aid. Snake bite now follows the Health Ministry’s guideline: keep the limb still, do not cut, tie, suck or wash. Animal bites now say wash with soap for 15 minutes.',
+  ),
+  (
+    'Growth of babies born early',
+    'The chart now places the dots by age from the due date until 2 years. No Indian guideline for this was found; it follows the Royal College of Paediatrics in the UK.',
   ),
   (
     'Iron and worm tablets for children',
-    'The lesson says iron from 6 months and worm tablets twice a year. The care plan has no step for either. Should it?',
+    'Added to the child’s plan: iron syrup from 6 months, worm tablets from 1 year and then twice a year. From Anaemia Mukt Bharat.',
   ),
   (
-    'Growth of early babies',
-    'The app judges smiling and sitting by corrected age until 2 years. Growth charts use the real age, with a line telling parents to ask. Should the chart use corrected age?',
-  ),
-  (
-    'Polio dose at 9 months',
-    'The government schedule now lists a third injected polio dose at 9 months. Check the 9-month step below says so in the way your state gives it.',
+    'Third polio injection at 9 months',
+    'Added as “where your state gives it”. Maharashtra’s schedule lists it. The central summary of March 2026 does not.',
   ),
   (
     'Zinc',
-    'The lesson says zinc for 14 days with no dose. Is that right for a parent to read, or should it only say "ask for zinc"?',
+    '14 days is right, as in the Health Ministry’s 2023 child care guide. No dose is given; it now says the health centre will tell you how much.',
   ),
   (
     'Emergency pill',
-    'The wording is "See a doctor or chemist today. An emergency pill works best straight away, and gets weaker each day." No brand, dose or hour limit is given. Is that enough?',
+    'Now says up to 5 days at most, and that a copper-T within 5 days works better. From WHO.',
+  ),
+  (
+    'Protection near menopause',
+    'Said 12 months after the last period for everyone. Now 12 months over 50, and 2 years under 50. From UK guidance.',
+  ),
+  (
+    'Low blood in women',
+    'Said 1 in 3. India’s surveys say more than half: 57 in 100 in 2019–21, and 56 in 100 in 2023–25.',
+  ),
+  (
+    'IAP vaccine timetable',
+    'Compared line by line with the IAP’s 2025 paper. All ages match. The HPV line now says one dose for girls before 15.',
   ),
 ];
 
@@ -80,8 +106,8 @@ void main() {
       String s = '',
     ]) => (all[to] ??= []).add([key, head, l, s]);
 
-    for (final (i, d) in doubts.indexed) {
-      add('Please decide these first', 'q$i', d.$1, [d.$2]);
+    for (final (i, d) in checked.indexed) {
+      add('Checked and corrected, December 2026', 'q$i', d.$1, [d.$2]);
     }
     for (final e in dangerSigns.entries) {
       for (final d in e.value) {

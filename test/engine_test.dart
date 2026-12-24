@@ -450,4 +450,54 @@ void main() {
     expect(contractionsClose(every(5, 3), noon), isFalse);
     expect(contractionsClose(every(9, 6), noon), isFalse);
   });
+
+  test('a negative blood group brings anti-D, and nobody else sees it', () {
+    final now = DateTime(2026, 12, 24);
+    Member mum(String blood, {bool born = false}) => Member(
+      id: 'x',
+      name: 'A',
+      role: MemberRole.mother,
+      edd: born ? null : addDays(now, 90),
+      birthDate: born ? now : null,
+      blood: blood,
+    );
+    Set<String> ids(Member m) => {
+      for (final i in CarePlan.forMember(m, government: false)) i.id,
+    };
+    expect(ids(mum('O-')), contains('p.antid'));
+    expect(ids(mum('O-', born: true)), contains('m.antid'));
+    for (final b in ['', 'O+', 'AB+']) {
+      expect(ids(mum(b)), isNot(contains('p.antid')));
+      expect(ids(mum(b, born: true)), isNot(contains('m.antid')));
+    }
+  });
+
+  test('the early scan closes at 13 weeks and 6 days', () {
+    final edd = DateTime(2027, 6, 1);
+    final m = Member(id: 'x', name: 'A', role: MemberRole.mother, edd: edd);
+    final i = CarePlan.forMember(
+      m,
+      government: false,
+    ).firstWhere((i) => i.id == 'p.nt');
+    expect(i.to, addDays(edd, 13 * 7 + 6 - 280));
+  });
+
+  test('babies born early are charted from the due date until 2 years', () {
+    final dob = DateTime(2026, 1, 1);
+    final m = Member(
+      id: 'x',
+      name: 'A',
+      role: MemberRole.child,
+      dob: dob,
+      sex: Sex.boy,
+      pretermWeeks: 32,
+    );
+    expect(Growth.ageOf(m, addDays(dob, 56)), closeTo(0, .001));
+    expect(Growth.ageOf(m, dob), lessThan(0));
+    expect(Growth.z('weight', m.sex, Growth.ageOf(m, dob), 1.8), isNull);
+    final old = addDays(dob, 800);
+    expect(Growth.ageOf(m, old), Growth.months(dob, old));
+    m.pretermWeeks = null;
+    expect(Growth.ageOf(m, addDays(dob, 56)), closeTo(56 / 30.4375, .001));
+  });
 }

@@ -235,6 +235,13 @@ const _kinds = {
 class _GrowthPageState extends State<GrowthPage> {
   String kind = 'weight';
 
+  static String _early(Member m, DateTime now) {
+    if (m.pretermWeeks == null) return '';
+    return Growth.ageOf(m, now) < 0
+        ? ' ${m.name} was born early. These lines start from the due date. Until then, your baby’s doctor uses a chart made for early babies.'
+        : ' ${m.name} was born early, so until 2 years the dots are placed by age from the due date.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.store, m = s.family.member(widget.id), c = context.c;
@@ -246,7 +253,7 @@ class _GrowthPageState extends State<GrowthPage> {
     final last = pts.lastOrNull;
     final z = last == null
         ? null
-        : Growth.z(kind, m.sex, Growth.months(m.dob!, last.at), last.value);
+        : Growth.z(kind, m.sex, Growth.ageOf(m, last.at), last.value);
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
@@ -315,7 +322,7 @@ class _GrowthPageState extends State<GrowthPage> {
                 ),
                 gap(8),
                 Text(
-                  'The shaded band is where most healthy children are. Following a steady line matters more than which line it is.${m.pretermWeeks != null ? ' ${m.name} was born early, so ask your child’s doctor about corrected age.' : ''}',
+                  'The shaded band is where most healthy children are. Following a steady line matters more than which line it is.${_early(m, s.now)}',
                   style: T.small.copyWith(color: c.soft),
                 ),
               ],
@@ -538,8 +545,8 @@ class _GrowthPainter extends CustomPainter {
     }
     final mine = [
       for (final p in pts)
-        if (Growth.months(m.dob!, p.at) <= span)
-          Offset(x(Growth.months(m.dob!, p.at)), y(p.value)),
+        if (Growth.ageOf(m, p.at) case final a when a >= 0 && a <= span)
+          Offset(x(a), y(p.value)),
     ];
     if (mine.length > 1) {
       canvas.drawPath(
@@ -569,11 +576,7 @@ class MilestonesPage extends StatelessWidget {
     final s = context.store, m = s.family.member(id), c = context.c;
     if (m == null || m.dob == null) return const Missing(home: '/f/today');
     // Babies born early are given until their corrected age, up to 2 years.
-    final early = m.pretermWeeks == null
-        ? 0
-        : (40 - m.pretermWeeks!) * 7 / 30.4375;
-    final real = Growth.months(m.dob!, s.now);
-    final age = real < 24 ? real - early : real;
+    final age = Growth.ageOf(m, s.now);
     final groups = {for (final x in milestones) x.month}.toList();
     final current = groups.where((g) => g >= age).firstOrNull ?? groups.last;
     final missing = milestones
@@ -609,7 +612,7 @@ class MilestonesPage extends StatelessWidget {
                   Btn(
                     'Book a check',
                     () => context.push(
-                      '/f/find?need=${real < 12 ? 'paediatrician' : 'development'}',
+                      '/f/find?need=${age < 12 ? 'paediatrician' : 'development'}',
                     ),
                     small: true,
                   ),

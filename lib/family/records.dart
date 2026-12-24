@@ -350,7 +350,7 @@ class SummaryPage extends StatelessWidget {
   static String _pct(String k, Member m, Measure x) {
     final z = m.dob == null
         ? null
-        : Growth.z(k, m.sex, Growth.months(m.dob!, x.at), x.value);
+        : Growth.z(k, m.sex, Growth.ageOf(m, x.at), x.value);
     if (z == null) return '';
     final p = Growth.percentile(z);
     return p < 1
