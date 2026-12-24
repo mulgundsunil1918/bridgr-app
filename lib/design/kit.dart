@@ -514,7 +514,7 @@ class Tile extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(
                   pad,
                   pad,
-                  pad + (doodle == null ? 0 : 28),
+                  pad + (doodle == null ? 0 : 40),
                   pad,
                 ),
                 child: child,
