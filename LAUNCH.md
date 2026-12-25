@@ -8,12 +8,17 @@ The commands are run in Terminal, inside the `bridgr-app` folder.
 
 These take days or weeks, so start them first.
 
-- [ ] **Settle the name.** The app's ID is `com.bridgr.bridgr`. It can never change after the first upload. If you want another name, change it before Part 2.
+- [ ] **Settle the name.** The app's ID is `com.bridgr.bridgr`. It can never change after the first upload. If you want another name, do this before Part 2. It changes the name in the app, the website, the policies and the store pictures.
+
+  ```bash
+  sh store/rename.sh "New Name" com.yourcompany.newname
+  ```
+
 - [ ] **Open a Google Play developer account as an organisation.** Google does not allow a health app like this from a personal account ([rule](https://support.google.com/googleplay/android-developer/answer/13628312)). It needs a D-U-N-S number, which is free and can take up to 30 days ([how](https://support.google.com/googleplay/android-developer/answer/10788890)).
-- [ ] **Have the medical wording checked.** The [review sheet](https://mulgundsunil1918.github.io/bridgr-app/review.html) lists every piece with its source.
-- [ ] **Have a lawyer read the privacy policy and the terms.** They are `lib/domain/privacy.dart` and `lib/domain/terms.dart`. Health data about children is covered by India's Digital Personal Data Protection Act.
+- [ ] **Have the medical wording checked.** The [review sheet](https://mulgundsunil1918.github.io/bridgr-app/review.html) lists every piece with its source. A letter to send with it is in [store/letters.md](store/letters.md).
+- [ ] **Have a lawyer read the privacy policy and the terms.** They are `lib/domain/privacy.dart` and `lib/domain/terms.dart`. Health data about children is covered by India's Digital Personal Data Protection Act. [store/letters.md](store/letters.md) has the letter and the questions to ask.
 - [ ] **Choose a contact email and a grievance officer.** Use an address made for Bridgr: it will be public.
-- [ ] **Get permission for the preterm growth chart** before Bridgr earns money. Ask Innovate Calgary about the 2025 Fenton chart, or take `lib/domain/fenton.dart` out.
+- [ ] **Get permission for the preterm growth chart** before Bridgr earns money. Ask Innovate Calgary about the 2025 Fenton chart, or take `lib/domain/fenton.dart` out. The letter is in [store/letters.md](store/letters.md).
 - [ ] **Check the lesson photos.** Their licences allow use with credit, but do not show that each person agreed to be in a health app. Use your own photos where you can.
 
 ## Part 2. Connect Firebase
@@ -79,6 +84,7 @@ Only the first owner is made in the console. Everyone after that joins with a co
 Use three phones or three browsers. Pushes need the phone app, so come back to that line after Part 6, step 3.
 
 - [ ] A provider signs up, fills in the profile and adds a certificate. You approve them from Onboarding.
+- [ ] A nanny signs up and adds all five papers. You approve them. A year later their name comes back in Onboarding for a new police check.
 - [ ] A family signs up and books. The provider accepts, visits and writes a note. The family sees it in Records.
 - [ ] The family asks for a refund. It appears in Payments. The provider sends the money and marks it.
 - [ ] On two phones with the Android app, switch on **Tell me when there is news** in Settings. Close Bridgr on one, send a message from the other, and tap the push.

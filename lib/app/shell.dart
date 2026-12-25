@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../design/kit.dart';
+import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/desk.dart';
 import '../domain/store.dart';
@@ -33,6 +34,12 @@ const _person = [
   _Tab('/p/patients', 'Patients', Ph.usersThree, PhFill.usersThree),
   _Tab('/p/earnings', 'Earnings', Ph.wallet, PhFill.wallet),
   _Tab('/p/practice', 'Practice', Ph.storefront, PhFill.storefront),
+];
+
+/// A nanny or manny minds children, not patients.
+final _minder = [
+  for (final t in _person)
+    t.label == 'Patients' ? _Tab(t.path, 'Children', t.icon, t.on) : t,
 ];
 const _seller = [
   _Tab('/p/today', 'Orders', Ph.package, PhFill.package),
@@ -80,7 +87,12 @@ class Shell extends StatelessWidget {
             _more,
           ];
     final tabs = switch (s.role) {
-      Role.provider => s.me.kind == ProviderKind.shop ? _seller : _person,
+      Role.provider =>
+        s.me.kind == ProviderKind.shop
+            ? _seller
+            : minds(s.me)
+            ? _minder
+            : _person,
       Role.ops => team,
       _ => _family,
     };

@@ -464,6 +464,7 @@ Future<void> _pdf(BuildContext context, PricePlan p) {
       ),
   ];
   const per = 26;
+  final short = l.length + rows.length <= 20;
   return savePages(
     context,
     'Vaccine prices, ${p.member.name} ${When.full(p.today)}',
@@ -489,17 +490,19 @@ Future<void> _pdf(BuildContext context, PricePlan p) {
                       .join('; '),
                 ),
           ]),
+        if (short && rows.isNotEmpty) PaperPart('Visit by visit', rows),
         gap(18),
         Text(
           'Approximate printed prices, $pricesRead. Ask the clinic before you go. Your doctor helps you choose the brand.',
           style: T.small.copyWith(color: Palette.day.soft),
         ),
       ],
-      for (var i = 0; i < rows.length; i += per)
-        [
-          PaperHead('Visit by visit', p.member.name),
-          PaperPart('', rows.skip(i).take(per).toList()),
-        ],
+      if (!short)
+        for (var i = 0; i < rows.length; i += per)
+          [
+            PaperHead('Visit by visit', p.member.name),
+            PaperPart('', rows.skip(i).take(per).toList()),
+          ],
     ],
   );
 }

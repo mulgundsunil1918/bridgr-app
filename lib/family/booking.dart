@@ -32,6 +32,7 @@ class _BookPageState extends State<BookPage> {
   DateTime? on, slot;
   late PayWith pay = context.act.ways.first;
   bool sending = false;
+  _Again again = _Again.once;
   late bool share;
   late final reason = TextEditingController(text: widget.about ?? '');
   final address = TextEditingController();
@@ -107,7 +108,12 @@ class _BookPageState extends State<BookPage> {
     final d = days.contains(on) ? on : days.firstOrNull;
     final slots = d == null ? <DateTime>[] : s.slots(p, d, minutes);
     final pick = slots.contains(slot) ? slot : null;
-    final total = sv.fold(0, (a, x) => a + x.price);
+    final visits = pick == null || !childcare
+        ? [?pick]
+        : _times(s, p, pick, minutes, again);
+    final total =
+        sv.fold(0, (a, x) => a + x.price) *
+        (visits.isEmpty ? 1 : visits.length);
     final home = homeVisit(p, sv);
     final shut = cannotBook(s, p);
     final ready =
@@ -134,7 +140,11 @@ class _BookPageState extends State<BookPage> {
               children: [
                 Text(money(total), style: T.head.copyWith(color: c.ink)),
                 Text(
-                  pick == null ? 'Choose a time' : When.both(pick, s.now),
+                  pick == null
+                      ? 'Choose a time'
+                      : (visits.length > 1
+                            ? '${visits.length} visits, from ${When.both(pick, s.now)}'
+                            : When.both(pick, s.now)),
                   style: T.small.copyWith(color: c.soft),
                 ),
               ],
@@ -143,7 +153,7 @@ class _BookPageState extends State<BookPage> {
           gap(12),
           Btn(
             'Request booking',
-            ready ? () => _book(context, p, sv, pick, home) : null,
+            ready ? () => _book(context, p, sv, visits, home) : null,
             wide: false,
           ),
         ],
@@ -205,6 +215,41 @@ class _BookPageState extends State<BookPage> {
           ),
           flush: true,
         ),
+        if (childcare && pick != null)
+          _Part(
+            'More than once?',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final x in _Again.values)
+                      Pick(
+                        x.label,
+                        again == x,
+                        () => setState(() => again = x),
+                      ),
+                  ],
+                ),
+                if (visits.length > 1) ...[
+                  gap(10),
+                  Text(
+                    '${visits.map((x) => When.date(x)).join(', ')}, at ${When.time(pick)}. Each day can be moved or cancelled on its own.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                ],
+                if (again != _Again.once && visits.length < again.many) ...[
+                  gap(6),
+                  Text(
+                    'Not free at this time on every day, so only ${count(visits.length, 'visit')} can be asked for.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                ],
+              ],
+            ),
+          ),
         _Part(
           'Last details',
           Column(
@@ -265,7 +310,7 @@ class _BookPageState extends State<BookPage> {
         ),
         Pad(
           child: Text(
-            '${childcare ? 'Need the same days every week? Start with one visit, then agree the rest by message. ' : ''}Free to cancel until ${Store.freeCancelHours} hours before. After that, visits paid in advance are not refunded.',
+            '${childcare ? 'New to each other? Start with one trial visit. ' : ''}Free to cancel until ${Store.freeCancelHours} hours before. After that, visits paid in advance are not refunded.',
             style: T.small.copyWith(color: c.faint),
           ),
         ),
@@ -277,7 +322,7 @@ class _BookPageState extends State<BookPage> {
     BuildContext context,
     Provider p,
     List<Service> sv,
-    DateTime at,
+    List<DateTime> times,
     bool home,
   ) async {
     final s = context.act;
@@ -289,17 +334,24 @@ class _BookPageState extends State<BookPage> {
         : null;
     if (sending) return;
     setState(() => sending = true);
-    final b = await s.book(
-      p: p,
-      services: sv,
-      start: at,
-      forMember: who,
-      pay: pay,
-      reason: reason.text.trim(),
-      address: home ? address.text.trim() : '',
-      planItem: plan,
-      share: share,
-    );
+    Booking? b;
+    var made = 0;
+    for (final at in times) {
+      final x = await s.book(
+        p: p,
+        services: sv,
+        start: at,
+        forMember: who,
+        pay: pay,
+        reason: reason.text.trim(),
+        address: home ? address.text.trim() : '',
+        planItem: plan,
+        share: share,
+      );
+      if (x == null) break;
+      made++;
+      b ??= x;
+    }
     if (!context.mounted) return;
     setState(() => sending = false);
     if (b == null) {
@@ -314,8 +366,51 @@ class _BookPageState extends State<BookPage> {
     if (home && s.family.address.isEmpty)
       s.change(() => s.family.address = address.text.trim());
     context.go('/f/today');
-    context.push('/f/booking/${b.id}');
+    if (times.length == 1) {
+      context.push('/f/booking/${b.id}');
+      return;
+    }
+    context.push('/f/bookings');
+    say(
+      context,
+      made == times.length
+          ? 'Asked for $made visits'
+          : 'Asked for $made of ${times.length} visits. The next time was just taken.',
+    );
   }
+}
+
+/// How often someone who minds a child should come.
+enum _Again {
+  once('Just once', 1),
+  days('Next 5 days they work', 5),
+  weeks('Same day, 4 weeks', 4);
+
+  const _Again(this.label, this.many);
+  final String label;
+  final int many;
+}
+
+/// The times that are really free. Days off are passed over when the days run
+/// on, and left out when it is the same day each week.
+List<DateTime> _times(
+  Store s,
+  Provider p,
+  DateTime first,
+  int minutes,
+  _Again how,
+) {
+  final out = [first];
+  for (
+    var i = 1;
+    i <= (how == _Again.weeks ? 3 : 14) && out.length < how.many;
+    i++
+  ) {
+    final d = addDays(day(first), how == _Again.weeks ? 7 * i : i);
+    final at = DateTime(d.year, d.month, d.day, first.hour, first.minute);
+    if (s.slots(p, d, minutes).contains(at)) out.add(at);
+  }
+  return out;
 }
 
 /// One question of the booking, on its own card.

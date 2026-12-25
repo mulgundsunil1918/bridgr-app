@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../app/scope.dart';
 import '../design/kit.dart';
+import '../domain/content.dart';
 import '../domain/desk.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
@@ -143,7 +144,11 @@ int waiting(Store s, String path) => switch (path) {
         .where((x) => x.who == s.staffId && x.state == CaseState.open)
         .length,
   '/o/onboard' =>
-    s.providers.where((p) => p.status == Verification.submitted).length,
+    s.providers
+        .where(
+          (p) => p.status == Verification.submitted || recheckDue(p, s.now),
+        )
+        .length,
   '/o/bookings' => slowRequests(s).length,
   '/o/money' =>
     s.refundsDue.length +

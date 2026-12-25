@@ -1047,6 +1047,7 @@ class Store extends ChangeNotifier {
       ..status = to
       ..reviewNote = note;
     if (to == Verification.live) {
+      if (minds(p)) p.checkedOn = day(now);
       for (final x in leads) {
         if (x.phone != '' && x.phone == p.phone) x.stage = LeadStage.joined;
       }

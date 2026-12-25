@@ -280,6 +280,7 @@ class Provider {
     this.reviewNote = '',
     this.sample = false,
     this.submittedAt,
+    this.checkedOn,
     List<String>? languages,
     List<Service>? services,
     Map<int, List<int>>? hours,
@@ -311,6 +312,9 @@ class Provider {
   String reviewNote;
   final bool sample;
   DateTime? submittedAt;
+
+  /// When the Bridgr team last saw the papers of someone who minds children.
+  DateTime? checkedOn;
   List<String> languages;
   final List<Service> services;
 
@@ -346,6 +350,7 @@ class Provider {
     'reviewNote': reviewNote,
     'sample': sample,
     'submittedAt': submittedAt?.toIso8601String(),
+    'checkedOn': checkedOn?.toIso8601String(),
     'languages': languages,
     'services': [for (final s in services) s.toJson()],
     'hours': hours.map((k, v) => MapEntry('$k', v)),
@@ -371,6 +376,7 @@ class Provider {
     reviewNote: j['reviewNote'] ?? '',
     sample: j['sample'] ?? false,
     submittedAt: _d(j['submittedAt']),
+    checkedOn: _d(j['checkedOn']),
     languages: ((j['languages'] as List?) ?? []).cast<String>(),
     services: _l(j['services'], Service.of),
     hours: ((j['hours'] as Map?) ?? {}).map(

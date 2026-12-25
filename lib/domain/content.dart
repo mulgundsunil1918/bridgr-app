@@ -228,6 +228,22 @@ const childcarePapers = <(String, String)>[
   ('Letters from two families', 'Two families they worked for'),
 ];
 
+/// A police check is asked for again every year, with a month to do it in.
+bool recheckDue(Provider p, DateTime now) =>
+    minds(p) &&
+    p.isLive &&
+    !p.sample &&
+    (p.checkedOn == null || daysBetween(p.checkedOn!, now) > 335);
+
+/// A police certificate sent well after the last check, not the one it was
+/// based on.
+bool recheckSent(Provider p, Iterable<Paper> papers) => papers.any(
+  (x) =>
+      x.providerId == p.id &&
+      x.kind == 'Police verification certificate' &&
+      (p.checkedOn == null || daysBetween(p.checkedOn!, x.at) > 30),
+);
+
 /// The papers to send, by the kind of work.
 List<String> papersOf(Provider p) =>
     minds(p) ? [for (final (x, _) in childcarePapers) x] : Paper.kinds;

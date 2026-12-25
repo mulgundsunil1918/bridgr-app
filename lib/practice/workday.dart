@@ -267,6 +267,16 @@ class StatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final me = context.store.me;
     final (String, ToneName)? x = switch (me.status) {
+      Verification.live when recheckDue(me, context.store.now) =>
+        recheckSent(me, context.store.papers)
+            ? (
+                'Your new police verification is in. We are checking it. Families can still book you.',
+                ToneName.plain,
+              )
+            : (
+                'Your police verification is about a year old. Add a new one under Practice, Papers, so families can keep booking you.',
+                ToneName.alert,
+              ),
       Verification.live => null,
       Verification.draft => (
         'Your listing is not sent yet. Complete your profile and send it, so we can check it.',
@@ -446,7 +456,7 @@ class _PatientsPageState extends State<PatientsPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final ids = desk(s);
+    final ids = desk(s), kids = minds(s.me);
     final last = <String, Booking>{};
     final visits = <String, int>{};
     for (final b in s.bookings.where((b) => ids.contains(b.providerId))) {
@@ -471,21 +481,21 @@ class _PatientsPageState extends State<PatientsPage> {
       width: 1040,
       tone: ToneName.care,
       doodles: const [Dood.heart],
-      title: tr('Patients'),
+      title: tr(kids ? 'Children' : 'Patients'),
       top: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
         child: Input(
           q,
-          label: 'Search patients',
+          label: kids ? 'Search children' : 'Search patients',
           hint: 'Search by name or parent',
           onChanged: (_) => setState(() {}),
         ),
       ),
       children: [
         if (list.isEmpty)
-          const Blank(
-            'No patients yet',
-            'People appear here after their first booking with you.',
+          Blank(
+            kids ? 'No children yet' : 'No patients yet',
+            '${kids ? 'Children' : 'People'} appear here after their first booking with you.',
             doodle: Dood.heart,
           )
         else

@@ -140,6 +140,8 @@ class _OnboardPageState extends State<OnboardPage> {
                   _Part.check when p.submittedAt != null =>
                     'Sent ${When.ago(p.submittedAt!, s.now)}'
                         '${_with(s, p)}',
+                  _Part.live when recheckDue(p, s.now) =>
+                    'Police check is due again',
                   _Part.live =>
                     '${s.earned(p.id).length} completed'
                         '${s.rating(p.id) == null ? '' : ', ${s.rating(p.id)!.toStringAsFixed(1)} stars'}',
@@ -451,6 +453,7 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
     final mine = s.can(Area.onboard), list = checks(p);
     final ticks = s.caseOf(Area.onboard, p.id)?.ticks ?? const <String>{};
     final papers = s.papers.where((x) => x.providerId == p.id).toList();
+    final fresh = recheckSent(p, papers);
     // Nobody looks after a child on Bridgr until every paper has been sent.
     final missing = [
       if (minds(p))
@@ -601,6 +604,35 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
                     ),
                 ], indent: 80),
             ],
+          ),
+        if (recheckDue(p, s.now))
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Panel(
+              tone: ToneName.alert,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Police check is due again',
+                    style: T.strong.copyWith(color: c.ink),
+                  ),
+                  gap(4),
+                  Text(
+                    '${p.checkedOn == null ? 'Never checked.' : 'Last checked ${When.full(p.checkedOn!)}.'} ${fresh ? 'A new certificate is in. Look at it, then confirm.' : 'Wait for a new certificate, or pause the listing.'}',
+                    style: T.small.copyWith(color: c.ink),
+                  ),
+                  if (mine) ...[
+                    gap(10),
+                    Btn(
+                      'Checked again today',
+                      fresh ? () => context.act.recheck(p) : null,
+                      small: true,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         if (!p.isLive)
           Section(

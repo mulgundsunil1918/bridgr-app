@@ -133,6 +133,18 @@ extension Desk on Store {
     });
   }
 
+  /// The team has seen this year's police check.
+  void recheck(Provider p) => change(() {
+    p.checkedOn = day(now);
+    _note(Area.onboard, 'Checked ${p.name} again', '/o/provider/${p.id}');
+    tell(
+      'p:${p.id}',
+      'Your papers are checked',
+      'Thank you. The next check is in a year.',
+      '/p/practice',
+    );
+  });
+
   // ── Appointments ─────────────────────────────────────────────────────────
   void _both(Booking b, String title, String text) {
     tell('f:${b.familyId}', title, text, '/f/booking/${b.id}');

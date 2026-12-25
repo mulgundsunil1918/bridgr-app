@@ -2,6 +2,7 @@
 // to the server directly, without the app.
 import 'package:bridgr/cloud/cloud.dart';
 import 'package:bridgr/cloud/live.dart';
+import 'package:bridgr/domain/desk.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -288,6 +289,26 @@ void main() {
         const ['name']: 'x',
       }),
     ]);
+  });
+
+  live('only the team can say a nanny was checked this year', () async {
+    final ops = await team();
+    final nan = await provider('Nan', specialty: 'nanny');
+    final p = 'providers/${nan.s.pid}';
+    await no(nan, 'say I was checked', [
+      Patch(p, {
+        const ['checkedOn']: '2030-01-01T00:00:00.000',
+      }),
+    ]);
+    await approve(ops, nan);
+    await nan.until(() => nan.s.me.checkedOn != null, 'the day of the check');
+    await no(nan, 'push the next check away', [
+      Patch(p, {
+        const ['checkedOn']: '2030-01-01T00:00:00.000',
+      }),
+    ]);
+    ops.s.recheck(ops.s.provider(nan.s.pid)!);
+    await ops.fine();
   });
 
   live('prices, payment and time cannot be faked in a booking', () async {

@@ -317,7 +317,7 @@ service cloud.firestore {
       // provider. Later pauses keep old bookings readable.
       allow read: if (signed() && was().seen == true) || me(p) || staff();
       allow create: if me(p) && now().status == 'submitted' && now().seen == false
-        && now().sample == false && sane();
+        && now().sample == false && now().get('checkedOn', null) == null && sane();
       allow update: if sane() && (own() || checked() || released());
       // Never deleted: a family must always be able to see who treated them.
 
@@ -335,15 +335,15 @@ service cloud.firestore {
               && now().upi.matches('[A-Za-z0-9._-]{2,49}@[A-Za-z][A-Za-z0-9]{1,29}')));
       }
       function own() {
-        return me(p) && !changed().hasAny(['seen', 'sample', 'id', 'kind'])
+        return me(p) && !changed().hasAny(['seen', 'sample', 'id', 'kind', 'checkedOn'])
           && now().status in [was().status, 'submitted', 'paused']
           && (now().reviewNote == was().reviewNote || now().status == 'submitted')
           && (now().status == 'submitted'
               || !changed().hasAny(['name', 'qualification', 'registration', 'specialty']));
       }
       function checked() {
-        return changed().hasOnly(['status', 'reviewNote', 'seen'])
-          && (may('onboard') || (may('safety') && now().status == 'paused' && now().seen == was().seen));
+        return changed().hasOnly(['status', 'reviewNote', 'seen', 'checkedOn'])
+          && (may('onboard') || (may('safety') && !('checkedOn' in changed()) && now().status == 'paused' && now().seen == was().seen));
       }
       function released() {
         return me(was().clinicId) && changed().hasOnly(['clinicId']) && now().clinicId == null;

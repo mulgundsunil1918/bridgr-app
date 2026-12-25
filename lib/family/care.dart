@@ -783,6 +783,11 @@ class ProviderPage extends StatelessWidget {
                       ),
                     for (final (_, x) in childcarePapers)
                       FactRow(Ph.sealCheck, x),
+                    if (p.checkedOn != null)
+                      FactRow(
+                        Ph.calendarCheck,
+                        'Seen by the team on ${When.full(p.checkedOn!)}',
+                      ),
                   ],
                 ),
               ),

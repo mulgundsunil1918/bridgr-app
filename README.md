@@ -96,7 +96,7 @@ flutter run -d chrome
 flutter test
 ```
 
-`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. `cycle_test` covers periods and the calculators. `pay_nudge_test` and `pay_screens_test` cover payments and reminders. `lessons_test` checks that every lesson has sources and every photo has a credit. `extras_test` covers names, first foods, medicines given, symptoms and what happens when a pregnancy is lost. `account_test` covers accounts, and opens every signed-in screen. `prices_test` covers what the vaccines will cost, and `childcare_test` covers nannies and mannies. `complete_test` covers the PIN lock, blocking, refunds, bills, time away and notices. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi. `OUT=shots flutter test test/gallery.dart` saves a picture of each main screen.
+`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. `cycle_test` covers periods and the calculators. `pay_nudge_test` and `pay_screens_test` cover payments and reminders. `lessons_test` checks that every lesson has sources and every photo has a credit. `extras_test` covers names, first foods, medicines given, symptoms and what happens when a pregnancy is lost. `account_test` covers accounts, and opens every signed-in screen. `prices_test` covers what the vaccines will cost, and `childcare_test` covers nannies and mannies, repeat bookings and the yearly police check. `complete_test` covers the PIN lock, blocking, refunds, bills, time away and notices. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi. `OUT=shots flutter test test/gallery.dart` saves a picture of each main screen.
 
 `sh server/test.sh` checks shared data and the privacy rules against a local copy of the server.
 
@@ -110,7 +110,7 @@ flutter test
 | `lib/family` | Family screens |
 | `lib/practice` | Provider screens |
 | `lib/ops` | Bridgr team screens |
-| `store` | What to type into the app stores, and the scripts that sign and build |
+| `store` | What to type into the app stores, letters to send, and the scripts that rename, sign and build |
 | `server` | Access rules, local server, the script that connects Firebase |
 
 Every change to `main` is tested and then published by GitHub Actions.
