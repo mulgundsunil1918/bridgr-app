@@ -384,7 +384,7 @@ class ProviderRow extends StatelessWidget {
                 children: [
                   Text(p.name, style: T.strong.copyWith(color: c.ink)),
                   Text(
-                    '${roleOf(p)}${p.years > 0 ? ', ${count(p.years, 'year')}' : ''}',
+                    '${roleOf(p)}${p.years > 0 ? ', ${count(p.years, 'year')}${minds(p) ? ' of work' : ''}' : ''}',
                     style: T.small.copyWith(color: c.soft),
                   ),
                   Text(

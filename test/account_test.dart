@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bridgr/app/place.dart';
+import 'package:bridgr/app/push.dart';
 import 'package:bridgr/cloud/cloud.dart';
 import 'package:bridgr/cloud/live.dart';
 import 'package:bridgr/design/kit.dart';
@@ -9,10 +10,27 @@ import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'help.dart';
 import 'memory.dart';
 import 'screens.dart';
+
+class _Bell implements Bell {
+  final taps = StreamController<String>.broadcast();
+  @override
+  Future<bool> ask() async => true;
+  @override
+  Future<String?> address() async => 'this-phone';
+  @override
+  Stream<String> get moved => const Stream.empty();
+  @override
+  Future<void> forget() async {}
+  @override
+  Stream<String> get tapped => taps.stream;
+  @override
+  Future<String?> first() async => null;
+}
 
 /// Signed-in people, screen by screen, against an in-memory server.
 void main() {
@@ -73,6 +91,60 @@ void main() {
       s.dispose();
     }
   }
+
+  testWidgets('news: offered while waiting, and a tap opens the page', (
+    t,
+  ) async {
+    size(t, const Size(390, 1600));
+    SharedPreferences.setMockInitialValues({});
+    final m = server(), mum = phone(m), bell = _Bell();
+    await mum.cloud.signUp('mum@example.test', 'long-enough');
+    await wait(t);
+    final f = Family(
+      id: mum.newId('f'),
+      name: 'Nisha Rao',
+      phone: '9000000000',
+      city: 'Hubballi',
+      members: [
+        Member(id: mum.newId('m'), name: 'Nisha', role: MemberRole.mother),
+      ],
+    );
+    mum.families.add(f);
+    mum.enterFamily(f.id);
+    await wait(t);
+    final prefs = await SharedPreferences.getInstance();
+    await t.pumpWidget(
+      BridgrApp(
+        Store(prefs: prefs, clock: () => noon)..start(),
+        account: mum,
+        bell: bell,
+      ),
+    );
+    await wait(t);
+    await t.pumpAndSettle();
+
+    // Tapped while the app was closed or on another page.
+    bell.taps.add('/f/alerts');
+    await wait(t);
+    await t.pumpAndSettle();
+    expect(find.text('All quiet'), findsOneWidget);
+    await tap(t, find.text('Tell me on this phone when there is news'));
+    final phones = m.docs.keys.where((k) => k.contains('/phones/'));
+    expect(phones.length, 1);
+    expect(find.text('Tell me on this phone when there is news'), findsNothing);
+
+    // Not a page of theirs, or not a page at all.
+    for (final x in ['/o/overview', 'https://bad.example', '/x/y']) {
+      bell.taps.add(x);
+      await wait(t);
+      await t.pumpAndSettle();
+      expect(find.text('All quiet'), findsOneWidget, reason: x);
+    }
+    await mum.signOut();
+    expect(m.docs.keys.where((k) => k.contains('/phones/')), isEmpty);
+    expect(prefs.getString('bridgr.push'), isNull);
+    await end(t, [mum]);
+  });
 
   testWidgets('sign up, leave, come back, and invite a partner', (t) async {
     size(t);

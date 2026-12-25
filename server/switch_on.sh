@@ -73,6 +73,7 @@ import json, os, sys
 c = json.load(sys.stdin)["result"]
 c = c.get("sdkConfig") or json.loads(c["fileContents"][c["fileContents"].index("{"):c["fileContents"].rindex("}") + 1])
 e = os.environ
+kept = json.load(open("server/project.json")) if os.path.exists("server/project.json") else {}
 json.dump({
     "BRIDGR_PROJECT": e["ID"],
     "BRIDGR_API_KEY": c["apiKey"],
@@ -80,6 +81,7 @@ json.dump({
     "BRIDGR_APP_ID_WEB": e["WEB"],
     "BRIDGR_APP_ID_ANDROID": e["ANDROID"],
     "BRIDGR_APP_ID_IOS": e["IOS"],
+    "BRIDGR_APP_CHECK": kept.get("BRIDGR_APP_CHECK", ""),
     "BRIDGR_EMULATOR": "",
 }, open("server/project.json", "w"), indent=2)
 open("server/project.json", "a").write("\n")'
@@ -91,4 +93,4 @@ echo "  2. Commit server/project.json and push. Sign-in then appears on the live
 echo "  3. Sign up in the app. In the console, Firestore, add admins/{that account's"
 echo "     User UID} with a text field called name. That makes you the owner."
 echo "  4. Invite everyone else from inside the app, under Team and roles."
-echo "  5. Set a budget alert and daily backups."
+echo "  5. Set a budget alert, daily backups and push messages."

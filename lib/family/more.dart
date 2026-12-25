@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app/news.dart';
 import '../app/nudges.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
@@ -635,6 +636,7 @@ class _AlertsPageState extends State<AlertsPage> {
       doodles: const [Dood.spark, Dood.star, Dood.cloud],
       title: 'Alerts',
       children: [
+        const NewsOffer(),
         if (list.isEmpty)
           Blank('All quiet', switch (s.role) {
             Role.family =>

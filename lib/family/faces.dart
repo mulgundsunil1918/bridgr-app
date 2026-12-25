@@ -55,6 +55,9 @@ const _sample = <String, Look>{
   'a3': Look(hair: Hair.side, beard: true),
   'a4': Look(hair: Hair.bob),
   'a5': Look(hair: Hair.long, glasses: true),
+  'e1': Look(hair: Hair.bun),
+  'e2': Look(hair: Hair.short),
+  'e3': Look(hair: Hair.curls, glasses: true),
   'q1': Look(hair: Hair.side, coat: true, glasses: true),
   'q2': Look(hair: Hair.bun),
 };

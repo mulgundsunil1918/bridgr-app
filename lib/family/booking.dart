@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app/news.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
@@ -31,7 +32,7 @@ class _BookPageState extends State<BookPage> {
   DateTime? on, slot;
   late PayWith pay = context.act.ways.first;
   bool sending = false;
-  bool share = true;
+  late bool share;
   late final reason = TextEditingController(text: widget.about ?? '');
   final address = TextEditingController();
   String? problem;
@@ -47,7 +48,12 @@ class _BookPageState extends State<BookPage> {
             _guess(p, plan ?? (cyclic(s.member, s.now) ? 'women' : null)) ??
             p.services.first.id,
     };
-    who = s.member.id;
+    final kids = s.family.children;
+    who = p != null && minds(p) && !s.member.isChild && kids.isNotEmpty
+        ? kids.first.id
+        : s.member.id;
+    // Someone who minds a child has no need of the health records.
+    share = p != null && !minds(p);
     address.text = s.family.address;
   }
 
@@ -87,7 +93,8 @@ class _BookPageState extends State<BookPage> {
     final s = context.store, c = context.c, p = s.provider(widget.id);
     if (p == null || !p.isLive || p.services.isEmpty)
       return const Missing(home: '/f/care');
-    final lab = p.kind == ProviderKind.lab;
+    final lab = p.kind == ProviderKind.lab, childcare = minds(p);
+    final kids = s.family.children;
     final sv = p.services.where((x) => chosen.contains(x.id)).toList();
     final minutes = sv.isEmpty
         ? 15
@@ -154,7 +161,8 @@ class _BookPageState extends State<BookPage> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final m in s.family.members)
+                  for (final m
+                      in childcare && kids.isNotEmpty ? kids : s.family.members)
                     _Who(m, who == m.id, () => setState(() => who = m.id)),
                 ],
               ),
@@ -218,7 +226,9 @@ class _BookPageState extends State<BookPage> {
                   reason,
                   label: 'Reason',
                   lines: 2,
-                  hint: 'Symptoms, worries or questions',
+                  hint: childcare
+                      ? 'Age, allergies, naps, and what you would like done'
+                      : 'Symptoms, worries or questions',
                   max: 300,
                 ),
               ),
@@ -236,25 +246,26 @@ class _BookPageState extends State<BookPage> {
                     ? 'Cash or UPI, straight to your provider. Once they confirm, you can pay from the booking page.'
                     : 'This is a preview, so no money is taken.',
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: share,
-                onChanged: (v) => setState(() => share = v),
-                title: Text(
-                  'Share ${s.family.member(who)?.name ?? ''}’s records',
-                  style: T.strong.copyWith(color: c.ink),
+              if (!childcare)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: share,
+                  onChanged: (v) => setState(() => share = v),
+                  title: Text(
+                    'Share ${s.family.member(who)?.name ?? ''}’s records',
+                    style: T.strong.copyWith(color: c.ink),
+                  ),
+                  subtitle: Text(
+                    'For 30 days, so you do not have to explain everything again. You can stop at any time.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
                 ),
-                subtitle: Text(
-                  'For 30 days, so you do not have to explain everything again. You can stop at any time.',
-                  style: T.small.copyWith(color: c.soft),
-                ),
-              ),
             ],
           ),
         ),
         Pad(
           child: Text(
-            'Free to cancel until ${Store.freeCancelHours} hours before. After that, visits paid in advance are not refunded.',
+            '${childcare ? 'Need the same days every week? Start with one visit, then agree the rest by message. ' : ''}Free to cancel until ${Store.freeCancelHours} hours before. After that, visits paid in advance are not refunded.',
             style: T.small.copyWith(color: c.faint),
           ),
         ),
@@ -412,7 +423,7 @@ class _Service extends StatelessWidget {
                         Text(x.name, style: T.strong.copyWith(color: c.ink)),
                         if (!many)
                           Text(
-                            '${x.mode.label}, ${x.minutes >= 120 ? '${x.minutes ~/ 60} hours' : '${x.minutes} min'}',
+                            '${x.mode.label}, ${lasts(x.minutes)}',
                             style: T.small.copyWith(color: on ? c.ink : c.soft),
                           ),
                       ],
@@ -632,6 +643,7 @@ class BookingPage extends StatelessWidget {
           Note(
             '${p.name} usually replies within a few hours. You will see it under alerts.',
           ),
+        if (b.status == BookingStatus.requested) const NewsOffer(),
         if (b.status == BookingStatus.requested && p.sample)
           Pad(
             top: 4,

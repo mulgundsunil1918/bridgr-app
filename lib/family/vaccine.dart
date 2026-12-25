@@ -30,6 +30,8 @@ class VaccineListPage extends StatelessWidget {
           children: [rows(vaccineInfo.where((v) => some.contains(v.id)))],
         ),
         gap(12),
+        const PricesCard(),
+        gap(10),
         const FeverCard(),
       ],
     );
@@ -63,6 +65,21 @@ class FeverCard extends StatelessWidget {
       sub: 'How much paracetamol, by weight',
       go: true,
       onTap: () => context.push('/f/calc/fever'),
+    ),
+  ], indent: 78);
+}
+
+/// The way in to the price planner.
+class PricesCard extends StatelessWidget {
+  const PricesCard({super.key});
+  @override
+  Widget build(BuildContext context) => Rows([
+    Item(
+      lead: const Glyph(Ph.wallet, tone: ToneName.child),
+      title: 'Vaccine prices',
+      sub: 'Pick brands and see the total',
+      go: true,
+      onTap: () => context.push('/f/prices'),
     ),
   ], indent: 78);
 }
@@ -153,11 +170,14 @@ class VaccinePage extends StatelessWidget {
           children: [
             if (v.brands.isNotEmpty)
               Rows([
-                for (final (name, note, price) in v.brands)
+                for (final b in v.brands)
                   Item(
-                    title: name,
-                    sub: note.isEmpty ? null : note,
-                    trail: Text(price, style: T.strong.copyWith(color: c.ink)),
+                    title: b.name,
+                    sub: b.note.isEmpty ? null : b.note,
+                    trail: Text(
+                      b.price,
+                      style: T.strong.copyWith(color: c.ink),
+                    ),
                   ),
               ]),
             Pad(
@@ -165,10 +185,11 @@ class VaccinePage extends StatelessWidget {
               child: Text(
                 v.brands.isEmpty
                     ? v.cost
-                    : 'Printed price for one dose, late 2026. The clinic’s fee is extra. Prices change, so ask before you go.',
+                    : 'Printed price for one dose, $pricesRead. The clinic’s fee is extra. Prices change, so ask before you go.',
                 style: T.small.copyWith(color: c.soft),
               ),
             ),
+            if (v.brands.isNotEmpty) ...[gap(8), const PricesCard()],
           ],
         ),
         Section(

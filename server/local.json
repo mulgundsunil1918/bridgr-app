@@ -5,5 +5,6 @@
   "BRIDGR_APP_ID_WEB": "1:0:web:0",
   "BRIDGR_APP_ID_ANDROID": "1:0:android:0",
   "BRIDGR_APP_ID_IOS": "1:0:ios:0",
+  "BRIDGR_APP_CHECK": "",
   "BRIDGR_EMULATOR": "127.0.0.1"
 }

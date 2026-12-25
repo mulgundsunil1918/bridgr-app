@@ -67,6 +67,13 @@ class TrackPage extends StatelessWidget {
           '${vac.where((i) => i.doneOn != null).length} of ${vac.length} given',
           '/f/vaccines/${m.id}',
         ),
+        if (vac.any((i) => i.isOpen))
+          row(
+            Ph.wallet,
+            'Vaccine prices',
+            'Brands, and what to keep ready',
+            '/f/prices?m=${m.id}',
+          ),
         row(
           Ph.puzzlePiece,
           'Milestones',
@@ -381,6 +388,11 @@ class AnswersPage extends StatelessWidget {
           'Which vaccines, when?',
           'All the dates from the birthday',
           'calc/vaccines',
+        ),
+        (
+          'What will the vaccines cost?',
+          'Brands, prices and a total',
+          'prices',
         ),
         (
           'Fever after a vaccine?',

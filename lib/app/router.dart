@@ -15,6 +15,7 @@ import '../family/learn.dart';
 import '../family/memory.dart';
 import '../family/more.dart';
 import '../family/people.dart';
+import '../family/prices.dart';
 import '../family/profiles.dart';
 import '../family/records.dart';
 import '../family/shared.dart';
@@ -177,6 +178,7 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/help', (_) => const HelpPage()),
           tab('/f/learn', (_) => const LearnPage()),
           page('/f/vaccine', (_) => const VaccineListPage()),
+          page('/f/prices', (s) => PricesPage(who: q(s, 'm'))),
           page('/f/vaccine/:id', (s) => VaccinePage(id(s))),
           page('/f/learn/:id', (s) => LessonPage(id(s))),
           page('/f/topic/:id', (s) => TopicPage(id(s))),

@@ -149,6 +149,32 @@ class CarePage extends StatelessWidget {
               ),
             ),
           ),
+        gap(10),
+        Tile(
+          onTap: () => context.push('/f/find?need=childcare'),
+          child: Row(
+            children: [
+              const Glyph(Ph.smiley, tone: ToneName.child, size: 44),
+              gap(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Book a nanny or manny',
+                      style: T.strong.copyWith(color: c.ink),
+                    ),
+                    Text(
+                      'Identity, police and training papers checked',
+                      style: T.small.copyWith(color: c.soft),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Ph.caretRight, size: 18, color: c.faint),
+            ],
+          ),
+        ),
         gap(12),
         Rows([
           Item(
@@ -194,6 +220,8 @@ class CarePage extends StatelessWidget {
                           'obgyn',
                           'paediatrician',
                           'shop',
+                          'nanny',
+                          'manny',
                         }.contains(x.id))
                           Bubble(
                             x.say,
@@ -408,6 +436,7 @@ class _FindPageState extends State<FindPage> {
       sort: sort,
       savedOnly: saved,
     );
+    final childcare = need == 'childcare' || mindsKind(need);
     final plan = widget.plan == null
         ? null
         : s.planFor(s.member).where((i) => i.id == widget.plan).firstOrNull;
@@ -420,7 +449,19 @@ class _FindPageState extends State<FindPage> {
           ? (need == null ? null : needOf(need!).plain)
           : 'For ${s.member.name}: ${plan.title.toLowerCase()}. ${window(plan, s.now)}.',
       children: [
-        if (reasons[need] case final list? when plan == null) ...[
+        if (childcare) ...[
+          PickRow([
+            for (final (id, label) in const [
+              ('childcare', 'Anyone'),
+              ('nanny', 'Nanny'),
+              ('manny', 'Manny'),
+            ])
+              Pick(label, need == id, () => setState(() => need = id)),
+          ]),
+          gap(16),
+        ],
+        if (reasons[childcare ? 'childcare' : need] case final list?
+            when plan == null) ...[
           Pad(
             bottom: 8,
             child: Text(
@@ -450,12 +491,13 @@ class _FindPageState extends State<FindPage> {
         ),
         PickRow([
           Pick(_where, state != null, () => _city(context), icon: Ph.mapPin),
-          for (final m in Mode.values)
-            Pick(
-              m.label,
-              mode == m,
-              () => setState(() => mode = mode == m ? null : m),
-            ),
+          if (!childcare)
+            for (final m in Mode.values)
+              Pick(
+                m.label,
+                mode == m,
+                () => setState(() => mode = mode == m ? null : m),
+              ),
           Pick(
             'Saved',
             saved,
@@ -513,6 +555,7 @@ class _FindPageState extends State<FindPage> {
               away: !Store.inPlace(p, city, state),
             ),
         gap(12),
+        if (childcare) const FirstDay(),
         if (need == 'scan')
           const Note(
             'Finding out or telling the sex of a baby before birth is a crime in India. No centre on Bridgr offers it.',
@@ -715,11 +758,39 @@ class ProviderPage extends StatelessWidget {
                 Ph.sealCheck,
                 p.sample
                     ? 'Registration: sample only'
+                    : minds(p)
+                    ? 'Certificate ${p.registration}'
                     : 'Registration ${p.registration}',
               ),
             ],
           ),
         ),
+        if (minds(p)) ...[
+          Section(
+            'What Bridgr checked',
+            children: [
+              Tile(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (p.sample)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'This is a made-up person. For a real one, the team sees all of these first.',
+                          style: T.small.copyWith(color: c.soft),
+                        ),
+                      ),
+                    for (final (_, x) in childcarePapers)
+                      FactRow(Ph.sealCheck, x),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          gap(10),
+          const FirstDay(),
+        ],
         if (team.isNotEmpty)
           Section(
             'Who works here',
@@ -736,7 +807,7 @@ class ProviderPage extends StatelessWidget {
                   Item(
                     title: x.name,
                     sub:
-                        '${x.mode.label}, ${x.minutes >= 120 ? '${x.minutes ~/ 60} hours' : '${x.minutes} min'}${x.note.isEmpty ? '' : '. ${x.note}'}',
+                        '${x.mode.label}, ${lasts(x.minutes)}${x.note.isEmpty ? '' : '. ${x.note}'}',
                     trail: Text(
                       money(x.price),
                       style: T.strong.copyWith(color: c.ink),
@@ -759,15 +830,17 @@ class ProviderPage extends StatelessWidget {
                   second: true,
                 ),
               ),
-              gap(10),
-              Expanded(
-                child: Btn(
-                  s.canSee(id, s.member.id) ? 'Sharing on' : 'Share records',
-                  () => shareSheet(context, p),
-                  icon: Ph.folderOpen,
-                  second: true,
+              if (!minds(p)) ...[
+                gap(10),
+                Expanded(
+                  child: Btn(
+                    s.canSee(id, s.member.id) ? 'Sharing on' : 'Share records',
+                    () => shareSheet(context, p),
+                    icon: Ph.folderOpen,
+                    second: true,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -917,4 +990,14 @@ extension StoreCare on Store {
   List<Booking> get myBookings =>
       bookings.where((b) => b.familyId == familyId).toList()
         ..sort((a, b) => b.start.compareTo(a.start));
+}
+
+/// Checked papers are a start. The family’s own eyes come next.
+class FirstDay extends StatelessWidget {
+  const FirstDay({super.key});
+  @override
+  Widget build(BuildContext context) => const Note(
+    'Start with a trial visit and stay at home for it. See the original papers yourself. Tell them about allergies, naps and who may collect your child, and leave your number by the door. No medicine unless you have written down the name, amount and time.',
+    icon: Ph.listChecks,
+  );
 }

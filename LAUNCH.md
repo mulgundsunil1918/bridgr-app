@@ -41,12 +41,20 @@ About half an hour.
    git add server/project.json && git commit -m "Connect Firebase" && git push
    ```
 
-6. In the console, move the project to the **Blaze** plan and set a **budget alert**. Blaze keeps the free daily amounts and charges above them ([prices](https://firebase.google.com/pricing)). Backups need it.
+6. In the console, move the project to the **Blaze** plan and set a **budget alert**. Blaze keeps the free daily amounts and charges above them ([prices](https://firebase.google.com/pricing)). Backups and push messages need it.
 7. Turn on daily backups, each kept for a week. Put your project's ID at the end.
 
    ```bash
    firebase firestore:backups:schedules:create --database "(default)" --recurrence DAILY --retention 1w --project YOUR_PROJECT_ID
    ```
+
+8. Turn on push messages, so people hear about replies while Bridgr is closed. Put your project's ID at the end.
+
+   ```bash
+   firebase deploy --only functions --config server/firebase.json --project YOUR_PROJECT_ID
+   ```
+
+   The very first time, Google may still be setting permissions and refuse. Wait five minutes and run it again. If it asks how long to keep old build files, one day is enough.
 
 ## Part 3. Make yourself the owner
 
@@ -68,11 +76,12 @@ Only the first owner is made in the console. Everyone after that joins with a co
 
 ## Part 4. Try it with real accounts
 
-Use three phones or three browsers.
+Use three phones or three browsers. Pushes need the phone app, so come back to that line after Part 6, step 3.
 
 - [ ] A provider signs up, fills in the profile and adds a certificate. You approve them from Onboarding.
 - [ ] A family signs up and books. The provider accepts, visits and writes a note. The family sees it in Records.
 - [ ] The family asks for a refund. It appears in Payments. The provider sends the money and marks it.
+- [ ] On two phones with the Android app, switch on **Tell me when there is news** in Settings. Close Bridgr on one, send a message from the other, and tap the push.
 - [ ] A colleague with the Support role sees questions, and does not see payments.
 - [ ] Delete one test account in Settings, and check that it is gone.
 
@@ -104,6 +113,19 @@ Use three phones or three browsers.
 
 Google asks new personal accounts for a closed test with 12 people for 14 days ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)). Organisation accounts should not see this step.
 
+## Part 7. Lock the server to your own app
+
+This is Firebase App Check. It turns away copies of the app and scripts that pretend to be Bridgr. It can only be set up after the first upload, because it relies on the Play Store.
+
+1. Make a **reCAPTCHA v3** key at [google.com/recaptcha/admin](https://www.google.com/recaptcha/admin) for your web address. You get a site key and a secret key.
+2. Firebase console, **App Check, Apps**. For the web app choose reCAPTCHA and paste the **secret** key.
+3. Play Console, **App integrity**: copy the app signing key's **SHA-256** fingerprint, and link your Firebase project under Play Integrity API.
+4. Firebase console, **Project settings**, the Android app: add that fingerprint. Then **App Check, Apps**: register the Android app with Play Integrity.
+5. Put the **site** key in `server/project.json` as `BRIDGR_APP_CHECK`. Commit, push, and upload a new version.
+6. Wait until nearly everyone has the new version. **App Check, APIs** shows how many requests are verified. Then press **Enforce** for Firestore and for Authentication.
+
+Do not press Enforce early: anyone on an older version could no longer sign in.
+
 ## Every update after that
 
 ```bash
@@ -112,16 +134,15 @@ sh store/build.sh 1.0.1
 
 This sets the new version, raises the build number and builds. Upload the file, then commit and push. The website updates itself on every push.
 
-If you change `server/firestore.rules`, send them before the new app:
+If you change `server/firestore.rules` or `server/functions`, send them before the new app:
 
 ```bash
-firebase deploy --only firestore:rules --project YOUR_PROJECT_ID --config server/firebase.json
+firebase deploy --only firestore:rules,functions --config server/firebase.json --project YOUR_PROJECT_ID
 ```
 
 ## What Bridgr does not do yet
 
-- **No push messages.** Reminders ring from the phone itself. News about a booking shows inside the app when it is open.
+- **No push messages on the web or iPhone.** The website cannot ring once it is closed. The iPhone app needs the extra steps in [store/README.md](store/README.md).
 - **No money through Bridgr.** Families pay the provider directly. Your team settles refunds and monthly bills, but the provider sends the money.
 - **No video calls inside the app.** The provider adds a link from their own video app, and the family opens it from the booking.
-- **No Firebase App Check**, which blocks copies of the app from using your server. Add it if you see misuse.
 - **One time zone.** Times assume everyone is in India.

@@ -1,12 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Every picture in Bridgr is drawn here with one pen: quick lines gone over
-/// twice, and loose shading. A picture has a single ink, which is a shade of
+/// Every picture in Bridgr is drawn here with one pen: one light line,
+/// never gone over and never shaded. A picture has a single ink, which is a shade of
 /// the page it stands on, never colours of its own.
 
 // ---- Small drawing helpers -------------------------------------------------
@@ -73,20 +72,12 @@ class _Sketch {
   final Color ink;
   final Paint p;
 
-  /// Small pictures get one pass of the pen and no small shading.
+  /// Small pictures leave out the smallest lines.
   final bool fine;
 
-  void line(Path q, {double k = 1, bool twice = true}) => _byHand(
-    c,
-    q,
-    k == 1 ? p : _pen(ink, p.strokeWidth * k),
-    twice: twice && fine,
-    stray: .55,
-  );
-  void d(String s, {double k = 1, bool twice = false}) =>
-      line(_d(s), k: k, twice: twice);
-  void shade(Path q, [double gap = 9]) =>
-      _scribble(c, q, p, gap: fine ? gap : gap * 1.7);
+  void line(Path q, {double k = 1}) =>
+      _byHand(c, q, k == 1 ? p : _pen(ink, p.strokeWidth * k));
+  void d(String s, {double k = 1}) => line(_d(s), k: k);
   void dot(double x, double y, double r) =>
       c.drawCircle(Offset(x, y), r, _fill(ink));
 
@@ -181,8 +172,9 @@ void _person(_Sketch s, Look l) {
     ..moveTo(50 - sw, 122)
     ..cubicTo(50 - sw + 1, st + 9, 50 - sw * .62, st + 2, 50 - 9, st - 2)
     ..quadraticBezierTo(50, st + 9, 50 + 9, st - 2)
-    ..cubicTo(50 + sw * .62, st + 2, 50 + sw - 1, st + 9, 50 + sw, 122)
-    ..close();
+    ..cubicTo(50 + sw * .62, st + 2, 50 + sw - 1, st + 9, 50 + sw, 122);
+  final shoulders = Path.from(body);
+  body.close();
   final neck = Path()..addRect(Rect.fromLTRB(41, hy + ry - 12, 59, st + 2));
 
   // Hair behind the head.
@@ -263,25 +255,16 @@ void _person(_Sketch s, Look l) {
 
   s.around(hold, () {
     if (l.hair == Hair.scarf) {
-      final hood = cut(
-        back!,
-        Path()..addOval(_oval(hx, hy + 3, rx - 1.5, ry - 4)),
-      );
-      s.shade(hood, 10);
       s.around(body, () => s.line(back!));
-      s.line(
-        Path()..addOval(_oval(hx, hy + 3, rx - 1.5, ry - 4)),
-        twice: false,
-      );
+      s.line(Path()..addOval(_oval(hx, hy + 3, rx - 1.5, ry - 4)));
     } else {
-      // The shape of the hair, shaded darkest of all.
+      // The outline of the hair.
       final hair = [
         if (back != null) cut(cut(cut(back, face), neck), body),
         ?fringe,
       ];
       for (final h in hair) {
-        s.shade(h, l.grey ? 12 : 5.5);
-        s.line(h, twice: false);
+        s.line(h);
       }
       final all = hair.fold(Path(), join);
       s.around(all, () => s.line(face));
@@ -291,7 +274,6 @@ void _person(_Sketch s, Look l) {
             face,
             () => s.line(
               Path()..addOval(_oval(hx + x * rx, hy + 4, 4.4, 5)),
-              twice: false,
               k: .8,
             ),
           );
@@ -310,30 +292,23 @@ void _person(_Sketch s, Look l) {
       s.d('M 42 ${hy + ry - 8} L 41.5 ${st - 2}', k: .85);
       s.d('M 58 ${hy + ry - 8} L 58.5 ${st - 2}', k: .85);
     });
-    s.line(body);
+    s.line(shoulders);
     if (l.coat) {
       s.d('M 38 ${st + 1} L 49 113');
       s.d('M 62 ${st + 1} L 51 113');
-      s.shade(_d('M 42 ${st + 1} Q 50 ${st + 9} 58 ${st + 1} L 50 110 Z'), 7);
       s.d('M 33 ${st + 3} C 29 104 35 111 41 108', k: 1.1);
       s.dot(42.5, 107.5, 2.8);
-    } else {
-      s.shade(
-        cut(body, Path()..addRect(const Rect.fromLTRB(0, 0, 100, 91))),
-        16,
-      );
     }
     if (l.beard) {
-      final b = both(
-        face,
-        _d(
-          'M ${hx - rx} ${hy + 4} Q ${hx - 13} ${hy + 9} ${hx - 10} ${hy + 8.5} '
-          'Q $hx ${hy + 5} ${hx + 10} ${hy + 8.5} '
-          'Q ${hx + 13} ${hy + 9} ${hx + rx} ${hy + 4} '
-          'L ${hx + rx} ${hy + 30} L ${hx - rx} ${hy + 30} Z',
-        ),
+      // A moustache over the smile, and a short beard on the chin.
+      s.d(
+        'M ${hx - 9.5} ${hy + 15} Q ${hx - 8} ${hy + 8.4} $hx ${hy + 9.4} '
+        'Q ${hx + 8} ${hy + 8.4} ${hx + 9.5} ${hy + 15}',
       );
-      s.shade(cut(b, Path()..addOval(_oval(hx, hy + 13, 8, 4.5))), 5.5);
+      s.d(
+        'M ${hx - 6} ${hy + ry - 3} Q ${hx - 5} ${hy + ry + 5} $hx ${hy + ry + 6} '
+        'Q ${hx + 5} ${hy + ry + 5} ${hx + 6} ${hy + ry - 3}',
+      );
     }
   });
 
@@ -352,19 +327,18 @@ void _person(_Sketch s, Look l) {
   final my = ey + (kid ? 9.5 : 12.5);
   s.d('M ${hx - 5.5} $my Q $hx ${my + 5.5} ${hx + 6} ${my - .6}');
   if (l.glasses) {
-    s.line(Path()..addOval(_oval(hx - ex, ey, 6.6, 6.6)), twice: false, k: .9);
-    s.line(Path()..addOval(_oval(hx + ex, ey, 6.6, 6.6)), twice: false, k: .9);
+    s.line(Path()..addOval(_oval(hx - ex, ey, 6.6, 6.6)), k: .9);
+    s.line(Path()..addOval(_oval(hx + ex, ey, 6.6, 6.6)), k: .9);
     s.d('M ${hx - 2} ${ey - .6} L ${hx + 2} ${ey - .6}', k: .9);
   }
 
   // A swaddled baby in arms.
   if (l.baby) {
-    s.shade(bundle, 14);
     s.line(bundle);
     s.c.save();
     s.c.translate(58, 101);
     s.c.rotate(-.28);
-    s.line(Path()..addOval(_oval(18, 1.2, 7.6, 7.6)), twice: false, k: .8);
+    s.line(Path()..addOval(_oval(18, 1.2, 7.6, 7.6)), k: .8);
     s.dot(15.6, 1, 1.1);
     s.dot(20.8, 1, 1.1);
     s.c.restore();
@@ -506,7 +480,6 @@ void _curled(_Sketch s, double k) {
   );
   s.d('M 64 46 Q 58 63 36 55');
   // Shading down the back.
-  s.shade(_d('M 74 28 C 98 40 96 72 78 86 C 88 66 86 44 74 28 Z'), 8);
   // A curl of hair, an ear, a closed eye and a smile.
   s.d('M 37 12 C 35 3 47 1 47 7 C 47 11 41 10 42 7', k: .8);
   s.d('M 46 33 C 52 31 52 42 46 41', k: .8);
@@ -539,11 +512,11 @@ class Swaddle extends StatelessWidget {
           for (var i = 0; i < n; i++) {
             c.save();
             c.translate(
-              n == 1 ? 50 : 26 + i * (48 / (n - 1)),
+              n == 1 ? 50 : (n == 2 ? 26 + i * 48 : 19 + i * 31),
               n == 1 ? 58 : 60,
             );
             c.rotate(n == 1 ? -.5 : -.12 + i * .12);
-            final z = const [1.0, .72, .54][n - 1];
+            final z = const [1.0, .72, .5][n - 1];
             c.scale(z);
             _swaddle(_Sketch(c, ink, 100)..p.strokeWidth = s.p.strokeWidth / z);
             c.restore();
@@ -560,14 +533,12 @@ void _swaddle(_Sketch s) {
   final wrap = _d(
     'M -24 0 C -30 18 -18 48 0 50 C 18 48 30 18 24 0 Q 0 16 -24 0 Z',
   );
-  s.shade(Path.combine(PathOperation.difference, hood, face), 6);
   s.around(wrap, () {
     s.line(hood);
-    s.line(face, twice: false);
+    s.line(face);
   });
   s.line(wrap);
-  s.d('M 24 2 C 22 20 8 30 -14 40', twice: true);
-  s.shade(_d('M 22 14 C 20 34 10 46 0 48 L -10 40 C 8 32 18 24 22 14 Z'), 8);
+  s.d('M 24 2 C 22 20 8 30 -14 40');
   for (final d in [-1.0, 1.0]) {
     s.d('M ${d * 7 - 3.4} -12 Q ${d * 7} -8.6 ${d * 7 + 3.4} -12');
   }
@@ -616,7 +587,6 @@ class _BridgePainter extends CustomPainter {
     final s = _Sketch(c, ink, 100)
       ..p.strokeWidth = (h * .0075).clamp(1.9, 3.6) / u;
     final sun = wide * .74;
-    s.shade(Path()..addOval(_oval(sun, 36, 11, 11)), 6);
     s.line(Path()..addOval(_oval(sun, 36, 11, 11)));
     for (var i = 0; i < 9; i++) {
       final a = math.pi + i * math.pi / 8;
@@ -626,28 +596,20 @@ class _BridgePainter extends CustomPainter {
         k: .8,
       );
     }
-    // Far hills.
+    // Far hills, either side of the family.
+    s.d('M -4 51 C ${wide * .04} 45 ${wide * .1} 41 ${wide * .17} 41', k: .7);
     s.d(
-      'M -4 52 C ${wide * .12} 36 ${wide * .24} 38 ${wide * .36} 52 '
-      'C ${wide * .44} 44 ${wide * .52} 44 ${wide * .6} 53',
+      'M ${wide * .43} 47 C ${wide * .5} 42 ${wide * .57} 44 ${wide * .64} 54',
       k: .7,
     );
     // Deck and arches.
     const deck = 60.0, foot = 86.0;
-    s.d('M -4 $deck L ${wide + 4} ${deck - .6}', twice: true, k: 1.2);
+    s.d('M -4 $deck L ${wide + 4} ${deck - .6}', k: 1.2);
     s.d('M -4 ${deck + 4} L ${wide + 4} ${deck + 3.6}');
     final n = math.max(3, (wide / 44).round()), span = wide / n;
     for (var i = -1; i <= n; i++) {
       final a = i * span + span * .62, b = a + span * .76;
-      final m = (a + b) / 2;
-      s.d('M $a $foot C $a ${deck + 5} $b ${deck + 5} $b $foot', twice: true);
-      s.shade(
-        _d(
-          'M ${b + 1} $foot C $b ${deck + 14} ${m + span * .3} ${deck + 6} '
-          '${b + span * .12} ${deck + 5} L ${b + span * .22} $foot Z',
-        ),
-        6,
-      );
+      s.d('M $a $foot C $a ${deck + 5} $b ${deck + 5} $b $foot');
     }
     // Water.
     for (var i = 0; i < 8; i++) {
@@ -674,16 +636,10 @@ class _BridgePainter extends CustomPainter {
       'M -7 -52 C -12 -30 -14 -14 -15 0 L 15 0 C 15 -14 17 -24 14 -34 '
       'C 13 -42 9 -46 7 -52 Z',
     );
-    s.shade(gown, 9);
     s.line(gown);
     final head = Path()..addOval(_oval(0, -64, 10, 11));
     s.line(head);
-    s.shade(
-      _d(
-        'M -11 -62 C -13 -80 8 -80 9 -70 C 2 -72 -4 -70 -6 -62 C -7 -54 -12 -46 -16 -44 Z',
-      ),
-      4,
-    );
+    s.d('M 9 -69 C 2 -72 -4 -70 -6 -62 C -7 -54 -12 -46 -16 -44');
     s.d('M -8 -48 C -2 -40 4 -38 12 -36');
     s.c.restore();
   }
@@ -697,10 +653,7 @@ class _BridgePainter extends CustomPainter {
     s.d('M -8 -50 L -17 -32');
     s.d('M 8 -50 L 14 -32');
     s.line(Path()..addOval(_oval(0, -67, 10, 11)));
-    s.shade(
-      _d('M -10 -68 C -12 -82 12 -82 10 -68 C 4 -74 -4 -74 -10 -68 Z'),
-      4,
-    );
+    s.d('M -9.5 -69 C -4 -74 4 -74 9.5 -69');
     s.c.restore();
   }
 
@@ -805,121 +758,30 @@ class Doodles extends StatelessWidget {
   );
 }
 
-/// Draws a line the way a hurried hand does: pressing and lifting, wandering,
-/// going over it a second time, and running past where it began.
-void _byHand(
-  Canvas c,
-  Path path,
-  Paint p, {
-  bool twice = true,
-  double stray = 1,
-}) {
-  final ink = _fill(p.color);
-  for (final (n, m) in path.computeMetrics().indexed) {
-    _stroke(
-      c,
-      m,
-      ink,
-      p.strokeWidth,
-      n * 1.7,
-      0,
-      m.isClosed ? 1.09 : 1.0,
-      stray,
-    );
-    if (twice && m.length > 34) {
-      _stroke(
-        c,
-        m,
-        ink,
-        p.strokeWidth * .62,
-        n * 1.7 + 2.6,
-        .1,
-        .93,
-        1.9 * stray,
-      );
+/// Draws a path once, in one even line, the way a steady hand does: the curves
+/// wander a hair from the ruler, corners are a little soft, and a closed shape
+/// meets where it began.
+void _byHand(Canvas c, Path path, Paint p) {
+  for (final (i, m) in path.computeMetrics().indexed) {
+    final n = math.max(14, (m.length / 2.2).round());
+    final v = <Offset>[];
+    for (var j = 0; j <= n; j++) {
+      final d = m.length * j / n, t = m.getTangentForOffset(d);
+      if (t == null) continue;
+      final hold = m.isClosed ? math.sin(math.pi * j / n) : 1.0;
+      final sway = math.sin(d * .06 + i * 1.7 + .6) * .5 * hold;
+      v.add(t.position + Offset(-t.vector.dy, t.vector.dx) * sway);
     }
-  }
-}
-
-/// One pass of the pen, as a ribbon that is thick where the hand presses.
-void _stroke(
-  Canvas c,
-  PathMetric m,
-  Paint ink,
-  double w,
-  double seed,
-  double from,
-  double to, [
-  double stray = 1,
-]) {
-  final a = m.length * from, b = m.length * to;
-  final n = math.max(4, ((b - a) / 3.2).round());
-  final left = <Offset>[], right = <Offset>[];
-  for (var i = 0; i <= n; i++) {
-    final k = i / n, d = a + (b - a) * k;
-    final over = d > m.length;
-    final t = m.getTangentForOffset(
-      over && m.isClosed ? d - m.length : math.min(d, m.length),
-    );
-    if (t == null) continue;
-    final side = Offset(-t.vector.dy, t.vector.dx);
-    final sway =
-        (math.sin(d * .11 + seed) * 1.0 +
-            math.sin(d * .29 + seed * 2.3) * .45 +
-            (m.isClosed ? 3.0 * k : 0)) *
-        stray;
-    final press =
-        w *
-        (.68 + .32 * math.sin(d * .075 + seed * 1.4)) *
-        (.35 + .65 * math.min(1, math.min(k, 1 - k) * 7));
-    final at = t.position + side * sway;
-    left.add(at + side * (press * .62));
-    right.add(at - side * (press * .62));
-  }
-  if (left.length < 3) return;
-  final q = Path()..moveTo(left.first.dx, left.first.dy);
-  void run(List<Offset> v) {
-    for (var i = 1; i < v.length - 1; i++) {
-      final mid = (v[i] + v[i + 1]) / 2;
-      q.quadraticBezierTo(v[i].dx, v[i].dy, mid.dx, mid.dy);
+    if (v.length < 3) continue;
+    final q = Path()..moveTo(v.first.dx, v.first.dy);
+    for (var j = 1; j < v.length - 1; j++) {
+      final mid = (v[j] + v[j + 1]) / 2;
+      q.quadraticBezierTo(v[j].dx, v[j].dy, mid.dx, mid.dy);
     }
     q.lineTo(v.last.dx, v.last.dy);
+    if (m.isClosed) q.close();
+    c.drawPath(q, p);
   }
-
-  run(left);
-  final back = right.reversed.toList();
-  q.lineTo(back.first.dx, back.first.dy);
-  run(back);
-  q.close();
-  c.drawPath(q, ink);
-}
-
-/// Loose back-and-forth shading inside a shape, never quite to its edges.
-void _scribble(Canvas c, Path shape, Paint p, {double gap = 11}) {
-  final r = shape.getBounds().deflate(3);
-  final q = Path();
-  var up = true, first = true;
-  // Slanted, like a right hand moving across.
-  for (var x = r.left - r.height * .35; x < r.right; x += gap / 2) {
-    final wob = math.sin(x * .9) * 3.4;
-    final y = up ? r.top + 3 + wob : r.bottom - 3 + wob;
-    final dx = up ? r.height * .35 : 0.0;
-    first ? q.moveTo(x + dx, y) : q.lineTo(x + dx, y);
-    first = false;
-    up = !up;
-  }
-  c.save();
-  c.clipPath(shape);
-  c.drawPath(
-    q,
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = p.strokeWidth * .5
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round
-      ..color = p.color.withValues(alpha: p.color.a * .7),
-  );
-  c.restore();
 }
 
 /// A quick pen line under a word.
@@ -946,13 +808,9 @@ class _Line extends CustomPainter {
   void paint(Canvas c, Size s) {
     final w = s.width;
     final q = Path()
-      ..moveTo(1, 4)
-      ..cubicTo(w * .3, 0, w * .7, 1, w - 2, 3)
-      ..cubicTo(w * .7, 4, w * .4, 5, w * .16, 8)
-      ..cubicTo(w * .4, 6, w * .6, 6, w * .78, 7);
-    for (final m in q.computeMetrics()) {
-      _stroke(c, m, _fill(ink), 2.1, .8, 0, 1, .35);
-    }
+      ..moveTo(2, 5.5)
+      ..cubicTo(w * .3, 2, w * .62, 2.4, w - 2, 5);
+    c.drawPath(q, _pen(ink, 2));
   }
 
   @override
@@ -961,40 +819,34 @@ class _Line extends CustomPainter {
 
 void _doodle(Canvas c, Dood k, Color col, double w) {
   final p = _pen(col, w);
-  void line(List<double> v, [bool close = false, bool shade = false]) {
+  void line(List<double> v, [bool close = false]) {
     final q = Path()..moveTo(v[0], v[1]);
     for (var i = 2; i < v.length; i += 2) {
       q.lineTo(v[i], v[i + 1]);
     }
     if (close) q.close();
-    if (shade) _scribble(c, q, p);
     _byHand(c, q, p);
   }
 
-  void curve(List<double> v, [bool shade = false]) {
+  void curve(List<double> v) {
     final q = Path()..moveTo(v[0], v[1]);
     for (var i = 2; i + 5 < v.length; i += 6) {
       q.cubicTo(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5]);
     }
-    if (shade) _scribble(c, q, p);
     _byHand(c, q, p);
   }
 
   switch (k) {
     case Dood.star:
-      line(
-        [
-          50, 10, 61, 38, 91, 40, 68, 59, 77, 89, 50, 72, 24, 90, 32, 59, 9, 41,
-          38, 38, //
-        ],
-        true,
-        true,
-      );
+      line([
+        50, 10, 61, 38, 91, 40, 68, 59, 77, 89, 50, 72, 24, 90, 32, 59, 9, 41,
+        38, 38, //
+      ], true);
     case Dood.heart:
       curve([
         50, 86, 8, 56, 8, 18, 32, 18, 44, 18, 50, 30, 50, 36, //
         51, 28, 58, 16, 70, 18, 94, 22, 92, 58, 50, 86,
-      ], true);
+      ]);
     case Dood.squiggle:
       curve([
         6, 56, 14, 30, 24, 30, 30, 50, 36, 70, 46, 70, 52, 50, //
@@ -1028,8 +880,7 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
           ..cubicTo(10, 6, 10, 26, 0, 27)
           ..cubicTo(-12, 27, -6, 8, -11, -8)
           ..close();
-        _scribble(c, sole, p, gap: 9);
-        _byHand(c, sole, p, twice: false);
+        _byHand(c, sole, p);
         for (var i = 0; i < 5; i++) {
           c.drawOval(
             Rect.fromCenter(
@@ -1043,32 +894,27 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
         c.restore();
       }
     case Dood.flower:
-      for (var i = 0; i < 6; i++) {
-        final a = i * math.pi / 3;
-        _byHand(
-          c,
-          Path()..addOval(
-            Rect.fromCircle(
-              center: Offset(50 + 25 * math.cos(a), 50 + 25 * math.sin(a)),
-              radius: 14,
-            ),
-          ),
-          p,
-          twice: false,
-        );
+      // Round the petals in one go, then the middle.
+      final q = Path();
+      for (var i = 0; i <= 6; i++) {
+        final a = i * math.pi / 3, b = a - math.pi / 6;
+        Offset at(double r, double t) =>
+            Offset(50 + r * math.cos(t), 50 + r * math.sin(t));
+        final to = at(19, b + math.pi / 6);
+        if (i == 0) {
+          q.moveTo(to.dx, to.dy);
+          continue;
+        }
+        final u = at(50, b - .42), v = at(50, b + .42);
+        q.cubicTo(u.dx, u.dy, v.dx, v.dy, to.dx, to.dy);
       }
-      _scribble(
-        c,
-        Path()
-          ..addOval(Rect.fromCircle(center: const Offset(50, 50), radius: 11)),
-        p,
-        gap: 6,
-      );
+      _byHand(c, q..close(), p);
+      _byHand(c, Path()..addOval(_oval(50, 50, 9, 9)), p);
     case Dood.cloud:
       curve([
         22, 74, 0, 74, 2, 46, 24, 48, 24, 22, 60, 18, 64, 42, //
         92, 36, 98, 74, 74, 74, 60, 74, 40, 74, 22, 74,
-      ], true);
+      ]);
     case Dood.leaf:
       curve([
         16, 84, 10, 40, 40, 12, 86, 14, 90, 58, 58, 88, 16, 84, //
@@ -1092,14 +938,14 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
         p,
       );
     case Dood.boat:
-      line([10, 58, 90, 58, 74, 84, 26, 84], true, true);
+      line([10, 58, 90, 58, 74, 84, 26, 84], true);
       line([50, 58, 50, 14, 80, 50, 50, 50]);
       line([42, 50, 42, 26, 22, 50, 42, 50]);
     case Dood.plane:
       line([8, 46, 92, 12, 62, 84, 44, 58], true);
       line([92, 12, 44, 58, 42, 82, 52, 68]);
     case Dood.kite:
-      line([58, 6, 86, 36, 48, 68, 34, 24], true, true);
+      line([58, 6, 86, 36, 48, 68, 34, 24], true);
       line([58, 6, 48, 68]);
       line([34, 24, 86, 36]);
       curve([48, 68, 40, 76, 52, 84, 40, 88, 28, 92, 28, 80, 14, 94]);
@@ -1107,7 +953,7 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
       curve([
         62, 12, 20, 14, 8, 56, 36, 78, 58, 94, 82, 84, 90, 64, //
         62, 76, 38, 48, 62, 12,
-      ], true);
+      ]);
     case Dood.sun:
       _byHand(
         c,
@@ -1151,8 +997,7 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
             y - 20 * r,
           )
           ..close();
-        if (r > 1) _scribble(c, q, p);
-        _byHand(c, q, p, twice: false);
+        _byHand(c, q, p);
       }
     case Dood.spiral:
       final q = Path()..moveTo(50, 50);
@@ -1172,7 +1017,7 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
     case Dood.blocks:
       line([12, 52, 46, 50, 48, 86, 14, 87], true);
       line([54, 50, 88, 53, 86, 88, 53, 86], true);
-      line([32, 14, 66, 12, 68, 46, 34, 47], true, true);
+      line([32, 14, 66, 12, 68, 46, 34, 47], true);
       _byHand(
         c,
         Path()
@@ -1182,7 +1027,6 @@ void _doodle(Canvas c, Dood k, Color col, double w) {
       line([24, 76, 30, 60, 37, 76]);
       line([64, 70, 77, 70]);
     case Dood.balloon:
-      _scribble(c, Path()..addOval(_oval(52, 36, 24, 28)), p);
       _byHand(c, Path()..addOval(_oval(52, 36, 24, 28)), p);
       line([48, 70, 56, 70, 52, 63], true);
       curve([52, 70, 62, 80, 42, 86, 52, 98]);
@@ -1230,17 +1074,15 @@ class ProductArt extends StatelessWidget {
   }
 }
 
-/// Each picture is a few outlines, and a part or two that is shaded.
+/// Each picture is a few outlines.
 void _product(_Sketch s, String k) {
   void o(String x) => s.line(_d(x));
-  void f(String x, [double gap = 8]) => s.shade(_d(x), gap);
   void ring(double x, double y, double rx, [double? ry]) =>
-      s.line(Path()..addOval(_oval(x, y, rx, ry ?? rx)), twice: false);
+      s.line(Path()..addOval(_oval(x, y, rx, ry ?? rx)));
   switch (k) {
     case 'gift':
       o('M 20 46 L 80 45 L 78 88 L 22 88 Z');
       o('M 14 33 L 86 32 L 86 46 L 14 47 Z');
-      f('M 43 33 L 57 33 L 57 88 L 43 88 Z', 6);
       s.d('M 44 47 L 44 88 M 56 47 L 56 88');
       o(
         'M 50 32 C 26 30 30 8 42 14 C 48 18 50 26 50 32 C 50 26 52 18 58 14 C 70 8 74 30 50 32',
@@ -1248,7 +1090,6 @@ void _product(_Sketch s, String k) {
     case 'bag':
       o('M 14 40 C 14 36 86 36 86 40 L 84 88 L 16 88 Z');
       o('M 34 38 C 34 14 66 14 66 38');
-      f('M 14 40 L 86 40 L 85 52 L 15 52 Z');
       s.d('M 15 52 L 85 53');
       o('M 30 64 L 70 63 L 70 88 L 30 88 Z');
     case 'towel':
@@ -1257,13 +1098,10 @@ void _product(_Sketch s, String k) {
           'M 18 $y Q 12 ${y + 8} 18 ${y + 16} L 82 ${y + 15} Q 88 ${y + 8} 82 $y Z',
         );
       }
-      f('M 18 53 L 82 53 L 82 68 L 18 69 Z');
-      f('M 18 19 L 82 19 L 82 34 L 18 35 Z');
     case 'shirt':
       o(
         'M 36 18 Q 50 30 64 18 L 90 32 L 82 50 L 70 45 L 72 86 L 28 86 L 30 45 L 18 50 L 10 32 Z',
       );
-      f('M 34 60 L 66 60 L 68 84 L 32 84 Z', 10);
       s.d('M 50 27 L 50 56');
       s.dot(50, 38, 1.8);
       s.dot(50, 48, 1.8);
@@ -1272,19 +1110,13 @@ void _product(_Sketch s, String k) {
         'M 36 18 Q 50 30 64 18 L 90 32 L 82 50 L 70 45 L 72 74 Q 62 76 58 88 L 42 88 Q 38 76 28 74 L 30 45 L 18 50 L 10 32 Z',
       );
       o('M 50 66 C 34 56 40 42 50 50 C 60 42 66 56 50 66 Z');
-      f('M 50 66 C 34 56 40 42 50 50 C 60 42 66 56 50 66 Z', 6);
     case 'dress':
       o(
         'M 38 14 Q 50 26 62 14 L 80 24 L 74 42 L 65 38 C 66 54 76 74 80 88 L 20 88 C 24 74 34 54 35 38 L 26 42 L 20 24 Z',
       );
       s.d('M 36 43 L 65 42');
-      f(
-        'M 34 48 L 66 48 C 68 62 76 76 78 86 L 22 86 C 24 76 32 62 34 48 Z',
-        12,
-      );
     case 'belt':
       o('M 10 44 Q 50 26 90 44 L 88 66 Q 50 86 12 66 Z');
-      f('M 12 46 Q 26 38 38 37 L 38 73 Q 24 72 13 65 Z');
       s.line(
         Path()
           ..addRRect(RRect.fromLTRBR(40, 35, 60, 77, const Radius.circular(6))),
@@ -1294,17 +1126,14 @@ void _product(_Sketch s, String k) {
       ring(35, 40, 21);
       ring(35, 40, 14);
       ring(63, 60, 23);
-      s.shade(Path()..addOval(_oval(63, 60, 16, 16)));
       ring(63, 60, 16);
     case 'moon':
       o(
         'M 78 14 C 26 0 2 44 18 72 C 32 94 64 92 82 78 C 88 68 78 60 68 66 C 50 76 36 64 38 50 C 40 34 56 32 70 36 C 84 38 88 20 78 14 Z',
       );
-      f('M 30 30 C 10 50 18 84 48 86 C 30 76 24 50 30 30 Z');
     case 'bath':
       o('M 50 12 C 80 14 78 44 86 86 L 14 86 C 22 44 20 14 50 12 Z');
       o('M 27 46 Q 50 56 73 46');
-      f('M 28 44 C 30 20 40 13 50 13 C 62 13 71 22 72 44 Q 50 54 28 44 Z', 10);
       ring(29, 17, 7);
       ring(71, 17, 7);
       s.d('M 19 76 L 82 75');
@@ -1313,7 +1142,6 @@ void _product(_Sketch s, String k) {
       s.c.translate(50, 50);
       s.c.rotate(.7);
       o('M -6 -46 Q 0 -50 6 -46 L 6 -24 L -6 -24 Z');
-      f('M -6 -46 L 6 -46 L 6 -24 L -6 -24 Z', 5);
       s.line(
         Path()..addRRect(
           RRect.fromLTRBR(-14, -24, 14, 38, const Radius.circular(12)),
@@ -1326,8 +1154,7 @@ void _product(_Sketch s, String k) {
     case 'bowl':
       o('M 14 49 C 16 92 84 92 86 49');
       ring(50, 48, 36, 9);
-      f('M 20 62 C 26 84 60 88 74 74 C 56 80 34 76 20 62 Z');
-      s.d('M 62 46 L 86 14 C 92 8 96 16 88 20', twice: true);
+      s.d('M 62 46 L 86 14 C 92 8 96 16 88 20');
       s.d('M 34 48 Q 42 44 50 48');
     case 'tooth':
       for (final a in [-.32, .32]) {
@@ -1341,23 +1168,21 @@ void _product(_Sketch s, String k) {
         );
         s.d('M -3 -8 L -3 -22 M 3 -8 L 3 -22');
         o('M -8 -42 L 8 -42 L 8 -22 L -8 -22 Z');
-        f('M -8 -42 L 8 -42 L 8 -28 L -8 -28 Z', 5);
         s.c.restore();
       }
     case 'book':
       o('M 50 28 C 36 16 20 18 10 22 L 10 78 C 22 74 38 74 50 84 Z');
       o('M 50 28 C 64 16 80 18 90 22 L 90 78 C 78 74 62 74 50 84 Z');
       ring(30, 44, 9);
-      s.shade(Path()..addOval(_oval(30, 44, 9, 9)), 6);
       s.d('M 18 62 L 41 64 M 60 40 L 80 36 M 60 50 L 80 46 M 60 60 L 76 57');
     case 'puzzle':
       s.d('M 48 18 L 48 26 M 52 18 L 52 26');
-      for (final (i, (y, w)) in const [
+      for (final (y, w) in const [
         (72.0, 38.0),
         (57.0, 32.0),
         (42.0, 26.0),
         (27.0, 19.0),
-      ].indexed) {
+      ]) {
         final r = Path()
           ..addRRect(
             RRect.fromLTRBR(
@@ -1368,7 +1193,6 @@ void _product(_Sketch s, String k) {
               const Radius.circular(7),
             ),
           );
-        if (i.isEven) s.shade(r);
         s.line(r);
       }
       ring(50, 13, 7);
@@ -1378,17 +1202,14 @@ void _product(_Sketch s, String k) {
           'M 12 $y Q 50 ${y + 9} 88 $y L 84 ${y + 18} Q 66 ${y + 22} 62 ${y + 44} Q 50 ${y + 50} 38 ${y + 44} Q 34 ${y + 22} 16 ${y + 18} Z',
         );
       }
-      f('M 38 64 L 62 64 L 60 86 Q 50 90 40 86 Z');
     case 'couch':
       o('M 20 48 C 16 24 84 24 80 48');
       o(
         'M 10 50 Q 18 44 24 52 L 24 62 L 76 62 L 76 52 Q 84 44 90 50 L 88 82 L 12 82 Z',
       );
-      f('M 24 62 L 76 62 L 76 80 L 24 80 Z', 11);
       o('M 34 38 L 56 36 L 58 60 L 36 61 Z');
     default:
       o('M 18 34 L 50 20 L 82 34 L 82 76 L 50 90 L 18 76 Z');
-      s.d('M 18 34 L 50 48 L 82 34 M 50 48 L 50 90', twice: true);
-      f('M 50 48 L 82 34 L 82 76 L 50 90 Z', 9);
+      s.d('M 18 34 L 50 48 L 82 34 M 50 48 L 50 90');
   }
 }

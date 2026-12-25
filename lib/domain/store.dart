@@ -107,6 +107,10 @@ class Store extends ChangeNotifier {
   /// Notices closed on this device.
   Set<String> closed = {};
 
+  /// Vaccine brands picked in the price planner on this device, by vaccine,
+  /// and the clinic’s fee under `fee`.
+  Map<String, String> brands = {};
+
   /// Which colleague is using the team side.
   String staffId = '';
 
@@ -365,6 +369,7 @@ class Store extends ChangeNotifier {
   // ── Marketplace: finding care ────────────────────────────────────────────
   bool offers(Provider p, String need) =>
       p.specialty == (need == 'women' ? 'obgyn' : need) ||
+      (need == 'childcare' && minds(p)) ||
       (need == 'vaccine' &&
           p.services.any((s) => s.name.toLowerCase().contains('vaccin'))) ||
       (need == 'scan' &&
@@ -450,7 +455,8 @@ class Store extends ChangeNotifier {
     if (mine != null && daysBetween(d, mine.start) == 0) {
       cells.removeAll(cellsOf(mine.start, mine.minutes));
     }
-    final step = math.max(15, minutes);
+    // A half or full day can begin on any hour.
+    final step = minutes >= 120 ? 60 : math.max(15, minutes);
     final soonest = now.add(const Duration(minutes: 30));
     final out = <DateTime>[];
     for (var i = 0; i + 1 < h.length; i += 2) {
@@ -751,29 +757,33 @@ class Store extends ChangeNotifier {
         ..visitNote = note
         ..followUp = followUp;
       if (m != null && b.planItem != null) m.done[b.planItem!] = day(b.start);
-      records.add(
-        HealthRecord(
-          id: 'r_${b.id}',
-          memberId: b.memberId,
-          type: switch (kind) {
-            'lab' => RecordType.lab,
-            'scan' => RecordType.scan,
-            _ =>
-              b.what.toLowerCase().contains('vaccin')
-                  ? RecordType.vaccine
-                  : RecordType.visit,
-          },
-          title: b.what,
-          date: b.start,
-          note: note,
-          from: p.name,
-          image: image,
-        ),
-      );
+      // A day with a nanny is not a health record.
+      if (!minds(p))
+        records.add(
+          HealthRecord(
+            id: 'r_${b.id}',
+            memberId: b.memberId,
+            type: switch (kind) {
+              'lab' => RecordType.lab,
+              'scan' => RecordType.scan,
+              _ =>
+                b.what.toLowerCase().contains('vaccin')
+                    ? RecordType.vaccine
+                    : RecordType.visit,
+            },
+            title: b.what,
+            date: b.start,
+            note: note,
+            from: p.name,
+            image: image,
+          ),
+        );
       _alert(
         'f:${b.familyId}',
         kind == 'lab' ? 'Your report is ready' : 'Visit note added',
-        '${p.name} added a note to ${m?.name ?? 'your'} records.',
+        minds(p)
+            ? '${p.name} wrote about ${m == null ? 'the day' : '${m.name}’s day'}.'
+            : '${p.name} added a note to ${m?.name ?? 'your'} records.',
         '/f/booking/${b.id}',
       );
     });
@@ -1119,7 +1129,7 @@ class Store extends ChangeNotifier {
   }
 
   /// Which sample world the saved data came from.
-  static const _world = 4;
+  static const _world = 5;
 
   /// Someone who visited before gets the newer sample people and services
   /// too, without losing anything they entered.
@@ -1150,6 +1160,10 @@ class Store extends ChangeNotifier {
         );
       }
     }
+    final known = {for (final p in providers) p.id};
+    providers.addAll(
+      fresh.providers.where((p) => minds(p) && !known.contains(p.id)),
+    );
     for (final p in products) {
       p.icon = fresh.product(p.id)?.icon ?? p.icon;
     }
@@ -1256,6 +1270,7 @@ class Store extends ChangeNotifier {
     'config': config.toJson(),
     'blocks': blocks.toList(),
     'closed': closed.toList(),
+    'brands': brands,
   };
 
   void fromJson(Json j) {
@@ -1315,5 +1330,6 @@ class Store extends ChangeNotifier {
     );
     blocks = {...((j['blocks'] as List?) ?? []).cast<String>()};
     closed = {...((j['closed'] as List?) ?? []).cast<String>()};
+    brands = {...((j['brands'] as Map?) ?? {}).cast<String, String>()};
   }
 }

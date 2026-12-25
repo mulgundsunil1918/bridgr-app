@@ -39,8 +39,14 @@ The rules, not only the screens, keep these apart:
 - Each team role reads and changes only its own area. The owner and managers give and change roles, and only an owner can make another owner.
 - The first owner is made in the Firebase console, as `admins/{User UID}` with a text field `name`. Everyone else joins with a code.
 
+## Push messages
+
+`functions/index.js` runs when an alert or a message is saved, and tells the phones that asked for news. `functions/news.js` holds the words. They are fixed, such as “There is news about a visit”, so a lock screen never shows a name, a reason or anything typed by a person. Each account gets at most 30 an hour. A phone's address is kept under `users/{account}/phones` and goes when the switch is turned off, on signing out, or when the app is removed.
+
+In the emulator nothing is sent: what would have gone out is saved in `sent`, where `test/live/push_test.dart` reads it.
+
 ## Limits worth knowing
 
-- One account can make only so many bookings in 24 hours, but nothing stops someone making many accounts. App Check is not built in.
+- One account can make only so many bookings in 24 hours, but nothing stops someone making many accounts. App Check makes that harder: Part 7 of LAUNCH.md switches it on.
 - Times assume everyone is in one time zone.
 - A photo must fit in 900,000 characters, because one Firestore document holds at most 1 MiB.

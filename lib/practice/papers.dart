@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../app/photo.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
+import '../domain/content.dart';
 import '../domain/desk.dart';
 import '../domain/team.dart';
 import '../family/shared.dart';
@@ -27,7 +28,7 @@ class PapersPage extends StatelessWidget {
       title: 'Papers',
       lead: 'Only the Bridgr team sees these. Families never do.',
       children: [
-        for (final kind in Paper.kinds)
+        for (final kind in papersOf(me))
           Builder(
             builder: (_) {
               final x = s.papers
@@ -70,6 +71,12 @@ class PapersPage extends StatelessWidget {
                       Text(switch (kind) {
                         'Clinic, lab or shop licence' =>
                           'If you run a place of your own',
+                        'Police verification certificate' =>
+                          'From your police station or your state’s police website, not older than a year',
+                        'Childcare training certificate' =>
+                          'For example from the Domestic Workers’ Sector Skill Council, or another recognised course',
+                        'Letters from two families' =>
+                          'Both letters in one photo, with their phone numbers. We call them',
                         'Photo identity' =>
                           'Council card, PAN card or driving licence. Cover your Aadhaar number if you use that',
                         _ => 'All four corners in the photo, easy to read',

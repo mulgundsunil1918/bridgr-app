@@ -286,7 +286,7 @@ class _LearnPageState extends State<LearnPage> {
         : vaccineInfo
               .where(
                 (v) =>
-                    '${v.name} ${v.brands.map((b) => b.$1).join(' ')} vaccine'
+                    '${v.name} ${v.brands.map((b) => b.name).join(' ')} vaccine'
                         .toLowerCase()
                         .contains(t),
               )

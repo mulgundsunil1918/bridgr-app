@@ -179,6 +179,13 @@ class VaccinesPage extends StatelessWidget {
                 onTap: () => context.push('/f/vaccine'),
               ),
               Item(
+                lead: const Glyph(Ph.wallet, tone: ToneName.child),
+                title: 'Vaccine prices',
+                sub: 'Pick brands and see the total',
+                go: true,
+                onTap: () => context.push('/f/prices?m=${m.id}'),
+              ),
+              Item(
                 lead: const Glyph(Ph.thermometer, tone: ToneName.child),
                 title: 'Fever after a vaccine?',
                 sub: 'How much paracetamol, by weight',

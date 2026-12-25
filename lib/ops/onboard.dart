@@ -399,28 +399,37 @@ class ProviderDeskPage extends StatefulWidget {
 }
 
 class _ProviderDeskPageState extends State<ProviderDeskPage> {
-  static List<String> checks(Provider p) => [
-    switch (p.specialty) {
-      'scan' => 'PCPNDT certificate is current and on display',
-      'lab' => 'Laboratory registration and NABL or equivalent quality scheme',
-      'shop' => 'GST or Udyam number matches the business',
-      'clinic' => 'Clinic registration (KPME in Karnataka) is current',
-      'obgyn' ||
-      'paediatrician' ||
-      'neonatologist' ||
-      'specialist' => 'Name and number match the medical council register',
-      _ => 'Certificate or registration is genuine and current',
-    },
-    'Identity matches the person or business',
-    'Qualification documents seen',
-    p.kind == ProviderKind.shop
-        ? 'No formula, bottles or baby food in the catalogue'
-        : 'Profile makes no promise of cure or guaranteed result',
-  ];
+  static List<String> checks(Provider p) => minds(p)
+      ? const [
+          'Photo identity matches the person, on a video call',
+          'Is 18 or older',
+          'Police verification is genuine and not older than a year',
+          'Childcare training certificate is genuine',
+          'First aid and CPR certificate is current',
+          'Spoke to two families they worked for',
+        ]
+      : [
+          switch (p.specialty) {
+            'scan' => 'PCPNDT certificate is current and on display',
+            'lab' =>
+              'Laboratory registration and NABL or equivalent quality scheme',
+            'shop' => 'GST or Udyam number matches the business',
+            'clinic' => 'Clinic registration (KPME in Karnataka) is current',
+            'obgyn' || 'paediatrician' || 'neonatologist' || 'specialist' =>
+              'Name and number match the medical council register',
+            _ => 'Certificate or registration is genuine and current',
+          },
+          'Identity matches the person or business',
+          'Qualification documents seen',
+          p.kind == ProviderKind.shop
+              ? 'No formula, bottles or baby food in the catalogue'
+              : 'Profile makes no promise of cure or guaranteed result',
+        ];
 
   static const askFor = [
     'Please add a clear photo of your registration certificate.',
     'Your registration number does not match the register. Please check it.',
+    'Please add your police verification certificate, under Practice, Papers.',
     'Please add at least one service with a price.',
     'Please remove words that promise a cure or a result.',
   ];
@@ -441,8 +450,14 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
     if (p == null) return const Missing(home: '/o/onboard');
     final mine = s.can(Area.onboard), list = checks(p);
     final ticks = s.caseOf(Area.onboard, p.id)?.ticks ?? const <String>{};
-    final all = list.every(ticks.contains);
     final papers = s.papers.where((x) => x.providerId == p.id).toList();
+    // Nobody looks after a child on Bridgr until every paper has been sent.
+    final missing = [
+      if (minds(p))
+        for (final k in papersOf(p))
+          if (!papers.any((x) => x.kind == k)) k,
+    ];
+    final all = list.every(ticks.contains) && missing.isEmpty;
     final b = s.bookings.where((x) => x.providerId == p.id).toList()
       ..sort((x, y) => y.start.compareTo(x.start));
     final reports = s.reports.where((r) => r.about == 'p:${p.id}').toList();
@@ -591,6 +606,12 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
           Section(
             'Before you approve',
             children: [
+              if (mine && missing.isNotEmpty)
+                Note(
+                  'Not sent yet: ${missing.map((x) => x.toLowerCase()).join(', ')}. Ask for them before you approve.',
+                  tone: ToneName.alert,
+                  icon: Ph.warning,
+                ),
               for (final x in list)
                 CheckboxListTile(
                   value: ticks.contains(x),
@@ -616,7 +637,7 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
                 for (final x in p.services)
                   Item(
                     title: x.name,
-                    sub: '${x.mode.label}, ${x.minutes} min',
+                    sub: '${x.mode.label}, ${lasts(x.minutes)}',
                     trail: Text(
                       money(x.price),
                       style: T.strong.copyWith(color: c.ink),

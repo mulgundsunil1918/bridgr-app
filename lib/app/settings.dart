@@ -17,6 +17,7 @@ import '../ops/support.dart' show TalkLine;
 import 'account.dart';
 import 'info.dart';
 import 'lock.dart';
+import 'news.dart';
 import 'place.dart';
 import 'privacy.dart';
 import 'scope.dart';
@@ -185,6 +186,7 @@ class SettingsPage extends StatelessWidget {
               onTap: () => to('/f/reminders'),
             ),
         ], indent: 78),
+        const NewsSwitch(),
         Section(
           'Look and language',
           children: [

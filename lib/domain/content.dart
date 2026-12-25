@@ -3,6 +3,7 @@ import '../design/icons.dart';
 
 import '../design/tokens.dart';
 import 'models.dart';
+import 'team.dart';
 
 /// A reason to look for care, in the words a parent would use.
 class Need {
@@ -98,6 +99,24 @@ const needs = <Need>[
     'Nurse at home',
   ),
   Need(
+    'nanny',
+    'Nanny',
+    'A trained woman to look after your child at home',
+    Ph.smiley,
+    ToneName.child,
+    'Childcare',
+    'Nanny',
+  ),
+  Need(
+    'manny',
+    'Manny',
+    'A trained man to look after your child at home',
+    Ph.smiley,
+    ToneName.child,
+    'Childcare',
+    'Manny',
+  ),
+  Need(
     'development',
     'Speech & occupational therapist',
     'Talking, playing, learning',
@@ -182,6 +201,37 @@ const womenNeed = Need(
   'Women’s doctor',
 );
 
+/// A nanny or a manny, whichever the family likes.
+const childcareNeed = Need(
+  'childcare',
+  'Nanny or manny',
+  'A trained babysitter at home, with papers checked',
+  Ph.smiley,
+  ToneName.child,
+  'Childcare',
+  'Nanny or manny',
+);
+
+/// Looks after children, and is not a health worker: comes home, by the hour
+/// or the day, and never sees health records.
+bool minds(Provider p) => mindsKind(p.specialty);
+bool mindsKind(String? specialty) =>
+    specialty == 'nanny' || specialty == 'manny';
+
+/// What the Bridgr team must see before a nanny or manny is listed: the paper,
+/// and what a family is told about it.
+const childcarePapers = <(String, String)>[
+  ('Photo identity', 'Photo identity'),
+  ('Police verification certificate', 'Police verification'),
+  ('Childcare training certificate', 'Childcare training'),
+  ('First aid and CPR certificate', 'First aid and CPR'),
+  ('Letters from two families', 'Two families they worked for'),
+];
+
+/// The papers to send, by the kind of work.
+List<String> papersOf(Provider p) =>
+    minds(p) ? [for (final (x, _) in childcarePapers) x] : Paper.kinds;
+
 /// What a parent would call this person.
 String roleOf(Provider p) => p.specialty == 'obgyn'
     ? 'Pregnancy and women’s doctor'
@@ -225,12 +275,21 @@ const reasons = <String, List<String>>{
     'Not walking yet',
     'Attention or behaviour',
   ],
+  'childcare': [
+    'Going back to work',
+    'A few hours’ rest',
+    'An evening out',
+    'After school',
+    'Twins or more',
+  ],
   'counsellor': ['Feeling low', 'Worry or panic', 'Trouble at home'],
 };
 
-Need needOf(String id) => id == 'women'
-    ? womenNeed
-    : needs.firstWhere((n) => n.id == id, orElse: () => needs.first);
+Need needOf(String id) => switch (id) {
+  'women' => womenNeed,
+  'childcare' => childcareNeed,
+  _ => needs.firstWhere((n) => n.id == id, orElse: () => needs.first),
+};
 
 const productIcons = <String, IconData>{
   'bag': Ph.suitcaseSimple,

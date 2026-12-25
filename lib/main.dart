@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/l10n.dart';
 import 'app/lock.dart';
 import 'app/nudges.dart';
+import 'app/push.dart';
 import 'app/router.dart';
 import 'app/scope.dart';
 import 'app/session.dart';
@@ -37,12 +38,15 @@ Future<void> main() async {
 }
 
 class BridgrApp extends StatefulWidget {
-  const BridgrApp(this.sample, {super.key, this.account, this.at});
+  const BridgrApp(this.sample, {super.key, this.account, this.at, this.bell});
   final Store sample;
   final LiveStore? account;
 
   /// First page; tests use this to open any screen directly.
   final String? at;
+
+  /// Tests ring this one.
+  final Bell? bell;
   @override
   State<BridgrApp> createState() => _BridgrAppState();
 }
@@ -50,6 +54,11 @@ class BridgrApp extends StatefulWidget {
 class _BridgrAppState extends State<BridgrApp> {
   late final _session = Session(widget.sample, widget.account);
   late final _lock = AppLock(widget.sample.prefs);
+  late final _push = Push(
+    widget.sample.prefs,
+    widget.account,
+    widget.bell ?? Push.real(),
+  );
   final _bar = GlobalKey<ScaffoldMessengerState>();
   late Store _store;
   late GoRouter _router;
@@ -61,6 +70,15 @@ class _BridgrAppState extends State<BridgrApp> {
     _session.addListener(_swap);
     widget.account?.addListener(_tell);
     Nudges.it.onOpen = (route) => _router.push(route);
+    _push.onOpen = _news;
+  }
+
+  /// A push someone tapped: their account, on the side it belongs to.
+  Future<void> _news(String route) async {
+    final a = widget.account;
+    if (a == null) return;
+    if (_session.store != a) _session.look(false);
+    if (await a.sideOf(route) && mounted) unawaited(_router.push(route));
   }
 
   void _use(String? at) {
@@ -118,6 +136,7 @@ class _BridgrAppState extends State<BridgrApp> {
   void dispose() {
     _session.removeListener(_swap);
     widget.account?.removeListener(_tell);
+    _push.dispose();
     super.dispose();
   }
 
@@ -137,6 +156,7 @@ class _BridgrAppState extends State<BridgrApp> {
       ChangeNotifierProvider<Session>.value(value: _session),
       ChangeNotifierProvider<Store>.value(value: _store),
       ChangeNotifierProvider<AppLock>.value(value: _lock),
+      ChangeNotifierProvider<Push>.value(value: _push),
     ],
     child: Builder(
       builder: (context) {

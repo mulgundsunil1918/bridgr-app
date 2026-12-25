@@ -184,8 +184,8 @@ void main() {
         'After: ${v.expect}',
         'Fever: ${v.fever}',
         'Tell the doctor first: ${v.wait}',
-        for (final (n, x, p) in v.brands)
-          [n, x, p].where((a) => a != '').join(', '),
+        for (final b in v.brands)
+          [b.name, b.note, b.price].where((a) => a != '').join(', '),
         if (v.cost != '') v.cost,
         if (v.also != '') v.also,
       ], src(v.sources));

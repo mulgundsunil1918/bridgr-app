@@ -258,7 +258,7 @@ class ServicesPage extends StatelessWidget {
           for (final x in me.services)
             Item(
               title: x.name,
-              sub: '${x.mode.label}, ${x.minutes} min',
+              sub: '${x.mode.label}, ${lasts(x.minutes)}',
               trail: Text(
                 money(x.price),
                 style: T.strong.copyWith(color: c.ink),
@@ -273,10 +273,11 @@ class ServicesPage extends StatelessWidget {
 
   void _edit(BuildContext context, Service? x) {
     final s = context.act, me = s.me, lab = me.kind == ProviderKind.lab;
+    final childcare = minds(me);
     final name = TextEditingController(text: x?.name),
         price = TextEditingController(text: x == null ? '' : '${x.price}');
-    var mode = x?.mode ?? (lab ? Mode.home : Mode.clinic),
-        min = x?.minutes ?? (lab ? 15 : 20);
+    var mode = x?.mode ?? (lab || childcare ? Mode.home : Mode.clinic),
+        min = x?.minutes ?? (lab ? 15 : (childcare ? 240 : 20));
     String? err;
     sheet(
       context,
@@ -301,7 +302,7 @@ class ServicesPage extends StatelessWidget {
                   ? 'You keep ${money(p - (p * pct / 100).round())}. Bridgr’s share is $pct%.'
                   : null,
             ),
-            if (!lab)
+            if (!lab && !childcare)
               Labelled(
                 'Where',
                 Wrap(
@@ -319,8 +320,23 @@ class ServicesPage extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final m in {15, 20, 30, 45, 60, min})
-                    Pick('$m min', min == m, () => set(() => min = m)),
+                  for (final m in {
+                    if (childcare) ...[
+                      120,
+                      180,
+                      240,
+                      480,
+                      600,
+                    ] else ...[
+                      15,
+                      20,
+                      30,
+                      45,
+                      60,
+                    ],
+                    min,
+                  })
+                    Pick(lasts(m), min == m, () => set(() => min = m)),
                 ],
               ),
             ),

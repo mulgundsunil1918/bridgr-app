@@ -13,9 +13,9 @@ The steps are in [LAUNCH.md](../LAUNCH.md). This page holds the text and the ans
 > Bridgr follows you from periods to pregnancy, birth and your child’s growing years.
 >
 > OVERVIEW: one person at a glance, what comes next, and the roadmap from today.
-> TRACK: periods, growth charts, vaccines, milestones, feeds, blood pressure, first teeth.
+> TRACK: periods, growth charts, vaccines and what they cost, milestones, feeds, blood pressure, first teeth.
 > LEARN: short lessons with real photos and named sources, and myth or fact cards.
-> SERVICES: pregnancy, women’s and child doctors, tests and home care near you.
+> SERVICES: pregnancy, women’s and child doctors, tests, home care, and nannies and mannies whose papers are checked.
 > RECORDS: scans and reports in one place. You choose who sees them, and until when.
 > MEMORIES: first smile, first steps and the photos you want to keep.
 >
@@ -112,6 +112,7 @@ These answers come from the code. Change them if the app changes. Google describ
 | Name, email, phone | Account, running the app | Yes |
 | Address | Home visits and deliveries | No |
 | User IDs | Account | Yes |
+| Device or other IDs (a Firebase ID for this phone, only when news is switched on) | Running the app | No |
 | Other personal details (dates of birth, a provider's qualifications) | Running the app | Yes |
 | Payment details (only a provider's UPI ID, so families can pay them) | Running the app | No |
 | Purchase history (bookings and orders) | Running the app | No |
@@ -129,7 +130,8 @@ For each one: collected, not shared, not only processed for a moment. None is us
 | Permission | Why |
 | --- | --- |
 | Internet, network state | Accounts and shared data |
-| Notifications, vibrate | Reminders. Asked only when someone switches one on |
+| Notifications, vibrate | Reminders and news. Asked only when someone switches one on |
+| Keep awake, receive messages | Pushes from Firebase |
 | Start after restart | To put reminders back |
 
 Photos come through the phone's own camera and picker, so the app asks for no camera or storage permission on Android.
@@ -138,7 +140,8 @@ Photos come through the phone's own camera and picker, so the app asks for no ca
 
 1. Join the Apple Developer Program and open `ios/Runner.xcworkspace` in Xcode.
 2. Under Signing, choose your team.
-3. Build, then upload with Xcode or Transporter:
+3. For pushes: under Signing and Capabilities add **Push Notifications**, and **Background Modes** with Remote notifications. In your Apple account make an **APNs key**, and upload it in the Firebase console under Project settings, Cloud Messaging.
+4. Build, then upload with Xcode or Transporter:
 
    ```bash
    flutter build ipa --release --dart-define-from-file=server/project.json

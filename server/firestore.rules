@@ -10,6 +10,8 @@ rules_version = '2';
 //   busy/{provider}   taken times, no names. Stops double booking.
 //   admins/{account}  the Bridgr team, each with a role and areas.
 //   limits/{account}  how many bookings and orders were made in 24 hours.
+//   users/{account}/phones   where to send pushes; pushes/{account} counts them
+//                     and has no rule here, so only the server can touch it.
 
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -66,6 +68,13 @@ service cloud.firestore {
         && (now().family == null
             || uid() in getAfter(/databases/$(db)/documents/families/$(now().family)).data.uids);
       allow delete: if signed() && u == uid();
+
+      // Phones that asked to be told of news. Only the server uses them.
+      match /phones/{x} {
+        allow read, delete: if signed() && u == uid();
+        allow create, update: if signed() && u == uid() && now().keys().hasOnly(['t', 'at'])
+          && text(now().t, 4096) && now().at == request.time;
+      }
     }
 
     match /admins/{u} {

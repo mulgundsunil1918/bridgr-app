@@ -24,6 +24,7 @@ class LiveStore extends Store {
     readLook(l);
     nudging = nudgingOf(l['nudging']);
     closed = {...((l['closed'] as List?) ?? []).cast<String>()};
+    brands = {...((l['brands'] as Map?) ?? {}).cast<String, String>()};
     _remembered = l['member'] ?? '';
     _account = cloud.changed.listen((_) => _sync());
     _sync();
@@ -72,6 +73,16 @@ class LiveStore extends Store {
 
   @override
   String newId(String p) => p == 'd' ? pid : '$p${_random(18)}';
+
+  /// Runs before signing out, while the account may still change its own data.
+  Future<void> Function()? leaving;
+
+  /// Where the server sends news, when this phone asked for it.
+  Future<void> addPhone(String id, String token) => cloud.commit([
+    Put('users/$uid/phones/$id', {'t': token, 'at': const Stamp()}),
+  ]);
+  Future<void> dropPhone(String id) =>
+      cloud.commit([Drop('users/$uid/phones/$id')]);
 
   // ── Channels ─────────────────────────────────────────────────────────────
   final _on = <String, _Channel>{};
@@ -1068,6 +1079,7 @@ class LiveStore extends Store {
         'textSize': textSize,
         'nudging': [for (final x in nudging) x.name],
         'closed': closed.toList(),
+        'brands': brands,
         'member': memberId == '' ? _remembered : memberId,
       }),
     );
@@ -1315,6 +1327,32 @@ class LiveStore extends Store {
     _sync();
   }
 
+  /// Opens the side a page belongs to, for news tapped outside the app.
+  Future<bool> sideOf(String route) async {
+    final r = switch (route.split('/').elementAtOrNull(1)) {
+      'f' => Role.family,
+      'p' => Role.provider,
+      'o' => Role.ops,
+      _ => Role.none,
+    };
+    for (var i = 0; i < 100 && !ready; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final mine = switch (r) {
+      Role.family => ownFamily != null,
+      Role.provider => ownPractice,
+      Role.ops => onTeam,
+      _ => false,
+    };
+    if (!mine) return false;
+    try {
+      await _become(r);
+      return true;
+    } on Trouble {
+      return false;
+    }
+  }
+
   @override
   void enterFamily(String id) {
     if (id == ownFamily) return go(Role.family);
@@ -1505,6 +1543,7 @@ class LiveStore extends Store {
   // ── Leaving Bridgr ───────────────────────────────────────────────────────
   Future<bool> signOut() => _try(() async {
     await settled.timeout(const Duration(seconds: 5), onTimeout: () {});
+    await leaving?.call();
     _going = role = Role.none;
     _closeAll();
     _for = '-';
@@ -1599,7 +1638,10 @@ class LiveStore extends Store {
     if (work != null && (work['role'] ?? 'owner') != 'owner') {
       await cloud.commit([Drop('admins/$uid')]);
     }
-    final t = await cloud.find(Find('tickets', {'uid': uid}));
+    final t = {
+      ...await cloud.find(Find('tickets', {'uid': uid})),
+      ...await cloud.find(Find('users/$uid/phones')),
+    };
     await cloud.commit([for (final p in t.keys) Drop(p), Drop('users/$uid')]);
     _going = role = Role.none;
     _closeAll();

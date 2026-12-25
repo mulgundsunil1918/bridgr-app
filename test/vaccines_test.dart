@@ -108,7 +108,7 @@ void main() {
         } else {
           expect(v.sources.any((k) => k.startsWith('price')), isTrue);
           for (final b in v.brands) {
-            expect(b.$3, contains('₹'), reason: b.$1);
+            expect(b.low, inInclusiveRange(10, b.high), reason: b.name);
           }
         }
       }

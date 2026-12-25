@@ -56,7 +56,7 @@ class _VisitPageState extends State<VisitPage> {
         m = f?.member(b.memberId),
         p = s.provider(b.providerId)!;
     final (label, tone) = bookingTag(b.status);
-    final lab = p.kind == ProviderKind.lab;
+    final lab = p.kind == ProviderKind.lab, childcare = minds(p);
     final writing = b.status == BookingStatus.started;
     return Screen(
       home: '/p/today',
@@ -100,7 +100,9 @@ class _VisitPageState extends State<VisitPage> {
                   );
                   say(
                     context,
-                    m == null
+                    childcare
+                        ? 'Sent to the family'
+                        : m == null
                         ? 'Added to their records'
                         : 'Added to ${m.name}’s records',
                   );
@@ -121,14 +123,17 @@ class _VisitPageState extends State<VisitPage> {
                     label: 'Notes',
                     lines: 5,
                     onChanged: (_) => setState(() {}),
-                    hint: lab
+                    hint: childcare
+                        ? 'Meals, naps, play, and anything to tell the parents'
+                        : lab
                         ? 'Values, ranges and a plain summary'
                         : 'What you found, what to do, and when to come back sooner',
                   ),
-                  help:
-                      'The family reads this, and it is saved to their records.',
+                  help: childcare
+                      ? 'The family reads this on the booking.'
+                      : 'The family reads this, and it is saved to their records.',
                 ),
-                if (!lab && note.text.trim().isEmpty)
+                if (!lab && !childcare && note.text.trim().isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Wrap(
@@ -158,24 +163,25 @@ class _VisitPageState extends State<VisitPage> {
                       ),
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Btn(
-                    photo != null
-                        ? 'Change the photo'
-                        : (lab
-                              ? 'Add a photo of the report'
-                              : 'Add a photo of the prescription'),
-                    () async {
-                      final x = await pickPhoto(context);
-                      if (x != null && mounted) setState(() => photo = x);
-                    },
-                    second: true,
-                    small: true,
-                    icon: Ph.camera,
+                if (!childcare)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Btn(
+                      photo != null
+                          ? 'Change the photo'
+                          : (lab
+                                ? 'Add a photo of the report'
+                                : 'Add a photo of the prescription'),
+                      () async {
+                        final x = await pickPhoto(context);
+                        if (x != null && mounted) setState(() => photo = x);
+                      },
+                      second: true,
+                      small: true,
+                      icon: Ph.camera,
+                    ),
                   ),
-                ),
-                if (!lab)
+                if (!lab && !childcare)
                   Labelled(
                     'Follow-up',
                     Wrap(
@@ -306,7 +312,7 @@ class _VisitPageState extends State<VisitPage> {
               ),
             ),
           ),
-        if (m != null && f != null) SharedRecords(f, m),
+        if (m != null && f != null && !childcare) SharedRecords(f, m),
         gap(20),
         Pad(
           child: Column(
@@ -318,7 +324,9 @@ class _VisitPageState extends State<VisitPage> {
                 second: true,
                 icon: Ph.chatCircle,
               ),
-              if (!lab && (b.status == BookingStatus.completed || writing)) ...[
+              if (!lab &&
+                  !childcare &&
+                  (b.status == BookingStatus.completed || writing)) ...[
                 gap(10),
                 Btn(
                   'Refer to someone else',

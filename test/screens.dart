@@ -55,6 +55,7 @@ List<Stop> tour() {
         'nope',
       ])
         '/f/calc/$x',
+      '/f/prices',
       '/f/care',
       '/f/shop',
       '/f/family',
@@ -111,6 +112,7 @@ List<Stop> tour() {
       ],
       for (final k in kids) ...[
         '/f/vaccines/$k',
+        '/f/prices?m=$k',
         '/f/growth/$k',
         '/f/milestones/$k',
         '/f/diary/$k',

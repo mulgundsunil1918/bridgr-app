@@ -469,6 +469,70 @@ void seed(Store s) {
     kind: ProviderKind.shop,
   );
 
+  const long = {
+    1: [480, 1200],
+    2: [480, 1200],
+    3: [480, 1200],
+    4: [480, 1200],
+    5: [480, 1200],
+    6: [480, 1200],
+  };
+  add(
+    'e1',
+    'Shobha Naik',
+    'nanny',
+    hub,
+    'Vidyanagar',
+    9,
+    'Newborn and childcare course, first aid',
+    'Home visits',
+    'Babies from 3 months. Naps, meals you have cooked, songs and outdoor play.',
+    [
+      ('Trial visit', 300, 120, h),
+      ('Half day', 550, 240, h),
+      ('Full day', 1000, 480, h),
+    ],
+    hours: long,
+    langs: ['Kannada', 'Hindi', 'Marathi'],
+  );
+  add(
+    'e2',
+    'Prakash Jadhav',
+    'manny',
+    hub,
+    'Keshwapur',
+    6,
+    'Childcare course, first aid, sports coach',
+    'Home visits',
+    'Children from 2 years. School pick-up, homework, cycling and cricket.',
+    [
+      ('Trial visit', 300, 120, h),
+      ('After school', 450, 180, h),
+      ('Full day', 1000, 480, h),
+    ],
+    hours: long,
+    langs: ['Kannada', 'English', 'Hindi'],
+  );
+  add(
+    'e3',
+    'Mary Fernandes',
+    'nanny',
+    'Bengaluru',
+    'Indiranagar',
+    14,
+    'Newborn and childcare course, first aid',
+    'Home visits',
+    'Newborns, twins and toddlers. Used to working beside grandparents.',
+    [
+      ('Trial visit', 500, 120, h),
+      ('Half day', 900, 240, h),
+      ('Full day', 1600, 480, h),
+      ('Evening', 700, 180, h),
+    ],
+    hours: long,
+    langs: ['English', 'Kannada', 'Konkani', 'Hindi'],
+  );
+
   // Waiting for the Bridgr team
   add(
     'q1',

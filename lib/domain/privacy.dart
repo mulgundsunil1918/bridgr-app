@@ -42,7 +42,7 @@ const privacyParts = <PrivacyPart>[
       'Periods, mood answers, photos, birth wishes, questions and lists: for you.',
       'Phone number, state, city, and an address for home visits: so a provider can reach you.',
       'Bookings, orders and messages: to arrange care.',
-      'From providers: name, qualification, registration number, prices and place of work, so we can check them and families can choose. Photos of certificates, so we can check them; families never see those.',
+      'From providers: name, qualification, registration number, prices and place of work, so we can check them and families can choose. Photos of certificates, and for nannies and mannies a police verification, so we can check them; families never see those.',
       'What you report, and what you write to Ask Bridgr: to sort it out.',
     ],
   ),
@@ -65,6 +65,7 @@ const privacyParts = <PrivacyPart>[
       'We do not take payments. You pay a provider directly.',
       'We never ask for or show the sex of an unborn baby.',
       'Phone reminders are set on your phone, not sent through a server.',
+      'If you switch on news, Firebase keeps an ID for your phone so a push can reach it. The push only says that there is something to read. It is removed when you switch news off or sign out.',
     ],
   ),
   (

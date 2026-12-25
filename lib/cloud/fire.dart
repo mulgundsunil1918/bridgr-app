@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,18 @@ class Fire implements Cloud {
         iosBundleId: 'com.bridgr.bridgr',
       ),
     );
+    if (Config.check != '' && Config.emulator == '') {
+      // Shows the server that this is the real app. If it fails the app still
+      // opens: the server decides whether to insist.
+      try {
+        await FirebaseAppCheck.instance.activate(
+          providerWeb: ReCaptchaV3Provider(Config.check),
+          providerApple: const AppleAppAttestWithDeviceCheckFallbackProvider(),
+        );
+      } catch (e) {
+        debugPrint('Bridgr could not start App Check: $e');
+      }
+    }
     if (Config.emulator != '') {
       await FirebaseAuth.instance.useAuthEmulator(Config.emulator, 9099);
       FirebaseFirestore.instance.useFirestoreEmulator(Config.emulator, 8080);

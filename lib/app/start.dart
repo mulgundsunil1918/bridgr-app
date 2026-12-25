@@ -430,6 +430,7 @@ String licenseOf(String? spec) => switch (spec) {
   'lab' => 'Laboratory registration number',
   'shop' => 'GST or Udyam number',
   'clinic' => 'Clinic registration number (KPME in Karnataka)',
+  'nanny' || 'manny' => 'Childcare certificate number',
   'obgyn' ||
   'paediatrician' ||
   'neonatologist' ||
@@ -485,6 +486,7 @@ class _StartProviderState extends State<StartProvider> {
     'clinic' => ProviderKind.clinic,
     _ => ProviderKind.person,
   };
+  bool get childcare => mindsKind(spec);
   bool get sells => kind == ProviderKind.shop || kind == ProviderKind.clinic;
 
   @override
@@ -518,7 +520,11 @@ class _StartProviderState extends State<StartProvider> {
                 n.icon,
                 n.tone,
                 spec == n.id,
-                () => setState(() => spec = n.id),
+                () => setState(() {
+                  spec = n.id;
+                  mode = childcare ? Mode.home : Mode.clinic;
+                  minutes = childcare ? 240 : 20;
+                }),
               ),
           ],
         ],
@@ -551,7 +557,11 @@ class _StartProviderState extends State<StartProvider> {
             Input(
               qual,
               label: 'Qualifications',
-              hint: kind == ProviderKind.person ? 'For example MBBS, MD' : null,
+              hint: childcare
+                  ? 'For example childcare course, first aid'
+                  : kind == ProviderKind.person
+                  ? 'For example MBBS, MD'
+                  : null,
               onChanged: re,
             ),
           ),
@@ -564,6 +574,11 @@ class _StartProviderState extends State<StartProvider> {
               type: TextInputType.number,
             ),
           ),
+          if (childcare)
+            Note(
+              'Next you will be asked for photos of these: ${childcarePapers.map((x) => x.$1.toLowerCase()).join(', ')}. Families can find you once the team has seen them all.',
+              icon: Ph.identificationCard,
+            ),
         ],
       );
     }
@@ -582,6 +597,8 @@ class _StartProviderState extends State<StartProvider> {
           title: Text(
             spec == 'scan'
                 ? 'These details are true, we never disclose the sex of a baby, and I agree to the terms and the privacy policy'
+                : childcare
+                ? 'I am 18 or older, these details are true, nobody has a police case against me for harming anyone, and I agree to the terms and the privacy policy'
                 : 'These details are true, my registration is current, and I agree to the terms and the privacy policy',
             style: T.body.copyWith(color: c.ink),
           ),
@@ -614,11 +631,12 @@ class _StartProviderState extends State<StartProvider> {
               onChanged: re,
             ),
           ),
-          Labelled(
-            'Clinic or place name',
-            Input(place, label: 'Place'),
-            help: 'Leave empty if you only visit homes or work online.',
-          ),
+          if (!childcare)
+            Labelled(
+              'Clinic or place name',
+              Input(place, label: 'Place'),
+              help: 'Leave empty if you only visit homes or work online.',
+            ),
           Labelled(
             'What should families know about you?',
             Input(about, label: 'About', lines: 3, max: 300),
@@ -646,7 +664,9 @@ class _StartProviderState extends State<StartProvider> {
           Input(
             service,
             label: 'Service',
-            hint: 'For example Child visit',
+            hint: childcare
+                ? 'For example Half day'
+                : 'For example Child visit',
             onChanged: re,
           ),
         ),
@@ -663,25 +683,29 @@ class _StartProviderState extends State<StartProvider> {
               ? 'You receive ${money(p - (p * (mode == Mode.home ? context.store.rates['home']! : context.store.rates['visit']!) / 100).round())} after Bridgr’s share.'
               : null,
         ),
-        Labelled(
-          'Where',
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final m in Mode.values)
-                Pick(m.label, mode == m, () => setState(() => mode = m)),
-            ],
+        if (!childcare)
+          Labelled(
+            'Where',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m in Mode.values)
+                  Pick(m.label, mode == m, () => setState(() => mode = m)),
+              ],
+            ),
           ),
-        ),
         Labelled(
           'How long',
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final m in [15, 20, 30, 45, 60])
-                Pick('$m min', minutes == m, () => setState(() => minutes = m)),
+              for (final m
+                  in childcare
+                      ? const [120, 180, 240, 480, 600]
+                      : const [15, 20, 30, 45, 60])
+                Pick(lasts(m), minutes == m, () => setState(() => minutes = m)),
             ],
           ),
         ),
@@ -711,7 +735,9 @@ class _StartProviderState extends State<StartProvider> {
                 ),
             ],
           ),
-          help: 'Set to 10 am to 1 pm and 5 pm to 8 pm for now.',
+          help: childcare
+              ? 'Set to 8 am to 8 pm for now.'
+              : 'Set to 10 am to 1 pm and 5 pm to 8 pm for now.',
         ),
         agree,
       ],
@@ -744,7 +770,8 @@ class _StartProviderState extends State<StartProvider> {
           ),
       ],
       hours: {
-        for (final d in days) d: [600, 780, 1020, 1200],
+        for (final d in days)
+          d: childcare ? [480, 1200] : [600, 780, 1020, 1200],
       },
     );
     s.providers.add(p);

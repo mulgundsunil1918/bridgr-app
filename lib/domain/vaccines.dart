@@ -19,8 +19,35 @@ extension WayText on Way {
   };
 }
 
-/// One brand, what is different about it, and its printed price for one dose.
-typedef Brand = (String name, String note, String price);
+/// One brand, what is different about it, and its printed price for one dose
+/// in whole rupees. Two shops can show two prices, so there is a low and a high.
+class Brand {
+  const Brand(this.name, this.note, this.low, [int? high]) : high = high ?? low;
+  final String name, note;
+  final int low, high;
+  String get price => rupees(low, high);
+}
+
+/// `about ₹2,190`, or `₹3,800 to ₹4,180`.
+String rupees(int low, int high) => low == high
+    ? 'about ₹${thousands(low)}'
+    : '₹${thousands(low)} to ₹${thousands(high)}';
+
+/// Commas the Indian way: 1,23,456.
+String thousands(int n) {
+  final d = '$n';
+  if (d.length < 4) return d;
+  final head = d.substring(0, d.length - 3);
+  final b = StringBuffer();
+  for (var i = 0; i < head.length; i++) {
+    if (i > 0 && (head.length - i).isEven) b.write(',');
+    b.write(head[i]);
+  }
+  return '$b,${d.substring(d.length - 3)}';
+}
+
+/// When the prices below were last read from the shops.
+const pricesRead = 'December 2026';
 
 /// Everything a parent asks about one vaccine.
 class VaccineInfo {
@@ -66,7 +93,7 @@ const vaccineInfo = <VaccineInfo>[
     safe: 'Yes. Given to nearly every baby in India for decades.',
     wait:
         'Not for a baby with weak immunity. Show the doctor a lump in the armpit, or a sore that has not healed by 3 months.',
-    brands: [('BCG', 'Government supply, and some hospitals', 'about ₹60')],
+    brands: [Brand('BCG', 'Government supply, and some hospitals', 60)],
     sources: ['uip', 'iapAcvip', 'priceB'],
   ),
   VaccineInfo(
@@ -96,8 +123,8 @@ const vaccineInfo = <VaccineInfo>[
     safe: 'Yes. It cannot cause hepatitis.',
     wait: _allergy,
     brands: [
-      ('Revac-B Plus, child', '', 'about ₹40'),
-      ('GeneVac-B, child', '', 'about ₹70'),
+      Brand('Revac-B Plus, child', '', 40),
+      Brand('GeneVac-B, child', '', 70),
     ],
     also: 'Later doses are usually inside the 5-in-1 or 6-in-1 injection.',
     sources: ['nhmFever', 'cdcSide', 'iapAcvip', 'priceA', 'priceB'],
@@ -118,13 +145,13 @@ const vaccineInfo = <VaccineInfo>[
     wait:
         'Tell the doctor first if an earlier dose was followed by a fit, crying for more than 3 hours, limpness or a severe allergy.',
     brands: [
-      ('Easyfive-TT', '5-in-1, whole-cell', 'about ₹460'),
-      ('Pentavac', '5-in-1, whole-cell', 'about ₹470'),
-      ('Easy Six', '6-in-1, whole-cell', 'about ₹3,000'),
-      ('Infanrix Hexa', '6-in-1, painless', 'about ₹3,740'),
-      ('Hexaxim', '6-in-1, painless', 'about ₹4,330'),
-      ('Pentaxim', '5-in-1, painless, with polio', 'about ₹3,350'),
-      ('Tetraxim', '4-in-1 booster, painless', 'about ₹2,640'),
+      Brand('Easyfive-TT', '5-in-1, whole-cell', 460),
+      Brand('Pentavac', '5-in-1, whole-cell', 470),
+      Brand('Easy Six', '6-in-1, whole-cell', 3000),
+      Brand('Infanrix Hexa', '6-in-1, painless', 3200, 3740),
+      Brand('Hexaxim', '6-in-1, painless', 4190, 4330),
+      Brand('Pentaxim', '5-in-1, painless, with polio', 3350),
+      Brand('Tetraxim', '4-in-1 booster, painless', 2640),
     ],
     also:
         '5-in-1 adds Hib and hepatitis B. 6-in-1 adds the polio injection as well.',
@@ -142,7 +169,7 @@ const vaccineInfo = <VaccineInfo>[
         'Common when given with other vaccines: about 38 in 100, within a day.',
     safe: 'Yes. It has no live virus and cannot cause polio.',
     wait: _allergy,
-    brands: [('Poliovac', 'Polio only', 'about ₹490')],
+    brands: [Brand('Poliovac', 'Polio only', 490)],
     sources: ['nhmFever', 'cdcSide', 'uip', 'iapAcvip', 'priceA'],
   ),
   VaccineInfo(
@@ -173,9 +200,9 @@ const vaccineInfo = <VaccineInfo>[
     wait:
         'Not for a baby who has had a folded bowel (intussusception) or has severe weak immunity.',
     brands: [
-      ('Rotavac 5D', '3 doses', 'about ₹900'),
-      ('RotaTeq', '3 doses', '₹900 to ₹950'),
-      ('Rotarix', 'Only 2 doses', 'about ₹1,770'),
+      Brand('Rotavac 5D', '3 doses', 900),
+      Brand('RotaTeq', '3 doses', 900, 950),
+      Brand('Rotarix', 'Only 2 doses', 1770),
     ],
     sources: ['cdcSide', 'iapAcvip', 'priceA', 'priceB', 'priceD'],
   ),
@@ -192,14 +219,16 @@ const vaccineInfo = <VaccineInfo>[
         'Yes. Given on the same day as the flu vaccine, a fit from fever is slightly more likely. Ask about it if your child has had one.',
     wait: _allergy,
     brands: [
-      ('Pneumosil', 'Covers 10 types', 'about ₹2,280'),
-      ('Synflorix', 'Covers 10 types', 'about ₹2,860'),
-      (
+      Brand('Pneumosil', 'Covers 10 types', 2280, 2500),
+      Brand('Synflorix', 'Covers 10 types', 2860),
+      Brand(
         'PneumoShield 14',
         'Covers 14 types. The IAP does not advise it for the booster yet',
-        '₹3,800 to ₹4,180',
+        3800,
+        4180,
       ),
-      ('Prevenar 13', 'Covers 13 types', 'about ₹3,990'),
+      Brand('Prevenar 13', 'Covers 13 types', 3990),
+      Brand('Prevenar 20', 'Covers 20 types', 5560),
     ],
     sources: ['nhmFever', 'cdcSide', 'iapAcvip', 'priceA', 'priceB'],
   ),
@@ -216,9 +245,9 @@ const vaccineInfo = <VaccineInfo>[
         'Yes. The injection has no live virus and cannot give your child flu.',
     wait: 'From 6 months of age. $_allergy',
     brands: [
-      ('Vaxiflu', '', 'about ₹2,190'),
-      ('Fluarix', '', 'about ₹2,500'),
-      ('Influvac Tetra', '', 'about ₹2,950'),
+      Brand('Vaxiflu', '', 2190),
+      Brand('Fluarix', '', 2500),
+      Brand('Influvac Tetra', '', 2950),
     ],
     also:
         'Best taken just before the rains. Ask for this year’s vaccine. The three-strain kind is now enough.',
@@ -236,9 +265,9 @@ const vaccineInfo = <VaccineInfo>[
     safe: 'Yes.',
     wait: 'From 6 months of age. $_allergy',
     brands: [
-      ('Typbar-TCV', '', 'about ₹2,350'),
-      ('Typhibev', '', '₹2,370 to ₹2,600'),
-      ('Zyvac TCV', '', 'about ₹2,880'),
+      Brand('Typbar-TCV', '', 2350),
+      Brand('Typhibev', '', 2370, 2600),
+      Brand('Zyvac TCV', '', 2880),
     ],
     sources: ['cdcTyphoid', 'iapAcvip', 'priceA', 'priceB'],
   ),
@@ -255,10 +284,7 @@ const vaccineInfo = <VaccineInfo>[
     safe:
         'Yes. It does not cause autism. Large studies have checked this many times.',
     wait: _live,
-    brands: [
-      ('Tresivac', 'MMR', 'about ₹730'),
-      ('Priorix', 'MMR', 'about ₹940'),
-    ],
+    brands: [Brand('Tresivac', 'MMR', 730), Brand('Priorix', 'MMR', 940)],
     also:
         'Government centres give MR, which leaves out mumps. Some cards call it MCV or MRCV, for “measles-containing vaccine”.',
     sources: ['nhmFever', 'cdcSide', 'iapAcvip', 'priceB'],
@@ -276,9 +302,9 @@ const vaccineInfo = <VaccineInfo>[
     safe: 'Yes.',
     wait: '$_allergy The live kind waits if your child has weak immunity.',
     brands: [
-      ('Biovac-A', 'Live, one dose', '₹2,320 to ₹2,550'),
-      ('Avaxim 80U', 'Two doses', 'about ₹1,990'),
-      ('Havrix 720 Junior', 'Two doses', 'about ₹2,530'),
+      Brand('Biovac-A', 'Live, one dose', 2320, 2550),
+      Brand('Avaxim 80U', 'Two doses', 1990),
+      Brand('Havrix 720 Junior', 'Two doses', 2530),
     ],
     sources: ['cdcSide', 'iapAcvip', 'priceA', 'priceB'],
   ),
@@ -294,10 +320,7 @@ const vaccineInfo = <VaccineInfo>[
     safe:
         'Yes. If spots appear, keep your child away from newborns, pregnant women and anyone with weak immunity until they dry.',
     wait: _live,
-    brands: [
-      ('Variped', '', 'about ₹2,500'),
-      ('Nexipox', '', '₹2,340 to ₹2,780'),
-    ],
+    brands: [Brand('Variped', '', 2500), Brand('Nexipox', '', 2340, 2780)],
     sources: ['cdcSide', 'chop', 'iapAcvip', 'priceB'],
   ),
   VaccineInfo(
@@ -312,8 +335,12 @@ const vaccineInfo = <VaccineInfo>[
     safe: 'Yes.',
     wait: _allergy,
     brands: [
-      ('Boostrix', 'Tdap', '₹1,540 to ₹1,690'),
-      ('Td-Vac', 'Td, no whooping cough part', 'about ₹210 a pack'),
+      Brand('Boostrix', 'Tdap', 1540, 1690),
+      Brand(
+        'Td-Vac',
+        'Td, no whooping cough part. The price is for a pack',
+        210,
+      ),
     ],
     sources: ['nhmFever', 'cdcSide', 'chop', 'iapAcvip', 'priceB'],
   ),
@@ -330,9 +357,9 @@ const vaccineInfo = <VaccineInfo>[
     safe: 'Yes. It does not affect periods or having children later.',
     wait: 'Not during pregnancy. $_allergy',
     brands: [
-      ('Cervavac', 'Girls and boys, 4 types', 'about ₹2,000'),
-      ('Gardasil', '4 types', 'about ₹3,930'),
-      ('Gardasil 9', 'Girls and boys, 9 types', 'about ₹10,850'),
+      Brand('Cervavac', 'Girls and boys, 4 types', 2000),
+      Brand('Gardasil', '4 types', 3930),
+      Brand('Gardasil 9', 'Girls and boys, 9 types', 10850),
     ],
     sources: ['hpv', 'cdcSide', 'iapAcvip', 'priceB'],
   ),
@@ -362,7 +389,7 @@ const vaccineInfo = <VaccineInfo>[
     fever: 'Uncommon. About 5 in 100, in the first week.',
     safe: 'Yes. The kinds now used in India have no live virus.',
     wait: _allergy,
-    brands: [('Jeev', '', '₹540 to ₹710'), ('Jenvac', '', 'about ₹710')],
+    brands: [Brand('Jeev', '', 540, 710), Brand('Jenvac', '', 710)],
     sources: ['nhmFever', 'cdcJe', 'uip', 'iapAcvip', 'priceB'],
   ),
   VaccineInfo(
@@ -376,10 +403,7 @@ const vaccineInfo = <VaccineInfo>[
     fever: 'Sometimes. About 3 to 12 in 100, within a week.',
     safe: 'Yes.',
     wait: _allergy,
-    brands: [
-      ('Menveo', '', '₹4,430 to ₹4,730'),
-      ('Menactra', '', 'about ₹5,950'),
-    ],
+    brands: [Brand('Menveo', '', 4430, 4730), Brand('Menactra', '', 5950)],
     also:
         'On some government cards, MCV means the measles vaccine. That is a different one.',
     sources: ['cdcSide', 'chop', 'iapAcvip', 'priceB'],
@@ -395,10 +419,7 @@ const vaccineInfo = <VaccineInfo>[
     fever: 'Uncommon. 1 to 2 in 100.',
     safe: 'Yes.',
     wait: 'Not before 2 years of age. $_allergy',
-    brands: [
-      ('Pneumovax 23', '', 'about ₹2,530'),
-      ('Nukovax 23', '', 'about ₹2,590'),
-    ],
+    brands: [Brand('Pneumovax 23', '', 2530), Brand('Nukovax 23', '', 2590)],
     sources: ['cdcSide', 'chop', 'iapAcvip', 'priceB'],
   ),
   VaccineInfo(
@@ -411,7 +432,7 @@ const vaccineInfo = <VaccineInfo>[
     fever: 'Uncommon, and mild.',
     safe: 'Yes. The kind made in India has no live germ.',
     wait: 'From 1 year of age. $_allergy',
-    brands: [('Hillchol', '2 doses', 'about ₹800')],
+    brands: [Brand('Hillchol', '2 doses', 800)],
     sources: ['iapAcvip', 'priceB'],
   ),
   VaccineInfo(
@@ -427,8 +448,8 @@ const vaccineInfo = <VaccineInfo>[
     wait:
         'Nobody should wait. Do not skip a dose, even if the bite has healed.',
     brands: [
-      ('Abhayrab', 'Vaccine', 'about ₹410'),
-      ('Rabishield', 'The second medicine for deep bites', 'about ₹2,170'),
+      Brand('Abhayrab', 'Vaccine', 410),
+      Brand('Rabishield', 'The second medicine for deep bites', 2170),
     ],
     also: 'Government hospitals give it too.',
     sources: ['cdcSide', 'iapAcvip', 'priceB'],

@@ -223,6 +223,11 @@ enum ProviderKind { person, lab, shop, clinic }
 
 enum Verification { draft, submitted, changes, live, paused }
 
+/// `45 min`, `4 hours`.
+String lasts(int minutes) => minutes >= 120 && minutes % 60 == 0
+    ? '${minutes ~/ 60} hours'
+    : '$minutes min';
+
 class Service {
   Service({
     required this.id,

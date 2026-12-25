@@ -128,6 +128,11 @@ void main() {
       'height',
     ])
       ('calc$x', '/f/calc/$x', x == 'due' || x == 'fertile' ? nisha : kavya),
+    ('prices', '/f/prices', kid),
+    ('pricesbaby', '/f/prices', kavya),
+    ('nanny', '/f/find?need=childcare', kid),
+    ('nannypage', '/f/provider/e1', kid),
+    ('nannybook', '/f/book/e2', kid),
     ('journeykid', '/f/journey', kid),
     ('journeynisha', '/f/journey', nisha),
     ('findwomen', '/f/find?need=women', nisha),

@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -12,6 +13,12 @@ plugins {
 val keys = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
+}
+
+// The same Firebase settings the app is built with. Android needs them itself
+// to receive a push while Bridgr is closed.
+val firebase = rootProject.file("../server/project.json").let {
+    if (it.exists()) (JsonSlurper().parse(it) as Map<*, *>).mapValues { e -> "${e.value}" } else emptyMap()
 }
 
 android {
@@ -33,6 +40,12 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+        for ((name, key) in mapOf(
+            "google_app_id" to "BRIDGR_APP_ID_ANDROID",
+            "google_api_key" to "BRIDGR_API_KEY",
+            "gcm_defaultSenderId" to "BRIDGR_SENDER_ID",
+            "project_id" to "BRIDGR_PROJECT",
+        )) firebase[key]?.let { resValue("string", name, it) }
     }
 
     signingConfigs {

@@ -24,6 +24,7 @@ const termsParts = <PrivacyPart>[
     points: [
       'Doctors, nurses, labs, clinics and sellers on Bridgr work for themselves. They are responsible for the care they give and the things they sell.',
       'We check the registration details providers give us before families can see them. Please still ask your provider anything you want to know.',
+      'Before a nanny or manny is listed, we look at their identity, police verification, training, first aid and two families they worked for. They work for themselves, not for Bridgr. Checked papers are not a promise about a person, so meet them at home first.',
       'Lessons, calculators and charts are general information. They do not replace a doctor who knows you.',
       'Bridgr is not a medical device. It does not diagnose, treat, cure or prevent any illness.',
       'Bridgr is not for emergencies. Call 108, or 112, or go to the nearest hospital.',
@@ -84,6 +85,7 @@ const termsParts = <PrivacyPart>[
     points: [
       'Your registration or licence must be real and current. Tell us if it changes.',
       'Follow the rules of your council and Indian law, including those for video visits and for scans in pregnancy.',
+      'If you look after children: be 18 or older, never hit or shame a child, never leave them alone or with someone else, take no photos without the parents’ yes, and give no medicine they have not written down.',
       'Use what a family shares with you only to care for them. Keep your own records, as the law asks.',
       'Bridgr’s share of each completed visit or order is shown before you accept it. We send one bill a month, to be paid by the 10th.',
       'If you owe a family money, send it back without delay.',

@@ -85,6 +85,23 @@ class Nudges {
     }
   }
 
+  /// The phone's own list of what may ring has a separate line for news.
+  Future<void> newsChannel() async {
+    if (!await _start()) return;
+    await _phone
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'news',
+            'News',
+            description: 'Replies, messages and changes to visits',
+            importance: Importance.high,
+          ),
+        );
+  }
+
   void _soon() {
     _wait?.cancel();
     _wait = Timer(const Duration(milliseconds: 900), () {
