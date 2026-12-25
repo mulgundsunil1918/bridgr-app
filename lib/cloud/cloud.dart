@@ -16,6 +16,14 @@ abstract class Cloud {
   Future<void> signOut();
   Future<void> sendReset(String email);
 
+  /// Whether the person has opened the link sent to their email.
+  bool get verified;
+  Future<void> sendVerify();
+
+  /// Looks again, after they have opened it.
+  Future<void> refresh();
+  Future<void> changePassword(String old, String fresh);
+
   /// Deletes the sign-in itself. Asks for the password again because this
   /// cannot be undone.
   Future<void> deleteAccount(String password);
@@ -36,13 +44,18 @@ abstract class Cloud {
 
 /// One document (`users/abc`) or the documents of one collection.
 class Find {
-  const Find(this.path, [this.where = const {}]) : one = false;
-  const Find.one(this.path) : one = true, where = const {};
+  const Find(this.path, [this.where = const {}, this.since]) : one = false;
+  const Find.one(this.path) : one = true, where = const {}, since = null;
   final String path;
   final Map<String, Object> where;
   final bool one;
+
+  /// Only documents where this text field is at or after a value. Dates are
+  /// kept as text that sorts, so the team need not load years of bookings.
+  final (String, String)? since;
   String get key =>
-      '$path?${where.entries.map((e) => '${e.key}=${e.value}').join('&')}';
+      '$path?${where.entries.map((e) => '${e.key}=${e.value}').join('&')}'
+      '${since == null ? '' : '&${since!.$1}>${since!.$2}'}';
 }
 
 sealed class Write {

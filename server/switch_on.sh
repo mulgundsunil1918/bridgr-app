@@ -85,9 +85,10 @@ json.dump({
 open("server/project.json", "a").write("\n")'
 
 say "Done. server/project.json is written."
-echo "What is left, by hand:"
-echo "  1. Firebase console, Authentication, Settings, Authorised domains: add the site's address."
+echo "What is left, by hand (LAUNCH.md, Parts 2 and 3, shows where to click):"
+echo "  1. Console, Authentication, Settings, Authorised domains: add the site's address."
 echo "  2. Commit server/project.json and push. Sign-in then appears on the live site."
-echo "  3. Sign up in the app with the team's email. In the console, Firestore, add"
-echo "     admins/{that account's User UID} with a text field called name."
-echo "  4. Read 'Before real families use it' in server/README.md."
+echo "  3. Sign up in the app. In the console, Firestore, add admins/{that account's"
+echo "     User UID} with a text field called name. That makes you the owner."
+echo "  4. Invite everyone else from inside the app, under Team and roles."
+echo "  5. Set a budget alert and daily backups."

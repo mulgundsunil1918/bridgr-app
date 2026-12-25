@@ -5,7 +5,9 @@ import '../app/place.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
+import '../app/start.dart' show licenseOf;
 import '../domain/models.dart';
+import '../domain/store.dart';
 import '../domain/places.dart';
 import '../family/care.dart';
 import '../family/pay.dart';
@@ -27,6 +29,9 @@ class PracticePage extends StatelessWidget {
       byFamily[b.familyId] = (byFamily[b.familyId] ?? 0) + 1;
     }
     final back = byFamily.values.where((v) => v > 1).length;
+    final papers = s.papers.where((p) => p.providerId == me.id).length;
+    final goods = s.products.where((p) => p.sellerId == me.id).toList();
+    final low = goods.where((p) => p.listed && p.stock < 6).length;
     return Screen(
       back: false,
       width: 1040,
@@ -71,6 +76,36 @@ class PracticePage extends StatelessWidget {
             doodle: Dood.heart,
             onTap: () => context.push('/p/profile'),
           ),
+          Cell(
+            'Papers',
+            icon: Ph.identificationCard,
+            sub: papers == 0
+                ? 'Add your certificates'
+                : '${count(papers, 'certificate')} sent',
+            onTap: () => context.push('/p/papers'),
+          ),
+          if (me.kind == ProviderKind.shop) ...[
+            Cell(
+              'Products',
+              icon: Ph.package,
+              tone: ToneName.care,
+              value: '${goods.where((p) => p.listed).length}',
+              sub: low == 0 ? 'in the shop' : '$low running low',
+              onTap: () => context.go('/p/products'),
+            ),
+            Cell(
+              'Delivered',
+              icon: Ph.truck,
+              value: '${s.sold(me.id).length}',
+              sub: count(
+                {for (final o in s.sold(me.id)) o.familyId}.length,
+                'family',
+                'families',
+              ),
+              doodle: Dood.duck,
+              onTap: () => context.go('/p/today'),
+            ),
+          ],
           if (person)
             Cell(
               me.kind == ProviderKind.lab
@@ -345,6 +380,7 @@ class HoursPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c, me = s.me;
+    final away = stretches(me.blocked, s.now);
     return Screen(
       home: '/p/practice',
       tone: ToneName.care,
@@ -412,7 +448,123 @@ class HoursPage extends StatelessWidget {
               },
             ),
         ]),
+        Section(
+          'Time away',
+          action: 'Add',
+          onAction: () => _away(context),
+          children: [
+            if (away.isEmpty)
+              Pad(
+                child: Text(
+                  'Going on leave? Add the days here, and no one can book them.',
+                  style: T.body.copyWith(color: c.soft),
+                ),
+              ),
+            Rows([
+              for (final (a, b) in away)
+                Item(
+                  lead: const Glyph(Ph.suitcaseSimple, size: 44),
+                  title: a == b
+                      ? When.full(a)
+                      : '${When.date(a)} to ${When.full(b)}',
+                  sub: count(daysBetween(a, b) + 1, 'day'),
+                  trail: IconAct(
+                    Ph.trash,
+                    'Remove this time away',
+                    () => context.act.change(() {
+                      for (var d = a; !d.isAfter(b); d = addDays(d, 1)) {
+                        context.act.me.blocked.remove(dayKey(d));
+                      }
+                    }),
+                  ),
+                ),
+            ], indent: 74),
+          ],
+        ),
       ],
+    );
+  }
+
+  /// Whole days closed from today on, joined into stretches.
+  static List<(DateTime, DateTime)> stretches(
+    Iterable<String> keys,
+    DateTime now,
+  ) {
+    final days = [
+      for (final k in keys)
+        if (!k.contains('T')) DateTime.parse(k),
+    ].where((d) => daysBetween(now, d) >= 0).toList()..sort();
+    final out = <(DateTime, DateTime)>[];
+    for (final d in days) {
+      out.isNotEmpty && daysBetween(out.last.$2, d) == 1
+          ? out.last = (out.last.$1, d)
+          : out.add((d, d));
+    }
+    return out;
+  }
+
+  void _away(BuildContext context) {
+    final s = context.act, today = day(s.now);
+    var a = addDays(today, 1), b = addDays(today, 1);
+    sheet(
+      context,
+      title: 'Time away',
+      body: (ctx, set) {
+        final hit = s.bookings
+            .where(
+              (x) =>
+                  x.providerId == s.me.id &&
+                  x.status.isOpen &&
+                  daysBetween(a, x.start) >= 0 &&
+                  daysBetween(x.start, b) >= 0,
+            )
+            .length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Labelled(
+              'First day',
+              DateField(
+                a,
+                (d) => set(() {
+                  a = d;
+                  if (b.isBefore(a)) b = a;
+                }),
+                first: today,
+                last: addDays(today, 365),
+                show: When.full,
+              ),
+            ),
+            Labelled(
+              'Last day',
+              DateField(
+                b,
+                (d) => set(() => b = d.isBefore(a) ? a : d),
+                first: a,
+                last: addDays(today, 365),
+                show: When.full,
+              ),
+            ),
+            if (hit > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Note(
+                  'You have ${count(hit, 'booking')} on these days. They stay booked until you move or cancel them.',
+                  tone: ToneName.alert,
+                  icon: Ph.warning,
+                ),
+              ),
+            Btn(tr('Save'), () {
+              s.change(() {
+                for (var d = a; !d.isAfter(b); d = addDays(d, 1)) {
+                  s.me.blocked.add(dayKey(d));
+                }
+              });
+              Navigator.pop(ctx);
+            }),
+          ],
+        );
+      },
     );
   }
 
@@ -532,6 +684,7 @@ class _ProfilePageState extends State<ProfilePage> {
       about = TextEditingController(text: me.about),
       place = TextEditingController(text: me.place),
       area = TextEditingController(text: me.area),
+      years = TextEditingController(text: me.years == 0 ? '' : '${me.years}'),
       upi = TextEditingController(text: me.upi);
   late String city = me.city, state = me.state;
   late String? clinic = me.clinicId;
@@ -539,7 +692,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   void dispose() {
-    for (final c in [name, qual, reg, about, place, area, upi]) {
+    for (final c in [name, qual, reg, about, place, area, years, upi]) {
       c.dispose();
     }
     super.dispose();
@@ -583,6 +736,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ..about = about.text.trim()
                     ..place = place.text.trim()
                     ..area = area.text.trim()
+                    ..years = int.tryParse(years.text) ?? 0
                     ..upi = upi.text.trim()
                     ..city = city
                     ..state = state
@@ -604,7 +758,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 Input(name, label: 'Name', onChanged: (_) => setState(() {})),
               ),
               Labelled(
-                'Qualifications',
+                me.kind == ProviderKind.person
+                    ? 'Qualifications'
+                    : 'Type of business',
                 Input(
                   qual,
                   label: 'Qualifications',
@@ -612,7 +768,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               Labelled(
-                'Registration number',
+                licenseOf(me.specialty),
                 Input(
                   reg,
                   label: 'Registration number',
@@ -620,6 +776,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 help:
                     'Changing your name, qualifications or registration sends your listing for checking again.',
+              ),
+              Labelled(
+                me.kind == ProviderKind.person
+                    ? 'Years of experience'
+                    : 'Years open',
+                Input(years, label: 'Years', type: TextInputType.number),
               ),
               Labelled(
                 'About',
@@ -658,7 +820,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   help:
                       'The clinic’s front desk can then see and manage your bookings, including notes. It cannot open records families share with you.',
                 ),
-              Labelled('Clinic or place name', Input(place, label: 'Place')),
+              Labelled(
+                me.kind == ProviderKind.person
+                    ? 'Clinic or place name'
+                    : 'Building and street',
+                Input(place, label: 'Place'),
+              ),
               Labelled(
                 'UPI ID for payments',
                 Input(
@@ -673,7 +840,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   onChanged: (_) => setState(() {}),
                 ),
                 help:
-                    'Families with a confirmed booking can pay straight into this account. Leave it empty to take cash only.',
+                    '${me.kind == ProviderKind.shop ? 'Families can pay for an order' : 'Families with a confirmed booking can pay'} straight into this account. Leave it empty to take cash only.',
               ),
               Labelled(
                 'Languages',

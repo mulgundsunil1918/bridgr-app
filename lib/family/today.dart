@@ -9,14 +9,17 @@ import '../domain/content.dart';
 import '../domain/cycle.dart';
 import '../domain/growth.dart';
 import '../domain/lessons.dart';
+import '../domain/desk.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'babies.dart';
 import 'cycle.dart';
-import 'firsts.dart';
+import 'journey.dart';
+import 'memory.dart';
 import 'learn.dart';
 import 'people.dart';
+import 'guard.dart';
 import 'shared.dart';
 import 'tracking.dart';
 
@@ -77,14 +80,7 @@ class TodayPage extends StatelessWidget {
 
     final late = next != null && next.stateAt(now) == PlanState.overdue;
     final ahead = [
-      if (cards.isNotEmpty) ...[
-        _Head(
-          'Next for ${m.name}',
-          action: 'Full plan',
-          onAction: () => context.push('/f/journey'),
-        ),
-        Deck(cards),
-      ],
+      if (cards.isNotEmpty) ...[_Head('Next for ${m.name}'), Deck(cards)],
     ];
 
     return Scaffold(
@@ -101,6 +97,16 @@ class TodayPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   gap(14),
+                  const NoticeCard(),
+                  if (s.stopped(s.familyId) != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Note(
+                        cannotBook(s)!,
+                        tone: ToneName.alert,
+                        icon: Ph.warning,
+                      ),
+                    ),
                   _HelpPill(m),
                   if (s.grieving(m))
                     Padding(
@@ -123,11 +129,12 @@ class TodayPage extends StatelessWidget {
                       ),
                     ),
                   CardCopy(m),
+                  if (!s.grieving(m)) RoadCard(m),
+                  if (m.isChild || m.isPregnant) MemoryCard(m),
                   // Something overdue comes before everything else.
                   if (late) ...ahead,
                   _Head(tr('At a glance')),
                   Bento(_cells(context, s, m).take(4).toList()),
-                  if (m.isChild || m.isPregnant) FirstsStrip(m),
                   if (!late) ...ahead,
                   _Daily(m),
                   _Everyone(m),

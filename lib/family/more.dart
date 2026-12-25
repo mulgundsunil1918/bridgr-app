@@ -2,20 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app/account.dart';
 import '../app/nudges.dart';
-import '../app/privacy.dart';
 import '../app/scope.dart';
-import '../app/welcome.dart';
-import '../cloud/live.dart';
-import '../app/shell.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/cycle.dart';
+import '../domain/desk.dart';
 import '../domain/models.dart';
 import '../domain/nudge.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
+import 'guard.dart';
 import 'shared.dart';
 import 'today.dart';
 
@@ -501,34 +498,55 @@ class _ChatPageState extends State<ChatPage> {
       actions: [
         ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width * .6,
+            maxWidth: MediaQuery.sizeOf(context).width * .52,
           ),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Text(
-              name,
-              overflow: TextOverflow.ellipsis,
-              style: T.head.copyWith(color: c.ink),
-            ),
+          child: Text(
+            name,
+            overflow: TextOverflow.ellipsis,
+            style: T.head.copyWith(color: Colors.white),
           ),
         ),
-        if (fam) ProviderFace(s.provider(p)!, size: 46),
+        if (fam) ProviderFace(s.provider(p)!, size: 40),
+        IconAct(
+          Ph.warning,
+          'Report or block',
+          () => apartSheet(context, f, p),
+          round: true,
+        ),
       ],
-      bottom: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Input(
-              t,
-              label: 'Message',
-              hint: 'Write a message',
-              onDone: (_) => send(),
+      bottom: s.quiet(f, p)
+          ? Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.blockedBy(f, p, family: fam)
+                        ? 'You blocked $name.'
+                        : '$name is not taking messages from you.',
+                    style: T.body.copyWith(color: c.soft),
+                  ),
+                ),
+                if (s.blockedBy(f, p, family: fam))
+                  Quiet(
+                    'Unblock',
+                    () => context.act.setBlock(f, p, false, family: fam),
+                  ),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Input(
+                    t,
+                    label: 'Message',
+                    hint: 'Write a message',
+                    onDone: (_) => send(),
+                  ),
+                ),
+                gap(8),
+                IconAct(PhFill.paperPlaneRight, 'Send', send),
+              ],
             ),
-          ),
-          gap(8),
-          IconAct(PhFill.paperPlaneRight, 'Send', send),
-        ],
-      ),
       children: [
         gap(8),
         for (final m in list)
@@ -608,16 +626,22 @@ class _AlertsPageState extends State<AlertsPage> {
     final s = context.store;
     final list = s.myAlerts.toList();
     return Screen(
-      home: s.role == Role.family ? '/f/today' : '/p/today',
+      home: switch (s.role) {
+        Role.family => '/f/today',
+        Role.ops => '/o/overview',
+        _ => '/p/today',
+      },
       tone: ToneName.plain,
       doodles: const [Dood.spark, Dood.star, Dood.cloud],
       title: 'Alerts',
       children: [
         if (list.isEmpty)
-          const Blank(
-            'All quiet',
-            'Replies, reports and changes to bookings show up here.',
-          )
+          Blank('All quiet', switch (s.role) {
+            Role.family =>
+              'Replies, reports and changes to bookings show up here.',
+            Role.ops => 'New requests, questions and refunds show up here.',
+            _ => 'New bookings, messages and changes show up here.',
+          })
         else
           Rows([
             for (final a in list)
@@ -635,325 +659,6 @@ class _AlertsPageState extends State<AlertsPage> {
                     : context.push(a.route),
               ),
           ]),
-      ],
-    );
-  }
-}
-
-/// Six sizes, each shown as it is.
-class TextSizePick extends StatelessWidget {
-  const TextSizePick({super.key});
-  static const names = [
-    'Smallest',
-    'Small',
-    'Normal',
-    'Large',
-    'Larger',
-    'Largest',
-  ];
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            for (final (i, k) in textSizes.indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: s.textSize == i,
-                  label: '${names[i]} text',
-                  excludeSemantics: true,
-                  child: Material(
-                    color: s.textSize == i ? c.ink : c.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(
-                        color: s.textSize == i ? c.ink : c.line,
-                        width: 1.2,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: ValueKey('text-$i'),
-                      onTap: () =>
-                          context.act.change(() => context.act.textSize = i),
-                      child: SizedBox(
-                        height: 48,
-                        child: Center(
-                          child: Text(
-                            'A',
-                            textScaler: TextScaler.noScaling,
-                            style: T.strong.copyWith(
-                              fontSize: 17 * k,
-                              color: s.textSize == i ? c.surface : c.ink,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        gap(8),
-        Text(
-          '${names[s.textSize]}. Words look like this.',
-          style: T.body.copyWith(color: c.soft),
-        ),
-      ],
-    );
-  }
-}
-
-class ShadePick extends StatelessWidget {
-  const ShadePick({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final (id, name, icon) in [
-          ('light', 'Light', Ph.sun),
-          ('dark', 'Dark', Ph.moon),
-          ('auto', 'Same as phone', null),
-        ])
-          Pick(
-            name,
-            s.shade == id,
-            () => context.act.change(() => context.act.shade = id),
-            icon: icon,
-          ),
-      ],
-    );
-  }
-}
-
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    final fam = s.role == Role.family;
-    return Screen(
-      home: fam ? '/f/family' : '/p/practice',
-      tone: ToneName.plain,
-      doodles: const [Dood.star, Dood.moon, Dood.sun],
-      title: tr('Settings'),
-      children: [
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Labelled(
-                'Language',
-                LangPick(),
-                help:
-                    'Menus and headings change. Medical wording stays in English until it has been checked by clinicians in each language.',
-              ),
-              const Labelled('Text size', TextSizePick()),
-              const Labelled(
-                'Colours',
-                ShadePick(),
-                help: 'Dark is easier on the eyes for night feeds.',
-              ),
-            ],
-          ),
-        ),
-        if (fam)
-          Section(
-            'Privacy',
-            children: [
-              Rows([
-                Item(
-                  title: 'Who can see records',
-                  go: true,
-                  onTap: () => context.push('/f/sharing'),
-                ),
-                Item(
-                  title: 'Where your data is',
-                  sub: s.live
-                      ? 'In your account on Bridgr’s server. A provider sees a person only while you share them. The Bridgr team cannot open health details.'
-                      : 'On this device only. Nothing is sent to a server in this preview.',
-                ),
-                Item(
-                  title: 'Privacy policy',
-                  sub: 'What is kept, who sees it, your rights',
-                  go: true,
-                  onTap: () => context.push('/privacy'),
-                ),
-                Item(
-                  title: 'Get a copy of my data',
-                  sub: 'Everything about your family, as text',
-                  go: true,
-                  onTap: () => copyMyData(context),
-                ),
-              ]),
-            ],
-          ),
-        if (!fam)
-          Rows([
-            Item(
-              title: 'Privacy policy',
-              go: true,
-              onTap: () => context.push('/privacy'),
-            ),
-          ]),
-        if (s.role == Role.provider)
-          const NudgeSwitches([
-            (
-              Nudging.visits,
-              'Before each visit',
-              '30 minutes before. It never names the patient',
-            ),
-          ]),
-        gap(20),
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Btn('Back to the start page', () {
-                context.act.leave();
-                context.go('/');
-              }, second: true),
-              gap(10),
-              if (s is LiveStore) ...[
-                Btn('Sign out', () async {
-                  if (await s.signOut() && context.mounted) context.go('/');
-                }, second: true),
-                gap(10),
-                Btn(
-                  'Delete my account',
-                  () => eraseSheet(context),
-                  second: true,
-                  danger: true,
-                ),
-                gap(12),
-                Text(
-                  'Signed in as ${s.cloud.email ?? ''}',
-                  style: T.small.copyWith(color: c.faint),
-                ),
-              ] else
-                Btn(
-                  'Reset and start fresh',
-                  () => startFresh(context),
-                  second: true,
-                ),
-              if (fam && !s.live) ...[
-                gap(10),
-                Btn(
-                  'Erase my family',
-                  () async {
-                    if (await confirm(
-                          context,
-                          title: 'Erase everything about your family?',
-                          text:
-                              'People, records, bookings, messages and orders are deleted from this device. This cannot be undone.',
-                          yes: 'Erase everything',
-                          danger: true,
-                        ) &&
-                        context.mounted) {
-                      final s = context.act;
-                      context.go('/');
-                      s.eraseFamily(s.familyId);
-                    }
-                  },
-                  second: true,
-                  danger: true,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class SupportPage extends StatefulWidget {
-  const SupportPage({super.key});
-  @override
-  State<SupportPage> createState() => _SupportPageState();
-}
-
-class _SupportPageState extends State<SupportPage> {
-  final t = TextEditingController();
-  @override
-  void dispose() {
-    t.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    final mine = s.tickets.where((x) => x.from == s.who).toList();
-    return Screen(
-      home: s.role == Role.family ? '/f/family' : '/p/practice',
-      tone: ToneName.plain,
-      doodles: const [Dood.plane, Dood.heart, Dood.star],
-      title: 'Ask Bridgr',
-      lead:
-          'About a booking, a payment, an order or the app. For health questions, message your provider.',
-      children: [
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Input(
-                t,
-                label: 'Your question',
-                lines: 3,
-                hint: 'What happened?',
-                onChanged: (_) => setState(() {}),
-              ),
-              gap(12),
-              Btn(
-                'Send',
-                t.text.trim().length < 5
-                    ? null
-                    : () {
-                        context.act.ask(t.text);
-                        t.clear();
-                        say(context, 'Sent. The answer will appear here.');
-                      },
-              ),
-            ],
-          ),
-        ),
-        if (mine.isNotEmpty)
-          Section(
-            'Your questions',
-            children: [
-              Rows([
-                for (final x in mine)
-                  Pad(
-                    top: 14,
-                    bottom: 14,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(x.text, style: T.strong.copyWith(color: c.ink)),
-                        gap(3),
-                        Text(
-                          x.reply.isEmpty ? 'Waiting for a reply' : x.reply,
-                          style: T.body.copyWith(
-                            color: x.reply.isEmpty ? c.faint : c.soft,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ]),
-            ],
-          ),
       ],
     );
   }

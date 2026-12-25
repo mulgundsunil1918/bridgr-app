@@ -12,6 +12,7 @@ import 'places.dart';
 import 'models.dart';
 import 'nudge.dart';
 import 'seed.dart';
+import 'team.dart';
 
 enum Role { none, family, provider, ops }
 
@@ -85,6 +86,63 @@ class Store extends ChangeNotifier {
   List<Alert> alerts = [];
   List<Ticket> tickets = [];
 
+  // How Bridgr itself is run
+  List<Staff> staff = [];
+  List<StaffInvite> staffInvites = [];
+  List<Squad> squads = [];
+  List<Case> cases = [];
+  List<LogLine> log = [];
+  List<Lead> leads = [];
+  List<Report> reports = [];
+  List<Bill> bills = [];
+  List<Notice> notices = [];
+  List<Stop> stops = [];
+  List<Paper> papers = [];
+  AppConfig config = AppConfig();
+
+  /// `family_provider_f` when the family blocked the provider, and
+  /// `family_provider_p` the other way round.
+  Set<String> blocks = {};
+
+  /// Notices closed on this device.
+  Set<String> closed = {};
+
+  /// Which colleague is using the team side.
+  String staffId = '';
+
+  /// How to reach each family. On a server this is its own small page, so the
+  /// team never opens the family's.
+  List<Contact> get contacts => [
+    for (final f in families) Contact(f.id, f.name, f.city, f.state, f.phone),
+  ];
+
+  /// A code that lets one colleague in. Null when the server said no.
+  Future<StaffInvite?> inviteStaff(
+    String name,
+    TeamRole role,
+    Set<Area> areas,
+    Set<String> squads,
+  ) async {
+    const from = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    final r = math.Random();
+    final x = StaffInvite(
+      List.generate(12, (_) => from[r.nextInt(from.length)]).join(),
+      name,
+      role,
+      areas,
+      squads,
+      addDays(day(now), 7),
+    );
+    change(() => staffInvites.add(x));
+    return x;
+  }
+
+  Future<void> dropInvite(StaffInvite x) async =>
+      change(() => staffInvites.remove(x));
+
+  /// Certificates are large, so they are fetched for one provider at a time.
+  void openPapers(String providerId) {}
+
   /// family id -> product id -> quantity
   Map<String, Map<String, int>> carts = {};
 
@@ -151,6 +209,10 @@ class Store extends ChangeNotifier {
   void _alert(String to, String title, String body, String route) =>
       alerts.insert(0, Alert(to, title, body, route, now));
 
+  /// The same, for rules kept in other files.
+  void tell(String to, String title, String body, String route) =>
+      _alert(to, title, body, route);
+
   // ── Session ──────────────────────────────────────────────────────────────
   void enterFamily(String id) => change(() {
     role = Role.family;
@@ -161,7 +223,10 @@ class Store extends ChangeNotifier {
     role = Role.provider;
     providerId = id;
   });
-  void enterOps() => change(() => role = Role.ops);
+  void enterOps() => change(() {
+    role = Role.ops;
+    staffId = staff.where((x) => x.isOwner).firstOrNull?.id ?? '';
+  });
   void leave() => change(() => role = Role.none);
 
   // ── Care plan ────────────────────────────────────────────────────────────
@@ -325,6 +390,7 @@ class Store extends ChangeNotifier {
     final q = text.trim().toLowerCase();
     final out = providers.where((p) {
       if (!p.isLive || p.kind == ProviderKind.shop) return false;
+      if (blocks.contains('${familyId}_${p.id}_f')) return false;
       if (savedOnly && !family.saved.contains(p.id)) return false;
       if (need != null && !offers(p, need)) return false;
       if (!inPlace(p, city, state) && !p.modes.contains(Mode.video)) {
@@ -664,7 +730,12 @@ class Store extends ChangeNotifier {
 
   /// Completing a visit is what connects the ecosystem: it writes the record,
   /// ticks the care plan and sets the follow-up.
-  void complete(Booking b, {required String note, DateTime? followUp}) {
+  void complete(
+    Booking b, {
+    required String note,
+    DateTime? followUp,
+    String? image,
+  }) {
     if (b.status != BookingStatus.started &&
         b.status != BookingStatus.confirmed) {
       return;
@@ -696,6 +767,7 @@ class Store extends ChangeNotifier {
           date: b.start,
           note: note,
           from: p.name,
+          image: image,
         ),
       );
       _alert(
@@ -910,26 +982,39 @@ class Store extends ChangeNotifier {
     Role.provider => 'p:$providerId',
     _ => 'ops',
   };
-  Iterable<Alert> get myAlerts => alerts.where((a) => a.to == who);
+  Iterable<Alert> get myAlerts => alerts.where(
+    (a) => a.to == who || (role == Role.ops && a.to == 's:$staffId'),
+  );
 
-  void ask(String text) => change(() {
+  void ask(String text, [String topic = '']) => change(() {
+    final id = newId('t');
     tickets.insert(
       0,
       Ticket(
-        newId('t'),
+        id,
         who,
         role == Role.provider ? me.name : family.name,
         text.trim(),
         now,
+        topic: topic,
       ),
     );
-    _alert('ops', 'New support question', text.trim(), '/o/support');
+    _alert('ops', 'New question', text.trim(), '/o/ticket/$id');
   });
 
-  void answer(Ticket t, String reply) => change(() {
+  /// The person writes again. It opens the question once more.
+  void askMore(Ticket t, String text) => change(() {
+    t
+      ..turns = [...t.turns, Turn(false, text.trim(), now)]
+      ..open = true;
+    _alert('ops', 'Wrote again', text.trim(), '/o/ticket/${t.id}');
+  });
+
+  void answer(Ticket t, String reply, {bool close = true}) => change(() {
     t
       ..reply = reply.trim()
-      ..open = false;
+      ..turns = [...t.turns, Turn(true, reply.trim(), now)]
+      ..open = !close;
     _alert(
       t.from,
       'Bridgr replied',
@@ -944,13 +1029,18 @@ class Store extends ChangeNotifier {
       ..status = Verification.submitted
       ..reviewNote = ''
       ..submittedAt = now;
-    _alert('ops', 'Ready to verify', p.name, '/o/verify');
+    _alert('ops', 'Ready to verify', p.name, '/o/provider/${p.id}');
   });
 
   void verify(Provider p, Verification to, [String note = '']) => change(() {
     p
       ..status = to
       ..reviewNote = note;
+    if (to == Verification.live) {
+      for (final x in leads) {
+        if (x.phone != '' && x.phone == p.phone) x.stage = LeadStage.joined;
+      }
+    }
     _alert(
       'p:${p.id}',
       switch (to) {
@@ -1029,7 +1119,7 @@ class Store extends ChangeNotifier {
   }
 
   /// Which sample world the saved data came from.
-  static const _world = 3;
+  static const _world = 4;
 
   /// Someone who visited before gets the newer sample people and services
   /// too, without losing anything they entered.
@@ -1062,6 +1152,16 @@ class Store extends ChangeNotifier {
     }
     for (final p in products) {
       p.icon = fresh.product(p.id)?.icon ?? p.icon;
+    }
+    if (staff.isEmpty) {
+      staff = fresh.staff;
+      squads = fresh.squads;
+      cases = fresh.cases;
+      log = fresh.log;
+      leads = fresh.leads;
+      reports = fresh.reports;
+      bills = fresh.bills;
+      staffId = fresh.staffId;
     }
     if (keeps.isEmpty) {
       keeps.addAll(fresh.keeps.where((k) => familyBy(k.familyId) != null));
@@ -1141,6 +1241,21 @@ class Store extends ChangeNotifier {
     'carts': carts,
     'reached': reached.toList(),
     'rates': rates,
+    'staffId': staffId,
+    'staff': [for (final x in staff) x.toJson()],
+    'staffInvites': [for (final x in staffInvites) x.toJson()],
+    'squads': [for (final x in squads) x.toJson()],
+    'cases': [for (final x in cases) x.toJson()],
+    'log': [for (final x in log) x.toJson()],
+    'leads': [for (final x in leads) x.toJson()],
+    'reports': [for (final x in reports) x.toJson()],
+    'bills': [for (final x in bills) x.toJson()],
+    'notices': [for (final x in notices) x.toJson()],
+    'stops': [for (final x in stops) x.toJson()],
+    'papers': [for (final x in papers) x.toJson()],
+    'config': config.toJson(),
+    'blocks': blocks.toList(),
+    'closed': closed.toList(),
   };
 
   void fromJson(Json j) {
@@ -1183,5 +1298,22 @@ class Store extends ChangeNotifier {
       'visit': 10, 'home': 15, 'test': 12, 'shop': 12, //
       ...Map<String, int>.from((j['rates'] as Map?) ?? {}),
     };
+    staffId = j['staffId'] ?? '';
+    staff = l('staff', Staff.of);
+    staffInvites = l('staffInvites', StaffInvite.of);
+    squads = l('squads', Squad.of);
+    cases = l('cases', Case.of);
+    log = l('log', LogLine.of);
+    leads = l('leads', Lead.of);
+    reports = l('reports', Report.of);
+    bills = l('bills', Bill.of);
+    notices = l('notices', Notice.of);
+    stops = l('stops', Stop.of);
+    papers = l('papers', Paper.of);
+    config = AppConfig.of(
+      Map<String, dynamic>.from((j['config'] as Map?) ?? {}),
+    );
+    blocks = {...((j['blocks'] as List?) ?? []).cast<String>()};
+    closed = {...((j['closed'] as List?) ?? []).cast<String>()};
   }
 }

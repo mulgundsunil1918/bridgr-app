@@ -4,7 +4,7 @@
 # Needs Flutter, and Python 3 with Pillow.
 set -e
 cd "$(dirname "$0")/.."
-export ONLY=today,todaykid,tools,learn,care,records
+export ONLY=today,todaykid,tools,learn,care,records,journey,memories
 shoot() { OUT="$PWD/store/screens/$1" SIZE=$2 SCALE=$3 flutter test --no-pub test/gallery.dart >/dev/null; }
 shoot iphone-6.9 430x932 3 &
 shoot android-phone 360x640 3 &

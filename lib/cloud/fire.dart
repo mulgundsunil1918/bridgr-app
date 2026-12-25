@@ -71,6 +71,22 @@ class Fire implements Cloud {
       _try(() => _auth.sendPasswordResetEmail(email: email));
 
   @override
+  bool get verified => _auth.currentUser?.emailVerified ?? false;
+  @override
+  Future<void> sendVerify() =>
+      _try(() async => _auth.currentUser?.sendEmailVerification());
+  @override
+  Future<void> refresh() => _try(() async => _auth.currentUser?.reload());
+  @override
+  Future<void> changePassword(String old, String fresh) => _try(() async {
+    final u = _auth.currentUser!;
+    await u.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: u.email!, password: old),
+    );
+    await u.updatePassword(fresh);
+  });
+
+  @override
   Future<void> signOut() => _try(() async {
     await _auth.signOut();
     await _forget();
@@ -100,6 +116,8 @@ class Fire implements Cloud {
   Query<Json> _query(Find q) {
     Query<Json> x = _db.collection(q.path);
     q.where.forEach((k, v) => x = x.where(k, isEqualTo: v));
+    final from = q.since;
+    if (from != null) x = x.where(from.$1, isGreaterThanOrEqualTo: from.$2);
     return x;
   }
 

@@ -11,7 +11,7 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/vaccines.dart';
 import 'cycle.dart';
-import 'firsts.dart';
+import 'memory.dart';
 import 'keeps.dart';
 import 'shared.dart';
 
@@ -97,7 +97,7 @@ class TrackPage extends StatelessWidget {
           ),
         row(
           Ph.path,
-          'The full plan',
+          'Roadmap',
           'Every visit, test and vaccine by date',
           '/f/journey',
         ),
@@ -158,7 +158,7 @@ class TrackPage extends StatelessWidget {
         if (m.isPregnant)
           row(
             Ph.path,
-            'The full plan',
+            'Roadmap',
             'Every visit, scan and test by date',
             '/f/journey',
           ),
@@ -202,7 +202,7 @@ class TrackPage extends StatelessWidget {
         if (!m.isPregnant && !cyclic(m, now)) ...[
           row(
             Ph.path,
-            'The full plan',
+            'Roadmap',
             'Every check after birth, by date',
             '/f/journey',
           ),
@@ -254,9 +254,9 @@ class TrackPage extends StatelessWidget {
         keep.add(
           row(
             Ph.heart,
-            'Dear baby',
-            count(kept(KeepKind.letter), 'page'),
-            '/f/letters/${m.id}',
+            'Memory book',
+            count(kept(KeepKind.letter), 'letter'),
+            '/f/memories/${m.id}',
           ),
         );
       }
@@ -284,7 +284,7 @@ class TrackPage extends StatelessWidget {
         gap(12),
         if (hero != null) ...[hero, gap(10)],
         Rows(follow, indent: 78),
-        if (m.isChild || m.isPregnant) FirstsStrip(m),
+        if (m.isChild || m.isPregnant) MemoryCard(m),
         if (keep.isNotEmpty)
           Section(
             m.isPregnant ? 'Getting ready' : 'To look back on',

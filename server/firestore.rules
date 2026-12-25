@@ -8,6 +8,7 @@ rules_version = '2';
 //   bookings/{id}     time, price, status. Family, provider, Bridgr team.
 //   visits/{id}       reason, address, notes. Family and provider only.
 //   busy/{provider}   taken times, no names. Stops double booking.
+//   admins/{account}  the Bridgr team, each with a role and areas.
 //   limits/{account}  how many bookings and orders were made in 24 hours.
 
 service cloud.firestore {
@@ -16,7 +17,27 @@ service cloud.firestore {
     function uid() { return request.auth.uid; }
     function pid() { return 'p_' + request.auth.uid; }
     function me(p) { return signed() && p == pid(); }
-    function ops() { return signed() && exists(/databases/$(db)/documents/admins/$(uid())); }
+
+    // The Bridgr team. The first owner is added by hand; everyone else joins
+    // with a code that already carries their role. A bare entry is an owner.
+    //   may('money')      can change things in that area
+    //   sees(['money'])   can open them: that area, an owner, or a viewer
+    // Someone who is not on the team has no badge, and that alone refuses them.
+    function badge() { return get(/databases/$(db)/documents/admins/$(uid())).data; }
+    function staff() { return badge().get('active', true) == true; }
+    function rank() { return badge().get('role', 'owner'); }
+    function areas() { return badge().get('areas', []); }
+    function may(a) {
+      let b = badge();
+      return b.get('active', true) == true && (b.get('role', 'owner') == 'owner' || a in b.get('areas', []));
+    }
+    function sees(list) {
+      let b = badge();
+      return b.get('active', true) == true
+        && (b.get('role', 'owner') in ['owner', 'viewer'] || b.get('areas', []).hasAny(list));
+    }
+    function helps() { return sees(['bookings', 'shop', 'support', 'money', 'safety']); }
+    function onHold(f) { return exists(/databases/$(db)/documents/stopped/$(f)); }
 
     // Being named in your own profile is not enough: the family must still
     // list you, so someone removed loses access at once.
@@ -48,7 +69,110 @@ service cloud.firestore {
     }
 
     match /admins/{u} {
-      allow get: if signed() && u == uid();
+      allow get: if signed() && (u == uid() || staff());
+      allow list: if staff();
+      allow create: if signed() && u == uid() && invited();
+      allow update: if text(now().name, 80) && (
+        (u == uid() && staff() && changed().hasOnly(['id', 'name', 'email', 'since']))
+        || (u == uid() && may('team') && changed().hasOnly(['id', 'squads']))
+        || (u != uid() && may('team')
+            && changed().hasOnly(['id', 'role', 'areas', 'squads', 'active'])
+            && (was().get('role', 'owner') != 'owner' || rank() == 'owner')
+            && gives(now().role, now().areas)));
+      // An owner cannot vanish and leave the team without one.
+      allow delete: if signed() && u == uid() && was().get('role', 'owner') != 'owner';
+
+      function invited() {
+        let i = get(/databases/$(db)/documents/staff_invites/$(now().code)).data;
+        return i.ut > request.time && now().role == i.role && now().areas == i.areas
+          && now().squads == i.squads && now().active == true && text(now().name, 80)
+          && !existsAfter(/databases/$(db)/documents/staff_invites/$(now().code));
+      }
+    }
+
+    // Nobody hands out more than they have, and only an owner makes owners.
+    function gives(role, list) {
+      return role in ['owner', 'manager', 'onboarding', 'desk', 'payments', 'support', 'safety', 'viewer']
+        && list is list
+        && (rank() == 'owner'
+            || (role != 'owner' && (role != 'viewer' || rank() == 'manager') && areas().hasAll(list)));
+    }
+
+    match /staff_invites/{code} {
+      allow get: if signed();
+      allow list: if sees(['team']);
+      allow create: if may('team') && code.size() >= 12 && gives(now().role, now().areas)
+        && now().ut is timestamp && now().ut < request.time + duration.value(8, 'd');
+      allow delete: if may('team')
+        || (signed() && getAfter(/databases/$(db)/documents/admins/$(uid())).data.code == code);
+    }
+
+    match /squads/{x} {
+      allow read: if staff();
+      allow create, update: if may('team') && text(now().name, 80) && text(now().about, 400);
+      allow delete: if may('team');
+    }
+
+    // Who is on what. The notes are the team's own, so they stay in the area.
+    match /cases/{x} {
+      allow read: if sees([was().area]);
+      allow create: if may(now().area) && text(now().title, 300);
+      allow update: if may(was().area) && now().area == was().area && text(now().title, 300)
+        && now().notes.size() <= 200;
+    }
+
+    // Written once, never changed. The server sets the time.
+    match /log/{x} {
+      allow read: if sees(['team']);
+      allow create: if staff() && now().by == uid() && now().ut == request.time
+        && text(now().what, 400) && text(now().name, 80);
+    }
+
+    match /leads/{x} {
+      allow read: if sees(['onboard']);
+      allow create, update: if may('onboard') && text(now().name, 120) && text(now().phone, 20);
+      allow delete: if may('onboard');
+    }
+
+    match /reports/{x} {
+      allow read: if (signed() && was().uid == uid()) || sees([was().area]);
+      allow create: if signed() && now().uid == uid() && now().area in ['safety', 'money']
+        && now().open == true && now().answer == '' && text(now().t, 2000) && text(now().why, 200)
+        && (now().from == 'p:' + pid() || (now().from == 'f:' + myFam() && inFam(myFam())));
+      allow update: if may(was().area) && changed().hasOnly(['open', 'answer'])
+        && text(now().answer, 2000);
+    }
+
+    match /bills/{x} {
+      allow read: if me(was().p) || sees(['money']);
+      allow create: if may('money') && now().state == 'due'
+        && now().fee is int && now().held is int && now().sales is int;
+      allow update: if (may('money') && changed().hasOnly(['state', 'ref', 'paidOn']))
+        || (me(was().p) && was().state == 'due' && now().state == 'said'
+            && changed().hasOnly(['state', 'ref']) && text(now().ref, 60));
+    }
+
+    match /notices/{x} {
+      allow read: if signed();
+      allow create: if may('notices') && text(now().title, 120) && text(now().text, 600)
+        && now().to in ['all', 'families', 'providers'];
+      allow delete: if may('notices');
+    }
+
+    // How to reach a family, for the people who help them. No health details.
+    match /people/{f} {
+      allow read: if inFam(f) || helps();
+      allow create, update: if (inFam(f) || starting(f))
+        && now().keys().hasOnly(['id', 'name', 'city', 'state', 'phone'])
+        && text(now().name, 80) && text(now().phone, 20) && text(now().city, 60) && text(now().state, 60);
+      allow delete: if inFam(f);
+    }
+
+    // A family on hold cannot book or order.
+    match /stopped/{f} {
+      allow read: if inFam(f) || helps();
+      allow create: if may('safety') && text(now().why, 400);
+      allow delete: if may('safety');
     }
 
     // Bridgr's share, in percent. These hold until the team saves its own.
@@ -60,12 +184,20 @@ service cloud.firestore {
 
     match /config/{d} {
       allow read: if signed();
-      allow write: if ops() && d == 'rates'
+      allow write: if (d == 'app' && may('notices') && app()) || (d == 'rates' && may('money') && percents());
+      function app() {
+        return now().keys().hasOnly(['bookings', 'shop', 'joining', 'note', 'email', 'phone', 'hours', 'upi', 'officer'])
+          && now().bookings is bool && now().shop is bool && now().joining is bool
+          && text(now().note, 400) && text(now().email, 120) && text(now().phone, 20)
+          && text(now().hours, 120) && text(now().upi, 80)
+          && text(now().get('officer', ''), 80);
+      }
+      function percents() { return true
         && now().keys().hasOnly(['visit', 'home', 'test', 'shop'])
         && now().visit is int && now().visit >= 0 && now().visit <= 30
         && now().home is int && now().home >= 0 && now().home <= 30
         && now().test is int && now().test >= 0 && now().test <= 30
-        && now().shop is int && now().shop >= 0 && now().shop <= 30;
+        && now().shop is int && now().shop >= 0 && now().shop <= 30; }
     }
 
     // ── Family health data ────────────────────────────────────────────────
@@ -174,11 +306,18 @@ service cloud.firestore {
     match /providers/{p} {
       // `seen` is set by the Bridgr team at first approval and never by the
       // provider. Later pauses keep old bookings readable.
-      allow read: if (signed() && was().seen == true) || me(p) || ops();
+      allow read: if (signed() && was().seen == true) || me(p) || staff();
       allow create: if me(p) && now().status == 'submitted' && now().seen == false
         && now().sample == false && sane();
       allow update: if sane() && (own() || checked() || released());
       // Never deleted: a family must always be able to see who treated them.
+
+      // Certificates, for the people who check them. Never for families.
+      match /papers/{x} {
+        allow read: if me(p) || sees(['onboard']);
+        allow create: if me(p) && now().p == p && text(now().kind, 60) && text(now().image, 950000);
+        allow delete: if me(p);
+      }
 
       function sane() {
         return text(now().name, 100) && now().name.size() > 0 && text(now().about, 1000)
@@ -194,7 +333,8 @@ service cloud.firestore {
               || !changed().hasAny(['name', 'qualification', 'registration', 'specialty']));
       }
       function checked() {
-        return ops() && changed().hasOnly(['status', 'reviewNote', 'seen']);
+        return changed().hasOnly(['status', 'reviewNote', 'seen'])
+          && (may('onboard') || (may('safety') && now().status == 'paused' && now().seen == was().seen));
       }
       function released() {
         return me(was().clinicId) && changed().hasOnly(['clinicId']) && now().clinicId == null;
@@ -221,7 +361,7 @@ service cloud.firestore {
         let had = exists(ref);
         let old = had ? get(ref).data : b;
         let before = resource == null ? {} : resource.data;
-        return signed() && b.p == p && (runs(p) || inFam(b.f))
+        return signed() && b.p == p && (runs(p) || may('bookings') || inFam(b.f))
           && now().diff(before).affectedKeys().hasOnly(['last', b.day, old.day])
           && fits(before, b.day, had && open(old.status), old, b)
           && fits(before, old.day, had && open(old.status), old, b);
@@ -234,14 +374,35 @@ service cloud.firestore {
         return getAfter(/databases/$(db)/documents/busy/$(now().p)).data[now().day].hasAll(now().cells)
           && now().cells.size() > 0 && now().cells.size() <= 288;
       }
-      allow read: if party(was()) || ops();
-      allow create: if inFam(now().f) && fair() && held()
+      allow read: if party(was()) || sees(['bookings', 'support', 'money', 'safety']);
+      allow create: if inFam(now().f) && !onHold(now().f) && fair() && held()
         && now().status == 'requested' && now().pay == 'atVisit'
         && now().paid == false && now().refunded == false
-        && now().told == false && now().owed == false && counted(b)
+        && now().told == false && now().owed == false && now().get('back', null) == null && counted(b)
         && existsAfter(/databases/$(db)/documents/visits/$(b));
-      allow update: if (inFam(was().f) && byFamily())
-        || ((me(was().p) || me(was().c)) && byProvider());
+      allow update: if ((me(was().p) || me(was().c)) && byProvider())
+        || (inFam(was().f) && byFamily())
+        || (may('bookings') && byDesk()) || (may('money') && byMoney());
+
+      // The appointments desk can confirm, move, cancel or mark as missed. It
+      // cannot say that money arrived.
+      function byDesk() {
+        let a = was().status;
+        let z = now().status;
+        return changed().hasOnly(['status', 'start', 'day', 'cells', 'owed']) && moved()
+          && now().owed == (z == 'cancelled' ? sent() : was().owed)
+          && ((a == z && a in ['requested', 'confirmed'])
+              || (a == 'requested' && z in ['confirmed', 'cancelled'])
+              || (a == 'confirmed' && z in ['cancelled', 'missed']));
+      }
+      // The payments team can agree a refund, settle it, or withdraw it.
+      function byMoney() {
+        return changed().hasOnly(['owed', 'refunded', 'back']) && (
+          (was().paid && !was().owed && !was().refunded && now().owed && !now().refunded
+            && (now().back == null || (now().back is int && now().back > 0)))
+          || (was().owed && !now().owed && now().refunded && now().get('back', null) == was().get('back', null))
+          || (was().owed && !now().owed && !now().refunded && now().back == null));
+      }
 
       // The price and Bridgr's share must be the published ones.
       function priced(prices, i) {
@@ -286,7 +447,7 @@ service cloud.firestore {
         return changed().hasOnly(['status', 'start', 'day', 'cells', 'paid', 'told', 'owed', 'refunded'])
           && moved() && honest()
           && ((a == z && a in ['requested', 'confirmed', 'started'])
-              || (a == z && a in ['cancelled', 'declined'] && was().owed)
+              || (a == z && a in ['cancelled', 'declined', 'completed'] && was().owed)
               || (a == 'requested' && z in ['confirmed', 'declined', 'cancelled'])
               || (a == 'confirmed' && z in ['started', 'completed', 'missed', 'cancelled'])
               || (a == 'started' && z in ['completed', 'cancelled']));
@@ -309,11 +470,11 @@ service cloud.firestore {
     }
 
     match /reviews/{r} {
-      allow read: if signed() && (was().hidden == false || ops());
+      allow read: if signed() && (was().hidden == false || staff());
       allow create: if r == 'v_' + now().b && now().stars is int && now().stars >= 1 && now().stars <= 5
         && text(now().text, 400) && text(now().author, 40) && now().hidden == false && now().reply == ''
         && fromVisit(get(/databases/$(db)/documents/bookings/$(now().b)).data);
-      allow update: if (ops() && changed().hasOnly(['hidden']))
+      allow update: if (may('safety') && changed().hasOnly(['hidden']))
         || (runs(was().p) && changed().hasOnly(['reply']) && text(now().reply, 300));
       function fromVisit(b) { return inFam(b.f) && b.status == 'completed' && b.p == now().p; }
     }
@@ -355,8 +516,8 @@ service cloud.firestore {
         return x.s == now().s && x.price == l.p && x.by == o
           && l.q is int && l.q > 0 && now().qty[l.r] == l.q && now().prices[l.r] == l.p;
       }
-      allow read: if inFam(was().f) || me(was().s) || ops();
-      allow create: if inFam(now().f) && now().status == 'placed' && now().pay == 'atVisit'
+      allow read: if inFam(was().f) || me(was().s) || sees(['shop', 'support', 'money']);
+      allow create: if inFam(now().f) && !onHold(now().f) && now().status == 'placed' && now().pay == 'atVisit'
         && counted(o)
         && now().lines.size() > 0 && now().lines.size() <= 6
         && sells(0) && sells(1) && sells(2) && sells(3) && sells(4) && sells(5)
@@ -379,14 +540,22 @@ service cloud.firestore {
       allow read: if inFam(was().f) || me(was().p);
       allow create, update: if inFam(now().f) && l == now().f + '_' + now().p
         && text(now().fam, 80) && text(now().city, 60)
-        && text(now().get('state', ''), 60);
+        && text(now().get('state', ''), 60)
+        && (resource == null ? now().get('stopP', false) == false
+            : now().get('stopP', false) == was().get('stopP', false));
+      // Either side can stop the other from writing.
+      allow update: if me(was().p) && changed().hasOnly(['stopP']) && now().stopP is bool;
       allow delete: if inFam(was().f);
     }
 
     match /messages/{m} {
+      function open(f, p) {
+        let l = getAfter(/databases/$(db)/documents/links/$(f + '_' + p)).data;
+        return l.get('stopF', false) == false && l.get('stopP', false) == false;
+      }
       allow read: if inFam(was().f) || me(was().p);
       allow create: if text(now().t, 2000) && now().t.size() > 0 && now().r == false
-        && linked(now().f, now().p)
+        && open(now().f, now().p)
         && (now().ff == true ? inFam(now().f) : me(now().p));
       allow update: if changed().hasOnly(['r']) && (was().ff == true ? me(was().p) : inFam(was().f));
       allow delete: if inFam(was().f);
@@ -400,21 +569,26 @@ service cloud.firestore {
     }
 
     match /alerts/{a} {
-      function mine(to) { return to == 'p:' + pid() || (to == 'ops' && ops()) || to == 'f:' + myFam() && inFam(myFam()); }
+      function mine(to) { return to == 'p:' + pid() || (to == 'ops' && staff()) || to == 's:' + uid() || to == 'f:' + myFam() && inFam(myFam()); }
       allow read: if signed() && mine(was().to);
       allow update: if signed() && mine(was().to) && changed().hasOnly(['read']);
       allow delete: if signed() && mine(was().to);
       allow create: if signed() && text(now().t, 120) && text(now().b, 600) && text(now().r, 120) && (
-        now().to == 'ops' || mine(now().to) || ops()
+        now().to == 'ops' || mine(now().to) || staff()
         || (now().to == 'p:' + now().p && inFam(now().f) && linked(now().f, now().p))
         || (now().to == 'f:' + now().f && runs(now().p) && linked(now().f, now().p)));
     }
 
     match /tickets/{t} {
-      allow read: if (signed() && was().uid == uid()) || ops();
+      allow read: if (signed() && was().uid == uid()) || sees(['support']);
       allow create: if signed() && now().uid == uid() && now().reply == '' && now().open == true
+        && now().turns == [] && text(now().topic, 60)
         && text(now().t, 2000) && (now().from == 'p:' + pid() || now().from == 'f:' + myFam());
-      allow update: if ops() && changed().hasOnly(['reply', 'open']);
+      allow update: if (may('support') && changed().hasOnly(['reply', 'open', 'turns']))
+        || (signed() && was().uid == uid() && changed().hasOnly(['turns', 'open'])
+            && now().open == true && now().turns.size() == was().turns.size() + 1
+            && now().turns.size() <= 60 && now().turns[was().turns.size()].b == false
+            && text(now().turns[was().turns.size()].t, 2000));
       allow delete: if signed() && was().uid == uid();
     }
   }

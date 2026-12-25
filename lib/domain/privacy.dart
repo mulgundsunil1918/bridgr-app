@@ -2,9 +2,17 @@
 /// all made from this one text, so they cannot say different things.
 library;
 
-const privacyDate = '24 December 2026';
-const privacyDraft =
-    'Draft of $privacyDate. A lawyer must check it before real families use Bridgr.';
+// ── Fill these in before launch (see LAUNCH.md) ────────────────────────────
+/// Shown in the privacy policy and the terms. Google Play asks for one.
+const contactEmail = '';
+
+/// Set to true once a lawyer has checked both policies. The word “Draft” goes.
+const policiesChecked = false;
+
+const privacyDate = '25 December 2026';
+const privacyDraft = policiesChecked
+    ? 'In force from $privacyDate.'
+    : 'Draft of $privacyDate. A lawyer must check it before real families use Bridgr.';
 
 /// What it comes down to, for someone who reads nothing else.
 const privacyShort = [
@@ -34,7 +42,8 @@ const privacyParts = <PrivacyPart>[
       'Periods, mood answers, photos, birth wishes, questions and lists: for you.',
       'Phone number, state, city, and an address for home visits: so a provider can reach you.',
       'Bookings, orders and messages: to arrange care.',
-      'From providers: name, qualification, registration number, prices and place of work, so we can check them and families can choose.',
+      'From providers: name, qualification, registration number, prices and place of work, so we can check them and families can choose. Photos of certificates, so we can check them; families never see those.',
+      'What you report, and what you write to Ask Bridgr: to sort it out.',
     ],
   ),
   (
@@ -44,7 +53,7 @@ const privacyParts = <PrivacyPart>[
       'Your family: everything.',
       'A provider: the bookings and messages you send them. Records, growth and vaccines only while you share that person.',
       'Never a provider: periods, mood answers, photo diary, birth wishes, questions and helper lists.',
-      'The Bridgr team: that a booking exists, its time and its price, and what you write to Ask Bridgr. Not health details.',
+      'The Bridgr team: your name, phone number and city, that a booking or order exists, its time and its price, and what you report or write to Ask Bridgr. Not health details. Each person on the team sees only what their job needs, and what they do is written in a log.',
       'Google Firebase stores accounts for us. Data is encrypted while it travels and where it is stored.',
     ],
   ),
@@ -95,16 +104,36 @@ const privacyParts = <PrivacyPart>[
   ),
   (
     title: 'Ask us',
-    lead: 'In the app, open Family, then Ask Bridgr.',
+    lead:
+        'In the app, open Settings, then Ask Bridgr. The name and contact details of the grievance officer are shown there.${contactEmail == '' ? '' : ' You can also write to $contactEmail.'}',
     points: [],
   ),
 ];
 
 /// The same text as a plain web page.
-String privacyHtml() {
+String privacyHtml() => policyHtml(
+  title: 'Privacy',
+  from: 'lib/domain/privacy.dart',
+  test: 'test/privacy_test.dart',
+  draft: privacyDraft,
+  short: privacyShort,
+  parts: privacyParts,
+  after:
+      '<a href="delete-account.html">Delete your account and data</a>, <a href="terms.html">Terms of use</a>',
+);
+
+String policyHtml({
+  required String title,
+  required String from,
+  required String test,
+  required String draft,
+  required List<String> short,
+  required List<PrivacyPart> parts,
+  required String after,
+}) {
   String e(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   final b = StringBuffer();
-  for (final p in privacyParts) {
+  for (final p in parts) {
     b.writeln('<h2>${e(p.title)}</h2>');
     if (p.lead.isNotEmpty) b.writeln('<p>${e(p.lead)}</p>');
     if (p.points.isNotEmpty) {
@@ -121,8 +150,8 @@ String privacyHtml() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy, Bridgr</title>
-<!-- Made from lib/domain/privacy.dart. Change it there, then run: WRITE=1 flutter test test/privacy_test.dart -->
+<title>$title, Bridgr</title>
+<!-- Made from $from. Change it there, then run: WRITE=1 flutter test $test -->
 <style>
 body{margin:0;background:#F1F4FB;color:#17254A;font:17px/1.6 system-ui,sans-serif}
 main{max-width:680px;margin:0 auto;padding:40px 22px 80px}h1{font-size:34px;line-height:1.15;margin:0 0 6px}
@@ -133,16 +162,16 @@ h2{font-size:21px;margin:34px 0 6px}a{color:inherit}p,ul{margin:0 0 12px}li{marg
 </head>
 <body>
 <main>
-<h1>Privacy</h1>
-<p><small>${e(privacyDraft)}</small></p>
+<h1>$title</h1>
+<p><small>${e(draft)}</small></p>
 <div class="short">
 <p><b>In short</b></p>
 <ul>
-${privacyShort.map((x) => '<li>${e(x)}</li>').join('\n')}
+${short.map((x) => '<li>${e(x)}</li>').join('\n')}
 </ul>
 </div>
 ${b.toString().trimRight()}
-<p><a href="delete-account.html">Delete your account and data</a></p>
+<p>$after</p>
 </main>
 </body>
 </html>

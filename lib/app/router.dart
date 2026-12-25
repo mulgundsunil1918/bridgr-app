@@ -12,6 +12,7 @@ import '../family/journey.dart';
 import '../family/extras.dart';
 import '../family/keeps.dart';
 import '../family/learn.dart';
+import '../family/memory.dart';
 import '../family/more.dart';
 import '../family/people.dart';
 import '../family/profiles.dart';
@@ -22,15 +23,23 @@ import '../family/today.dart';
 import '../family/tools.dart';
 import '../family/tracking.dart';
 import '../family/vaccine.dart';
-import '../ops/ops.dart';
+import '../ops/appointments.dart';
+import '../ops/crew.dart';
+import '../ops/home.dart';
+import '../ops/onboard.dart';
+import '../ops/parts.dart';
+import '../ops/payments.dart';
+import '../ops/support.dart';
 import '../practice/calendar.dart';
 import '../practice/money.dart';
+import '../practice/papers.dart';
 import '../practice/practice.dart';
 import '../practice/sales.dart';
 import '../practice/visit.dart';
 import '../practice/workday.dart';
 import 'account.dart';
 import 'privacy.dart';
+import 'settings.dart';
 import 'shell.dart';
 import 'start.dart';
 import 'welcome.dart';
@@ -45,6 +54,12 @@ GoRouter buildRouter(Store store, String? at) {
     path: path,
     pageBuilder: (_, s) => NoTransitionPage(child: f(s)),
   );
+  Widget mine(GoRouterState s, Widget w) =>
+      mayOpen(store, s.uri.path) ? w : const NotYours();
+  GoRoute desk(String path, Widget Function(GoRouterState) f) =>
+      tab(path, (s) => mine(s, f(s)));
+  GoRoute one(String path, Widget Function(String) f) =>
+      page(path, (s) => mine(s, f(s.pathParameters['id']!)));
   String id(GoRouterState s) => s.pathParameters['id']!;
   String? q(GoRouterState s, String k) => s.uri.queryParameters[k];
 
@@ -83,7 +98,9 @@ GoRouter buildRouter(Store store, String? at) {
           '/account',
           (s) => AccountPage(isNew: q(s, 'new') != null, next: q(s, 'for')),
         ),
-      page('/privacy', (_) => const PrivacyPage()),
+      page('/privacy', (_) => const PolicyPage(Policy.privacy)),
+      page('/terms', (_) => const PolicyPage(Policy.terms)),
+      page('/about', (_) => const AboutPage()),
       page('/start/family', (_) => const StartFamily()),
       page('/start/provider', (_) => const StartProvider()),
       ShellRoute(
@@ -170,10 +187,11 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/bag', (_) => const BagPage()),
           page('/f/wishes', (_) => const WishesPage()),
           page('/f/helpers', (_) => const HelpersPage()),
-          page('/f/firsts/:id', (s) => MomentsPage(id(s))),
+          page('/f/memories/:id', (s) => MemoryPage(id(s))),
+          page('/f/firsts/:id', (s) => MemoryPage(id(s))),
           page('/f/teeth/:id', (s) => TeethPage(id(s))),
           page('/f/breathe', (_) => const BreathePage()),
-          page('/f/letters/:id', (s) => MomentsPage(id(s), letters: true)),
+          page('/f/letters/:id', (s) => MemoryPage(id(s))),
           page('/f/names', (_) => const NamesPage()),
           page('/f/foods/:id', (s) => FoodsPage(id(s))),
           page('/f/medicines/:id', (s) => MedicinesPage(id(s))),
@@ -183,7 +201,10 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/chat/:id', (s) => ChatPage(id(s))),
           page('/f/alerts', (_) => const AlertsPage()),
           page('/f/settings', (_) => const SettingsPage()),
-          page('/f/support', (_) => const SupportPage()),
+          page('/f/support', (s) => SupportPage(topic: q(s, 'topic'))),
+          page('/f/question/:id', (s) => MyQuestionPage(id(s))),
+          page('/f/contact', (_) => const ContactPage()),
+          page('/f/blocked', (_) => const BlockedPage()),
           // Provider
           tab('/p/today', (_) => const WorkdayPage()),
           tab('/p/calendar', (_) => const CalendarPage()),
@@ -203,16 +224,41 @@ GoRouter buildRouter(Store store, String? at) {
           page('/p/chat/:id', (s) => ChatPage(id(s))),
           page('/p/alerts', (_) => const AlertsPage()),
           page('/p/settings', (_) => const SettingsPage()),
-          page('/p/support', (_) => const SupportPage()),
+          page('/p/support', (s) => SupportPage(topic: q(s, 'topic'))),
+          page('/p/question/:id', (s) => MyQuestionPage(id(s))),
+          page('/p/blocked', (_) => const BlockedPage()),
+          page('/p/bill/:id', (s) => BillPage(id(s))),
+          page('/p/papers', (_) => const PapersPage()),
           // Bridgr team
-          tab('/o/overview', (_) => const OverviewPage()),
-          tab('/o/verify', (_) => const VerifyPage()),
-          tab('/o/activity', (_) => const ActivityPage()),
-          tab('/o/supply', (_) => const SupplyPage()),
-          tab('/o/rates', (_) => const RatesPage()),
-          page('/o/provider/:id', (s) => VerifyOnePage(id(s))),
-          page('/o/support', (_) => const TicketsPage()),
-          page('/o/reviews', (_) => const ModeratePage()),
+          desk('/o/overview', (_) => const OverviewPage()),
+          desk('/o/work', (_) => const WorkPage()),
+          desk('/o/onboard', (s) => OnboardPage(at: q(s, 'part'))),
+          desk('/o/bookings', (_) => const AllBookingsPage()),
+          desk('/o/money', (s) => PaymentsPage(bills: q(s, 'tab') == 'bills')),
+          desk('/o/orders', (_) => const AllOrdersPage()),
+          desk('/o/families', (_) => const FamiliesPage()),
+          desk('/o/support', (_) => const QuestionsPage()),
+          desk('/o/safety', (_) => const SafetyPage()),
+          desk('/o/supply', (_) => const SupplyPage()),
+          desk('/o/rates', (_) => const RatesPage()),
+          desk('/o/notices', (_) => const NoticesPage()),
+          desk('/o/app', (_) => const AppPage()),
+          desk('/o/team', (_) => const CrewPage()),
+          desk('/o/log', (_) => const LogPage()),
+          desk('/o/me', (_) => const SettingsPage()),
+          desk('/o/more', (_) => const MorePage()),
+          one('/o/task/:id', TaskPage.new),
+          one('/o/lead/:id', LeadPage.new),
+          one('/o/provider/:id', ProviderDeskPage.new),
+          one('/o/booking/:id', BookingDeskPage.new),
+          one('/o/bill/:id', BillDeskPage.new),
+          one('/o/order/:id', OrderDeskPage.new),
+          one('/o/family/:id', FamilyDeskPage.new),
+          one('/o/ticket/:id', QuestionPage.new),
+          one('/o/report/:id', ReportPage.new),
+          one('/o/staff/:id', StaffPage.new),
+          one('/o/squad/:id', SquadPage.new),
+          page('/o/alerts', (_) => const AlertsPage()),
         ],
       ),
     ],

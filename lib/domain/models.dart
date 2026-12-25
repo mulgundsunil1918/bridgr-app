@@ -429,6 +429,7 @@ class Booking {
     this.refunded = false,
     this.told = false,
     this.owed = false,
+    this.back,
     this.address = '',
     this.reason = '',
     this.planItem,
@@ -456,6 +457,9 @@ class Booking {
   /// Paid straight to the provider, then cancelled in time: the provider
   /// still has to send it back.
   bool owed;
+
+  /// How much goes back when it is not the whole amount.
+  int? back;
   String address, reason, visitNote;
   String? planItem;
 
@@ -464,8 +468,14 @@ class Booking {
   DateTime? followUp;
 
   int get total => lines.fold(0, (a, l) => a + l.total);
-  int get commission => (total * commissionPct / 100).round();
-  int get net => total - commission;
+
+  /// What a refund for this comes to.
+  int get refund => back ?? total;
+
+  /// What stays with the provider and Bridgr after any refund.
+  int get kept => total - (owed || refunded ? refund : 0);
+  int get commission => (kept * commissionPct / 100).round();
+  int get net => kept - commission;
   DateTime get end => start.add(Duration(minutes: minutes));
   String get what => lines.length == 1
       ? lines.first.name
@@ -487,6 +497,7 @@ class Booking {
     'refunded': refunded,
     'told': told,
     'owed': owed,
+    'back': back,
     'address': address,
     'reason': reason,
     'planItem': planItem,
@@ -511,6 +522,7 @@ class Booking {
     refunded: j['refunded'] ?? false,
     told: j['told'] ?? false,
     owed: j['owed'] ?? false,
+    back: j['back'],
     address: j['address'] ?? '',
     reason: j['reason'] ?? '',
     planItem: j['planItem'],
@@ -1010,6 +1022,16 @@ class Alert {
       Alert(j['to'], j['t'], j['b'], j['r'], _d(j['at'])!, read: j['read']);
 }
 
+/// One more message in a question, from the person or from the team.
+class Turn {
+  Turn(this.byTeam, this.text, this.at);
+  final bool byTeam;
+  final String text;
+  final DateTime at;
+  Json toJson() => {'b': byTeam, 't': text, 'at': at.toIso8601String()};
+  static Turn of(Json j) => Turn(j['b'] == true, j['t'], _d(j['at'])!);
+}
+
 class Ticket {
   Ticket(
     this.id,
@@ -1019,11 +1041,26 @@ class Ticket {
     this.at, {
     this.reply = '',
     this.open = true,
-  });
-  final String id, from, fromName, text;
+    this.topic = '',
+    List<Turn>? turns,
+  }) : turns = turns ?? [];
+  static const topics = [
+    'A booking',
+    'A payment or refund',
+    'An order',
+    'My account',
+    'Something not working',
+    'Something else',
+  ];
+  final String id, from, fromName, text, topic;
   final DateTime at;
+
+  /// The latest answer.
   String reply;
   bool open;
+
+  /// Everything after the first question.
+  List<Turn> turns;
   Json toJson() => {
     'id': id,
     'from': from,
@@ -1032,6 +1069,8 @@ class Ticket {
     'at': at.toIso8601String(),
     'reply': reply,
     'open': open,
+    'topic': topic,
+    'turns': [for (final x in turns) x.toJson()],
   };
   static Ticket of(Json j) => Ticket(
     j['id'],
@@ -1041,5 +1080,7 @@ class Ticket {
     _d(j['at'])!,
     reply: j['reply'],
     open: j['open'],
+    topic: j['topic'] ?? '',
+    turns: _l(j['turns'], Turn.of),
   );
 }

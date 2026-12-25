@@ -6,15 +6,15 @@ One app for women, mothers and children: periods, pregnancy, birth and growing u
 
 The live link is a sample preview. People, clinics and prices are made up, payments are simulated, and everything you enter stays in your own browser.
 
-Real accounts are built and tested, but not switched on: they need a Firebase project. See [server/README.md](server/README.md).
+Real accounts are built and tested, but not switched on: they need a Firebase project. **[LAUNCH.md](LAUNCH.md) has every step, from Firebase to the Play Store.**
 
 ## Three sides, one set of data
 
 | Side | What they do |
 | --- | --- |
-| **Families** | Five tabs. **Overview:** one person at a glance, their firsts, and what comes next. **Track:** periods, growth charts, vaccines, milestones, first teeth, first foods, medicines given, feeds and sleep, symptoms, blood pressure, contractions; hospital bag, birth wishes, baby names, letters to the baby, and money for the birth. **Learn:** short lessons with real photos and named sources, and myth-or-fact cards. **Services:** pregnancy, women's and child doctors, tests, home care, essentials. **Records:** scans and reports, and who may see them |
-| **Providers** | Accept and run visits, write notes, refer, set hours and prices, see earnings. Separate versions for doctors and therapists, labs, clinics with a team, and sellers |
-| **Bridgr team** | Verify providers, watch bookings, see gaps in supply by city, set rates, answer questions, moderate reviews |
+| **Families** | Five tabs. **Overview:** one person at a glance, memories, what comes next, and the roadmap. **Track:** periods, growth charts, vaccines, milestones, first teeth, first foods, medicines given, feeds and sleep, symptoms, blood pressure, contractions; hospital bag, birth wishes, baby names, letters to the baby, and money for the birth. **Learn:** short lessons with real photos and named sources, and myth-or-fact cards. **Services:** pregnancy, women's and child doctors, tests, home care, essentials. **Records:** scans and reports, and who may see them |
+| **Providers** | Accept and run visits, write notes, refer, set hours, prices and time away, see earnings and bills, keep certificates. Separate versions for doctors and therapists, labs, clinics with a team, and sellers |
+| **Bridgr team** | A dashboard for running it all: onboarding, bookings and orders, payments, refunds and monthly bills, questions, safety reports and reviews, notices, cities, rates and switches. Colleagues join by code, in eight roles, and each role sees only its own area |
 
 A booking made on the family side is the same booking the provider accepts. In the preview you can follow one visit all the way through on one device. With accounts, each person uses their own phone.
 
@@ -80,10 +80,7 @@ Medical wording has not been clinically reviewed yet. It must be before real fam
 
 ## Before launch
 
-- **Fenton chart permission.** The 2025 paper is under CC BY-NC-ND 4.0: free to use with credit, not for commercial use. The University of Calgary asks commercial users to contact Innovate Calgary. Get that permission before Bridgr earns money, or take `lib/domain/fenton.dart` out.
-- **Clinical sign-off** on the review sheet.
-- **Real accounts** and the checks in [server/README.md](server/README.md).
-- **Store listing** in [store/README.md](store/README.md).
+The full list is Part 1 of [LAUNCH.md](LAUNCH.md): the name, a Google organisation account, clinical sign-off, a lawyer's check, and permission for the Fenton chart (CC BY-NC-ND 4.0, so not for commercial use without it).
 
 ## Run it
 
@@ -98,7 +95,7 @@ flutter run -d chrome
 flutter test
 ```
 
-`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. `cycle_test` covers periods and the calculators. `pay_nudge_test` and `pay_screens_test` cover payments and reminders. `lessons_test` checks that every lesson has sources and every photo has a credit. `extras_test` covers names, first foods, medicines given, symptoms and what happens when a pregnancy is lost. `account_test` covers accounts, and opens every signed-in screen. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi. `OUT=shots flutter test test/gallery.dart` saves a picture of each main screen.
+`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. `cycle_test` covers periods and the calculators. `pay_nudge_test` and `pay_screens_test` cover payments and reminders. `lessons_test` checks that every lesson has sources and every photo has a credit. `extras_test` covers names, first foods, medicines given, symptoms and what happens when a pregnancy is lost. `account_test` covers accounts, and opens every signed-in screen. `complete_test` covers the PIN lock, blocking, refunds, bills, time away and notices. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi. `OUT=shots flutter test test/gallery.dart` saves a picture of each main screen.
 
 `sh server/test.sh` checks shared data and the privacy rules against a local copy of the server.
 
@@ -112,8 +109,8 @@ flutter test
 | `lib/family` | Family screens |
 | `lib/practice` | Provider screens |
 | `lib/ops` | Bridgr team screens |
-| `store` | What to type into the app stores, and the steps left |
-| `server` | Access rules, local server, how to switch accounts on |
+| `store` | What to type into the app stores, and the scripts that sign and build |
+| `server` | Access rules, local server, the script that connects Firebase |
 
 Every change to `main` is tested and then published by GitHub Actions.
 

@@ -4,13 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
+import '../app/photo.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/models.dart';
-import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'paper.dart';
 import 'shared.dart';
@@ -626,7 +625,7 @@ class HelpersPage extends StatelessWidget {
 
 // ---- Photo diary ------------------------------------------------------------
 
-const _firsts = [
+const firstsList = [
   'First smile',
   'Naming day',
   'First laugh',
@@ -642,7 +641,7 @@ const _firsts = [
   'First day at school',
 ];
 
-const _letters = [
+const letterIdeas = [
   'My bump this week',
   'Your first scan picture',
   'Today I felt you move',
@@ -657,16 +656,19 @@ void addMoment(
   Member m, {
   String text = '',
   KeepKind kind = KeepKind.moment,
+  Keep? was,
 }) {
   final letter = kind == KeepKind.letter;
   final s = context.act;
-  final t = TextEditingController(text: text);
+  final t = TextEditingController(text: was?.text ?? text);
   final had = {for (final x in keepsOf(s, kind, m.id)) x.text};
-  var at = day(s.now);
-  String? img, err;
+  var at = was?.at ?? day(s.now);
+  String? img = was?.image, err;
   sheet(
     context,
-    title: letter ? 'Dear baby' : 'Keep a moment',
+    title: was != null
+        ? 'Change this memory'
+        : (letter ? 'Dear baby' : 'Add a memory'),
     body: (ctx, set) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -689,7 +691,7 @@ void addMoment(
                 runSpacing: 8,
                 children: [
                   for (final f
-                      in (letter ? _letters : _firsts)
+                      in (letter ? letterIdeas : firstsList)
                           .where((f) => !had.contains(f))
                           .take(6))
                     Pick(f, t.text == f, () => set(() => t.text = f)),
@@ -703,7 +705,11 @@ void addMoment(
           DateField(
             at,
             (d) => set(() => at = d),
-            first: m.dob ?? DateTime(2000),
+            // A letter in a child's book was written before the birth.
+            first:
+                letter || m.dob == null || (was?.at.isBefore(m.dob!) ?? false)
+                ? DateTime(2000)
+                : m.dob!,
             last: day(s.now),
             show: When.full,
           ),
@@ -724,26 +730,8 @@ void addMoment(
         Btn(
           img == null ? 'Add a photo' : 'Change the photo',
           () async {
-            try {
-              final f = await ImagePicker().pickImage(
-                source: ImageSource.gallery,
-                maxWidth: 1000,
-                maxHeight: 1000,
-                imageQuality: 60,
-              );
-              if (f == null) return;
-              final b = await f.readAsBytes();
-              if (!ctx.mounted) return;
-              if (b.length > 600 * 1024) {
-                say(context, 'That photo is too large. Try a closer crop.');
-                return;
-              }
-              set(() => img = base64Encode(b));
-            } catch (_) {
-              if (ctx.mounted) {
-                say(context, 'The photo could not be opened. Try another one.');
-              }
-            }
+            final x = await pickPhoto(ctx, side: 1000);
+            if (x != null && ctx.mounted) set(() => img = x);
           },
           second: true,
           icon: Ph.camera,
@@ -755,20 +743,27 @@ void addMoment(
             return;
           }
           final k = Keep(
-            s.newId('k'),
+            was?.id ?? s.newId('k'),
             s.familyId,
-            m.id,
+            was?.memberId ?? m.id,
             kind,
             t.text.trim(),
             at,
             image: img,
           );
-          s.change(() => s.keeps.add(k));
+          s.change(() {
+            s.keeps
+              ..removeWhere((x) => x.id == k.id)
+              ..add(k);
+          });
           await s.save();
           if (!ctx.mounted) return;
           Navigator.pop(ctx);
           if (s.lastSaveFailed) {
-            s.change(() => s.keeps.remove(k));
+            s.change(() {
+              s.keeps.remove(k);
+              if (was != null) s.keeps.add(was);
+            });
             if (context.mounted) {
               say(
                 context,
@@ -777,101 +772,26 @@ void addMoment(
             }
           }
         }),
+        if (was != null) ...[
+          gap(8),
+          Btn(
+            'Remove from the book',
+            () {
+              Navigator.pop(ctx);
+              dropKeep(context, was);
+            },
+            second: true,
+            danger: true,
+          ),
+        ],
       ],
     ),
   );
 }
 
-class MomentsPage extends StatelessWidget {
-  const MomentsPage(this.id, {super.key, this.letters = false});
-  final String id;
-  final bool letters;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c, m = s.family.member(id);
-    if (m == null) return const Missing(home: '/f/tools');
-    final kind = letters ? KeepKind.letter : KeepKind.moment;
-    // How far along she was. After the birth the date alone is enough.
-    String week(DateTime at) {
-      if (!letters || m.edd == null) return '';
-      final w = Pregnancy.weeksAt(m.edd!, at);
-      return w < 1 || w > 42 ? '' : ', week $w';
-    }
-
-    final list = keepsOf(s, kind, id).toList()
-      ..sort((a, b) => b.at.compareTo(a.at));
-    return Screen(
-      home: '/f/tools',
-      tone: letters ? ToneName.mother : ToneName.child,
-      doodles: [letters ? Dood.heart : Dood.kite],
-      title: letters ? 'Dear baby' : '${m.name}’s firsts',
-      lead: letters
-          ? 'A line or a photo each week, for your baby to read one day.'
-          : 'The days you will want back, with a photo and a date.',
-      bottom: Btn(
-        letters ? 'Write to your baby' : 'Keep a moment',
-        () => addMoment(context, m, kind: kind),
-        icon: Ph.plus,
-      ),
-      children: [
-        gap(4),
-        if (list.isEmpty)
-          Blank(
-            'The first page is empty',
-            letters
-                ? 'Your bump, a scan picture, or just how today felt.'
-                : 'A smile, a tooth, a word. One line is enough.',
-            doodle: letters ? Dood.heart : Dood.feet,
-          ),
-        for (final x in list)
-          Tile(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            pad: 0,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (x.image != null)
-                  Image.memory(
-                    base64Decode(x.image!),
-                    height: 220,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                    semanticLabel: 'Photo: ${x.text}',
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(x.text, style: T.head.copyWith(color: c.ink)),
-                            Text(
-                              '${When.full(x.at)}${week(x.at)}${letters || m.dob == null || x.at.isBefore(m.dob!) ? '' : ', at ${ageInWords(m.dob!, x.at)}'}',
-                              style: T.small.copyWith(color: c.soft),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconAct(Ph.trash, 'Remove', () => dropKeep(context, x)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        Pad(
-          top: 8,
-          child: Text(
-            'Only your family can see this.',
-            style: T.small.copyWith(color: c.faint),
-          ),
-        ),
-      ],
-    );
-  }
-}
+/// Opens a kept memory to read, change or remove.
+void editMemory(BuildContext context, Member m, Keep x) =>
+    addMoment(context, m, kind: x.kind, was: x);
 
 // ---- Milk teeth -------------------------------------------------------------
 

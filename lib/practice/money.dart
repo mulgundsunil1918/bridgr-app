@@ -5,6 +5,8 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/models.dart';
 import '../family/booking.dart';
+import '../family/paper.dart';
+import 'papers.dart';
 import 'workday.dart';
 
 class EarningsPage extends StatefulWidget {
@@ -49,6 +51,14 @@ class _EarningsPageState extends State<EarningsPage> {
       tone: ToneName.plain,
       doodles: const [Dood.star],
       title: tr('Earnings'),
+      actions: [
+        IconAct(
+          Ph.filePdf,
+          'Save a statement',
+          () => _statement(context),
+          round: true,
+        ),
+      ],
       top: Builder(
         builder: (context) {
           final c = context.c;
@@ -141,12 +151,12 @@ class _EarningsPageState extends State<EarningsPage> {
                   MoneyRow('Bridgr’s share', fee, minus: true),
                   MoneyRow('You keep', gross - fee, strong: true),
                   if (cash > 0)
-                    MoneyRow('Already collected by you', cash, minus: true),
+                    MoneyRow('Already paid to you', cash, minus: true),
                   if (cash > 0)
                     MoneyRow(
                       gross - fee - cash >= 0
-                          ? 'To be paid to you on Monday'
-                          : 'You owe Bridgr',
+                          ? 'Bridgr still owes you'
+                          : 'Goes on this month’s bill',
                       (gross - fee - cash).abs(),
                       strong: true,
                     ),
@@ -156,12 +166,18 @@ class _EarningsPageState extends State<EarningsPage> {
           ],
         ),
         Section(
-          sales.isEmpty ? 'Visits' : 'Sales',
+          s.me.kind == ProviderKind.shop
+              ? 'Orders'
+              : (s.me.kind == ProviderKind.lab ? 'Tests' : 'Visits'),
           children: [
             if (visits.isEmpty && sales.isEmpty)
               Pad(
                 child: Text(
-                  'Nothing this week.',
+                  s.me.kind == ProviderKind.shop
+                      ? 'Nothing sold this week.'
+                      : (s.me.kind == ProviderKind.lab
+                            ? 'No tests finished this week.'
+                            : 'No visits finished this week.'),
                   style: T.body.copyWith(color: c.soft),
                 ),
               ),
@@ -190,8 +206,54 @@ class _EarningsPageState extends State<EarningsPage> {
             ]),
           ],
         ),
+        const BillRows(),
       ],
     );
+  }
+
+  /// Everything earned in the eight weeks shown, for an accountant.
+  Future<void> _statement(BuildContext context) {
+    final s = context.act, ids = desk(s);
+    final from = s.weekly(ids.first).first.$1;
+    final rows = [
+      for (final id in ids) ...[
+        for (final b in s.earned(id))
+          if (!b.start.isBefore(from)) (b.start, b.what, b.kept, b.commission),
+        for (final o in s.sold(id))
+          if (!o.createdAt.isBefore(from))
+            (
+              o.createdAt,
+              o.lines.map((l) => l.name).join(', '),
+              o.total,
+              o.commission,
+            ),
+      ],
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    int sum(int Function((DateTime, String, int, int)) f) =>
+        rows.fold(0, (a, r) => a + f(r));
+    final lines = [
+      for (final r in rows)
+        (
+          '${When.date(r.$1)}  ${r.$2}',
+          '${money(r.$3)}, you keep ${money(r.$3 - r.$4)}',
+        ),
+    ];
+    return savePages(context, 'Bridgr statement ${When.full(s.now)}', [
+      [
+        PaperHead(
+          'Statement of earnings',
+          '${s.me.name}, ${When.full(from)} to ${When.full(s.now)}',
+        ),
+        PaperPart('In all', [
+          ('Charged to families', money(sum((r) => r.$3))),
+          ('Bridgr’s share', money(sum((r) => r.$4))),
+          ('You keep', money(sum((r) => r.$3 - r.$4))),
+        ]),
+        PaperPart('One by one', lines.take(20).toList()),
+      ],
+      for (var i = 20; i < lines.length; i += 28)
+        [PaperPart('One by one', lines.skip(i).take(28).toList())],
+    ]);
   }
 }
 

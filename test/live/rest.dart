@@ -102,6 +102,30 @@ class Rest implements Cloud {
     'email': email,
   });
   @override
+  bool verified = false;
+  @override
+  Future<void> sendVerify() => _post('$_auth:sendOobCode?key=x', {
+    'requestType': 'VERIFY_EMAIL',
+    'idToken': _token,
+  });
+  @override
+  Future<void> refresh() async {
+    final r = await _post('$_auth:lookup?key=x', {'idToken': _token});
+    verified = r['users'][0]['emailVerified'] ?? false;
+  }
+
+  @override
+  Future<void> changePassword(String old, String fresh) async {
+    await _enter('signInWithPassword', email!, old);
+    final r = await _post('$_auth:update?key=x', {
+      'idToken': _token,
+      'password': fresh,
+      'returnSecureToken': true,
+    });
+    _token = r['idToken'] ?? _token;
+  }
+
+  @override
   Future<void> deleteAccount(String password) async {
     await _enter('signInWithPassword', email!, password);
     await _post('$_auth:delete?key=x', {'idToken': _token});
@@ -171,6 +195,14 @@ class Rest implements Cloud {
             'field': {'fieldPath': e.key},
             'op': 'EQUAL',
             'value': _enc(e.value),
+          },
+        },
+      if (q.since case (final f, final v))
+        {
+          'fieldFilter': {
+            'field': {'fieldPath': f},
+            'op': 'GREATER_THAN_OR_EQUAL',
+            'value': _enc(v),
           },
         },
     ];

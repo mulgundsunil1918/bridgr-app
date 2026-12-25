@@ -9,12 +9,14 @@ import 'package:provider/provider.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/l10n.dart';
+import 'app/lock.dart';
 import 'app/nudges.dart';
 import 'app/router.dart';
 import 'app/scope.dart';
 import 'app/session.dart';
 import 'cloud/fire.dart';
 import 'cloud/live.dart';
+import 'design/kit.dart' show confirm;
 import 'design/tokens.dart';
 import 'domain/store.dart';
 
@@ -47,6 +49,7 @@ class BridgrApp extends StatefulWidget {
 
 class _BridgrAppState extends State<BridgrApp> {
   late final _session = Session(widget.sample, widget.account);
+  late final _lock = AppLock(widget.sample.prefs);
   final _bar = GlobalKey<ScaffoldMessengerState>();
   late Store _store;
   late GoRouter _router;
@@ -68,6 +71,30 @@ class _BridgrAppState extends State<BridgrApp> {
 
   void _swap() {
     if (_store != _session.store) setState(() => _use('/'));
+  }
+
+  /// Without the PIN the only way in is to clear what it protects.
+  Future<void> _forgot(BuildContext context) async {
+    final a = widget.account;
+    final signedIn = a != null && a.uid != '';
+    if (!await confirm(
+      context,
+      title: signedIn ? 'Sign out to remove the PIN?' : 'Reset to get in?',
+      text: signedIn
+          ? 'Your account is not deleted. Sign in again with your email and password.'
+          : 'Everything you added on this device is deleted, and the app starts fresh. This cannot be undone.',
+      yes: signedIn ? 'Sign out' : 'Reset everything',
+      danger: true,
+    )) {
+      return;
+    }
+    if (signedIn) {
+      if (!await a.signOut()) return;
+    } else {
+      widget.sample.reset();
+    }
+    _router.go('/');
+    _lock.clear();
   }
 
   /// Says once what the server refused, wherever the person is.
@@ -109,6 +136,7 @@ class _BridgrAppState extends State<BridgrApp> {
     providers: [
       ChangeNotifierProvider<Session>.value(value: _session),
       ChangeNotifierProvider<Store>.value(value: _store),
+      ChangeNotifierProvider<AppLock>.value(value: _lock),
     ],
     child: Builder(
       builder: (context) {
@@ -147,7 +175,7 @@ class _BridgrAppState extends State<BridgrApp> {
                 data: MediaQuery.of(
                   context,
                 ).copyWith(textScaler: _words(context, s.textSize)),
-                child: page!,
+                child: LockGate(_lock, onForgot: _forgot, child: page!),
               ),
             );
           },

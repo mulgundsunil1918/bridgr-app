@@ -8,6 +8,7 @@ import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
+import 'guard.dart';
 import 'shared.dart';
 
 /// Starts from who a parent would like to see, in the words they would use.
@@ -583,6 +584,7 @@ class ProviderPage extends StatelessWidget {
     final team = s.providers
         .where((x) => x.clinicId == id && x.isLive)
         .toList();
+    final shut = cannotBook(s, p);
     String book([String? service]) => linkTo('/f/book/$id', {
       'service': service,
       'plan': plan,
@@ -638,6 +640,12 @@ class ProviderPage extends StatelessWidget {
             () => saved ? s.family.saved.remove(id) : s.family.saved.add(id),
           ),
         ),
+        IconAct(
+          Ph.warning,
+          'Report or block',
+          () => apartSheet(context, s.familyId, id),
+          round: true,
+        ),
       ],
       bottom: p.services.isEmpty
           ? null
@@ -659,12 +667,19 @@ class ProviderPage extends StatelessWidget {
                 gap(12),
                 Btn(
                   tr('Book'),
-                  next == null ? null : () => context.push(book()),
+                  next == null || shut != null
+                      ? null
+                      : () => context.push(book()),
                   wide: false,
                 ),
               ],
             ),
       children: [
+        if (shut != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Note(shut, icon: Ph.info),
+          ),
         Figures([
           if (r != null)
             Figure(
@@ -726,8 +741,8 @@ class ProviderPage extends StatelessWidget {
                       money(x.price),
                       style: T.strong.copyWith(color: c.ink),
                     ),
-                    go: true,
-                    onTap: () => context.push(book(x.id)),
+                    go: shut == null,
+                    onTap: shut == null ? () => context.push(book(x.id)) : null,
                   ),
               ]),
             ],
@@ -767,7 +782,18 @@ class ProviderPage extends StatelessWidget {
                 ),
               )
             else
-              Rows([for (final x in revs.take(6)) ReviewRow(x)]),
+              Rows([
+                for (final x in revs.take(6))
+                  ReviewRow(
+                    x,
+                    onReport: () => reportSheet(
+                      context,
+                      about: 'v:${x.id}',
+                      name: 'Review of ${p.name}',
+                      title: 'Report this review',
+                    ),
+                  ),
+              ]),
           ],
         ),
       ],
@@ -776,7 +802,8 @@ class ProviderPage extends StatelessWidget {
 }
 
 class ReviewRow extends StatelessWidget {
-  const ReviewRow(this.r, {super.key, this.trail});
+  const ReviewRow(this.r, {super.key, this.trail, this.onReport});
+  final VoidCallback? onReport;
   final Review r;
   final Widget? trail;
   @override
@@ -788,15 +815,28 @@ class ReviewRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              Stars(r.stars.toDouble()),
-              Text(
-                '${r.author}, ${When.date(r.at)}',
-                style: T.small.copyWith(color: c.soft),
+              Expanded(
+                child: Wrap(
+                  spacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Stars(r.stars.toDouble()),
+                    Text(
+                      '${r.author}, ${When.date(r.at)}',
+                      style: T.small.copyWith(color: c.soft),
+                    ),
+                  ],
+                ),
               ),
+              if (onReport != null)
+                IconButton(
+                  onPressed: onReport,
+                  tooltip: 'Report this review',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Ph.warning, size: 17, color: c.faint),
+                ),
             ],
           ),
           if (r.text.isNotEmpty) ...[

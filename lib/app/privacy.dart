@@ -4,12 +4,27 @@ import 'package:go_router/go_router.dart';
 
 import '../design/kit.dart';
 import '../domain/privacy.dart';
+import '../domain/terms.dart';
 import 'copy.dart';
 import 'scope.dart';
 
+/// The privacy policy and the terms of use look the same.
+enum Policy {
+  privacy('Privacy', 'Read the privacy policy', '/privacy'),
+  terms('Terms of use', 'Read the terms of use', '/terms');
+
+  const Policy(this.title, this.read, this.route);
+  final String title, read, route;
+  List<PrivacyPart> get parts =>
+      this == Policy.privacy ? privacyParts : termsParts;
+  List<String> get short => this == Policy.privacy ? privacyShort : termsShort;
+  String get draft => this == Policy.privacy ? privacyDraft : termsDraft;
+}
+
 /// The whole policy as text, without a page around it.
-class PrivacyText extends StatelessWidget {
-  const PrivacyText({super.key});
+class PolicyText extends StatelessWidget {
+  const PolicyText(this.p, {super.key});
+  final Policy p;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -28,7 +43,7 @@ class PrivacyText extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final p in privacyParts) ...[
+        for (final p in this.p.parts) ...[
           gap(18),
           Semantics(
             header: true,
@@ -41,20 +56,35 @@ class PrivacyText extends StatelessWidget {
           for (final x in p.points) point(x),
         ],
         gap(18),
-        Text(privacyDraft, style: T.small.copyWith(color: c.faint)),
+        Text(p.draft, style: T.small.copyWith(color: c.faint)),
       ],
     );
   }
 }
 
-/// The policy above an “I agree” tick: closed at first, opens in place.
-class PrivacyFold extends StatefulWidget {
-  const PrivacyFold({super.key});
+/// Both policies above an “I agree” tick.
+class PolicyFolds extends StatelessWidget {
+  const PolicyFolds({super.key});
   @override
-  State<PrivacyFold> createState() => _PrivacyFoldState();
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _PolicyFold(Policy.terms),
+      gap(8),
+      const _PolicyFold(Policy.privacy),
+    ],
+  );
 }
 
-class _PrivacyFoldState extends State<PrivacyFold> {
+/// Closed at first, opens in place.
+class _PolicyFold extends StatefulWidget {
+  const _PolicyFold(this.p);
+  final Policy p;
+  @override
+  State<_PolicyFold> createState() => _PolicyFoldState();
+}
+
+class _PolicyFoldState extends State<_PolicyFold> {
   bool open = false;
   @override
   Widget build(BuildContext context) {
@@ -78,11 +108,15 @@ class _PrivacyFoldState extends State<PrivacyFold> {
                 padding: const EdgeInsets.all(15),
                 child: Row(
                   children: [
-                    Icon(Ph.lock, size: 20, color: c.soft),
+                    Icon(
+                      widget.p == Policy.privacy ? Ph.lock : Ph.fileText,
+                      size: 20,
+                      color: c.soft,
+                    ),
                     gap(10),
                     Expanded(
                       child: Text(
-                        'Read the privacy policy',
+                        widget.p.read,
                         style: T.strong.copyWith(color: c.ink),
                       ),
                     ),
@@ -104,12 +138,12 @@ class _PrivacyFoldState extends State<PrivacyFold> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const PrivacyText(),
+                  PolicyText(widget.p),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Quiet(
                       'Open it as a page',
-                      () => context.push('/privacy'),
+                      () => context.push(widget.p.route),
                     ),
                   ),
                 ],
@@ -121,8 +155,9 @@ class _PrivacyFoldState extends State<PrivacyFold> {
   }
 }
 
-class PrivacyPage extends StatelessWidget {
-  const PrivacyPage({super.key});
+class PolicyPage extends StatelessWidget {
+  const PolicyPage(this.p, {super.key});
+  final Policy p;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -131,14 +166,14 @@ class PrivacyPage extends StatelessWidget {
       width: 640,
       tone: ToneName.plain,
       doodles: const [Dood.heart],
-      title: 'Privacy',
+      title: p.title,
       children: [
         Tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('In short', style: T.head.copyWith(color: c.ink)),
-              for (final x in privacyShort)
+              for (final x in p.short)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(
@@ -155,7 +190,7 @@ class PrivacyPage extends StatelessWidget {
             ],
           ),
         ),
-        const Pad(child: PrivacyText()),
+        Pad(child: PolicyText(p)),
       ],
     );
   }

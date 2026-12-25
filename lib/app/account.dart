@@ -103,7 +103,7 @@ class _HomeState extends State<Home> {
             Item(
               lead: const Glyph(Ph.compassTool, tone: ToneName.plain),
               title: 'Bridgr team',
-              sub: 'Verify providers and answer questions',
+              sub: 'Onboarding, bookings, payments and support',
               go: true,
               onTap: () => s.go(Role.ops),
             ),
@@ -127,9 +127,23 @@ class _HomeState extends State<Home> {
             Item(
               lead: const Glyph(Ph.firstAidKit, tone: ToneName.plain),
               title: 'List my practice',
-              sub: 'Doctors, therapists, nurses, labs, clinics and sellers',
+              sub: s.config.joining
+                  ? 'Doctors, therapists, nurses, labs, clinics and sellers'
+                  : (s.config.note.isEmpty
+                        ? 'We are not adding new listings for now'
+                        : s.config.note),
+              go: s.config.joining,
+              onTap: s.config.joining
+                  ? () => context.push('/start/provider')
+                  : null,
+            ),
+          if (!s.onTeam)
+            Item(
+              lead: const Glyph(Ph.compassTool, tone: ToneName.plain),
+              title: 'Join the Bridgr team',
+              sub: 'With a code from the person who runs it',
               go: true,
-              onTap: () => context.push('/start/provider'),
+              onTap: () => _join(context, s, team: true),
             ),
         ], indent: 78),
         gap(24),
@@ -155,12 +169,12 @@ class _HomeState extends State<Home> {
     );
   }
 
-  void _join(BuildContext context, LiveStore s) {
+  void _join(BuildContext context, LiveStore s, {bool team = false}) {
     final code = TextEditingController(), name = TextEditingController();
     var busy = false;
     sheet(
       context,
-      title: 'Join my family',
+      title: team ? 'Join the Bridgr team' : 'Join my family',
       body: (ctx, set) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -173,7 +187,9 @@ class _HomeState extends State<Home> {
               focus: true,
               onChanged: (_) => set(() {}),
             ),
-            help: 'The other adult finds it under Family, Adults, Invite.',
+            help: team
+                ? 'The owner makes it under Team, Invite. It works once.'
+                : 'The other adult finds it under Family, Adults, Invite.',
           ),
           Labelled(
             'Your name',
@@ -185,7 +201,9 @@ class _HomeState extends State<Home> {
                 ? null
                 : () async {
                     set(() => busy = true);
-                    final ok = await s.join(code.text, name.text);
+                    final ok = team
+                        ? await s.joinStaff(code.text, name.text)
+                        : await s.join(code.text, name.text);
                     if (!ctx.mounted) return;
                     if (ok) return Navigator.pop(ctx);
                     set(() => busy = false);
@@ -361,7 +379,15 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ],
                 gap(16),
-                if (isNew) ...[const PrivacyFold(), gap(16)],
+                if (isNew) ...[
+                  const PolicyFolds(),
+                  gap(10),
+                  Text(
+                    'By creating an account you say that you are 18 or older and agree to both.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  gap(14),
+                ],
                 Btn(
                   busy ? 'One moment' : (isNew ? 'Create account' : 'Sign in'),
                   ok && !busy ? _go : null,

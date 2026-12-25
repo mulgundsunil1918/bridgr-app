@@ -6,11 +6,15 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/cycle.dart';
+import '../domain/desk.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
+import '../domain/team.dart';
 import 'care.dart';
 import 'keeps.dart';
 import 'pay.dart';
+import 'guard.dart';
+import 'paper.dart';
 import 'shared.dart';
 
 class BookPage extends StatefulWidget {
@@ -98,7 +102,9 @@ class _BookPageState extends State<BookPage> {
     final pick = slots.contains(slot) ? slot : null;
     final total = sv.fold(0, (a, x) => a + x.price);
     final home = homeVisit(p, sv);
+    final shut = cannotBook(s, p);
     final ready =
+        shut == null &&
         pick != null &&
         sv.isNotEmpty &&
         (!home || address.text.trim().length > 8);
@@ -538,6 +544,7 @@ class BookingPage extends StatelessWidget {
     final p = s.provider(b.providerId)!, m = s.family.member(b.memberId);
     final (label, tone) = bookingTag(b.status);
     final rev = s.reviewFor(b.id);
+    final asked = s.reports.where((r) => r.about == 'b:${b.id}').firstOrNull;
     final asks = keepsOf(
       s,
       KeepKind.ask,
@@ -645,7 +652,7 @@ class BookingPage extends StatelessWidget {
             _ =>
               moneyLine(b, p.name) ??
                   (b.refunded
-                      ? 'Your payment of ${money(b.total)} goes back to where it came from.'
+                      ? 'Your payment of ${money(b.refund)} goes back to where it came from.'
                       : (b.paid
                             ? 'This was cancelled less than ${Store.freeCancelHours} hours before, so it is not refunded.'
                             : 'Nothing was charged.')),
@@ -660,6 +667,23 @@ class BookingPage extends StatelessWidget {
                 child: SelectableText(
                   b.visitNote,
                   style: T.body.copyWith(color: c.ink),
+                ),
+              ),
+              Pad(
+                top: 6,
+                bottom: 0,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    if (s.records.any(
+                      (r) => r.id == 'r_${b.id}' && r.image != null,
+                    ))
+                      Quiet(
+                        'Open the photo',
+                        () => context.push('/f/record/r_${b.id}'),
+                      ),
+                    Quiet('Save as PDF', () => visitPdf(context, b)),
+                  ],
                 ),
               ),
             ],
@@ -717,7 +741,7 @@ class BookingPage extends StatelessWidget {
                       children: [
                         for (final l in b.lines) _Money(l.name, l.total),
                         _Money(
-                          b.refunded
+                          b.refunded && b.refund == b.total
                               ? 'Refunded'
                               : (b.paid
                                     ? 'Paid by ${b.pay == PayWith.atVisit ? 'you at the visit' : b.pay.label}'
@@ -727,6 +751,11 @@ class BookingPage extends StatelessWidget {
                           b.total,
                           strong: true,
                         ),
+                        if ((b.owed || b.refunded) && b.refund != b.total)
+                          _Money(
+                            b.refunded ? 'Sent back to you' : 'Coming back',
+                            b.refund,
+                          ),
                       ],
                     ),
                   ),
@@ -735,6 +764,16 @@ class BookingPage extends StatelessWidget {
             ),
           ],
         ),
+        if (asked != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Note(
+              asked.open
+                  ? 'You asked for a refund ${When.ago(asked.at, s.now)}. The Bridgr team is looking at it with ${p.name}.'
+                  : 'Your refund request: ${asked.answer}',
+              icon: Ph.receipt,
+            ),
+          ),
         if (b.status.isOpen && m != null)
           Section(
             'Questions to ask',
@@ -803,6 +842,33 @@ class BookingPage extends StatelessWidget {
                   danger: true,
                 ),
               ],
+              if (b.paid && b.status == BookingStatus.completed) ...[
+                gap(10),
+                Btn(
+                  'Save the receipt',
+                  () => receiptPdf(context, b),
+                  second: true,
+                  icon: Ph.filePdf,
+                ),
+              ],
+              if (s.canRefund(b) &&
+                  asked == null &&
+                  !b.status.isOpen &&
+                  daysBetween(b.start, s.now) <= 60) ...[
+                gap(10),
+                Btn(
+                  'Ask for a refund',
+                  () => reportSheet(
+                    context,
+                    about: 'b:${b.id}',
+                    name: '${b.what}, ${When.date(b.start)}',
+                    title: 'Ask for a refund',
+                    area: Area.money,
+                  ),
+                  second: true,
+                  icon: Ph.receipt,
+                ),
+              ],
               if (!b.status.isOpen) ...[
                 gap(10),
                 Btn(
@@ -837,6 +903,79 @@ class BookingPage extends StatelessWidget {
     );
     if (ok) s.cancel(b, byFamily: true);
   }
+}
+
+/// The notes of one visit on paper, for another doctor or for keeping.
+Future<void> visitPdf(BuildContext context, Booking b) {
+  final s = context.act, p = s.provider(b.providerId)!;
+  final m = s.familyBy(b.familyId)?.member(b.memberId);
+  final lab = p.kind == ProviderKind.lab;
+  return savePages(
+    context,
+    '${lab ? 'Report' : 'Visit'} ${m?.name ?? ''} ${When.full(b.start)}',
+    [
+      [
+        PaperHead(lab ? 'Report' : 'Visit summary', b.what),
+        PaperPart('For', [
+          ('Name', m?.name ?? 'Removed'),
+          if (m?.dob case final d?) ('Born', When.full(d)),
+          if (m != null && m.allergies.isNotEmpty) ('Allergies', m.allergies),
+          ('Date', '${When.full(b.start)}, ${When.time(b.start)}'),
+        ]),
+        PaperPart('By', [
+          ('Name', p.name),
+          if (p.qualification.isNotEmpty) ('Qualification', p.qualification),
+          if (!p.sample) ('Registration', p.registration),
+          ('Place', [p.place, p.area, p.city].where((x) => x != '').join(', ')),
+        ]),
+        gap(20),
+        Text(
+          lab ? 'Results' : 'Notes',
+          style: T.head.copyWith(color: Palette.day.ink),
+        ),
+        gap(6),
+        Text(b.visitNote, style: T.body.copyWith(color: Palette.day.ink)),
+        if (b.followUp != null) ...[
+          gap(14),
+          Text(
+            'Come back around ${When.full(b.followUp!)}.',
+            style: T.strong.copyWith(color: Palette.day.ink),
+          ),
+        ],
+      ],
+    ],
+  );
+}
+
+/// What was paid, to whom and for what: for a claim or for keeping.
+Future<void> receiptPdf(BuildContext context, Booking b) {
+  final s = context.act, p = s.provider(b.providerId)!;
+  final back = b.owed || b.refunded ? b.refund : 0;
+  return savePages(context, 'Receipt ${p.name} ${When.full(b.start)}', [
+    [
+      PaperHead('Receipt', p.name),
+      PaperPart('Given by', [
+        ('Name', p.name),
+        if (p.qualification.isNotEmpty) ('Qualification', p.qualification),
+        if (!p.sample) ('Registration', p.registration),
+        ('Place', [p.place, p.area, p.city].where((x) => x != '').join(', ')),
+      ]),
+      PaperPart('For', [
+        ('Name', s.family.member(b.memberId)?.name ?? s.family.name),
+        ('Date', '${When.full(b.start)}, ${When.time(b.start)}'),
+        ('Receipt number', b.id.toUpperCase()),
+      ]),
+      PaperPart('Paid', [
+        for (final l in b.lines) (l.name, money(l.total)),
+        if (back > 0) ('Returned', money(back)),
+        ('Total', money(b.total - back)),
+        (
+          'How',
+          b.pay == PayWith.atVisit ? 'Directly to the provider' : b.pay.label,
+        ),
+      ]),
+    ],
+  ]);
 }
 
 class _Money extends StatelessWidget {
@@ -946,6 +1085,7 @@ Future<void> moveSheet(
   BuildContext context,
   Booking b, {
   required bool byFamily,
+  Future<bool> Function(DateTime)? how,
 }) {
   final s = context.act, p = s.provider(b.providerId)!;
   DateTime? on, slot;
@@ -992,7 +1132,9 @@ Future<void> moveSheet(
                 : () async {
                     final to = slot!;
                     Navigator.pop(ctx);
-                    final ok = await s.move(b, to, byFamily: byFamily);
+                    final ok = how == null
+                        ? await s.move(b, to, byFamily: byFamily)
+                        : await how(to);
                     if (!context.mounted) return;
                     say(
                       context,

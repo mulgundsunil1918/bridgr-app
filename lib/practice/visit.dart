@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/photo.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
@@ -11,6 +14,19 @@ import '../family/booking.dart';
 import '../family/records.dart';
 import '../family/shared.dart';
 import 'workday.dart';
+
+/// Starting points for a note, so nothing important is left out.
+const _shapes = [
+  ('Usual visit', 'What I found:\n\nWhat to do:\n\nCome back sooner if:\n'),
+  (
+    'With medicines',
+    'What I found:\n\nMedicines, how much, how often, how many days:\n\nCome back sooner if:\n',
+  ),
+  (
+    'Vaccine',
+    'Given today:\nBatch number:\nWhere on the body:\n\nWhat to expect:\n\nNext one due:\n',
+  ),
+];
 
 class VisitPage extends StatefulWidget {
   const VisitPage(this.id, {super.key});
@@ -24,6 +40,7 @@ class _VisitPageState extends State<VisitPage> {
   // Keeps a half-typed link when the page changes around it.
   final link = GlobalKey();
   int? weeks;
+  String? photo;
   @override
   void dispose() {
     note.dispose();
@@ -76,6 +93,7 @@ class _VisitPageState extends State<VisitPage> {
                   context.act.complete(
                     b,
                     note: note.text.trim(),
+                    image: photo,
                     followUp: weeks == null
                         ? null
                         : addDays(day(s.now), weeks! * 7),
@@ -109,6 +127,53 @@ class _VisitPageState extends State<VisitPage> {
                   ),
                   help:
                       'The family reads this, and it is saved to their records.',
+                ),
+                if (!lab && note.text.trim().isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final (name, words) in _shapes)
+                          Pick(
+                            name,
+                            false,
+                            () => setState(() => note.text = words),
+                            icon: Ph.note,
+                          ),
+                      ],
+                    ),
+                  ),
+                if (photo != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        base64Decode(photo!),
+                        height: 150,
+                        fit: BoxFit.cover,
+                        semanticLabel: 'Photo to send',
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Btn(
+                    photo != null
+                        ? 'Change the photo'
+                        : (lab
+                              ? 'Add a photo of the report'
+                              : 'Add a photo of the prescription'),
+                    () async {
+                      final x = await pickPhoto(context);
+                      if (x != null && mounted) setState(() => photo = x);
+                    },
+                    second: true,
+                    small: true,
+                    icon: Ph.camera,
+                  ),
                 ),
                 if (!lab)
                   Labelled(
@@ -156,6 +221,10 @@ class _VisitPageState extends State<VisitPage> {
                     'Follow-up around ${When.nearIn(b.followUp!, s.now)}',
                     style: T.small.copyWith(color: c.soft),
                   ),
+                Transform.translate(
+                  offset: const Offset(-8, 6),
+                  child: Quiet('Save as PDF', () => visitPdf(context, b)),
+                ),
               ],
             ),
           ),
@@ -169,14 +238,18 @@ class _VisitPageState extends State<VisitPage> {
               if (b.reason.isNotEmpty) FactRow(Ph.note, b.reason),
               FactRow(
                 b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
-                b.mode == Mode.home ? b.address : b.mode.label,
+                b.mode != Mode.home
+                    ? b.mode.label
+                    : (b.address.isEmpty
+                          ? 'At home. Ask the family for the address'
+                          : b.address),
               ),
               FactRow(
                 Ph.wallet,
                 '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : (b.told ? 'they say it is paid' : 'collect at the visit'))}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
               ),
               if (f != null && f.phone.isNotEmpty)
-                FactRow(Ph.phone, '+91 ${f.phone}'),
+                FactRow(Ph.phone, phoneText(f.phone)),
             ],
           ),
         ),
@@ -190,14 +263,16 @@ class _VisitPageState extends State<VisitPage> {
                 children: [
                   Text(
                     b.owed
-                        ? 'Please send ${money(b.total)} back'
+                        ? 'Please send ${money(b.refund)} back'
                         : 'Did ${money(b.total)} reach you?',
                     style: T.strong.copyWith(color: c.ink),
                   ),
                   gap(4),
                   Text(
                     b.owed
-                        ? 'This visit was cancelled after the family paid you. Return it from your own UPI app or in cash.'
+                        ? b.status == BookingStatus.completed
+                              ? 'Bridgr agreed this refund with the family. Return it from your own UPI app or in cash.'
+                              : 'This visit was cancelled after the family paid you. Return it from your own UPI app or in cash.'
                         : 'The family says they paid by UPI. Look in your own UPI or bank app, not at a screenshot.',
                     style: T.small.copyWith(color: c.ink),
                   ),

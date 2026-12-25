@@ -403,8 +403,13 @@ void main() {
           (
             ops,
             [
-              '/o/overview', '/o/verify', '/o/activity', '/o/supply', //
-              '/o/rates', '/o/support', '/o/reviews',
+              '/o/overview', '/o/onboard', '/o/bookings', '/o/supply', //
+              '/o/rates',
+              '/o/support',
+              '/o/safety',
+              '/o/money',
+              '/o/team',
+              '/o/log',
               '/o/provider/${doc.pid}',
             ],
           ),

@@ -59,19 +59,7 @@ class _JourneyPageState extends State<JourneyPage> {
   Widget build(BuildContext context) {
     final s = context.store, now = s.now, c = context.c;
     final m = s.member;
-    final stops = cyclic(m, now) ? _months(context, m) : _plan(context, m);
-    // Where today falls, not the oldest thing left undone: the newest step
-    // that has opened and still needs doing, or else the next one to come.
-    var here = -1;
-    for (final (i, x) in stops.indexed) {
-      if (x.state != PlanState.now) continue;
-      if (here < 0 ||
-          (x.from != null && x.from!.isAfter(stops[here].from ?? x.from!))) {
-        here = i;
-      }
-    }
-    if (here < 0) here = stops.indexWhere((x) => x.state == PlanState.later);
-    if (here < 0) here = stops.length - 1;
+    final stops = _stopsOf(context, m), here = _hereOf(stops);
     final k = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.2);
     final step = 142 * k;
     final to = math.max(0.0, (here - 1.15) * step);
@@ -114,7 +102,7 @@ class _JourneyPageState extends State<JourneyPage> {
                                 child: Semantics(
                                   header: true,
                                   child: Text(
-                                    '${m.name}’s full plan',
+                                    '${m.name}’s roadmap',
                                     style: T.title.copyWith(
                                       color: Colors.white,
                                     ),
@@ -214,111 +202,314 @@ class _JourneyPageState extends State<JourneyPage> {
       ),
     );
   }
+}
 
-  List<_Stop> _plan(BuildContext context, Member m) {
-    final s = context.act, now = s.now;
-    final plan = s.planFor(m);
-    final due = CarePlan.due(plan, now);
-    final booked = {
-      for (final b in s.bookings)
-        if (b.familyId == s.familyId && b.status.isOpen && b.memberId == m.id)
-          b.planItem: b,
-    };
-    (String, ToneName) land(Stage x) =>
-        (tr(x == Stage.birth ? 'Birth' : x.label), stageTone(x));
-    final born = m.isChild ? m.dob : m.birthDate;
-    return [
-      if (born != null && !m.isPregnant)
-        _Stop(
-          m.isChild ? '${m.name} was born' : 'Your baby was born',
-          When.full(born),
-          PlanState.done,
-          land(m.isChild ? Stage.newborn : Stage.birth),
-          Ph.baby,
-          () => context.push('/f/member/${m.id}'),
-        ),
-      for (final i in plan)
-        () {
-          final b = booked[i.id], st = i.stateAt(now);
-          final missed = st == PlanState.overdue && !due.contains(i);
-          return _Stop(
-            i.title,
-            b != null
-                ? 'Booked for ${When.bothIn(b.start, now)}'
-                : (missed ? 'Not marked as done' : window(i, now)),
-            b != null && st != PlanState.done && !i.from.isAfter(now)
-                ? PlanState.now
-                : st,
-            land(i.stage),
-            planIcon(i.kind),
-            () => b == null
-                ? openPlanItem(context, m, i)
-                : context.push('/f/booking/${b.id}'),
-            i.from,
-          );
-        }(),
-      if (m.isPregnant)
-        _Stop(
-          'Has your baby arrived?',
-          'Tap here when the day comes. Your records come with you.',
-          PlanState.later,
-          land(Stage.birth),
-          Ph.babyCarriage,
-          () => context.push('/f/arrived'),
-        ),
-    ];
+List<_Stop> _stopsOf(BuildContext context, Member m) =>
+    cyclic(m, context.act.now) ? _months(context, m) : _plan(context, m);
+
+/// Where today falls, not the oldest thing left undone: the newest step that
+/// has opened and still needs doing, or else the next one to come.
+int _hereOf(List<_Stop> stops) {
+  var here = -1;
+  for (final (i, x) in stops.indexed) {
+    if (x.state != PlanState.now) continue;
+    if (here < 0 ||
+        (x.from != null && x.from!.isAfter(stops[here].from ?? x.from!))) {
+      here = i;
+    }
   }
+  if (here < 0) here = stops.indexWhere((x) => x.state == PlanState.later);
+  return here < 0 ? stops.length - 1 : here;
+}
 
-  List<_Stop> _months(BuildContext context, Member m) {
-    final s = context.act, y = Cycle.of(s.measures, m, s.now);
-    if (!y.known) return const [];
-    void open() => context.push('/f/period');
-    String span(DateTime a, DateTime b) => '${When.date(a)} to ${When.date(b)}';
-    final n = y.starts.length;
-    return [
-      for (var i = math.max(0, n - 4); i < n; i++)
-        _Stop(
-          'Period',
-          span(
-            y.starts[i],
-            addDays(y.starts[i], (y.bleeds[i] > 0 ? y.bleeds[i] : y.bleed) - 1),
-          ),
-          PlanState.done,
-          ('Behind you', ToneName.cycle),
-          Ph.drop,
-          open,
+List<_Stop> _plan(BuildContext context, Member m) {
+  final s = context.act, now = s.now;
+  final plan = s.planFor(m);
+  final due = CarePlan.due(plan, now);
+  final booked = {
+    for (final b in s.bookings)
+      if (b.familyId == s.familyId && b.status.isOpen && b.memberId == m.id)
+        b.planItem: b,
+  };
+  (String, ToneName) land(Stage x) =>
+      (tr(x == Stage.birth ? 'Birth' : x.label), stageTone(x));
+  final born = m.isChild ? m.dob : m.birthDate;
+  return [
+    if (born != null && !m.isPregnant)
+      _Stop(
+        m.isChild ? '${m.name} was born' : 'Your baby was born',
+        When.full(born),
+        PlanState.done,
+        land(m.isChild ? Stage.newborn : Stage.birth),
+        Ph.baby,
+        () => context.push('/f/member/${m.id}'),
+      ),
+    for (final i in plan)
+      () {
+        final b = booked[i.id], st = i.stateAt(now);
+        final missed = st == PlanState.overdue && !due.contains(i);
+        return _Stop(
+          i.title,
+          b != null
+              ? 'Booked for ${When.bothIn(b.start, now)}'
+              : (missed ? 'Not marked as done' : window(i, now)),
+          b != null && st != PlanState.done && !i.from.isAfter(now)
+              ? PlanState.now
+              : st,
+          land(i.stage),
+          planIcon(i.kind),
+          () => b == null
+              ? openPlanItem(context, m, i)
+              : context.push('/f/booking/${b.id}'),
+          i.from,
+        );
+      }(),
+    if (m.isPregnant)
+      _Stop(
+        'Has your baby arrived?',
+        'Tap here when the day comes. Your records come with you.',
+        PlanState.later,
+        land(Stage.birth),
+        Ph.babyCarriage,
+        () => context.push('/f/arrived'),
+      ),
+  ];
+}
+
+List<_Stop> _months(BuildContext context, Member m) {
+  final s = context.act, y = Cycle.of(s.measures, m, s.now);
+  if (!y.known) return const [];
+  void open() => context.push('/f/period');
+  String span(DateTime a, DateTime b) => '${When.date(a)} to ${When.date(b)}';
+  final n = y.starts.length;
+  return [
+    for (var i = math.max(0, n - 4); i < n; i++)
+      _Stop(
+        'Period',
+        span(
+          y.starts[i],
+          addDays(y.starts[i], (y.bleeds[i] > 0 ? y.bleeds[i] : y.bleed) - 1),
         ),
-      if (!y.stale && y.late == 0)
-        for (var k = 0; k < 4; k++) ...[
-          if (!y.fertile(k).$2.isBefore(y.now))
-            _Stop(
-              'Fertile days',
-              span(y.fertile(k).$1, y.fertile(k).$2),
-              k == 0 && y.fertileNow ? PlanState.now : PlanState.later,
-              ('Ahead', ToneName.cycle),
-              Ph.leaf,
-              open,
-            ),
+        PlanState.done,
+        ('Behind you', ToneName.cycle),
+        Ph.drop,
+        open,
+      ),
+    if (!y.stale && y.late == 0)
+      for (var k = 0; k < 4; k++) ...[
+        if (!y.fertile(k).$2.isBefore(y.now))
           _Stop(
-            'Period expected',
-            'Around ${When.date(addDays(y.last!, y.length * (k + 1)))}',
-            PlanState.later,
+            'Fertile days',
+            span(y.fertile(k).$1, y.fertile(k).$2),
+            k == 0 && y.fertileNow ? PlanState.now : PlanState.later,
             ('Ahead', ToneName.cycle),
-            Ph.drop,
+            Ph.leaf,
             open,
           ),
-        ]
-      else
         _Stop(
-          'Waiting for your next period',
-          'Tap to add it when it starts',
-          PlanState.now,
-          ('Now', ToneName.cycle),
+          'Period expected',
+          'Around ${When.date(addDays(y.last!, y.length * (k + 1)))}',
+          PlanState.later,
+          ('Ahead', ToneName.cycle),
           Ph.drop,
           open,
         ),
-    ];
+      ]
+    else
+      _Stop(
+        'Waiting for your next period',
+        'Tap to add it when it starts',
+        PlanState.now,
+        ('Now', ToneName.cycle),
+        Ph.drop,
+        open,
+      ),
+  ];
+}
+
+/// The road on the overview: how far along we are and what comes next, big
+/// enough that nobody has to look for it.
+class RoadCard extends StatelessWidget {
+  const RoadCard(this.m, {super.key});
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, tone = toneOf(m, s.now), c = context.c;
+    final stops = _stopsOf(context, m);
+    void open() => context.push('/f/journey');
+    final here = stops.isEmpty ? 0 : _hereOf(stops);
+    final a = math.max(0, math.min(here - 1, stops.length - 4));
+    final show = stops.skip(a).take(4).toList();
+    final done = stops.where((x) => x.state == PlanState.done).length;
+    final t = c.tone(tone);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+      child: Material(
+        color: t.solid,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: open,
+          child: OnColour(
+            tone,
+            child: Builder(
+              builder: (context) {
+                final c = context.c;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    tr('Roadmap'),
+                                    style: T.title.copyWith(color: c.ink),
+                                  ),
+                                ),
+                                Text(
+                                  stops.isEmpty
+                                      ? 'Every step ahead, in order'
+                                      : (cyclic(m, s.now)
+                                            ? 'Your months ahead, in order'
+                                            : '$done of ${stops.length} steps done for ${m.name}'),
+                                  style: T.small.copyWith(color: c.ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                          gap(12),
+                          const Doodle(Dood.kite, size: 44, turn: .12),
+                        ],
+                      ),
+                      if (stops.isNotEmpty) ...[
+                        gap(16),
+                        for (final (i, x) in show.indexed)
+                          _Milestone(
+                            x,
+                            here: a + i == here,
+                            first: i == 0,
+                            last: i == show.length - 1,
+                            tone: tone,
+                          ),
+                      ],
+                      gap(14),
+                      Material(
+                        color: c.surface,
+                        shape: const StadiumBorder(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Ph.path, size: 20, color: c.ink),
+                              gap(8),
+                              Flexible(
+                                child: Text(
+                                  tr('Open the roadmap'),
+                                  style: T.strong.copyWith(color: c.ink),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
   }
+}
+
+class _Milestone extends StatelessWidget {
+  const _Milestone(
+    this.x, {
+    required this.here,
+    required this.first,
+    required this.last,
+    required this.tone,
+  });
+  final _Stop x;
+  final bool here, first, last;
+  final ToneName tone;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final done = x.state == PlanState.done;
+    Widget rail(bool on) => Expanded(
+      child: Container(
+        width: 3,
+        color: on ? c.ink.withValues(alpha: .45) : Colors.transparent,
+      ),
+    );
+    return IntrinsicHeight(
+      child: Row(
+        children: [
+          SizedBox(
+            width: 34,
+            child: Column(
+              children: [
+                rail(!first),
+                Container(
+                  width: here ? 30 : 22,
+                  height: here ? 30 : 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: here || done ? c.ink : Colors.transparent,
+                    border: Border.all(color: c.ink, width: 2.5),
+                  ),
+                  child: here
+                      ? Icon(Ph.mapPin, size: 17, color: _solid(context))
+                      : (done
+                            ? Icon(Ph.check, size: 13, color: _solid(context))
+                            : null),
+                ),
+                rail(!last),
+              ],
+            ),
+          ),
+          gap(12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (here)
+                    Text(
+                      tr('You are here'),
+                      style: T.label.copyWith(color: c.ink),
+                    ),
+                  Text(
+                    x.title,
+                    style: (here ? T.head : T.strong).copyWith(color: c.ink),
+                  ),
+                  Text(x.sub, style: T.small.copyWith(color: c.ink)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _solid(BuildContext context) => context.c.tone(tone).solid;
 }
 
 class _Road extends StatelessWidget {

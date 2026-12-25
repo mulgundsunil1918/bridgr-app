@@ -58,3 +58,7 @@ abstract final class When {
 
 String count(int n, String one, [String? many]) =>
     '$n ${n == 1 ? one : (many ?? '${one}s')}';
+
+/// Sample families have words where the number would be.
+String phoneText(String x) =>
+    RegExp(r'^\d{10}$').hasMatch(x.replaceAll(' ', '')) ? '+91 $x' : x;

@@ -6,6 +6,7 @@ import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
+import '../family/guard.dart';
 import '../family/shared.dart';
 import 'dayline.dart';
 import 'sales.dart';
@@ -178,6 +179,7 @@ class WorkdayPage extends StatelessWidget {
         },
       ),
       children: [
+        const NoticeCard(),
         const StatusBanner(),
         if (asks.isNotEmpty) ...[
           Section(
@@ -266,8 +268,14 @@ class StatusBanner extends StatelessWidget {
     final me = context.store.me;
     final (String, ToneName)? x = switch (me.status) {
       Verification.live => null,
-      Verification.submitted || Verification.draft => (
-        'Bridgr is checking your details. Families cannot see you yet. You can set up your services and hours while you wait.',
+      Verification.draft => (
+        'Your listing is not sent yet. Complete your profile and send it, so we can check it.',
+        ToneName.alert,
+      ),
+      Verification.submitted => (
+        me.kind == ProviderKind.shop
+            ? 'Bridgr is checking your details. Families cannot see you yet. You can add your products while you wait.'
+            : 'Bridgr is checking your details. Families cannot see you yet. You can set up your services and hours while you wait.',
         ToneName.plain,
       ),
       Verification.changes => (
@@ -286,20 +294,34 @@ class StatusBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Note(x.$1, tone: x.$2, icon: Ph.sealWarning),
-          if (me.status == Verification.changes)
+          if (me.status == Verification.changes ||
+              me.status == Verification.draft)
             Pad(
               top: 10,
               child: Btn(
-                'Fix and send again',
+                me.status == Verification.draft
+                    ? 'Complete my profile'
+                    : 'Fix and send again',
                 () => context.push('/p/profile'),
                 small: true,
+              ),
+            ),
+          if (me.status == Verification.submitted &&
+              !context.store.papers.any((p) => p.providerId == me.id))
+            Pad(
+              top: 10,
+              child: Btn(
+                'Add your certificates',
+                () => context.push('/p/papers'),
+                small: true,
+                icon: Ph.camera,
               ),
             ),
           if (me.status == Verification.submitted && !context.store.live)
             Pad(
               child: Quiet('Preview: approve yourself as the Bridgr team', () {
                 context.act.enterOps();
-                context.go('/o/verify');
+                context.go('/o/onboard');
               }),
             ),
         ],

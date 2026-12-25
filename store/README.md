@@ -1,42 +1,6 @@
-# Putting Bridgr in the app stores
+# What to type into the Play Console
 
-The Android and iPhone apps build. These steps need the owner, because they create accounts, accept terms or hold secrets.
-
-## Before you start
-
-- [ ] Settle the name. The app ID `com.bridgr.bridgr` can never change after the first upload.
-- [ ] Finish the medical review ([review sheet](https://mulgundsunil1918.github.io/bridgr-app/review.html)).
-- [ ] Switch real accounts on ([server/README.md](../server/README.md)). A sample preview is likely to be refused by both stores.
-- [ ] Have a lawyer check `web/privacy.html`, and add a contact email to it. Both stores ask for one.
-
-## Android
-
-1. Make the upload key. It asks for a password: keep it, and keep a copy of the file somewhere safe.
-
-   ```bash
-   keytool -genkey -v -keystore ~/bridgr-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-   ```
-
-2. Create `android/key.properties` (already ignored by git) with `storeFile`, `storePassword`, `keyAlias=upload` and `keyPassword`.
-3. Build:
-
-   ```bash
-   flutter build appbundle --release --dart-define-from-file=server/project.json
-   ```
-
-4. Upload `build/app/outputs/bundle/release/app-release.aab` in the Play Console. New personal developer accounts must run a closed test before going public; an organisation account suits a health app better.
-
-Without `key.properties` the build still works, but is signed for testing only and Play refuses it.
-
-## iPhone
-
-1. Join the Apple Developer Program and open `ios/Runner.xcworkspace` in Xcode.
-2. Under Signing, choose your team.
-3. Build, then upload with Xcode or Transporter:
-
-   ```bash
-   flutter build ipa --release --dart-define-from-file=server/project.json
-   ```
+The steps are in [LAUNCH.md](../LAUNCH.md). This page holds the text and the answers.
 
 ## Listing
 
@@ -48,41 +12,134 @@ Without `key.properties` the build still works, but is signed for testing only a
 
 > Bridgr follows you from periods to pregnancy, birth and your child’s growing years.
 >
-> OVERVIEW: one person at a glance, and what comes next.
+> OVERVIEW: one person at a glance, what comes next, and the roadmap from today.
 > TRACK: periods, growth charts, vaccines, milestones, feeds, blood pressure, first teeth.
 > LEARN: short lessons with real photos and named sources, and myth or fact cards.
 > SERVICES: pregnancy, women’s and child doctors, tests and home care near you.
 > RECORDS: scans and reports in one place. You choose who sees them, and until when.
+> MEMORIES: first smile, first steps and the photos you want to keep.
 >
-> Reminders work without internet. No adverts. No kick counters. 
+> For doctors, clinics, labs and sellers: bookings, notes, hours, prices and earnings.
 >
-> Bridgr does not diagnose or treat. In an emergency call 108.
+> Reminders work without internet. No adverts.
+>
+> Bridgr is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Always ask a doctor or another health professional for medical advice, diagnosis or treatment. In an emergency call 108.
 
-**Category:** Medical. **Age:** rate it honestly: contraception and birth are explained.
+Keep the last paragraph. Google asks for it in the description ([rule](https://support.google.com/googleplay/android-developer/answer/16679511)).
 
-**Privacy page:** `/privacy.html`. **Account deletion page:** `/delete-account.html`, both on the live site.
+**App or game:** App. **Category:** Medical. **Free or paid:** Free. **Countries:** India.
 
-## Data questions, answered from the code
-
-| Question | Answer |
-| --- | --- |
-| Is data collected? | Yes, once accounts are on: name, email, phone, address for home visits, health information, photos the person adds, messages |
-| Is it shared with other companies? | No. Google Firebase stores it for Bridgr |
-| Adverts or tracking? | None |
-| Encrypted in transit? | Yes |
-| Can people delete it? | Yes, in the app |
-| Payments | Outside the app, for services in person. Bridgr takes none |
-| Permissions | Internet, notifications (asked only when a reminder is switched on), restart (to put reminders back), photos the person picks |
-| Google Play health declaration | Period tracking, pregnancy, child health, health records, booking care |
+**What is new (first version):** The first version of Bridgr: tracking, lessons, records and bookings for women, mothers and children.
 
 ## Pictures
 
 | File | For |
 | --- | --- |
-| `icon-512.png` | Play icon. Apple takes its icon from the app |
-| `feature-1024x500.png` | Play feature graphic |
-| `screens/android-phone` | Play, 1080 by 1920 |
+| `icon-512.png` | App icon |
+| `feature-1024x500.png` | Feature graphic |
+| `screens/android-phone` | Phone screenshots, 1080 by 1920 |
 | `screens/iphone-6.9` | iPhone, 1290 by 2796 |
 | `screens/ipad-13` | iPad, 2064 by 2752 |
 
-After a design change, `sh store/pictures.sh` makes the screens again. `ios/Runner/PrivacyInfo.xcprivacy` is the privacy file Apple asks for. Keep it in step with the table above.
+After a design change, `sh store/pictures.sh` makes the screens again.
+
+## App content: every form
+
+### Privacy policy
+
+`https://mulgundsunil1918.github.io/bridgr-app/privacy.html`
+
+### App access
+
+Choose **All or some functionality is restricted**. Make one family account and one approved provider account on the live app just for Google's reviewers, and type their emails and passwords into the form. Add this note:
+
+> “Just explore the app” on the first page opens every side of the app with sample people, without signing in.
+
+### Ads
+
+No, the app has no ads.
+
+### Content rating
+
+| Question | Answer |
+| --- | --- |
+| Category | All other app types |
+| Violence, drugs, gambling, bad language | No |
+| Sexual content | No sexual content. Contraception, periods and birth are explained as health education: say so if there is a box |
+| Can people talk to each other or share content? | Yes: families and providers send messages, and families write reviews |
+| Can people report and block? | Yes, both |
+| Does it share a person's location with others? | No live location. A family types an address for a home visit |
+| Can people buy things? | Yes, visits and goods in the real world. Nothing digital |
+
+### Target audience
+
+**18 and over** only. Parents use it; children do not have accounts.
+
+### Health apps
+
+Tick these ([what each means](https://support.google.com/googleplay/android-developer/answer/13996367)):
+
+- Period tracking
+- Reproductive and sexual health
+- Disease prevention and public health (vaccine tracking)
+- Healthcare services and management (bookings and health records)
+- Medical reference and education
+
+Do **not** tick Medical device apps. If a regulator ever says Bridgr is one, this answer changes.
+
+### Financial features
+
+My app does not provide any financial features. Bridgr holds and moves no money.
+
+### Government, news
+
+No to both.
+
+## Data safety
+
+These answers come from the code. Change them if the app changes. Google describes each type [here](https://support.google.com/googleplay/android-developer/answer/10787469).
+
+| Question | Answer |
+| --- | --- |
+| Does the app collect data? | Yes |
+| Is it encrypted on the way? | Yes |
+| How do people make an account? | Email and password |
+| Can people ask for deletion? | Yes, in the app under Settings, or at `https://mulgundsunil1918.github.io/bridgr-app/delete-account.html` |
+| Is it shared with other companies? | No. Google Firebase stores it for Bridgr. A provider sees what the family sends or shares |
+
+| Data | Why | Must they give it? |
+| --- | --- | --- |
+| Name, email, phone | Account, running the app | Yes |
+| Address | Home visits and deliveries | No |
+| User IDs | Account | Yes |
+| Other personal details (dates of birth, a provider's qualifications) | Running the app | Yes |
+| Payment details (only a provider's UPI ID, so families can pay them) | Running the app | No |
+| Purchase history (bookings and orders) | Running the app | No |
+| Health information | Running the app | No |
+| Messages in the app | Running the app | No |
+| Photos (records, reports, memories, a provider's certificates) | Running the app | No |
+| Things people write (reviews, questions, reports) | Running the app, safety | No |
+
+For each one: collected, not shared, not only processed for a moment. None is used for adverts or tracking.
+
+`ios/Runner/PrivacyInfo.xcprivacy` says the same for Apple. Keep both in step.
+
+## Permissions in the app
+
+| Permission | Why |
+| --- | --- |
+| Internet, network state | Accounts and shared data |
+| Notifications, vibrate | Reminders. Asked only when someone switches one on |
+| Start after restart | To put reminders back |
+
+Photos come through the phone's own camera and picker, so the app asks for no camera or storage permission on Android.
+
+## iPhone, later
+
+1. Join the Apple Developer Program and open `ios/Runner.xcworkspace` in Xcode.
+2. Under Signing, choose your team.
+3. Build, then upload with Xcode or Transporter:
+
+   ```bash
+   flutter build ipa --release --dart-define-from-file=server/project.json
+   ```

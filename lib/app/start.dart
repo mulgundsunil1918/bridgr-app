@@ -359,7 +359,7 @@ class _StartFamilyState extends State<StartFamily> {
             style: T.small.copyWith(color: c.soft),
           ),
           gap(10),
-          const PrivacyFold(),
+          const PolicyFolds(),
           gap(6),
           CheckboxListTile(
             value: agreed,
@@ -370,8 +370,8 @@ class _StartFamilyState extends State<StartFamily> {
             checkColor: c.onAction,
             title: Text(
               child
-                  ? 'I agree to the privacy policy, and I am this child’s parent or guardian'
-                  : 'I agree to the privacy policy',
+                  ? 'I agree to the terms and the privacy policy, and I am this child’s parent or guardian'
+                  : 'I agree to the terms and the privacy policy',
               style: T.body.copyWith(color: c.ink),
             ),
           ),
@@ -423,6 +423,19 @@ class _StartFamilyState extends State<StartFamily> {
     context.go('/f/today');
   }
 }
+
+/// What we ask to see, by the kind of work.
+String licenseOf(String? spec) => switch (spec) {
+  'scan' => 'PCPNDT registration number',
+  'lab' => 'Laboratory registration number',
+  'shop' => 'GST or Udyam number',
+  'clinic' => 'Clinic registration number (KPME in Karnataka)',
+  'obgyn' ||
+  'paediatrician' ||
+  'neonatologist' ||
+  'specialist' => 'Medical council registration number',
+  _ => 'Registration or certificate number',
+};
 
 class StartProvider extends StatefulWidget {
   const StartProvider({super.key});
@@ -511,17 +524,7 @@ class _StartProviderState extends State<StartProvider> {
         ],
       );
     }
-    final license = switch (spec) {
-      'scan' => 'PCPNDT registration number',
-      'lab' => 'Laboratory registration number',
-      'shop' => 'GST or Udyam number',
-      'clinic' => 'Clinic registration number (KPME in Karnataka)',
-      'obgyn' ||
-      'paediatrician' ||
-      'neonatologist' ||
-      'specialist' => 'Medical council registration number',
-      _ => 'Registration or certificate number',
-    };
+    final license = licenseOf(spec);
     if (step == 1) {
       return _Steps(
         tone: ToneName.care,
@@ -567,7 +570,7 @@ class _StartProviderState extends State<StartProvider> {
     final agree = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PrivacyFold(),
+        const PolicyFolds(),
         gap(6),
         CheckboxListTile(
           value: truthful,
@@ -578,8 +581,8 @@ class _StartProviderState extends State<StartProvider> {
           checkColor: c.onAction,
           title: Text(
             spec == 'scan'
-                ? 'These details are true, we never disclose the sex of a baby, and I agree to the privacy policy'
-                : 'These details are true, my registration is current, and I agree to the privacy policy',
+                ? 'These details are true, we never disclose the sex of a baby, and I agree to the terms and the privacy policy'
+                : 'These details are true, my registration is current, and I agree to the terms and the privacy policy',
             style: T.body.copyWith(color: c.ink),
           ),
         ),

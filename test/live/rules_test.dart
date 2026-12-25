@@ -524,9 +524,14 @@ void main() {
     ]) {
       await blind(ops, q.key, q);
     }
-    await no(ops, 'change a booking', [
+    await no(ops, 'finish a visit or change its price', [
       Patch('bookings/${b.id}', {
-        const ['status']: 'cancelled',
+        const ['status']: 'completed',
+      }),
+    ]);
+    await no(ops, 'change a price', [
+      Patch('bookings/${b.id}', {
+        const ['pct']: 30,
       }),
     ]);
     // What the team can see names no person.

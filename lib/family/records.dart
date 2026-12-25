@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
+import '../app/photo.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
@@ -170,28 +170,8 @@ class _RecordsPageState extends State<RecordsPage> {
           Btn(
             img == null ? 'Add a photo' : 'Change the photo',
             () async {
-              try {
-                final f = await ImagePicker().pickImage(
-                  source: ImageSource.gallery,
-                  maxWidth: 1100,
-                  maxHeight: 1500,
-                  imageQuality: 60,
-                );
-                if (f == null) return;
-                final b = await f.readAsBytes();
-                if (!ctx.mounted) return;
-                if (b.length > 900 * 1024) {
-                  say(context, 'That photo is too large. Try a closer crop.');
-                  return;
-                }
-                set(() => img = base64Encode(b));
-              } catch (_) {
-                if (ctx.mounted)
-                  say(
-                    context,
-                    'The photo could not be opened. Try another one.',
-                  );
-              }
+              final x = await pickPhoto(ctx);
+              if (x != null && ctx.mounted) set(() => img = x);
             },
             second: true,
             icon: Ph.camera,

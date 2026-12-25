@@ -6,6 +6,7 @@ import 'package:bridgr/family/learn.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/main.dart';
+import 'package:bridgr/ops/parts.dart' show teamPlaces;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,6 +97,11 @@ List<Stop> tour() {
       '/f/alerts',
       '/f/settings',
       '/f/support',
+      '/f/support?topic=An%20order',
+      '/f/contact',
+      '/f/blocked',
+      for (final x in s.tickets.where((x) => x.from == 'f:$f'))
+        '/f/question/${x.id}',
       '/f/nope',
       '/f/booking/none',
       for (final m in fam.members) ...[
@@ -108,7 +114,7 @@ List<Stop> tour() {
         '/f/growth/$k',
         '/f/milestones/$k',
         '/f/diary/$k',
-        '/f/firsts/$k',
+        '/f/memories/$k',
         '/f/teeth/$k',
         '/f/foods/$k',
         '/f/medicines/$k',
@@ -154,6 +160,12 @@ List<Stop> tour() {
       '/p/alerts',
       '/p/settings',
       '/p/support',
+      '/p/blocked',
+      '/p/papers',
+      for (final x in s.tickets.where((x) => x.from == 'p:$id'))
+        '/p/question/${x.id}',
+      for (final b in s.bills.where((b) => b.providerId == id))
+        '/p/bill/${b.id}',
       if (p.kind != ProviderKind.shop) ...[
         '/p/calendar',
         '/p/patients',
@@ -179,7 +191,10 @@ List<Stop> tour() {
   }
 
   return [
-    ((s) => s.leave(), ['/', '/privacy', '/start/family', '/start/provider']),
+    (
+      (s) => s.leave(),
+      ['/', '/privacy', '/terms', '/about', '/start/family', '/start/provider'],
+    ),
     ((s) => s.enterFamily('f1'), [...family('f1'), ...once]),
     ((s) => s.enterFamily('f2'), family('f2')),
     ((s) => s.enterFamily('f3'), family('f3')),
@@ -188,16 +203,40 @@ List<Stop> tour() {
     (
       (s) => s.enterOps(),
       [
-        '/o/overview',
-        '/o/verify',
-        '/o/activity',
-        '/o/supply',
-        '/o/rates',
-        '/o/support',
-        '/o/reviews',
+        for (final p in teamPlaces) p.path,
+        '/o/more',
+        '/o/alerts',
+        '/o/onboard?part=contact',
+        '/o/onboard?part=live',
+        '/o/money?tab=bills',
         '/o/provider/q1',
         '/o/provider/d1',
+        '/o/provider/x2',
+        '/o/lead/n1',
+        '/o/task/task_1',
+        '/o/order/${s.orders.first.id}',
+        '/o/family/f1',
+        '/o/family/z5',
+        '/o/ticket/i1',
+        '/o/report/g1',
+        '/o/report/g2',
+        '/o/staff/s1',
+        '/o/staff/s4',
+        '/o/squad/u1',
+        '/o/bill/${s.bills.first.id}',
+        for (final b in {
+          for (final b in s.bookings) (b.status, b.owed): b.id,
+        }.values)
+          '/o/booking/$b',
       ],
+    ),
+    // The smallest role: a menu with few doors, and one that is shut.
+    (
+      (s) {
+        s.enterOps();
+        s.staffId = 's5';
+      },
+      ['/o/overview', '/o/support', '/o/money'],
     ),
   ];
 }

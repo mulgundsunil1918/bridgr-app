@@ -1,7 +1,10 @@
 import 'dart:math';
 
 import 'models.dart';
+import 'places.dart';
+import 'desk.dart';
 import 'store.dart';
+import 'team.dart';
 
 /// Sample data. Every person, clinic and price here is invented, and no
 /// registration numbers are made up: they read "Sample".
@@ -1432,4 +1435,277 @@ void seed(Store s) {
       at(-1, 9),
     ),
   );
+  _seedTeam(s);
+}
+
+/// Made-up colleagues and their work, so the whole team side can be tried.
+void _seedTeam(Store s) {
+  DateTime at(int d, [int h = 10]) {
+    final x = addDays(day(s.now), d);
+    return DateTime(x.year, x.month, x.day, h);
+  }
+
+  Staff person(
+    String id,
+    String name,
+    TeamRole role,
+    Set<String> squads, [
+    int since = -200,
+  ]) => Staff(
+    id: id,
+    name: name,
+    email: '${name.split(' ').first.toLowerCase()}@bridgr.example',
+    role: role,
+    squads: squads,
+    since: at(since),
+  );
+  s.staff.addAll([
+    person('s1', 'Meghana Joshi', TeamRole.owner, {}, -300),
+    person('s2', 'Imran Sheikh', TeamRole.onboarding, {'u1'}),
+    person('s3', 'Divya Nair', TeamRole.desk, {'u2'}),
+    person('s4', 'Rakesh Gowda', TeamRole.payments, {'u3'}, -150),
+    person('s5', 'Fathima Banu', TeamRole.support, {'u4'}, -120),
+    person('s6', 'Tenzin Dolma', TeamRole.safety, {'u5'}, -90),
+    person('s7', 'Arjun Menon', TeamRole.viewer, {}, -30),
+  ]);
+  s.staffId = 's1';
+  s.squads.addAll([
+    Squad(
+      'u1',
+      'Onboarding, Karnataka',
+      about: 'Finds, invites and checks doctors, labs and sellers.',
+      lead: 's2',
+      area: Area.onboard,
+    ),
+    Squad(
+      'u2',
+      'Appointments desk',
+      about: 'Steps in when a request waits or a visit has to move.',
+      lead: 's3',
+      area: Area.bookings,
+    ),
+    Squad(
+      'u3',
+      'Payments',
+      about: 'Refunds and monthly bills.',
+      lead: 's4',
+      area: Area.money,
+    ),
+    Squad(
+      'u4',
+      'Family support',
+      about: 'Answers within one working day.',
+      lead: 's5',
+      area: Area.support,
+    ),
+    Squad(
+      'u5',
+      'Trust and safety',
+      about: 'Reports, reviews and accounts on hold.',
+      lead: 's6',
+      area: Area.safety,
+    ),
+  ]);
+  for (final (i, name, spec, city, stage, from, next) in [
+    (
+      1,
+      'Dr. Leela Hegde',
+      'obgyn',
+      'Udupi',
+      LeadStage.talking,
+      'Met at a KSOGA meeting',
+      1,
+    ),
+    (
+      2,
+      'Sunrise Diagnostics',
+      'lab',
+      'Mysuru',
+      LeadStage.invited,
+      'Families asked for it',
+      3,
+    ),
+    (
+      3,
+      'Joel D’Souza',
+      'physio',
+      'Mangaluru',
+      LeadStage.found,
+      'Suggested by Rahul Nayak',
+      0,
+    ),
+    (
+      4,
+      'Little Steps Clinic',
+      'clinic',
+      'Belagavi',
+      LeadStage.found,
+      'Search',
+      4,
+    ),
+    (
+      5,
+      'Dr. Nikhil Shetty',
+      'paediatrician',
+      'Mysuru',
+      LeadStage.no,
+      'Phone call',
+      60,
+    ),
+  ]) {
+    s.leads.add(
+      Lead(
+        id: 'n$i',
+        name: name,
+        specialty: spec,
+        city: city,
+        state: stateOf(city),
+        at: at(-4 - i, 11),
+        from: from,
+        stage: stage,
+        next: at(next),
+      ),
+    );
+  }
+
+  // One refund on its way, and one a family has asked for.
+  final gone = s.bookings
+      .where((b) => b.status == BookingStatus.cancelled && b.providerId == 'd2')
+      .firstOrNull;
+  if (gone != null) {
+    gone
+      ..pay = PayWith.atVisit
+      ..paid = true
+      ..owed = true;
+  }
+  final asked = s.bookings
+      .where((b) => b.status == BookingStatus.completed && b.id.startsWith('h'))
+      .reduce((a, b) => a.start.isAfter(b.start) ? a : b);
+  s.reports.addAll([
+    Report(
+      id: 'g1',
+      area: Area.money,
+      from: 'f:${asked.familyId}',
+      fromName: s.familyBy(asked.familyId)?.name ?? 'A family',
+      about: 'b:${asked.id}',
+      aboutName: asked.what,
+      why: 'The visit was much shorter than booked',
+      text: 'We were seen for five minutes. I would like part of it back.',
+      at: at(-1, 17),
+    ),
+    Report(
+      id: 'g2',
+      area: Area.safety,
+      from: 'f:z5',
+      fromName: s.familyBy('z5')?.name ?? 'A family',
+      about: 'p:x2',
+      aboutName: 'Mother’s Shelf',
+      why: 'The listing says something untrue',
+      text: 'It promises to cure back pain.',
+      at: at(-2, 10),
+    ),
+  ]);
+
+  final now = s.now, last = DateTime(now.year, now.month - 1);
+  for (final (i, b) in s.billsToMake(last).indexed) {
+    s.bills.add(
+      b
+        ..state = const [
+          BillState.paid,
+          BillState.due,
+          BillState.said,
+          BillState.paid,
+        ][b.owes < 0 && i % 4 == 2 ? 1 : i % 4]
+        ..ref = i % 4 == 1 || (b.owes < 0 && i % 4 == 2)
+            ? ''
+            : 'UPI 50${731 + i * 17}'
+        ..paidOn = i % 4 == 0 || i % 4 == 3 ? at(-2) : null,
+    );
+  }
+
+  Case piece(
+    Area a,
+    String ref,
+    String title,
+    String route,
+    String who,
+    int due,
+  ) => Case(
+    id: Desk.caseId(a, ref),
+    area: a,
+    title: title,
+    route: route,
+    at: at(-2, 10),
+    who: who,
+    squad: s.squads.firstWhere((x) => x.area == a).id,
+    due: at(due),
+  );
+  s.cases.addAll([
+    piece(Area.onboard, 'q1', 'Check Dr. Kiran Bhat', '/o/provider/q1', 's2', 1)
+      ..notes = [
+        CaseNote(
+          'Imran Sheikh',
+          'Called the clinic. They will send a clearer photo of the certificate.',
+          at(-1, 15),
+        ),
+      ],
+    piece(Area.money, 'g1', 'Refund: ${asked.what}', '/o/report/g1', 's4', 0)
+      ..urgent = true,
+    piece(Area.safety, 'g2', 'Report: Mother’s Shelf', '/o/report/g2', 's6', 2),
+    piece(
+      Area.support,
+      'i1',
+      'Sneha Pai: collection time',
+      '/o/ticket/i1',
+      's5',
+      0,
+    ),
+    Case(
+      id: 'task_1',
+      area: Area.onboard,
+      title: 'Find a scan centre in Belagavi',
+      route: '/o/task/task_1',
+      at: at(-5, 10),
+      who: 's1',
+      squad: 'u1',
+      due: at(3),
+    ),
+    Case(
+      id: 'task_2',
+      area: Area.notices,
+      title: 'Write a notice about the holiday hours',
+      route: '/o/task/task_2',
+      at: at(-1, 10),
+      who: 's1',
+      due: at(-1),
+    ),
+  ]);
+  for (final (i, by, a, what, route, d, h) in [
+    (
+      1,
+      's2',
+      Area.onboard,
+      'Asked Asha Kamat for changes',
+      '/o/provider/q2',
+      -4,
+      12,
+    ),
+    (2, 's4', Area.money, 'Made ${s.bills.length} bills', '/o/money', -3, 10),
+    (3, 's3', Area.bookings, 'Moved Child visit', '/o/bookings', -1, 9),
+    (4, 's6', Area.safety, 'Hid a review', '/o/safety', -1, 14),
+    (5, 's2', Area.onboard, 'Dr. Leela Hegde: Talking', '/o/lead/n1', -1, 16),
+  ]) {
+    s.log.insert(
+      0,
+      LogLine(
+        'l$i',
+        by,
+        s.staff.firstWhere((x) => x.id == by).name,
+        a,
+        what,
+        at(d, h),
+        route,
+      ),
+    );
+  }
 }

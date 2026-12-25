@@ -5,6 +5,7 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/models.dart';
 import '../family/booking.dart';
+import '../family/guard.dart';
 import '../family/shared.dart';
 import '../family/shop.dart';
 import 'workday.dart';
@@ -41,6 +42,7 @@ class SellerHome extends StatelessWidget {
         ),
       ],
       children: [
+        const NoticeCard(),
         const StatusBanner(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -192,7 +194,13 @@ class SellerOrderPage extends StatelessWidget {
         Tile(
           child: Column(
             children: [
+              FactRow(
+                Ph.calendarBlank,
+                'Ordered ${When.bothIn(o.createdAt, s.now)}',
+              ),
               FactRow(Ph.mapPin, o.address),
+              if (s.familyBy(o.familyId)?.phone case final x? when x.isNotEmpty)
+                FactRow(Ph.phone, phoneText(x)),
               for (final l in o.lines)
                 MoneyRow(l.qty == 1 ? l.name : '${l.name} × ${l.qty}', l.total),
               MoneyRow('Delivery', o.delivery),
@@ -203,6 +211,15 @@ class SellerOrderPage extends StatelessWidget {
               ),
               MoneyRow('You receive', o.net, strong: true),
             ],
+          ),
+        ),
+        Pad(
+          top: 16,
+          child: Btn(
+            'Message the family',
+            () => context.push('/p/chat/${o.familyId}'),
+            second: true,
+            icon: Ph.chatCircle,
           ),
         ),
       ],

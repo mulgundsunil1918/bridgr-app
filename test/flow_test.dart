@@ -144,7 +144,7 @@ void main() {
       await tap(t, find.text('Read the privacy policy'));
       await reach(t, find.text('Your rights'));
       await tap(t, find.text('Open it as a page'));
-      expect(find.byType(PrivacyPage), findsOneWidget);
+      expect(find.byType(PolicyPage), findsOneWidget);
       await t.pageBack();
       await t.pumpAndSettle();
       await tap(t, find.byType(CheckboxListTile));
@@ -214,7 +214,7 @@ void main() {
     final s = fresh()..enterFamily('f1');
     await t.pumpWidget(BridgrApp(s, at: '/f/settings'));
     await t.pump(const Duration(seconds: 1));
-    double tall() => t.getSize(find.text('Privacy').first).height;
+    double tall() => t.getSize(find.text('Look and language').first).height;
     final before = tall();
     await t.tap(find.byKey(const ValueKey('text-5')));
     await t.pump(const Duration(seconds: 1));

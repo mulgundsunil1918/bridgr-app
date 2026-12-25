@@ -7,6 +7,7 @@ import '../domain/care_plan.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import 'booking.dart';
+import 'guard.dart';
 import 'shared.dart';
 
 class ShopPage extends StatefulWidget {
@@ -282,6 +283,12 @@ class ProductPage extends StatelessWidget {
             ],
           ),
         ),
+        Center(
+          child: Quiet(
+            'Report this product',
+            () => reportSheet(context, about: 'x:$id', name: p.name),
+          ),
+        ),
       ],
     );
   }
@@ -354,7 +361,7 @@ class _CartPageState extends State<CartPage> {
         ],
       );
     }
-    final total = s.cartGoods + s.cartDelivery;
+    final total = s.cartGoods + s.cartDelivery, shut = cannotOrder(s);
     final sellers = {for (final e in list) s.product(e.key)!.sellerId};
     return Screen(
       home: '/f/shop',
@@ -363,7 +370,7 @@ class _CartPageState extends State<CartPage> {
       title: 'Your cart',
       bottom: Btn(
         'Place order, ${money(total)}',
-        address.text.trim().length < 9
+        shut != null || address.text.trim().length < 9
             ? null
             : () async {
                 if (sending) return;
@@ -385,6 +392,11 @@ class _CartPageState extends State<CartPage> {
               },
       ),
       children: [
+        if (shut != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Note(shut, icon: Ph.info),
+          ),
         for (final seller in sellers) ...[
           Pad(
             top: 6,
@@ -505,7 +517,7 @@ class OrderPage extends StatelessWidget {
   final String id;
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c, o = s.order(id);
+    final s = context.store, o = s.order(id);
     if (o == null || o.familyId != s.familyId)
       return const Missing(home: '/f/orders');
     final (label, tone) = orderTag(o.status);
@@ -584,10 +596,12 @@ class OrderPage extends StatelessWidget {
                   second: true,
                   icon: Ph.arrowClockwise,
                 ),
-              gap(6),
-              Text(
-                'Something wrong with it? Tell us from Family, Ask Bridgr.',
-                style: T.small.copyWith(color: c.faint),
+              gap(10),
+              Btn(
+                'Something is wrong with it',
+                () => context.push('/f/support?topic=An%20order'),
+                second: true,
+                icon: Ph.question,
               ),
             ],
           ),

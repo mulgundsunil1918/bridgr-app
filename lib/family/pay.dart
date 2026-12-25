@@ -166,7 +166,7 @@ class _Qr extends CustomPainter {
 /// add to the amount itself.
 String? moneyLine(Booking b, String name) => switch (b) {
   _ when b.owed && !b.refunded =>
-    '$name owes you ${money(b.total)} back. They pay it to you directly.',
+    '$name owes you ${money(b.refund)} back. They pay it to you directly.',
   _ when b.told && !b.paid =>
     'You said you paid. Waiting for $name to confirm it arrived.',
   _ => null,

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import '../domain/models.dart';
 import '../domain/nudge.dart';
 import '../domain/store.dart';
+import '../domain/team.dart';
 import 'cloud.dart';
 
 /// The marketplace for signed-in people. Screens and business rules are the
@@ -22,6 +23,7 @@ class LiveStore extends Store {
     lang = l['lang'] ?? 'en';
     readLook(l);
     nudging = nudgingOf(l['nudging']);
+    closed = {...((l['closed'] as List?) ?? []).cast<String>()};
     _remembered = l['member'] ?? '';
     _account = cloud.changed.listen((_) => _sync());
     _sync();
@@ -46,6 +48,9 @@ class LiveStore extends Store {
   /// The family this account belongs to, if any.
   String? ownFamily;
   bool ownPractice = false, onTeam = false;
+
+  /// Whose certificates are open on the team side.
+  String _papersOf = '';
 
   /// Go straight in when there is only one workspace, but not right after
   /// someone chose to leave it.
@@ -83,18 +88,22 @@ class LiveStore extends Store {
       Find.one('users/$uid'),
       Find.one('admins/$uid'),
       Find.one('providers/$pid'),
+      const Find.one('config/app'),
       if (_going != Role.none) ...[
         const Find.one('config/rates'),
+        const Find('notices'),
         const Find('products'),
         const Find('busy'),
         if (_going != Role.ops) ...[
           const Find('providers', {'seen': true}),
           const Find('reviews', {'hidden': false}),
           Find('tickets', {'uid': uid}),
+          Find('reports', {'uid': uid}),
         ],
       ],
       if (_going == Role.family && f != null && !_creating) ...[
         Find.one('families/$f'),
+        Find.one('stopped/$f'),
         Find('families/$f/members'),
         Find('families/$f/diary'),
         Find('families/$f/keeps'),
@@ -121,6 +130,8 @@ class LiveStore extends Store {
         Find('referrals', {'from': pid}),
         Find('orders', {'s': pid}),
         Find('alerts', {'to': 'p:$pid'}),
+        Find('bills', {'p': pid}),
+        Find('providers/$pid/papers'),
         for (final g in _docsAt('grants'))
           if (!DateTime.parse(g['u']).isBefore(day(now))) ...[
             Find.one('families/${g['f']}/members/${g['m']}'),
@@ -129,17 +140,47 @@ class LiveStore extends Store {
           ],
         if (team) const Find('providers', {'seen': true}),
       ],
-      if (_going == Role.ops) ...[
-        for (final c in [
-          'providers',
-          'bookings',
-          'orders',
-          'reviews',
-          'tickets',
-        ])
-          Find(c),
-        const Find('alerts', {'to': 'ops'}),
+      if (_going == Role.ops) ..._forStaff(),
+    ];
+  }
+
+  /// Each colleague loads only what their role may open.
+  List<Find> _forStaff() {
+    final d = _doc('admins/$uid');
+    if (d == null) return const [];
+    final me = Staff.of({...d, 'id': uid});
+    String ago(int days) => dayKey(addDays(day(now), -days));
+    final reach = Area.values.where(
+      (a) => me.isOwner || me.role == TeamRole.viewer || me.can(a),
+    );
+    return [
+      const Find('admins'),
+      const Find('squads'),
+      const Find('providers'),
+      Find('alerts', const {'to': 'ops'}),
+      Find('alerts', {'to': 's:$uid'}),
+      Find('reviews', const {}, ('at', ago(365))),
+      if (me.sees(Area.bookings))
+        Find('bookings', const {}, ('start', ago(125))),
+      if (me.sees(Area.shop)) Find('orders', const {}, ('at', ago(125))),
+      if (me.sees(Area.bookings) || me.sees(Area.shop)) ...[
+        const Find('people'),
+        const Find('stopped'),
       ],
+      if (me.sees(Area.support)) Find('tickets', const {}, ('at', ago(365))),
+      if (me.sees(Area.onboard)) const Find('leads'),
+      if (me.sees(Area.money)) const Find('bills'),
+      if (me.sees(Area.team)) ...[
+        Find('log', const {}, ('at', ago(60))),
+        const Find('staff_invites'),
+      ],
+      for (final a in reach) ...[
+        Find('cases', {'area': a.name}),
+        if (a == Area.money || a == Area.safety)
+          Find('reports', {'area': a.name}),
+      ],
+      if (me.sees(Area.onboard) && _papersOf != '')
+        Find('providers/$_papersOf/papers'),
     ];
   }
 
@@ -311,7 +352,10 @@ class LiveStore extends Store {
     if (_on['users/$uid?']?.loaded == true && !_creating) {
       ownFamily = me?['family'];
     }
-    onTeam = _doc('admins/$uid') != null;
+    onTeam = switch (_doc('admins/$uid')) {
+      null => false,
+      final d => d['active'] != false,
+    };
     ownPractice = _doc('providers/$pid') != null;
     ready =
         cloud.uid != null &&
@@ -422,10 +466,82 @@ class LiveStore extends Store {
       (x) => x.toJson(),
     )..sort((a, b) => b.at.compareTo(a.at));
 
+    _applyTeam();
     if (!_creating && !_starting) _applyFamilies(visits.values);
     _open();
     _base = _docs();
     notifyListeners();
+  }
+
+  void _applyTeam() {
+    List<X> list<X>(
+      List<X> old,
+      String at,
+      X Function(Json) of,
+      String Function(X) id,
+      Json Function(X) json,
+    ) => _keep(old, _read(_docsAt(at), of), id, json);
+
+    staffId = _going == Role.ops ? uid : '';
+    staff = _keep(
+      staff,
+      _read([
+        for (final e in _pathsAt('admins'))
+          {...e.value, 'id': e.key.split('/').last},
+      ], Staff.of),
+      (x) => x.id,
+      (x) => x.toJson(),
+    )..sort((a, b) => a.name.compareTo(b.name));
+    staffInvites = list(
+      staffInvites,
+      'staff_invites',
+      StaffInvite.of,
+      (x) => x.code,
+      (x) => x.toJson(),
+    );
+    squads = list(squads, 'squads', Squad.of, (x) => x.id, (x) => x.toJson());
+    cases = list(cases, 'cases', Case.of, (x) => x.id, (x) => x.toJson());
+    log = list(log, 'log', LogLine.of, (x) => x.id, (x) => x.toJson())
+      ..sort((a, b) => b.at.compareTo(a.at));
+    leads = list(leads, 'leads', Lead.of, (x) => x.id, (x) => x.toJson());
+    reports = list(
+      reports,
+      'reports',
+      Report.of,
+      (x) => x.id,
+      (x) => x.toJson(),
+    )..sort((a, b) => b.at.compareTo(a.at));
+    bills = list(bills, 'bills', Bill.of, (x) => x.id, (x) => x.toJson());
+    notices = list(
+      notices,
+      'notices',
+      Notice.of,
+      (x) => x.id,
+      (x) => x.toJson(),
+    )..sort((a, b) => b.at.compareTo(a.at));
+    stops = list(stops, 'stopped', Stop.of, (x) => x.id, (x) => x.toJson());
+    papers = [
+      for (final p in {pid, _papersOf})
+        ..._read(_docsAt('providers/$p/papers'), Paper.of),
+    ];
+    config = AppConfig.of(_doc('config/app') ?? {});
+    blocks = {
+      for (final e in _pathsAt('links')) ...[
+        if (e.value['stopF'] == true) '${e.key.split('/').last}_f',
+        if (e.value['stopP'] == true) '${e.key.split('/').last}_p',
+      ],
+    };
+  }
+
+  @override
+  List<Contact> get contacts =>
+      role == Role.ops ? _read(_docsAt('people'), Contact.of) : super.contacts;
+
+  @override
+  void openPapers(String providerId) {
+    if (_papersOf == providerId) return;
+    _papersOf = providerId;
+    _sync();
   }
 
   void _applyFamilies(Iterable<Json> visits) {
@@ -640,8 +756,16 @@ class LiveStore extends Store {
             'f': f.id, 'p': p, 'fam': f.name, //
             'city': f.city, 'state': f.state,
             'gov': f.governmentSchedule,
+            'stopF': blocks.contains('${f.id}_${p}_f'),
           };
         }
+        d['people/${f.id}'] = Contact(
+          f.id,
+          f.name,
+          f.city,
+          f.state,
+          f.phone,
+        ).toJson();
       }
       for (final m in f.members) {
         d['$at/members/${m.id}'] = m.toJson();
@@ -699,7 +823,7 @@ class LiveStore extends Store {
       d['bookings/${b.id}'] = {
         for (final k in const [
           'id', 'f', 'p', 'lines', 'start', 'min', 'mode', 'at', //
-          'status', 'pay', 'paid', 'refunded', 'told', 'owed', 'pct',
+          'status', 'pay', 'paid', 'refunded', 'told', 'owed', 'back', 'pct',
         ])
           k: j[k],
         'c': z['c'],
@@ -743,11 +867,47 @@ class LiveStore extends Store {
       d['tickets/${t.id}'] = t.toJson();
     }
     d['config/rates'] = {...rates};
+    d['config/app'] = config.toJson();
+    if (role == Role.provider) {
+      for (final e in _pathsAt('links')) {
+        d[e.key] = {'stopP': blocks.contains('${e.key.split('/').last}_p')};
+      }
+    }
+    for (final x in papers) {
+      d['providers/${x.providerId}/papers/${x.id}'] = x.toJson();
+    }
+    for (final x in staff) {
+      d['admins/${x.id}'] = x.toJson();
+    }
+    for (final x in squads) {
+      d['squads/${x.id}'] = x.toJson();
+    }
+    for (final x in cases) {
+      d['cases/${x.id}'] = x.toJson();
+    }
+    for (final x in log) {
+      d['log/${x.id}'] = x.toJson();
+    }
+    for (final x in leads) {
+      d['leads/${x.id}'] = x.toJson();
+    }
+    for (final x in reports) {
+      d['reports/${x.id}'] = x.toJson();
+    }
+    for (final x in bills) {
+      d['bills/${x.id}'] = x.toJson();
+    }
+    for (final x in notices) {
+      d['notices/${x.id}'] = x.toJson();
+    }
+    for (final x in stops) {
+      d['stopped/${x.id}'] = x.toJson();
+    }
     return d;
   }
 
   static final _erasable = RegExp(
-    r'^(families/[^/]+/(members|diary|keeps|reminders|care/(mood|period|cycle|sign|water|strip|loss)_)|grants/|products/)',
+    r'^(families/[^/]+/(members|diary|keeps|reminders|care/(mood|period|cycle|sign|water|strip|loss)_)|grants/|products/|notices/|stopped/|squads/|leads/|providers/[^/]+/papers/)',
   );
 
   List<Write> _diff(Map<String, Json> was, Map<String, Json> now) {
@@ -780,8 +940,19 @@ class LiveStore extends Store {
     for (final e in fresh) {
       final path = e.key, j = e.value, old = was[path];
       final part = path.split('/');
-      if (path.endsWith('/care/state') || path == 'config/rates') {
+      if (path.endsWith('/care/state') || path.startsWith('config/')) {
         out.add(Put(path, j));
+      } else if (old == null &&
+          part.first == 'links' &&
+          role == Role.provider) {
+        // The link itself is the family's; it reached us a moment ago.
+        if (j['stopP'] == true) {
+          out.add(
+            Patch(path, const {
+              ['stopP']: true,
+            }),
+          );
+        }
       } else if (old == null) {
         final to = part.first == 'alerts' ? (j['to'] as String) : '';
         out.add(
@@ -792,7 +963,8 @@ class LiveStore extends Store {
               'names': {uid: j['name']},
               'code': '',
             },
-            if (part.first == 'tickets') 'uid': uid,
+            if (part.first == 'tickets' || part.first == 'reports') 'uid': uid,
+            if (part.first == 'log') 'ut': const Stamp(),
             if (part.first == 'products') 'by': '',
             if (to.startsWith('p:')) ...{
               'p': to.substring(2),
@@ -868,6 +1040,9 @@ class LiveStore extends Store {
         ],
         for (final o in orders) o.sellerId,
         for (final m in messages) m.providerId,
+        for (final x in blocks)
+          if (x.startsWith('${familyId}_') && x.endsWith('_f'))
+            x.substring(familyId.length + 1, x.length - 2),
       ]);
     }
     final now = _docs(), was = _base;
@@ -892,6 +1067,7 @@ class LiveStore extends Store {
         'shade': shade,
         'textSize': textSize,
         'nudging': [for (final x in nudging) x.name],
+        'closed': closed.toList(),
         'member': memberId == '' ? _remembered : memberId,
       }),
     );
@@ -925,6 +1101,7 @@ class LiveStore extends Store {
     });
   }
 
+  static const _times = {'status', 'start', 'day', 'cells'};
   static const _open3 = {'requested', 'confirmed', 'started'};
 
   Future<bool> _send(
@@ -936,7 +1113,10 @@ class LiveStore extends Store {
     // page, in the same step, so two families can never hold one slot.
     final b = [
       for (final x in w)
-        if (x.path.startsWith('bookings/')) x.path,
+        // Money alone changes no times.
+        if (x.path.startsWith('bookings/') &&
+            (x is! Patch || x.fields.keys.any((k) => _times.contains(k.first))))
+          x.path,
     ].firstOrNull;
     final mine = _cover(w);
     // Something new is counted, in the same step, so nobody can flood a
@@ -1085,8 +1265,12 @@ class LiveStore extends Store {
   @override
   void missed(Booking b) => super.missed(_now(b));
   @override
-  void complete(Booking b, {required String note, DateTime? followUp}) =>
-      super.complete(_now(b), note: note, followUp: followUp);
+  void complete(
+    Booking b, {
+    required String note,
+    DateTime? followUp,
+    String? image,
+  }) => super.complete(_now(b), note: note, followUp: followUp, image: image);
 
   static const mostLines = 6;
 
@@ -1255,6 +1439,69 @@ class LiveStore extends Store {
     }
   });
 
+  // ── The Bridgr team ──────────────────────────────────────────────────────
+  @override
+  Future<StaffInvite?> inviteStaff(
+    String name,
+    TeamRole role,
+    Set<Area> areas,
+    Set<String> squads,
+  ) async {
+    final x = StaffInvite(
+      _random(12, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'),
+      name,
+      role,
+      areas,
+      squads,
+      addDays(day(now), 7),
+    );
+    final ok = await _try(
+      () => cloud.commit([
+        Put('staff_invites/${x.code}', {...x.toJson(), 'ut': x.until}),
+      ]),
+    );
+    return ok ? x : null;
+  }
+
+  @override
+  Future<void> dropInvite(StaffInvite x) =>
+      _try(() => cloud.commit([Drop('staff_invites/${x.code}')]));
+
+  /// Uses a colleague's code. The role was decided when it was made.
+  Future<bool> joinStaff(String typed, String name) => _try(() async {
+    final code = typed.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+    const no = Trouble(
+      'This code is not right, or it has been used or run out. Ask for a new one.',
+    );
+    if (code.length < 10) throw no;
+    final i = (await cloud.find(
+      Find.one('staff_invites/$code'),
+    )).values.firstOrNull;
+    if (i == null) throw no;
+    try {
+      await cloud.commit([
+        Put('admins/$uid', {
+          ...Staff(
+            id: uid,
+            name: name.trim(),
+            email: email,
+            since: now,
+          ).toJson(),
+          'role': i['role'],
+          'areas': i['areas'],
+          'squads': i['squads'],
+          'code': code,
+        }),
+        Drop('staff_invites/$code'),
+      ]);
+    } on Trouble catch (e) {
+      throw e.denied ? no : e;
+    }
+    onTeam = true;
+    go(Role.ops);
+  });
+  String get email => cloud.email ?? '';
+
   // ── Leaving Bridgr ───────────────────────────────────────────────────────
   Future<bool> signOut() => _try(() async {
     await settled.timeout(const Duration(seconds: 5), onTimeout: () {});
@@ -1315,6 +1562,7 @@ class LiveStore extends Store {
           await cloud.commit([for (final p in all.skip(i).take(200)) Drop(p)]);
         }
         await cloud.commit([
+          Drop('people/$f'),
           Drop('families/$f'),
           Put('users/$uid', const {'family': null}),
         ]);
@@ -1343,6 +1591,13 @@ class LiveStore extends Store {
       if (a.isNotEmpty) {
         await cloud.commit([for (final p in a.keys.take(400)) Drop(p)]);
       }
+      final x = await cloud.find(Find('providers/$pid/papers'));
+      await cloud.commit([for (final p in x.keys) Drop(p)]);
+    }
+    // An owner stays on the list, so the team is never left without one.
+    final work = (await cloud.find(Find.one('admins/$uid'))).values.firstOrNull;
+    if (work != null && (work['role'] ?? 'owner') != 'owner') {
+      await cloud.commit([Drop('admins/$uid')]);
     }
     final t = await cloud.find(Find('tickets', {'uid': uid}));
     await cloud.commit([for (final p in t.keys) Drop(p), Drop('users/$uid')]);

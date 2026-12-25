@@ -3,16 +3,29 @@ import 'dart:io';
 import 'package:bridgr/app/copy.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/privacy.dart';
+import 'package:bridgr/domain/store.dart';
+import 'package:bridgr/domain/terms.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'help.dart';
 
 void main() {
   test('the web page says exactly what the app says', () {
-    final f = File('web/privacy.html');
-    if (Platform.environment['WRITE'] == '1')
-      f.writeAsStringSync(privacyHtml());
-    expect(f.readAsStringSync(), privacyHtml());
+    for (final (at, text) in [
+      ('web/privacy.html', privacyHtml()),
+      ('web/terms.html', termsHtml()),
+    ]) {
+      final f = File(at);
+      if (Platform.environment['WRITE'] == '1') f.writeAsStringSync(text);
+      expect(f.readAsStringSync(), text);
+    }
+  });
+
+  test('the terms say the same cancel time as the app uses', () {
+    expect(
+      termsParts.expand((p) => p.points).join(),
+      contains('Cancel ${Store.freeCancelHours} hours or more'),
+    );
   });
 
   test('a copy of my data has mine and nobody else’s', () {

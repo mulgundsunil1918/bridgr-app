@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../design/kit.dart';
 import '../domain/models.dart';
+import '../domain/desk.dart';
 import '../domain/store.dart';
+import '../domain/team.dart';
+import '../ops/parts.dart';
 import 'l10n.dart';
 import 'scope.dart';
 
@@ -37,13 +40,20 @@ const _seller = [
   _Tab('/p/earnings', 'Earnings', Ph.wallet, PhFill.wallet),
   _Tab('/p/practice', 'Practice', Ph.storefront, PhFill.storefront),
 ];
-const _ops = [
-  _Tab('/o/overview', 'Overview', Ph.chartLineUp, PhFill.chartLineUp),
-  _Tab('/o/verify', 'Verify', Ph.sealCheck, PhFill.sealCheck),
-  _Tab('/o/activity', 'Activity', Ph.receipt, PhFill.receipt),
-  _Tab('/o/supply', 'Supply', Ph.mapPin, PhFill.mapPin),
-  _Tab('/o/rates', 'Rates', Ph.percent, PhFill.percent),
-];
+const _more = _Tab('/o/more', 'More', Ph.listBullets, Ph.listBullets);
+
+/// The icon of a chosen tab, where there is a filled one.
+IconData _solid(IconData x) => switch (x) {
+  Ph.chartLineUp => PhFill.chartLineUp,
+  Ph.listChecks => PhFill.listChecks,
+  Ph.sealCheck => PhFill.sealCheck,
+  Ph.wallet => PhFill.wallet,
+  Ph.package => PhFill.package,
+  Ph.usersThree => PhFill.usersThree,
+  Ph.mapPin => PhFill.mapPin,
+  Ph.percent => PhFill.percent,
+  _ => x,
+};
 
 class Shell extends StatelessWidget {
   const Shell({super.key, required this.path, required this.child});
@@ -53,18 +63,37 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
+    // The team's menu follows the role: nobody sees a door they cannot open.
+    final all = [
+      if (s.role == Role.ops)
+        for (final p in placesFor(s))
+          _Tab(p.path, p.label, p.icon, _solid(p.icon)),
+    ];
+    final team = all.length < 6
+        ? all
+        : [
+            for (final t in all.take(4))
+              // Four words have to fit side by side on a small phone.
+              t.path == '/o/bookings'
+                  ? _Tab(t.path, 'Bookings', t.icon, t.on)
+                  : t,
+            _more,
+          ];
     final tabs = switch (s.role) {
       Role.provider => s.me.kind == ProviderKind.shop ? _seller : _person,
-      Role.ops => _ops,
+      Role.ops => team,
       _ => _family,
     };
     final at = tabs.indexWhere((t) => t.path == path);
-    final side = [...tabs, if (tabs == _family) _home];
+    final inMore = s.role == Role.ops && all.any((t) => t.path == path);
+    final side = s.role == Role.ops
+        ? all
+        : [...tabs, if (tabs == _family) _home];
     int badge(_Tab t) => switch (t.path) {
-      '/o/verify' =>
-        s.providers.where((p) => p.status == Verification.submitted).length,
       '/f/care' => s.unread,
-      _ => 0,
+      '/o/more' =>
+        all.skip(4).fold(0, (n, t) => n + (waiting(s, t.path) > 0 ? 1 : 0)),
+      _ => s.role == Role.ops ? waiting(s, t.path) : 0,
     };
 
     if (context.isWide) {
@@ -86,7 +115,7 @@ class Shell extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(10, 0, 10, 22),
                       child: Text(switch (s.role) {
                         Role.provider => s.me.name,
-                        Role.ops => 'Operations',
+                        Role.ops => '${s.self.name}, ${s.self.role.label}',
                         _ => s.family.name,
                       }, style: T.small.copyWith(color: c.soft)),
                     ),
@@ -136,7 +165,7 @@ class Shell extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       body: child,
-      bottomNavigationBar: at < 0 && path != '/f/family'
+      bottomNavigationBar: at < 0 && !inMore && path != '/f/family'
           ? null
           : SafeArea(
               top: false,
@@ -156,7 +185,7 @@ class Shell extends StatelessWidget {
                         Expanded(
                           child: _Bottom(
                             t,
-                            i == at,
+                            i == at || (at < 0 && inMore && t == _more),
                             badge(t),
                             () => context.go(t.path),
                           ),

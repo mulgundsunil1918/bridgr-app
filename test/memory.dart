@@ -48,6 +48,15 @@ class Client implements Cloud {
   @override
   Future<void> sendReset(String email) async {}
   @override
+  bool verified = false;
+  @override
+  Future<void> sendVerify() async {}
+  @override
+  Future<void> refresh() async => verified = true;
+  @override
+  Future<void> changePassword(String old, String fresh) async =>
+      signIn(email!, old);
+  @override
   Future<void> deleteAccount(String password) async {
     on.users.remove(email);
     await signOut();
