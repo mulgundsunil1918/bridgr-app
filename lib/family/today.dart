@@ -193,54 +193,58 @@ class _Hero extends StatelessWidget {
       }
     }
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: t.solid,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
-      ),
-      child: OnColour(
-        toneOf(m, now),
-        child: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1040),
-              child: Column(
-                children: [
-                  _TopBar(m),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragEnd: (d) {
-                      final v = d.primaryVelocity ?? 0;
-                      if (v.abs() > 200) turn(v < 0 ? 1 : -1);
-                    },
-                    child: AnimatedSwitcher(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 320),
-                      switchInCurve: Curves.easeOutCubic,
-                      transitionBuilder: (w, a) => FadeTransition(
-                        opacity: a,
-                        child: SlideTransition(
-                          position: a.drive(
-                            Tween(
-                              begin: const Offset(.08, 0),
-                              end: Offset.zero,
+    return WhiteClock(
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: t.solid,
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(26),
+          ),
+        ),
+        child: OnColour(
+          toneOf(m, now),
+          child: SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1040),
+                child: Column(
+                  children: [
+                    _TopBar(m),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragEnd: (d) {
+                        final v = d.primaryVelocity ?? 0;
+                        if (v.abs() > 200) turn(v < 0 ? 1 : -1);
+                      },
+                      child: AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 320),
+                        switchInCurve: Curves.easeOutCubic,
+                        transitionBuilder: (w, a) => FadeTransition(
+                          opacity: a,
+                          child: SlideTransition(
+                            position: a.drive(
+                              Tween(
+                                begin: const Offset(.08, 0),
+                                end: Offset.zero,
+                              ),
                             ),
+                            child: w,
                           ),
-                          child: w,
+                        ),
+                        child: KeyedSubtree(
+                          key: ValueKey(m.id),
+                          child: cyclic(m, now)
+                              ? CycleHero(m)
+                              : _Scene(m, plan, t),
                         ),
                       ),
-                      child: KeyedSubtree(
-                        key: ValueKey(m.id),
-                        child: cyclic(m, now)
-                            ? CycleHero(m)
-                            : _Scene(m, plan, t),
-                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

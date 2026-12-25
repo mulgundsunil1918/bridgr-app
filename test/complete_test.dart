@@ -12,6 +12,7 @@ import 'package:bridgr/family/guard.dart';
 import 'package:bridgr/main.dart';
 import 'package:bridgr/practice/practice.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -72,6 +73,22 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 6));
     });
+  });
+
+  testWidgets('the phone’s clock is white on every coloured header', (t) async {
+    for (final at in ['/', '/f/today', '/f/journey', '/f/settings']) {
+      final s = fresh();
+      if (at != '/') s.enterFamily('f1');
+      await t.pumpWidget(BridgrApp(s, at: at, key: UniqueKey()));
+      await t.pump(const Duration(seconds: 1));
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.light,
+        reason: at,
+      );
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
+    }
   });
 
   test('blocking stops messages and bookings until it is undone', () {

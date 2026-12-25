@@ -73,52 +73,54 @@ class _JourneyPageState extends State<JourneyPage> {
     return Scaffold(
       body: Column(
         children: [
-          Material(
-            color: t.solid,
-            child: OnColour(
-              toneOf(m, now),
-              child: Padding(
-                padding: EdgeInsets.only(top: safe.top + 14),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 20, 12),
-                          child: Row(
-                            children: [
-                              IconAct(
-                                Ph.arrowLeft,
-                                'Back',
-                                () => context.canPop()
-                                    ? context.pop()
-                                    : context.go('/f/today'),
-                                round: true,
-                              ),
-                              gap(12),
-                              Expanded(
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(
-                                    '${m.name}’s roadmap',
-                                    style: T.title.copyWith(
-                                      color: Colors.white,
+          WhiteClock(
+            child: Material(
+              color: t.solid,
+              child: OnColour(
+                toneOf(m, now),
+                child: Padding(
+                  padding: EdgeInsets.only(top: safe.top + 14),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 20, 12),
+                            child: Row(
+                              children: [
+                                IconAct(
+                                  Ph.arrowLeft,
+                                  'Back',
+                                  () => context.canPop()
+                                      ? context.pop()
+                                      : context.go('/f/today'),
+                                  round: true,
+                                ),
+                                gap(12),
+                                Expanded(
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      '${m.name}’s roadmap',
+                                      style: T.title.copyWith(
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              Doodle(
-                                cyclic(m, now) ? Dood.flower : Dood.kite,
-                                size: 38,
-                                turn: .15,
-                              ),
-                            ],
+                                Doodle(
+                                  cyclic(m, now) ? Dood.flower : Dood.kite,
+                                  size: 38,
+                                  turn: .15,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const WhoRow(),
-                      ],
+                          const WhoRow(),
+                        ],
+                      ),
                     ),
                   ),
                 ),

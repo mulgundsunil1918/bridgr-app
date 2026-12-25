@@ -89,58 +89,60 @@ class Screen extends StatelessWidget {
               ),
               Column(
                 children: [
-                  Container(
-                    color: t.solid,
-                    padding: EdgeInsets.only(top: safe.top),
-                    child: OnColour(
-                      tone,
-                      child: inset(
-                        bar
-                            ? Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  10,
-                                  4,
-                                  10,
-                                  0,
-                                ),
-                                child: Row(
-                                  children: [
-                                    if (back)
-                                      IconAct(
-                                        Ph.arrowLeft,
-                                        'Back',
-                                        () => context.canPop()
-                                            ? context.pop()
-                                            : context.go(home),
-                                        round: true,
-                                      ),
-                                    const Spacer(),
-                                    if (art == null)
-                                      for (final (i, d)
-                                          in doodles
-                                              .skip(1)
-                                              .take(actions.isEmpty ? 1 : 0)
-                                              .indexed)
-                                        Padding(
-                                          padding: EdgeInsets.only(
-                                            right: 20,
-                                            top: i.isEven ? 0 : 14,
-                                            bottom: i.isEven ? 14 : 0,
-                                          ),
-                                          child: Doodle(
-                                            d,
-                                            size: 34,
-                                            turn: i.isEven ? -.14 : .16,
-                                          ),
+                  WhiteClock(
+                    child: Container(
+                      color: t.solid,
+                      padding: EdgeInsets.only(top: safe.top),
+                      child: OnColour(
+                        tone,
+                        child: inset(
+                          bar
+                              ? Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    10,
+                                    4,
+                                    10,
+                                    0,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      if (back)
+                                        IconAct(
+                                          Ph.arrowLeft,
+                                          'Back',
+                                          () => context.canPop()
+                                              ? context.pop()
+                                              : context.go(home),
+                                          round: true,
                                         ),
-                                    for (final (i, a) in actions.indexed) ...[
-                                      if (i > 0) gap(6),
-                                      a,
+                                      const Spacer(),
+                                      if (art == null)
+                                        for (final (i, d)
+                                            in doodles
+                                                .skip(1)
+                                                .take(actions.isEmpty ? 1 : 0)
+                                                .indexed)
+                                          Padding(
+                                            padding: EdgeInsets.only(
+                                              right: 20,
+                                              top: i.isEven ? 0 : 14,
+                                              bottom: i.isEven ? 14 : 0,
+                                            ),
+                                            child: Doodle(
+                                              d,
+                                              size: 34,
+                                              turn: i.isEven ? -.14 : .16,
+                                            ),
+                                          ),
+                                      for (final (i, a) in actions.indexed) ...[
+                                        if (i > 0) gap(6),
+                                        a,
+                                      ],
                                     ],
-                                  ],
-                                ),
-                              )
-                            : const SizedBox(width: double.infinity),
+                                  ),
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
                       ),
                     ),
                   ),

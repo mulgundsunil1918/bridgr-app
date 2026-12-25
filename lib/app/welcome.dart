@@ -239,14 +239,21 @@ class Welcome extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          Container(
-            height: (size.height * .43).clamp(250.0, 420.0),
-            color: sky,
-            child: Stack(
-              children: [
-                Positioned.fill(child: const BridgeScene()),
-                Positioned(left: 14, right: 14, top: safe.top + 12, child: top),
-              ],
+          WhiteClock(
+            child: Container(
+              height: (size.height * .43).clamp(250.0, 420.0),
+              color: sky,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: const BridgeScene()),
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    top: safe.top + 12,
+                    child: top,
+                  ),
+                ],
+              ),
             ),
           ),
           Padding(

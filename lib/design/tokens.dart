@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Two colours, taken from the sister apps: PediAid blue for babies and
 /// children, ObgAid teal for women. Everything else is navy and white, and red
@@ -356,5 +357,19 @@ ThemeData buildTheme(Palette p, Brightness b) {
         TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
       },
     ),
+  );
+}
+
+/// Wraps a coloured header that runs behind the phone's clock and battery, so
+/// the phone draws those in white while the header is under them.
+class WhiteClock extends StatelessWidget {
+  const WhiteClock({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion(
+    value: SystemUiOverlayStyle.light.copyWith(
+      statusBarColor: Colors.transparent,
+    ),
+    child: child,
   );
 }
