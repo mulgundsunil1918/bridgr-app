@@ -65,7 +65,7 @@ const privacyParts = <PrivacyPart>[
       'We do not take payments. You pay a provider directly.',
       'We never ask for or show the sex of an unborn baby.',
       'Phone reminders are set on your phone, not sent through a server.',
-      'If you switch on news, Firebase keeps an ID for your phone so a push can reach it. The push only says that there is something to read. It is removed when you switch news off or sign out.',
+      'If you switch on news, Firebase keeps an ID for your phone or browser so a push can reach it. The push only says that there is something to read. It is removed when you switch news off or sign out.',
     ],
   ),
   (

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../cloud/config.dart';
 import '../cloud/live.dart';
+import 'browser.dart';
 import 'nudges.dart';
 
 /// The phone's side of pushes. Firebase in the app, a stand-in in tests.
@@ -54,10 +55,23 @@ class Push extends ChangeNotifier {
   String _seen = '-';
   bool busy = false;
 
-  static Bell? real() =>
-      Config.on && Config.emulator == '' && Nudges.possible ? _Fire() : null;
+  static Bell? real() {
+    if (!Config.on || Config.emulator != '') return null;
+    final can = kIsWeb
+        ? Config.webPush != '' && browserCanRing
+        : Nudges.possible;
+    return can ? _Fire() : null;
+  }
 
-  /// Only for a real account in the phone app.
+  /// An iPhone's browser can ring only from the Home Screen.
+  static bool get needsHomeScreen =>
+      kIsWeb &&
+      Config.on &&
+      Config.webPush != '' &&
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      !browserCanRing;
+
+  /// Only for a real account, on a phone or in a browser that can ring.
   bool get possible => bell != null && (account?.uid ?? '') != '';
   bool get on => possible && prefs?.getString(_who) == account!.uid;
 
@@ -164,12 +178,17 @@ class Push extends ChangeNotifier {
   }
 }
 
+/// The page in the address that web/push/worker.js opens: `…/#/?news=/f/alerts`.
+String? newsIn(Uri address) =>
+    Uri.tryParse(address.fragment)?.queryParameters['news'];
+
 class _Fire implements Bell {
   final _m = FirebaseMessaging.instance;
+  static const _worker = 'push/worker.js';
 
   @override
   Future<bool> ask() async {
-    await Nudges.it.newsChannel();
+    if (!kIsWeb) await Nudges.it.newsChannel();
     final a = await _m.requestPermission();
     return a.authorizationStatus == AuthorizationStatus.authorized ||
         a.authorizationStatus == AuthorizationStatus.provisional;
@@ -180,7 +199,15 @@ class _Fire implements Bell {
     try {
       final got = moved.first.timeout(const Duration(seconds: 20));
       await _m.setAutoInitEnabled(true);
-      await _m.register();
+      if (kIsWeb) {
+        await startWorker(_worker);
+        await _m.register(
+          vapidKey: Config.webPush,
+          serviceWorkerScriptPath: _worker,
+        );
+      } else {
+        await _m.register();
+      }
       return await got;
     } catch (e) {
       debugPrint('This phone has no address for news: $e');
@@ -199,9 +226,11 @@ class _Fire implements Bell {
 
   static String _page(RemoteMessage? m) => '${m?.data['route'] ?? ''}';
   @override
-  Stream<String> get tapped => FirebaseMessaging.onMessageOpenedApp.map(_page);
+  Stream<String> get tapped =>
+      kIsWeb ? workerNews : FirebaseMessaging.onMessageOpenedApp.map(_page);
   @override
   Future<String?> first() async {
+    if (kIsWeb) return newsIn(Uri.base);
     try {
       return _page(await _m.getInitialMessage());
     } catch (_) {

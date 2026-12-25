@@ -6,7 +6,7 @@ const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestor
 const { getMessaging } = require('firebase-admin/messaging');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { newsFor, concerns } = require('./news');
+const { newsFor, concerns, message } = require('./news');
 
 initializeApp();
 const db = getFirestore();
@@ -50,21 +50,7 @@ async function send(fid, news) {
     await db.collection('sent').add({ fid, ...news, at: FieldValue.serverTimestamp() });
     return;
   }
-  await getMessaging().send({
-    fid,
-    notification: { title: 'Bridgr', body: news.body },
-    data: { route: news.route },
-    android: {
-      priority: 'high',
-      ttl: 24 * 3600 * 1000,
-      // One line for each kind, so ten messages do not fill the screen.
-      notification: { channelId: 'news', tag: news.kind, icon: 'ic_stat_bridgr', visibility: 'private' },
-    },
-    apns: {
-      headers: { 'apns-collapse-id': news.kind },
-      payload: { aps: { sound: 'default', 'thread-id': news.kind } },
-    },
-  });
+  await getMessaging().send(message(fid, news));
 }
 
 async function tell(to, route) {

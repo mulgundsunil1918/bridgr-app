@@ -41,9 +41,9 @@ The rules, not only the screens, keep these apart:
 
 ## Push messages
 
-`functions/index.js` runs when an alert or a message is saved, and tells the phones that asked for news. `functions/news.js` holds the words. They are fixed, such as “There is news about a visit”, so a lock screen never shows a name, a reason or anything typed by a person. Each account gets at most 30 an hour. A phone's address is kept under `users/{account}/phones` and goes when the switch is turned off, on signing out, or when the app is removed.
+`functions/index.js` runs when an alert or a message is saved, and tells the phones that asked for news. `functions/news.js` holds the words. They are fixed, such as “There is news about a visit”, so a lock screen never shows a name, a reason or anything typed by a person. In a browser, `web/push/worker.js` shows them. Each account gets at most 30 an hour. A phone's address is kept under `users/{account}/phones` and goes when the switch is turned off, on signing out, or when the app is removed.
 
-In the emulator nothing is sent: what would have gone out is saved in `sent`, where `test/live/push_test.dart` reads it.
+In the emulator nothing is sent: what would have gone out is saved in `sent`, where `test/live/push_test.dart` reads it. `functions/worker.test.js` checks the browser's side.
 
 ## Limits worth knowing
 

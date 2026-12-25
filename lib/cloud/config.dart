@@ -16,6 +16,10 @@ abstract final class Config {
   /// App Check on in the phone apps (LAUNCH.md, Part 7).
   static const check = String.fromEnvironment('BRIDGR_APP_CHECK');
 
+  /// The public key for pushes to a browser (LAUNCH.md, Part 2). Without it the
+  /// website does not offer them.
+  static const webPush = String.fromEnvironment('BRIDGR_WEB_PUSH');
+
   /// Host of the local emulators, for development.
   static const emulator = String.fromEnvironment('BRIDGR_EMULATOR');
 

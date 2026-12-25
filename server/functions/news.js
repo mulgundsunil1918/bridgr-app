@@ -46,4 +46,28 @@ function concerns(staff, route) {
   return !!hit && hit[1].some((a) => (staff.areas || []).includes(a));
 }
 
-module.exports = { newsFor, concerns };
+/** What goes to Firebase for one phone or browser. */
+function message(fid, news) {
+  return {
+    fid,
+    notification: { title: 'Bridgr', body: news.body },
+    data: { route: news.route },
+    android: {
+      priority: 'high',
+      ttl: 24 * 3600 * 1000,
+      // One line for each kind, so ten messages do not fill the screen.
+      notification: { channelId: 'news', tag: news.kind, icon: 'ic_stat_bridgr', visibility: 'private' },
+    },
+    apns: {
+      headers: { 'apns-collapse-id': news.kind },
+      payload: { aps: { sound: 'default', 'thread-id': news.kind } },
+    },
+    // web/push/worker.js shows this one.
+    webpush: {
+      headers: { Urgency: 'high', TTL: String(24 * 3600) },
+      notification: { title: 'Bridgr', body: news.body, tag: news.kind },
+    },
+  };
+}
+
+module.exports = { newsFor, concerns, message };

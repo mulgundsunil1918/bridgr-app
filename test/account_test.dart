@@ -36,6 +36,15 @@ class _Bell implements Bell {
 void main() {
   setUpAll(fonts);
 
+  test('the address a browser push opens names its page', () {
+    String? at(String x) =>
+        newsIn(Uri.parse('https://example.test/bridgr-app/$x'));
+    expect(at('#/?news=/o/ticket/t1'), '/o/ticket/t1');
+    for (final x in ['', '#/', '#/f/home', '?news=/f/home']) {
+      expect(at(x), isNull, reason: x);
+    }
+  });
+
   Memory server() => Memory()
     ..docs['config/rates'] = {'visit': 10, 'home': 15, 'test': 12, 'shop': 12};
   LiveStore phone(Memory m) => LiveStore(Client(m), clock: () => noon);

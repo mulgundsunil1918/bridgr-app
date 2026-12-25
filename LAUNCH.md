@@ -60,6 +60,7 @@ About half an hour.
    ```
 
    The very first time, Google may still be setting permissions and refuse. Wait five minutes and run it again. If it asks how long to keep old build files, one day is enough.
+9. Let the website ring too. Your team will mostly use it on a computer. In the console: **Project settings, Cloud Messaging, Web Push certificates, Generate key pair**. Copy the key it shows, which is public, into `server/project.json` as `BRIDGR_WEB_PUSH`. Commit and push that file again.
 
 ## Part 3. Make yourself the owner
 
@@ -81,13 +82,14 @@ Only the first owner is made in the console. Everyone after that joins with a co
 
 ## Part 4. Try it with real accounts
 
-Use three phones or three browsers. Pushes need the phone app, so come back to that line after Part 6, step 3.
+Use three phones or three browsers. The line about two phones needs the Android app, so come back to it after Part 6, step 3.
 
 - [ ] A provider signs up, fills in the profile and adds a certificate. You approve them from Onboarding.
 - [ ] A nanny signs up and adds all five papers. You approve them. A year later their name comes back in Onboarding for a new police check.
 - [ ] A family signs up and books. The provider accepts, visits and writes a note. The family sees it in Records.
 - [ ] The family asks for a refund. It appears in Payments. The provider sends the money and marks it.
 - [ ] On two phones with the Android app, switch on **Tell me when there is news** in Settings. Close Bridgr on one, send a message from the other, and tap the push.
+- [ ] On a computer, switch on **Tell me when there is news** in Settings as the owner, and close Bridgr but not the browser. Ask Bridgr a question from a family account. Click the notice: the question opens.
 - [ ] A colleague with the Support role sees questions, and does not see payments.
 - [ ] Delete one test account in Settings, and check that it is gone.
 
@@ -148,7 +150,8 @@ firebase deploy --only firestore:rules,functions --config server/firebase.json -
 
 ## What Bridgr does not do yet
 
-- **No push messages on the web or iPhone.** The website cannot ring once it is closed. The iPhone app needs the extra steps in [store/README.md](store/README.md).
+- **No iPhone app yet.** It needs an Apple account and the steps in [store/README.md](store/README.md). Until then, iPhone users can add the website to their Home Screen, and news reaches them there.
+- **No reminders from the website.** Vaccine and period reminders ring from the phone app only.
 - **No money through Bridgr.** Families pay the provider directly. Your team settles refunds and monthly bills, but the provider sends the money.
 - **No video calls inside the app.** The provider adds a link from their own video app, and the family opens it from the booking.
 - **One time zone.** Times assume everyone is in India.

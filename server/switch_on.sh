@@ -82,6 +82,7 @@ json.dump({
     "BRIDGR_APP_ID_ANDROID": e["ANDROID"],
     "BRIDGR_APP_ID_IOS": e["IOS"],
     "BRIDGR_APP_CHECK": kept.get("BRIDGR_APP_CHECK", ""),
+    "BRIDGR_WEB_PUSH": kept.get("BRIDGR_WEB_PUSH", ""),
     "BRIDGR_EMULATOR": "",
 }, open("server/project.json", "w"), indent=2)
 open("server/project.json", "a").write("\n")'
