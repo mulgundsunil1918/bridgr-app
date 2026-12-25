@@ -795,7 +795,7 @@ const lessons = <Lesson>[
     [
       (
         'Tetanus and diphtheria (Td)',
-        'Free. Two doses four weeks apart, or one booster if you had them in the last 3 years.',
+        'Government (NIS). Two doses four weeks apart, or one booster if you had them in the last 3 years.',
       ),
       (
         'Whooping cough (Tdap)',
@@ -2008,7 +2008,7 @@ const lessons = <Lesson>[
         'It stops the virus that causes most cancer of the cervix.',
       ),
       (
-        'Free for girls of 14',
+        'Government (NIS), for girls of 14',
         'One dose, at government centres. Private clinics give it from 9 years, to boys too.',
       ),
       (

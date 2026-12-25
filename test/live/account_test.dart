@@ -52,6 +52,10 @@ void main() {
       () => fam.s.records.any((r) => r.id == 'r_${b.id}' && r.image == big),
       'report with its photo',
     );
-    expect(fam.s.booking(b.id)!.status, BookingStatus.completed);
+    // The booking comes on its own, before or after the report.
+    await fam.until(
+      () => fam.s.booking(b.id)?.status == BookingStatus.completed,
+      'visit completed',
+    );
   });
 }

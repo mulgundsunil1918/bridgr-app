@@ -26,8 +26,11 @@ void main() {
       () => doc.s.familyBy(b!.familyId)?.member(kid.id)?.allergies == 'Peanut',
       'shared details',
     );
-    expect(doc.s.booking(b!.id)!.reason, 'Cough for three days');
-    expect(doc.s.familyBy(b.familyId)!.phone, '9000000000');
+    await doc.until(
+      () => doc.s.booking(b!.id)?.reason == 'Cough for three days',
+      'reason',
+    );
+    expect(doc.s.familyBy(b!.familyId)!.phone, '9000000000');
     expect(doc.s.canSee(doc.s.pid, kid.id), isTrue);
     await doc.until(
       () => doc.s.myAlerts.firstOrNull?.title == 'New request',
