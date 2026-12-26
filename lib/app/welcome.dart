@@ -245,7 +245,8 @@ class Welcome extends StatelessWidget {
               color: sky,
               child: Stack(
                 children: [
-                  Positioned.fill(child: const BridgeScene()),
+                  // Below the clock, so the name never covers the family.
+                  Positioned.fill(top: safe.top, child: const BridgeScene()),
                   Positioned(
                     left: 14,
                     right: 14,

@@ -146,3 +146,5 @@ Photos come through the phone's own camera and picker, so the app asks for no ca
    ```bash
    flutter build ipa --release --dart-define-from-file=server/project.json
    ```
+
+**When Firebase is next updated:** Google stopped publishing Firebase to CocoaPods, which this project uses to build for iPhone. `ios/Podfile` therefore holds one version, 12.19.0. Moving past it means switching to Swift Package Manager first: `flutter config --enable-swift-package-manager`, then take that line out of the Podfile.
