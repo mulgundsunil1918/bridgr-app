@@ -1,4 +1,5 @@
 import 'cycle.dart';
+import 'lessons_extra.dart';
 import 'lessons_more.dart';
 import 'pregnancy.dart';
 import 'models.dart';
@@ -332,6 +333,7 @@ const refs = <String, Ref>{
     '',
   ),
   ...moreRefs,
+  ...extraRefs,
 };
 
 /// Things about a person that bring a lesson forward.
@@ -459,7 +461,7 @@ const lessons = <Lesson>[
     [
       (
         'Common, and worth checking',
-        'Stress, weight changes, thyroid trouble and polycystic ovaries (PCOS) can all change your periods.',
+        'Stress, weight changes, thyroid trouble and polycystic ovaries (PCOS, now also called PMOS) can all change your periods.',
       ),
       (
         'Signs of PCOS',
@@ -542,7 +544,7 @@ const lessons = <Lesson>[
       ),
       (
         'The HPV vaccine',
-        'It prevents most cervical cancer. Best between 9 and 14, and still useful later. Girls of 14 get it free from the government.',
+        'It prevents most cervical cancer. Best between 9 and 14, and still useful later. Government (NIS) gives it to girls of 14.',
       ),
       (
         'Know your breasts',
@@ -650,7 +652,7 @@ const lessons = <Lesson>[
     [
       (
         'Free care in a government hospital',
-        'Delivery, a caesarean if needed, medicines, tests, blood, food during your stay and transport are free for every pregnant woman. A sick baby is covered too. This is called JSSK.',
+        'The birth, a caesarean, medicines, tests, blood, food and transport cost nothing. A sick baby is covered too. This is called JSSK.',
       ),
       (
         '₹5,000 for a first child',
@@ -1080,22 +1082,19 @@ const lessons = <Lesson>[
   ),
   Lesson(
     'breasts',
-    'Sore, full or blocked breasts',
+    'Full or blocked breasts',
     'birth',
     2,
     [
       (
         'Full and hard',
-        'Feed often. Press out a little milk first so the baby can latch. Warm cloth before, cool cloth after.',
-      ),
-      (
-        'Cracked nipples',
-        'Almost always the latch. Ask someone to watch a feed. Rub in a drop of your own milk and let it dry.',
+        'Feed often. Press out a little milk first so the baby can hold on. Warm cloth before, cool cloth after.',
       ),
       (
         'A tender lump',
-        'Keep feeding from that side and stroke gently towards the nipple. Rest. The milk is safe for the baby.',
+        'Keep feeding from that side and stroke gently towards the nipple. The milk is safe.',
       ),
+      ('Rest and drink', 'Loose clothes and sleep help as much as anything.'),
     ],
     'See a doctor the same day for a red, hot, painful area with fever or shivering.',
     ['maa', 'iapFeed'],
@@ -1349,7 +1348,7 @@ const lessons = <Lesson>[
     [
       (
         'Sponge first, tub later',
-        'Wait a day, then wipe with a soft, damp cloth until the cord falls off and the navel is dry. After that, use the tub. Leave the white coating on. Small or early babies wait longer, so ask your doctor.',
+        'Wait a day, then wipe with a soft, damp cloth until the cord falls off and the navel is dry. After that, use the tub. Ask first if your baby is small or early.',
       ),
       (
         'Warm room, warm water',
@@ -1436,7 +1435,7 @@ const lessons = <Lesson>[
       ),
       (
         'One eye check that cannot wait',
-        'Babies born before 34 weeks or under 2 kg need their eyes checked within 30 days of birth, sooner if born before 28 weeks. It prevents blindness.',
+        'Born before 34 weeks or under 2 kg? The eyes must be checked within 30 days of birth, sooner if born before 28 weeks. It prevents blindness.',
       ),
       (
         'Extra drops',
@@ -1474,8 +1473,8 @@ const lessons = <Lesson>[
       ),
       ('Keep feeding', 'Often, day and night. It helps the yellow leave.'),
     ],
-    'Go today if your baby is yellow in the first 24 hours, has yellow palms or soles, feeds poorly or is very sleepy.',
-    ['icmrJaundice', 'nnf'],
+    'Go today if your baby is yellow in the first 24 hours, has yellow palms or soles, pale stools or dark urine, feeds poorly or is very sleepy.',
+    ['icmrJaundice', 'nnf', 'jaundiceBaby'],
     'paediatrician',
     from: 0,
     to: 21,
@@ -1513,15 +1512,11 @@ const lessons = <Lesson>[
     [
       (
         'It peaks at 6 weeks',
-        'Many healthy babies cry for 2 or 3 hours a day, often in the evening. It eases by 3 to 4 months.',
+        'Many healthy babies cry for 2 or 3 hours a day. It eases by 3 to 4 months.',
       ),
       (
         'Go through the list',
-        'Hungry, wet, hot, cold, tired? Then hold close, rock, sing or walk. Burp upright after feeds.',
-      ),
-      (
-        'Skip gripe water and ghutti',
-        'They do not help, and can carry germs, sugar or alcohol.',
+        'Hungry, wet, hot, cold, tired? Then hold close, rock, sing or walk.',
       ),
       (
         'If you feel at breaking point',
@@ -1625,21 +1620,21 @@ const lessons = <Lesson>[
   ),
   Lesson(
     'play-baby',
-    'Tummy time and play',
+    'Playing with your baby',
     'childhood',
     2,
     [
       (
-        'Tummy time from the start',
-        'A few minutes, a few times a day, awake and with you watching. It builds the neck and back.',
-      ),
-      (
-        'Your face is the best toy',
+        'You are the best toy',
         'Hold your baby close, talk, sing, and copy the sounds that come back.',
       ),
       (
         'Safe things from the kitchen',
         'Steel cups, a spoon, a bright cloth. Nothing smaller than a lemon.',
+      ),
+      (
+        'Look at books together',
+        'Point, name and turn pages, even before the first word.',
       ),
       ('No walkers', 'They cause falls and burns, and do not help walking.'),
     ],
@@ -1823,20 +1818,17 @@ const lessons = <Lesson>[
     [
       (
         'From the first tooth',
-        'Wipe or brush twice a day. A smear of fluoride toothpaste the size of a rice grain, and a pea from 3 years.',
+        'Brush twice a day. Fluoride toothpaste the size of a rice grain, and a pea from 3 years.',
       ),
+      ('Help until about 7', 'Small hands miss the back teeth.'),
       (
-        'Brush for them until about 7',
-        'Small hands miss the back teeth. Night brushing matters most.',
+        'Last thing at night',
+        'After brushing, only water. No milk or juice in bed.',
       ),
-      (
-        'No milk or juice in bed',
-        'Sugar sitting on the teeth all night rots them.',
-      ),
-      ('First dentist visit', 'By the first birthday.'),
+      ('First dentist visit', 'By the first birthday, then every 6 months.'),
     ],
     'See a dentist for brown or white spots, pain, a swollen gum, or no tooth by 18 months.',
-    ['iapParents'],
+    ['iapTeeth', 'nhsTeeth', 'iapParents'],
     'paediatrician',
     from: 5 * _m,
     to: 7 * _y,
@@ -2048,6 +2040,7 @@ const lessons = <Lesson>[
     to: 19 * _y,
   ),
   ...moreLessons,
+  ...extraLessons,
 ];
 
 Lesson? lesson(String id) => lessons.where((l) => l.id == id).firstOrNull;
@@ -2091,6 +2084,13 @@ List<Lesson> lessonsFor(Store s, Member m) {
     if (l.cond == Cond.loss && !on.contains(Cond.loss)) return false;
     if (l.cond == Cond.many && !on.contains(Cond.many)) return false;
     if (l.id == 'first-period' && m.sex == Sex.boy) return false;
+    if (m.sex == Sex.girl && l.id == 'boys-care') return false;
+    // Not what a woman who hopes for a baby, or has just lost one, should meet
+    // on her own page. Search and the full list still have them.
+    if ((on.contains(Cond.loss) || on.contains(Cond.trying)) &&
+        const {'abortion', 'family-complete'}.contains(l.id)) {
+      return false;
+    }
     if (at == null || l.from == null) return true;
     return at >= l.from! && at <= l.to!;
   }

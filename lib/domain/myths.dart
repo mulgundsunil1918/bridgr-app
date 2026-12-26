@@ -1,3 +1,4 @@
+import 'myths_extra.dart';
 import 'myths_more.dart';
 
 /// Things people say, and what is known. Each is short enough to read while
@@ -417,4 +418,5 @@ const myths = <Myth>[
     to: 17 * _y,
   ),
   ...moreMyths,
+  ...extraMyths,
 ];

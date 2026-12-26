@@ -469,6 +469,57 @@ class _FoldState extends State<Fold> {
   }
 }
 
+/// One line that opens to show the things it names. Keeps a page short: what
+/// is not needed every day waits in here.
+class More extends StatefulWidget {
+  const More(
+    this.title,
+    this.sub, {
+    super.key,
+    required this.icon,
+    required this.child,
+    this.tone = ToneName.plain,
+  });
+  final String title, sub;
+  final IconData icon;
+  final ToneName tone;
+  final Widget child;
+  @override
+  State<More> createState() => _MoreState();
+}
+
+class _MoreState extends State<More> {
+  bool open = false;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Tile(
+      pad: 0,
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: open,
+            child: Item(
+              lead: Glyph(widget.icon, tone: widget.tone, size: 42),
+              title: widget.title,
+              sub: widget.sub,
+              trail: RotatedBox(
+                quarterTurns: open ? 2 : 0,
+                child: Icon(Ph.caretDown, size: 18, color: c.soft),
+              ),
+              onTap: () => setState(() => open = !open),
+            ),
+          ),
+          if (open) ...[const Rule(indent: gutter - 4), widget.child],
+        ],
+      ),
+    );
+  }
+}
+
 /// A white card. Everything that is not a picture or a colour sits on one.
 class Tile extends StatelessWidget {
   const Tile({

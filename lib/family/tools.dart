@@ -11,25 +11,34 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/vaccines.dart';
 import 'cycle.dart';
-import 'memory.dart';
 import 'keeps.dart';
 import 'shared.dart';
 
-/// Everything a family follows for one person, in three short groups.
+/// Everything a family follows for one person: a big button for what is used
+/// often, and the rest in named groups that open.
 class TrackPage extends StatelessWidget {
   const TrackPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, now = s.now, c = context.c, m = s.member;
-    void to(String x) => context.push(x);
+    final s = context.store, now = s.now, m = s.member;
     final tone = toneOf(m, now);
-    Widget row(IconData i, String title, String sub, String path) => Item(
-      lead: Glyph(i, tone: tone),
+    VoidCallback to(String x) =>
+        () => context.push(x);
+    Choice big(IconData i, String label, String sub, String path) =>
+        Choice(i, label, to(path), sub: sub, tone: tone);
+    Widget row(
+      IconData i,
+      String title,
+      String sub,
+      String path, [
+      ToneName? t,
+    ]) => Item(
+      lead: Glyph(i, tone: t ?? tone),
       title: title,
       sub: sub,
       go: true,
-      onTap: () => to(path),
+      onTap: to(path),
     );
     Measure? last(String k) => s.measures
         .where((x) => x.memberId == m.id && x.kind == k)
@@ -39,8 +48,21 @@ class TrackPage extends StatelessWidget {
         );
     int kept(KeepKind k) =>
         keepsOf(s, k).where((x) => x.memberId == m.id).length;
-    final follow = <Widget>[], keep = <Widget>[], baby = <Widget>[];
-    Widget? hero;
+    final often = <Choice>[], ready = <Widget>[], rest = <Widget>[];
+    final road = big(
+      Ph.path,
+      tr('Roadmap'),
+      m.isChild || !cyclic(m, now)
+          ? 'Every step, by date'
+          : 'Your months ahead',
+      '/f/journey',
+    );
+    final book = big(
+      m.isChild ? Ph.star : Ph.heart,
+      tr('Memory book'),
+      m.isChild ? 'Firsts and photos' : 'Letters and photos',
+      '/f/memories/${m.id}',
+    );
 
     if (m.isChild) {
       final age = m.dob == null ? 0 : daysBetween(m.dob!, now);
@@ -52,21 +74,61 @@ class TrackPage extends StatelessWidget {
       final seen = milestones
           .where((x) => s.reached.contains('${m.id}/${x.id}'))
           .length;
-      follow.addAll([
-        row(
+      final food = age > 150 && age < 1100, diary = age < 400;
+      final foods = kept(KeepKind.food);
+      often.addAll([
+        big(
           Ph.chartLineUp,
-          'Growth chart',
-          kg == null
-              ? 'Weight, height and head size'
-              : '${kg.value} kg on ${When.date(kg.at)}',
+          tr('Growth'),
+          kg == null ? 'Weight and height' : '${kg.value} kg',
           '/f/growth/${m.id}',
         ),
-        row(
+        big(
           Ph.syringe,
           tr('Vaccines'),
           '${vac.where((i) => i.doneOn != null).length} of ${vac.length} given',
           '/f/vaccines/${m.id}',
         ),
+        big(
+          Ph.puzzlePiece,
+          tr('Milestones'),
+          seen == 0 ? 'Smiling, sitting, talking' : '$seen ticked',
+          '/f/milestones/${m.id}',
+        ),
+        if (diary)
+          big(
+            Ph.notebook,
+            tr('Baby diary'),
+            'Feeds, sleep, nappies',
+            '/f/diary/${m.id}',
+          )
+        else
+          big(
+            Ph.pill,
+            tr('Medicines'),
+            'What was given, and when',
+            '/f/medicines/${m.id}',
+          ),
+        book,
+        road,
+      ]);
+      rest.addAll([
+        if (food)
+          row(
+            Ph.bowlFood,
+            'First foods',
+            foods == 0
+                ? 'What was tried, and how it went'
+                : '$foods tried so far',
+            '/f/foods/${m.id}',
+          ),
+        if (diary)
+          row(
+            Ph.pill,
+            'Medicines given',
+            'So nobody gives the same dose twice',
+            '/f/medicines/${m.id}',
+          ),
         if (vac.any((i) => i.isOpen))
           row(
             Ph.wallet,
@@ -74,42 +136,6 @@ class TrackPage extends StatelessWidget {
             'Brands, and what to keep ready',
             '/f/prices?m=${m.id}',
           ),
-        row(
-          Ph.puzzlePiece,
-          'Milestones',
-          seen == 0 ? 'Smiling, sitting, talking' : '$seen ticked so far',
-          '/f/milestones/${m.id}',
-        ),
-        if (age > 150 && age < 1100)
-          row(
-            Ph.bowlFood,
-            'First foods',
-            kept(KeepKind.food) == 0
-                ? 'What was tried, and how it went'
-                : '${kept(KeepKind.food)} tried so far',
-            '/f/foods/${m.id}',
-          ),
-        row(
-          Ph.pill,
-          'Medicines given',
-          'So nobody gives the same dose twice',
-          '/f/medicines/${m.id}',
-        ),
-        if (age < 400)
-          row(
-            Ph.notebook,
-            'Feeds, sleep and nappies',
-            'One tap each',
-            '/f/diary/${m.id}',
-          ),
-        row(
-          Ph.path,
-          'Roadmap',
-          'Every visit, test and vaccine by date',
-          '/f/journey',
-        ),
-      ]);
-      keep.addAll([
         if (age > 90 && age < 2400)
           row(
             Ph.tooth,
@@ -122,108 +148,54 @@ class TrackPage extends StatelessWidget {
       final bp = last('bp'), kg = last('mumWeight');
       final w = m.isPregnant ? Pregnancy.weeksAt(m.edd!, now) : 0;
       final y = Cycle.of(s.measures, m, now);
-      if (cyclic(m, now)) {
-        hero = Tile(
-          onTap: () => to('/f/period'),
-          child: Row(
-            children: [
-              if (y.known && !y.stale)
-                CycleRing(
-                  y,
-                  size: 104,
-                  child: Text(
-                    '${y.today}',
-                    style: T.title.copyWith(color: c.ink),
-                  ),
-                )
-              else
-                const Glyph(Ph.drop, tone: ToneName.cycle, size: 64),
-              gap(16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Period tracker',
-                      style: T.head.copyWith(fontSize: 19, color: c.ink),
-                    ),
-                    gap(3),
-                    Text(
-                      y.known
-                          ? '${cycleLine(y, now)}. Doctors never see it.'
-                          : 'Next period, fertile days, and days with a lower chance of pregnancy. Doctors never see it.',
-                      style: T.small.copyWith(color: c.soft),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      final periods = cyclic(m, now);
+      often.addAll([
+        if (periods)
+          big(
+            Ph.calendarBlank,
+            tr('My periods'),
+            y.known && !y.stale
+                ? 'Day ${y.today}. ${cycleLine(y, now)}'
+                : 'Add your last one',
+            '/f/period',
           ),
-        );
-      }
-      follow.addAll([
-        if (m.isPregnant)
-          row(
-            Ph.path,
-            'Roadmap',
-            'Every visit, scan and test by date',
-            '/f/journey',
+        if (w >= 34)
+          big(
+            Ph.timer,
+            tr('Time my pains'),
+            'Know when to go in',
+            '/f/contractions',
           ),
         if (m.isPregnant)
-          row(
+          big(
             Ph.babyCarriage,
-            'Your baby, week by week',
-            'You are in week $w',
+            tr('My baby this week'),
+            'Week $w',
             '/f/week/${w.clamp(4, 42)}',
           ),
-        row(
+        big(
           Ph.heartbeat,
-          'Blood pressure and weight',
+          tr('Pressure and weight'),
           [
             if (bp != null) '${bp.value.round()}/${bp.value2!.round()}',
             if (kg != null) '${kg.value} kg',
           ].join(', ').ifEmpty('From home or the clinic'),
           '/f/health',
         ),
-        row(
+        big(
           Ph.personArmsSpread,
-          'Your body today',
-          m.isPregnant || !cyclic(m, now)
-              ? 'What you notice, and water'
-              : 'Cramps, sleep, tests and water',
+          tr('My body today'),
+          periods ? 'Cramps, sleep, water' : 'What you notice, water',
           '/f/body',
         ),
-        row(
-          Ph.smiley,
-          'Mood',
-          'Two questions. Doctors never see it',
-          '/f/mood',
-        ),
-        if (w >= 34)
-          row(
-            Ph.timer,
-            'Contractions',
-            'Know when to go in',
-            '/f/contractions',
-          ),
-        if (!m.isPregnant && !cyclic(m, now)) ...[
-          row(
-            Ph.path,
-            'Roadmap',
-            'Every check after birth, by date',
-            '/f/journey',
-          ),
-          row(
-            Ph.drop,
-            'Period tracker',
-            'For when your periods come back',
-            '/f/period',
-          ),
-        ],
+        big(Ph.smiley, tr('How I feel'), 'Only you see it', '/f/mood'),
+        if (m.isPregnant || kept(KeepKind.letter) > 0) book,
+        if (!periods && w < 34) road,
       ]);
       if (m.isPregnant) {
         final packed = keepsOf(s, KeepKind.bag).where((x) => x.done).length;
-        keep.addAll([
+        final names = keepsOf(s, KeepKind.name).length;
+        ready.addAll([
           row(
             Ph.suitcaseSimple,
             'Hospital bag',
@@ -236,39 +208,29 @@ class TrackPage extends StatelessWidget {
             'What matters to you, on one page',
             '/f/wishes',
           ),
-        ]);
-      }
-      if (m.isPregnant) {
-        keep.add(
           row(
             Ph.wallet,
             'Money for the birth',
             'What to keep ready, and government help',
             '/f/money',
           ),
-        );
-        baby.addAll([
           row(
             Ph.star,
             'Baby names',
-            keepsOf(s, KeepKind.name).isEmpty
+            names == 0
                 ? 'With meanings, and a shortlist'
-                : '${count(keepsOf(s, KeepKind.name).length, 'name')} you like',
+                : '${count(names, 'name')} you like',
             '/f/names',
           ),
         ]);
-      } else if (kept(KeepKind.letter) > 0) {
-        keep.add(
-          row(
-            Ph.heart,
-            'Memory book',
-            count(kept(KeepKind.letter), 'letter'),
-            '/f/memories/${m.id}',
-          ),
+      }
+      if (w >= 34) {
+        rest.add(
+          row(Ph.path, tr('Roadmap'), 'Every step, by date', '/f/journey'),
         );
       }
-      if (m.isPregnant || !cyclic(m, now)) {
-        keep.add(
+      if (!periods) {
+        rest.add(
           row(
             Ph.leaf,
             'Breathing and pelvic floor',
@@ -276,10 +238,44 @@ class TrackPage extends StatelessWidget {
             '/f/breathe',
           ),
         );
+        if (!m.isPregnant) {
+          rest.add(
+            row(
+              Ph.drop,
+              'Period tracker',
+              'For when your periods come back',
+              '/f/period',
+            ),
+          );
+        }
+      } else {
+        rest.add(
+          row(Ph.path, tr('Roadmap'), 'Your months ahead', '/f/journey'),
+        );
       }
     }
     final jobs = keepsOf(s, KeepKind.task).where((x) => !x.done).length;
     final asks = keepsOf(s, KeepKind.ask, m.id).where((x) => !x.done).length;
+    // What is inside, in its own words.
+    Widget group(IconData i, String title, List<Widget> list, [ToneName? t]) =>
+        list.length == 1
+        ? Tile(
+            pad: 0,
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: list.single,
+          )
+        : More(
+            title,
+            [
+              for (final (n, x) in list.whereType<Item>().indexed)
+                n == 0
+                    ? x.title
+                    : x.title[0].toLowerCase() + x.title.substring(1),
+            ].join(', '),
+            icon: i,
+            tone: t ?? tone,
+            child: Column(children: list),
+          );
     return Screen(
       back: false,
       width: 760,
@@ -289,55 +285,43 @@ class TrackPage extends StatelessWidget {
       top: const Align(alignment: Alignment.centerLeft, child: WhoRow()),
       children: [
         gap(12),
-        if (hero != null) ...[hero, gap(10)],
-        Rows(follow, indent: 78),
-        if (m.isChild || m.isPregnant) MemoryCard(m),
-        if (keep.isNotEmpty)
-          Section(
-            m.isPregnant ? 'Getting ready' : 'To look back on',
-            top: 18,
-            children: [Rows(keep, indent: 78)],
+        Choices(often),
+        gap(16),
+        if (ready.isNotEmpty)
+          group(Ph.suitcaseSimple, tr('Getting ready for the birth'), ready),
+        if (rest.isNotEmpty) group(Ph.listBullets, 'More for ${m.name}', rest),
+        group(Ph.usersThree, tr('For the whole family'), [
+          row(
+            Ph.bellRinging,
+            tr('Reminders'),
+            'Tablets, visits, vaccines and periods',
+            '/f/reminders',
+            ToneName.plain,
           ),
-        if (baby.isNotEmpty)
-          Section('For your baby', top: 18, children: [Rows(baby, indent: 78)]),
-        Section(
-          'For the whole family',
-          top: 18,
-          children: [
-            Rows([
-              Item(
-                lead: const Glyph(Ph.bellRinging),
-                title: tr('Reminders'),
-                sub: 'Tablets, visits, vaccines and periods',
-                go: true,
-                onTap: () => to('/f/reminders'),
-              ),
-              Item(
-                lead: const Glyph(Ph.question),
-                title: 'Questions for the doctor',
-                sub: asks == 0 ? 'Write them as they come' : '$asks waiting',
-                go: true,
-                onTap: () => to('/f/ask'),
-              ),
-              Item(
-                lead: const Glyph(Ph.usersThree),
-                title: 'Helping hands',
-                sub: jobs == 0
-                    ? 'For fathers, grandparents and friends'
-                    : count(jobs, 'job'),
-                go: true,
-                onTap: () => to('/f/helpers'),
-              ),
-              Item(
-                lead: const Glyph(Ph.compassTool),
-                title: 'Quick answers',
-                sub: 'Due date, vaccine dates, fertile days and more',
-                go: true,
-                onTap: () => to('/f/answers'),
-              ),
-            ], indent: 78),
-          ],
-        ),
+          row(
+            Ph.question,
+            'Questions for the doctor',
+            asks == 0 ? 'Write them as they come' : '$asks waiting',
+            '/f/ask',
+            ToneName.plain,
+          ),
+          row(
+            Ph.usersThree,
+            'Helping hands',
+            jobs == 0
+                ? 'For fathers, grandparents and friends'
+                : count(jobs, 'job'),
+            '/f/helpers',
+            ToneName.plain,
+          ),
+          row(
+            Ph.compassTool,
+            'Quick answers',
+            'Due date, vaccine dates, fertile days and more',
+            '/f/answers',
+            ToneName.plain,
+          ),
+        ], ToneName.plain),
       ],
     );
   }

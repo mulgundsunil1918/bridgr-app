@@ -74,6 +74,38 @@ class _DiaryPageState extends State<DiaryPage> {
         e != null && e.kind != DiaryKind.nappy && e.end == null;
 
     final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget line(DiaryEntry e) => Item(
+      lead: Icon(
+        switch (e.kind) {
+          DiaryKind.feed => Ph.drop,
+          DiaryKind.sleep => Ph.moon,
+          _ => Ph.baby,
+        },
+        size: 24,
+        color: c.tone(switch (e.kind) {
+          DiaryKind.feed => ToneName.child,
+          DiaryKind.sleep => ToneName.child,
+          _ => ToneName.child,
+        }).deep,
+      ),
+      title: switch (e.kind) {
+        DiaryKind.feed =>
+          'Feed${e.detail.isEmpty ? '' : ', ${e.detail.toLowerCase()}'}',
+        DiaryKind.sleep => 'Sleep',
+        _ => 'Nappy, ${e.detail.toLowerCase()}',
+      },
+      sub:
+          '${When.both(e.start, s.now)}${e.end != null && e.end != e.start ? ', ${long(e.end!.difference(e.start))}' : (running(e) ? ', now' : '')}',
+      trail: IconAct(Ph.trash, 'Remove', () {
+        s.change(() => s.diary.remove(e));
+        say(
+          context,
+          'Removed',
+          undo: 'Undo',
+          onUndo: () => s.change(() => s.diary.add(e)),
+        );
+      }),
+    );
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
@@ -166,41 +198,19 @@ class _DiaryPageState extends State<DiaryPage> {
             if (all.isEmpty)
               const Blank('Nothing yet', 'Tap a button above to begin.')
             else
-              Rows([
-                for (final e in all.take(20))
-                  Item(
-                    lead: Icon(
-                      switch (e.kind) {
-                        DiaryKind.feed => Ph.drop,
-                        DiaryKind.sleep => Ph.moon,
-                        _ => Ph.baby,
-                      },
-                      size: 24,
-                      color: c.tone(switch (e.kind) {
-                        DiaryKind.feed => ToneName.child,
-                        DiaryKind.sleep => ToneName.child,
-                        _ => ToneName.child,
-                      }).deep,
-                    ),
-                    title: switch (e.kind) {
-                      DiaryKind.feed =>
-                        'Feed${e.detail.isEmpty ? '' : ', ${e.detail.toLowerCase()}'}',
-                      DiaryKind.sleep => 'Sleep',
-                      _ => 'Nappy, ${e.detail.toLowerCase()}',
-                    },
-                    sub:
-                        '${When.both(e.start, s.now)}${e.end != null && e.end != e.start ? ', ${long(e.end!.difference(e.start))}' : (running(e) ? ', now' : '')}',
-                    trail: IconAct(Ph.trash, 'Remove', () {
-                      s.change(() => s.diary.remove(e));
-                      say(
-                        context,
-                        'Removed',
-                        undo: 'Undo',
-                        onUndo: () => s.change(() => s.diary.add(e)),
-                      );
-                    }),
-                  ),
-              ], indent: 58),
+              Rows([for (final e in all.take(4)) line(e)], indent: 58),
+            if (all.length > 4) ...[
+              gap(8),
+              More(
+                'Earlier',
+                'The last ${all.length > 30 ? 30 : all.length} entries',
+                icon: Ph.clock,
+                tone: ToneName.child,
+                child: Column(
+                  children: [for (final e in all.take(30).skip(4)) line(e)],
+                ),
+              ),
+            ],
           ],
         ),
         LearnMore(

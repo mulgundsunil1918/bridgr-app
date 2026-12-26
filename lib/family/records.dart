@@ -42,29 +42,20 @@ class _RecordsPageState extends State<RecordsPage> {
         gap(14),
         Pad(child: Btn('Add a record', () => _add(context, m), icon: Ph.plus)),
         gap(12),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.identificationCard),
-            title: 'One-page summary',
-            sub: 'Show, print or copy it for any doctor',
-            go: true,
-            onTap: () => context.push('/f/summary/${m.id}'),
+        Choices([
+          Choice(
+            Ph.identificationCard,
+            tr('One-page summary'),
+            () => context.push('/f/summary/${m.id}'),
+            sub: 'Show it to any doctor',
           ),
-          Item(
-            lead: const Glyph(Ph.question),
-            title: 'Questions for the doctor',
-            sub: 'Write them as they come',
-            go: true,
-            onTap: () => context.push('/f/ask'),
-          ),
-          Item(
-            lead: const Glyph(Ph.shareNetwork, tone: ToneName.plain),
-            title: 'Who can see records',
+          Choice(
+            Ph.shareNetwork,
+            tr('Who can see'),
+            () => context.push('/f/sharing'),
             sub: _seen(s),
-            go: true,
-            onTap: () => context.push('/f/sharing'),
           ),
-        ], indent: 78),
+        ]),
         gap(18),
         if (all.isNotEmpty)
           PickRow([

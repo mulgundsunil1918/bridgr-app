@@ -340,8 +340,9 @@ class RoadCard extends StatelessWidget {
     final stops = _stopsOf(context, m);
     void open() => context.push('/f/journey');
     final here = stops.isEmpty ? 0 : _hereOf(stops);
-    final a = math.max(0, math.min(here - 1, stops.length - 4));
-    final show = stops.skip(a).take(4).toList();
+    // Where you are and what comes after. The whole road is one tap away.
+    final a = math.max(0, math.min(here, stops.length - 2));
+    final show = stops.skip(a).take(2).toList();
     final done = stops.where((x) => x.state == PlanState.done).length;
     final t = c.tone(tone);
     return Padding(
@@ -390,8 +391,22 @@ class RoadCard extends StatelessWidget {
                           const Doodle(Dood.kite, size: 44, turn: .12),
                         ],
                       ),
+                      if (stops.isNotEmpty && !cyclic(m, s.now)) ...[
+                        gap(12),
+                        ExcludeSemantics(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: LinearProgressIndicator(
+                              value: done / stops.length,
+                              minHeight: 9,
+                              color: c.ink,
+                              backgroundColor: c.ink.withValues(alpha: .28),
+                            ),
+                          ),
+                        ),
+                      ],
                       if (stops.isNotEmpty) ...[
-                        gap(16),
+                        gap(12),
                         for (final (i, x) in show.indexed)
                           _Milestone(
                             x,
@@ -401,7 +416,7 @@ class RoadCard extends StatelessWidget {
                             tone: tone,
                           ),
                       ],
-                      gap(14),
+                      gap(10),
                       Material(
                         color: c.surface,
                         shape: const StadiumBorder(),

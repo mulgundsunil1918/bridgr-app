@@ -5,6 +5,8 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
+import '../domain/cycle.dart';
+import '../domain/find.dart';
 import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/myths.dart';
@@ -92,41 +94,6 @@ class Credit extends StatelessWidget {
 }
 
 // ---- Pieces -----------------------------------------------------------------
-
-/// A lesson as a picture card.
-class LessonCard extends StatelessWidget {
-  const LessonCard(this.l, {super.key});
-  final Lesson l;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Tile(
-      margin: EdgeInsets.zero,
-      pad: 0,
-      onTap: () => context.push('/f/learn/${l.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PhotoArt(l.id, height: 132, stage: l.stage),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.title, style: T.strong.copyWith(color: c.ink)),
-                gap(3),
-                Text(
-                  '${l.minutes} min read',
-                  style: T.small.copyWith(color: c.soft),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class LessonRow extends StatelessWidget {
   const LessonRow(this.l, {super.key});
@@ -272,26 +239,24 @@ class _LearnPageState extends State<LearnPage> {
   Widget build(BuildContext context) {
     final s = context.store, m = s.member, c = context.c;
     final t = q.text.toLowerCase().trim();
-    final hit = t.isEmpty
-        ? const <Lesson>[]
-        : lessons
-              .where(
-                (a) => '${a.title} ${a.points} ${a.when}'
-                    .toLowerCase()
-                    .contains(t),
-              )
-              .toList();
-    final shots = t.isEmpty
-        ? const <VaccineInfo>[]
-        : vaccineInfo
-              .where(
-                (v) =>
-                    '${v.name} ${v.brands.map((b) => b.name).join(' ')} vaccine'
-                        .toLowerCase()
-                        .contains(t),
-              )
-              .toList();
+    final hit = found(
+      t,
+      lessons,
+      (l) => l.title,
+      (l) => '${l.points} ${l.when}',
+    );
+    final shots = found(
+      t,
+      vaccineInfo,
+      (v) => '${v.name} vaccine',
+      (v) => v.brands.map((b) => b.name).join(' '),
+    );
     final now = lessonsFor(s, m), odd = mythsFor(s, m);
+    final near = _near(s, m);
+    final far = [
+      for (final k in [...topics.keys, 'vaccine'])
+        if (!near.contains(k)) k,
+    ];
     return Screen(
       back: false,
       width: 760,
@@ -329,7 +294,7 @@ class _LearnPageState extends State<LearnPage> {
               'For ${m.name}, now',
               top: 18,
               children: [
-                Deck([for (final l in now.take(4)) LessonCard(l)], width: 250),
+                Rows([for (final l in now.take(3)) LessonRow(l)], indent: 92),
               ],
             ),
           if (odd.isNotEmpty)
@@ -349,31 +314,16 @@ class _LearnPageState extends State<LearnPage> {
             'All lessons',
             top: 14,
             children: [
-              Rows([
-                Item(
-                  lead: const Glyph(Ph.syringe, tone: ToneName.child),
-                  title: 'About each vaccine',
-                  sub: 'Why, side effects, how it is given, cost',
-                  trail: Text(
-                    '${vaccineInfo.length}',
-                    style: T.label.copyWith(color: c.faint),
-                  ),
-                  go: true,
-                  onTap: () => context.push('/f/vaccine'),
+              Rows([for (final k in near) _topic(context, k)], indent: 78),
+              gap(8),
+              More(
+                tr('More topics'),
+                [for (final k in far) _named(k)].join(', '),
+                icon: Ph.bookOpen,
+                child: Column(
+                  children: [for (final k in far) _topic(context, k)],
                 ),
-                for (final e in topics.entries)
-                  Item(
-                    lead: Glyph(e.value.$3, tone: stageHue(e.key)),
-                    title: tr(e.value.$1),
-                    sub: e.value.$2,
-                    trail: Text(
-                      '${lessons.where((l) => l.stage == e.key).length}',
-                      style: T.label.copyWith(color: c.faint),
-                    ),
-                    go: true,
-                    onTap: () => context.push('/f/topic/${e.key}'),
-                  ),
-              ], indent: 78),
+              ),
             ],
           ),
           Pad(
@@ -397,6 +347,42 @@ class _LearnPageState extends State<LearnPage> {
       ],
     );
   }
+
+  /// The topics that fit this person come first. The others open below.
+  static List<String> _near(Store s, Member m) {
+    if (m.isPregnant) return ['pregnancy', 'birth', 'newborn'];
+    if (!m.isChild) {
+      return cyclic(m, s.now) ? ['women', 'pregnancy'] : ['birth', 'newborn'];
+    }
+    final days = m.dob == null ? 0 : daysBetween(m.dob!, s.now);
+    return [
+      if (days < 180) 'newborn',
+      'childhood',
+      'vaccine',
+      if (days > 8 * 365) 'development',
+    ];
+  }
+
+  static String _named(String k) =>
+      k == 'vaccine' ? 'Vaccines' : tr(topics[k]!.$1);
+
+  Widget _topic(BuildContext context, String k) {
+    final t = topics[k];
+    final n = t == null
+        ? vaccineInfo.length
+        : lessons.where((l) => l.stage == k).length;
+    return Item(
+      lead: Glyph(
+        t?.$3 ?? Ph.syringe,
+        tone: t == null ? ToneName.child : stageHue(k),
+      ),
+      title: t == null ? 'About each vaccine' : tr(t.$1),
+      sub: t?.$2 ?? 'Why, side effects, how it is given, cost',
+      trail: Text('$n', style: T.label.copyWith(color: context.c.faint)),
+      go: true,
+      onTap: () => context.push(t == null ? '/f/vaccine' : '/f/topic/$k'),
+    );
+  }
 }
 
 /// How the longer topics are sorted, so nobody faces one long list.
@@ -404,12 +390,34 @@ const groups = <String, List<(String, List<String>)>>{
   'women': [
     (
       'Periods',
-      ['normal-period', 'pads', 'irregular', 'heavy', 'cramps', 'pms'],
+      [
+        'normal-period',
+        'pads',
+        'late-period',
+        'irregular',
+        'heavy',
+        'spotting',
+        'cramps',
+        'pms',
+      ],
     ),
-    ('Itching, discharge, infections', ['discharge', 'thrush', 'uti', 'sti']),
+    (
+      'Itching, discharge, infections',
+      ['discharge', 'thrush', 'fishy-smell', 'uti', 'sti', 'pelvic-infection'],
+    ),
     (
       'Planning and protection',
-      ['protection', 'emergency-pill', 'planning', 'infertility', 'after-loss'],
+      [
+        'protection',
+        'copper-t',
+        'emergency-pill',
+        'family-complete',
+        'abortion',
+        'planning',
+        'thalassaemia',
+        'infertility',
+        'after-loss',
+      ],
     ),
     (
       'Womb, breasts and check-ups',
@@ -418,9 +426,21 @@ const groups = <String, List<(String, List<String>)>>{
         'breast-know',
         'cervix-test',
         'fibroids',
+        'ovary-cyst',
         'endometriosis',
+        'prolapse',
+        'painful-sex',
+      ],
+    ),
+    (
+      'Your whole health',
+      [
         'low-blood',
+        'thyroid',
+        'facial-hair',
+        'bones',
         'menopause',
+        'safe-home',
       ],
     ),
   ],
@@ -428,13 +448,17 @@ const groups = <String, List<(String, List<String>)>>{
     (
       'Visits, tests and help',
       [
+        'just-found',
         'visits',
         'schemes',
+        'work-leave',
         'scans',
         'mother-vaccines',
         'sugar',
         'pressure',
         'blood-group',
+        'illness-before',
+        'hepb-mother',
       ],
     ),
     (
@@ -444,6 +468,7 @@ const groups = <String, List<(String, List<String>)>>{
         'iron',
         'exercise',
         'sleep-side',
+        'mood-preg',
         'travel-preg',
         'sex-preg',
         'medicines',
@@ -466,22 +491,49 @@ const groups = <String, List<(String, List<String>)>>{
         'itching-preg',
       ],
     ),
-    ('The baby inside', ['movements', 'twins-preg', 'low-placenta', 'breech']),
     (
-      'Getting ready and labour',
-      ['warning', 'ready', 'labour', 'waters', 'pain-relief', 'overdue'],
+      'The baby inside',
+      [
+        'movements',
+        'early-bleeding',
+        'small-baby',
+        'twins-preg',
+        'low-placenta',
+        'breech',
+      ],
+    ),
+    (
+      'Getting ready',
+      ['warning', 'ready', 'prepare-body', 'waters', 'early-labour', 'overdue'],
+    ),
+    (
+      'Labour and birth',
+      ['labour', 'birth-room', 'pain-relief', 'assisted', 'csection', 'vbac'],
     ),
   ],
   'birth': [
     (
       'Healing',
-      ['recovery', 'caesarean', 'stitches', 'bleeding-after', 'pelvic-floor'],
+      [
+        'recovery',
+        'caesarean',
+        'stitches',
+        'bleeding-after',
+        'pelvic-floor',
+        'tummy-gap',
+        'moving-again',
+        'hair-fall',
+        'six-weeks',
+      ],
     ),
     (
       'Breasts and feeding',
-      ['breasts', 'sore-nipples', 'mastitis', 'back-to-work'],
+      ['breasts', 'sore-nipples', 'mastitis', 'back-to-work', 'stopping-feeds'],
     ),
-    ('Mood and closeness', ['mood', 'sex-after', 'after-protection']),
+    (
+      'Mood, sleep and closeness',
+      ['mood', 'broken-nights', 'partner', 'sex-after', 'after-protection'],
+    ),
   ],
   'newborn': [
     (
@@ -500,85 +552,143 @@ const groups = <String, List<(String, List<String>)>>{
     (
       'Daily care',
       [
+        'first-days-home',
         'nappies',
+        'stool-colours',
         'bath',
         'cord',
         'warmth',
         'massage',
-        'safe-sleep',
-        'tummy-time',
-        'flat-head',
+        'boys-care',
       ],
     ),
     (
-      'Crying, skin and eyes',
+      'Sleep and position',
+      ['safe-sleep', 'night-day', 'tummy-time', 'flat-head', 'healthy-hips'],
+    ),
+    (
+      'Crying, skin, nose and eyes',
       [
         'newborn-normal',
         'crying',
         'colic',
         'newborn-skin',
         'cradle-cap',
+        'blocked-nose',
         'watery-eye',
         'navel-hernia',
       ],
     ),
     (
       'Tests and warning signs',
-      ['sick-newborn', 'first-tests', 'hearing', 'jaundice', 'early-baby'],
+      [
+        'sick-newborn',
+        'first-tests',
+        'hearing',
+        'jaundice',
+        'baby-heart',
+        'early-baby',
+      ],
     ),
   ],
   'childhood': [
     (
       'First aid',
       [
+        'not-breathing',
         'choking',
         'fits',
+        'allergy-food',
         'burns',
         'head-bump',
-        'poison',
+        'broken-bone',
+        'cuts',
         'nosebleed',
+        'poison',
+        'snake-bite',
         'dog-bite',
       ],
     ),
     (
-      'Common illnesses',
+      'Fever, cough and breathing',
       [
         'fever',
         'cough',
-        'loose-stools',
-        'constipation-child',
-        'ear-pain',
-        'urine-child',
-        'mosquito',
-        'chickenpox',
-        'hand-foot-mouth',
-        'worms',
+        'count-breaths',
+        'bronchiolitis',
+        'croup',
         'asthma',
-        'after-vaccine',
+        'sore-throat',
+        'ear-pain',
+        'allergic-nose',
+        'tb-child',
+        'antibiotics',
       ],
     ),
     (
-      'Skin, hair, teeth and eyes',
-      ['eczema', 'scabies', 'lice', 'teeth', 'tooth-care', 'eyesight'],
+      'Tummy and urine',
+      [
+        'loose-stools',
+        'vomiting',
+        'tummy-ache',
+        'constipation-child',
+        'worms',
+        'typhoid',
+        'yellow-eyes',
+        'urine-child',
+      ],
     ),
-    ('Food', ['solids', 'how-much', 'iron-child', 'fussy', 'junk-food']),
+    (
+      'Rashes and other illness',
+      [
+        'fever-rash',
+        'chickenpox',
+        'hand-foot-mouth',
+        'mosquito',
+        'after-vaccine',
+        'growing-pains',
+      ],
+    ),
+    (
+      'Skin and hair',
+      ['eczema', 'prickly-heat', 'ringworm', 'crusty-sores', 'scabies', 'lice'],
+    ),
+    ('Teeth, eyes and ears', ['teeth', 'eyesight', 'red-eyes', 'glue-ear']),
+    (
+      'Food and growing',
+      [
+        'solids',
+        'how-much',
+        'after-first',
+        'iron-child',
+        'fussy',
+        'junk-food',
+        'short-child',
+      ],
+    ),
     (
       'Playing, talking, behaviour',
       [
         'play-baby',
+        'active-play',
         'talking',
+        'stammer',
         'autism',
         'screens',
         'child-sleep',
         'tantrums',
         'potty',
         'bedwetting',
+        'restless',
+        'learning-hard',
       ],
     ),
     (
       'Staying safe',
       [
         'home-safe',
+        'road-safe',
+        'online-safe',
         'water-safety',
         'safe-touch',
         'heat-child',
@@ -588,8 +698,22 @@ const groups = <String, List<(String, List<String>)>>{
     ),
   ],
   'development': [
-    ('Body', ['puberty', 'first-period', 'acne', 'hpv', 'teen-food']),
-    ('Mind and school', ['teen', 'teen-mind', 'exams', 'bullying', 'drugs']),
+    (
+      'Body',
+      [
+        'puberty',
+        'first-period',
+        'acne',
+        'teen-vaccines',
+        'hpv',
+        'teen-food',
+        'gym',
+      ],
+    ),
+    (
+      'Mind and school',
+      ['teen', 'teen-mind', 'eating-disorder', 'exams', 'bullying', 'drugs'],
+    ),
   ],
 };
 

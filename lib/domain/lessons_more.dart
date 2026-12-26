@@ -1472,12 +1472,12 @@ const moreLessons = <Lesson>[
         'When the baby takes a big mouthful of breast, the pain eases. Ask someone to watch a feed.',
       ),
       (
-        'Look after a feed',
-        'A flat or pinched nipple means the latch was shallow.',
+        'Check after a feed',
+        'A flat or pinched nipple means the hold was shallow.',
       ),
       (
-        'Keep feeding',
-        'Start on the less sore side. Wear a soft cotton bra and change damp pads.',
+        'Help it heal',
+        'Rub in a drop of your own milk and let it dry. Start on the less sore side.',
       ),
     ],
     'Get help if it hurts at every feed, bleeds, or there is a hot, painful area in the breast.',
@@ -1620,20 +1620,17 @@ const moreLessons = <Lesson>[
     [
       (
         'What it looks like',
-        'A healthy baby cries for hours, often in the evening, with knees up and fists tight. It stops by 3 to 4 months.',
+        'A healthy baby cries for hours, often in the evening, with knees up and fists tight.',
       ),
       (
         'What may help',
-        'Holding, gentle rocking, a warm bath, soft steady sound, and burping after feeds.',
+        'A warm bath, soft steady sound, gentle rocking, and burping after feeds.',
       ),
       (
         'Skip the drops',
-        'Gripe water, colic drops and herbal mixes have no good evidence.',
+        'Gripe water, ghutti and colic drops have no good evidence, and can carry germs or sugar.',
       ),
-      (
-        'Take turns',
-        'If you feel at the end of your patience, lay the baby on their back somewhere safe and step away for a few minutes.',
-      ),
+      ('It ends', 'By 3 to 4 months. Take turns until then.'),
     ],
     'Go now if the cry is weak, high-pitched or not like your baby’s own, or with fever, vomiting or poor feeding.',
     ['colic'],
@@ -2124,7 +2121,7 @@ const moreLessons = <Lesson>[
       ),
       (
         'Vaccine the same day',
-        'It is free in government hospitals. Bleeding bites also need a second injection around the wound.',
+        'Government hospitals give it. Bleeding bites also need a second injection around the wound.',
       ),
       (
         'Finish every dose',
@@ -2205,28 +2202,6 @@ const moreLessons = <Lesson>[
     ['iapWet'],
     'paediatrician',
     from: 1825,
-    to: 4380,
-  ),
-  Lesson(
-    'tooth-care',
-    'Brushing from the first tooth',
-    'childhood',
-    2,
-    [
-      (
-        'Start with the first tooth',
-        'Twice a day, with a smear of fluoride toothpaste the size of a grain of rice. A pea-sized amount from 3 years.',
-      ),
-      ('Help until about 7', 'Small hands miss the back teeth.'),
-      (
-        'Last thing at night',
-        'After brushing, only water. No milk or juice in bed.',
-      ),
-    ],
-    'See a dentist by the first birthday, then every 6 months. Go soon for brown or white spots, pain or swelling.',
-    ['iapTeeth', 'nhsTeeth'],
-    'paediatrician',
-    from: 150,
     to: 4380,
   ),
   Lesson(

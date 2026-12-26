@@ -81,6 +81,7 @@ List<Stop> tour() {
       '/f/orders',
       '/f/help',
       '/f/learn',
+      '/f/search',
       '/f/myths',
       '/f/answers',
       '/f/ask',

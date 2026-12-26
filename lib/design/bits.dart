@@ -127,6 +127,110 @@ class Cell extends StatelessWidget {
   }
 }
 
+/// One big button: a picture, a word or two, and how things stand.
+class Choice {
+  const Choice(
+    this.icon,
+    this.label,
+    this.onTap, {
+    this.sub,
+    this.tone = ToneName.plain,
+    this.badge = 0,
+  });
+  final IconData icon;
+  final String label;
+  final String? sub;
+  final ToneName tone;
+  final VoidCallback onTap;
+  final int badge;
+}
+
+/// Big buttons of one size, two beside each other on a phone.
+class Choices extends StatelessWidget {
+  const Choices(this.list, {super.key});
+  final List<Choice> list;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: LayoutBuilder(
+      builder: (_, box) {
+        final k = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final fit = (box.maxWidth / (152 * math.max(1, k * .85))).floor();
+        // Never one button alone on the last line of a wide screen.
+        final n = fit >= 4 && list.length % 4 != 1 ? 4 : fit.clamp(1, 3);
+        return Column(
+          children: [
+            for (var i = 0; i < list.length; i += n) ...[
+              if (i > 0) gap(8),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = i; j < math.min(i + n, list.length); j++) ...[
+                      if (j > i) gap(8),
+                      Expanded(child: _Choice(list[j])),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice(this.x);
+  final Choice x;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Tile(
+      margin: EdgeInsets.zero,
+      pad: 13,
+      color: x.tone == ToneName.alert ? c.tone(x.tone).bold : null,
+      onTap: x.onTap,
+      child: Row(
+        children: [
+          Badge(
+            isLabelVisible: x.badge > 0,
+            backgroundColor: c.danger,
+            textColor: c.ground,
+            label: Text('${x.badge}', textScaler: TextScaler.noScaling),
+            child: Glyph(x.icon, tone: x.tone, size: 42),
+          ),
+          gap(11),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  x.label,
+                  style: T.strong.copyWith(height: 1.15, color: c.ink),
+                ),
+                if (x.sub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      x.sub!,
+                      style: T.small.copyWith(
+                        height: 1.2,
+                        color: x.tone == ToneName.alert ? c.ink : c.soft,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Cards side by side, to be swiped. All are as tall as the tallest.
 class Deck extends StatelessWidget {
   const Deck(this.children, {super.key, this.width = 284});

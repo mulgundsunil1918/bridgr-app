@@ -151,6 +151,7 @@ void main() {
     ('bookings', '/f/bookings', kavya),
     ('settings', '/f/settings', kavya),
     ('learn', '/f/learn', kavya),
+    ('search', '/f/search', kid),
     ('ptoday', '/p/today', doc),
     ('pcal', '/p/calendar', doc),
     ('ppat', '/p/patients', doc),

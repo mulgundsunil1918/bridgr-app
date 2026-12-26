@@ -146,7 +146,7 @@ class MemoryCard extends StatelessWidget {
             if (list.isEmpty)
               frame(
                 Container(
-                  height: 120,
+                  height: 92,
                   color: c.tone(tone).bold,
                   alignment: Alignment.center,
                   child: Row(
@@ -163,7 +163,7 @@ class MemoryCard extends StatelessWidget {
               )
             else
               SizedBox(
-                height: 176,
+                height: 132,
                 child: Row(
                   children: [
                     Expanded(
@@ -172,7 +172,21 @@ class MemoryCard extends StatelessWidget {
                         Stack(
                           fit: StackFit.expand,
                           children: [
-                            MemoryFace(list.first, tone: tone, size: 84),
+                            // A drawing stays clear of the words under it.
+                            if (list.first.image == null)
+                              ColoredBox(
+                                color: c.tone(tone).bold,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 52),
+                                  child: MemoryFace(
+                                    list.first,
+                                    tone: tone,
+                                    size: 60,
+                                  ),
+                                ),
+                              )
+                            else
+                              MemoryFace(list.first, tone: tone),
                             Positioned(
                               left: 0,
                               right: 0,
@@ -233,25 +247,16 @@ class MemoryCard extends StatelessWidget {
                 ),
               ),
             gap(14),
-            Row(
-              children: [
-                Expanded(
-                  child: Btn(
-                    m.isChild ? 'Add a memory' : 'Write to baby',
-                    () => addMoment(
-                      context,
-                      m,
-                      kind: m.isChild ? KeepKind.moment : KeepKind.letter,
-                    ),
-                    icon: Ph.plus,
-                    small: true,
-                  ),
-                ),
-                gap(10),
-                Expanded(
-                  child: Btn('Open the book', open, small: true, second: true),
-                ),
-              ],
+            Btn(
+              m.isChild ? 'Add a memory' : 'Write to baby',
+              () => addMoment(
+                context,
+                m,
+                kind: m.isChild ? KeepKind.moment : KeepKind.letter,
+              ),
+              icon: Ph.plus,
+              small: true,
+              second: true,
             ),
           ],
         ),

@@ -634,15 +634,6 @@ const photos = <String, Photo>{
         'https://commons.wikimedia.org/wiki/File:Mysore_Special_Fruit_Salad_With_Ice_Cream.jpg',
     alt: 'A bowl of cut fruit',
   ),
-  'tooth-care': Photo(
-    title: 'All the toothpaste you actually need (412580888)',
-    by: 'Kenneth Lu from San Francisco, CA',
-    licence: 'CC BY 2.0',
-    link: 'https://creativecommons.org/licenses/by/2.0',
-    page:
-        'https://commons.wikimedia.org/wiki/File:All_the_toothpaste_you_actually_need_(412580888).jpg',
-    alt: 'A toothbrush with a little toothpaste',
-  ),
   'mosquito': Photo(
     title: 'A father displaying how he hung up his mosquito net. (15548373065)',
     by: 'USAID Indonesia',

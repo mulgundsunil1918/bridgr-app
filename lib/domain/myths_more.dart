@@ -500,7 +500,7 @@ const moreMyths = <Myth>[
     false,
     'They hurt, spoil eating and sleep, and hold the place for the adult teeth.',
     ['iapTeeth', 'nhsTeeth'],
-    lesson: 'tooth-care',
+    lesson: 'teeth',
     from: 150,
     to: 2920,
   ),

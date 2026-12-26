@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../app/place.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
-import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
@@ -15,32 +14,45 @@ import 'shared.dart';
 class CarePage extends StatelessWidget {
   const CarePage({super.key});
 
+  static const _tests = ['lab', 'scan', 'vaccine', 'hearing'];
+  static const _help = [
+    'nurse',
+    'lactation',
+    'nutrition',
+    'physio',
+    'development',
+    'counsellor',
+    'neonatologist',
+    'specialist',
+    'clinic',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final m = s.member;
-    final booked = {
-      for (final b in s.bookings)
-        if (b.memberId == m.id && b.status.isOpen) b.planItem,
-    };
     final open = s.bookings
         .where((b) => b.familyId == s.familyId && b.status.isOpen)
         .length;
-    final due = CarePlan.due(
-      s.planFor(m),
-      s.now,
-    ).where((i) => i.need != null && !booked.contains(i.id)).firstOrNull;
     final team = {
       for (final b in s.bookings)
         if (b.familyId == s.familyId && b.status == BookingStatus.completed)
           b.providerId,
       ...s.family.saved,
     }.map(s.provider).nonNulls.where((p) => p.isLive).toList();
-    final soon = s
-        .search(city: s.family.city, state: s.family.state)
-        .where((p) => p.kind == ProviderKind.person && s.nextSlot(p) != null)
-        .take(8)
-        .toList();
+    void to(String x) => context.push(x);
+    Widget rows(List<String> ids) => Column(
+      children: [
+        for (final id in ids)
+          if (needOf(id) case final n)
+            Item(
+              lead: Glyph(n.icon, tone: n.tone),
+              title: n.say,
+              sub: n.plain,
+              go: true,
+              onTap: () => to('/f/find?need=$id'),
+            ),
+      ],
+    );
     return Screen(
       back: false,
       width: 960,
@@ -57,7 +69,7 @@ class CarePage extends StatelessWidget {
               shape: const StadiumBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => context.push('/f/find'),
+                onTap: () => to('/f/find'),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
@@ -116,140 +128,60 @@ class CarePage extends StatelessWidget {
             },
           ),
         ),
-        if (due != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Tile(
-              onTap: () => openPlanItem(context, m, due),
-              pad: 14,
-              child: Row(
-                children: [
-                  Glyph(planIcon(due.kind), tone: stageTone(due.stage)),
-                  gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(due.title, style: T.strong.copyWith(color: c.ink)),
-                        Text(
-                          'Due for ${m.name}',
-                          style: T.small.copyWith(color: c.soft),
-                        ),
-                      ],
-                    ),
-                  ),
-                  gap(8),
-                  Btn(
-                    tr('Book'),
-                    () =>
-                        context.push('/f/find?need=${due.need}&plan=${due.id}'),
-                    small: true,
-                  ),
-                ],
-              ),
-            ),
-          ),
         gap(10),
+        Choices([
+          Choice(
+            Ph.calendarCheck,
+            tr('My bookings'),
+            () => to('/f/bookings'),
+            sub: open == 0 ? 'Nothing booked' : '$open coming up',
+          ),
+          Choice(
+            Ph.chatCircle,
+            tr('Messages'),
+            () => to('/f/messages'),
+            sub: s.unread == 0 ? 'Talk to your doctor' : '${s.unread} new',
+          ),
+        ]),
+        gap(16),
         Tile(
-          onTap: () => context.push('/f/find?need=childcare'),
-          child: Row(
-            children: [
-              const Glyph(Ph.smiley, tone: ToneName.child, size: 44),
-              gap(12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Book a nanny or manny',
-                      style: T.strong.copyWith(color: c.ink),
-                    ),
-                    Text(
-                      'Identity, police and training papers checked',
-                      style: T.small.copyWith(color: c.soft),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Ph.caretRight, size: 18, color: c.faint),
-            ],
+          pad: 0,
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Item(
+            lead: const Glyph(Ph.smiley, tone: ToneName.child, size: 42),
+            title: 'Nanny or manny',
+            sub: 'Identity, police and training papers checked',
+            go: true,
+            onTap: () => to('/f/find?need=childcare'),
           ),
         ),
-        gap(12),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.calendarCheck, tone: ToneName.care),
-            title: tr('Bookings'),
-            sub: open == 0
-                ? 'Nothing booked'
-                : count(open, 'visit coming up', 'visits coming up'),
-            go: true,
-            onTap: () => context.push('/f/bookings'),
-          ),
-          Item(
-            lead: const Glyph(Ph.chatCircle, tone: ToneName.care),
-            title: tr('Messages'),
-            sub: s.unread == 0 ? 'Talk to your care team' : '${s.unread} new',
-            go: true,
-            onTap: () => context.push('/f/messages'),
-          ),
-          Item(
-            lead: const Glyph(Ph.bag, tone: ToneName.plain),
+        More(
+          tr('Tests, scans and vaccines'),
+          'Blood tests, scans, vaccines, hearing',
+          icon: Ph.testTube,
+          child: rows(_tests),
+        ),
+        More(
+          tr('Other help'),
+          'Nurse at home, feeding, diet, therapy, specialists',
+          icon: Ph.heart,
+          child: rows(_help),
+        ),
+        Tile(
+          pad: 0,
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Item(
+            lead: const Glyph(Ph.bag, size: 42),
             title: tr('Shop'),
             sub: 'Only what each stage needs',
             go: true,
-            onTap: () => context.push('/f/shop'),
+            onTap: () => to('/f/shop'),
           ),
-        ], indent: 78),
-        Section(
-          'Help, tests and more',
-          top: 20,
-          children: [
-            Tile(
-              pad: 10,
-              child: LayoutBuilder(
-                builder: (_, box) {
-                  final k = MediaQuery.textScalerOf(context).scale(16) / 16;
-                  final n = (box.maxWidth / (78 * k)).floor().clamp(2, 6);
-                  final w = box.maxWidth / n;
-                  return Wrap(
-                    runSpacing: 6,
-                    children: [
-                      for (final x in needs)
-                        if (!const {
-                          'obgyn',
-                          'paediatrician',
-                          'shop',
-                          'nanny',
-                          'manny',
-                        }.contains(x.id))
-                          Bubble(
-                            x.say,
-                            x.icon,
-                            x.tone,
-                            () => context.push('/f/find?need=${x.id}'),
-                            size: 56,
-                            width: w,
-                          ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
         ),
-        if (soon.isNotEmpty)
-          Section(
-            'Free soonest',
-            top: 20,
-            children: [
-              Deck([for (final p in soon) _Soon(p)], width: 158),
-            ],
-          ),
         if (team.isNotEmpty)
           Section(
-            'Your care team',
-            top: 20,
+            'See again',
+            top: 10,
             children: [
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -262,7 +194,7 @@ class CarePage extends StatelessWidget {
                         button: true,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
-                          onTap: () => context.push('/f/provider/${p.id}'),
+                          onTap: () => to('/f/provider/${p.id}'),
                           child: SizedBox(
                             width: 104,
                             child: Padding(
@@ -370,32 +302,6 @@ class _Doctor extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Soon extends StatelessWidget {
-  const _Soon(this.p);
-  final Provider p;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    return Tile(
-      margin: EdgeInsets.zero,
-      pad: 12,
-      onTap: () => context.push('/f/provider/${p.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(child: ProviderFace(p, size: 96)),
-          gap(10),
-          Text(p.name, style: T.strong.copyWith(fontSize: 13.5, color: c.ink)),
-          Text(roleOf(p), style: T.small.copyWith(fontSize: 12, color: c.soft)),
-          const Spacer(),
-          gap(8),
-          Tag(When.both(s.nextSlot(p)!, s.now), tone: ToneName.care),
-        ],
       ),
     );
   }

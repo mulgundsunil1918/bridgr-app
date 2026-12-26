@@ -32,6 +32,37 @@ class VaccinesPage extends StatelessWidget {
     final passed = list
         .where((i) => i.skippedOn == null && !i.from.isAfter(s.now))
         .length;
+    // What needs doing comes first; the rest opens when it is wanted.
+    final given = card.where((i) => i.doneOn != null).toList();
+    final left = card.where((i) => i.doneOn == null).toList();
+    final waiting = left
+        .where((i) => i.stateAt(s.now) != PlanState.later)
+        .toList();
+    final ahead = left
+        .where((i) => i.stateAt(s.now) == PlanState.later)
+        .toList();
+    final now = [...waiting, ...ahead.take(waiting.isEmpty ? 2 : 1)];
+    final after = ahead.skip(waiting.isEmpty ? 2 : 1).toList();
+    Widget line(PlanItem i) => Item(
+      lead: Icon(
+        i.doneOn != null
+            ? PhFill.checkCircle
+            : i.skippedOn != null
+            ? Ph.question
+            : (i.stateAt(s.now) == PlanState.later
+                  ? Ph.circleDashed
+                  : Ph.circle),
+        size: 28,
+        color: i.doneOn != null
+            ? c.action
+            : (i.stateAt(s.now) == PlanState.overdue ? c.danger : c.faint),
+      ),
+      title: i.title,
+      sub: i.why,
+      note: window(i, s.now),
+      onTap: () => openPlanItem(context, m, i),
+      go: true,
+    );
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
@@ -74,97 +105,119 @@ class VaccinesPage extends StatelessWidget {
       ),
       children: [
         CardCopy(m),
-        Pad(
-          child: Labelled(
-            'Which schedule?',
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Pick(
-                  'IAP, 2025',
-                  !s.family.governmentSchedule,
-                  () => context.act.change(
-                    () => s.family.governmentSchedule = false,
-                  ),
-                ),
-                Pick(
-                  'Government (NIS)',
-                  s.family.governmentSchedule,
-                  () => context.act.change(
-                    () => s.family.governmentSchedule = true,
-                  ),
-                ),
-              ],
-            ),
-            help: s.family.governmentSchedule
-                ? 'The National Immunisation Schedule, given at government centres. It leaves out flu, typhoid, mumps, hepatitis A and chickenpox. Ask a paediatrician about those.'
-                : 'Used by most private paediatricians. It has everything on the government list, and more.',
+        if (now.isNotEmpty)
+          Section(
+            'Next',
+            top: 10,
+            children: [
+              Rows([for (final i in now) line(i)], indent: 62),
+            ],
           ),
-        ),
-        Rows([
-          for (final i in card)
-            Item(
-              lead: Icon(
-                i.doneOn != null
-                    ? PhFill.checkCircle
-                    : i.skippedOn != null
-                    ? Ph.question
-                    : (i.stateAt(s.now) == PlanState.later
-                          ? Ph.circleDashed
-                          : Ph.circle),
-                size: 28,
-                color: i.doneOn != null
-                    ? c.action
-                    : (i.stateAt(s.now) == PlanState.overdue
-                          ? c.danger
-                          : c.faint),
-              ),
-              title: i.title,
-              sub: i.why,
-              note: window(i, s.now),
-              onTap: () => openPlanItem(context, m, i),
-              go: true,
-            ),
-        ], indent: 62),
-        Section(
-          'Only for some children',
-          children: [
-            Pad(
-              bottom: 6,
-              child: Text(
-                'Switch one on if a doctor or health worker advises it. Its doses and reminders then join the plan.',
-                style: T.small.copyWith(color: c.soft),
-              ),
-            ),
-            for (final x in extraVaccines)
-              x.hasDates
-                  ? SwitchListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: gutter,
-                      ),
-                      value: m.extras.contains(x.id),
-                      onChanged: (v) => context.act.change(
-                        () => v ? m.extras.add(x.id) : m.extras.remove(x.id),
-                      ),
-                      title: Text(
-                        x.name,
-                        style: T.strong.copyWith(color: c.ink),
-                      ),
-                      subtitle: _some(context, x),
-                    )
-                  : Pad(
-                      top: 8,
-                      bottom: 8,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(x.name, style: T.strong.copyWith(color: c.ink)),
-                          _some(context, x),
-                        ],
+        gap(12),
+        if (given.isNotEmpty)
+          More(
+            'Already given',
+            '${given.length} done, with dates',
+            icon: Ph.check,
+            tone: ToneName.child,
+            child: Column(children: [for (final i in given.reversed) line(i)]),
+          ),
+        if (after.isNotEmpty)
+          More(
+            'Later on',
+            'Next is ${after.first.title.toLowerCase()}',
+            icon: Ph.calendarBlank,
+            tone: ToneName.child,
+            child: Column(children: [for (final i in after) line(i)]),
+          ),
+        More(
+          'Which schedule?',
+          s.family.governmentSchedule ? 'Government (NIS)' : 'IAP, 2025',
+          icon: Ph.calendarCheck,
+          tone: ToneName.child,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Pad(
+              child: Labelled(
+                'Which schedule?',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Pick(
+                      'IAP, 2025',
+                      !s.family.governmentSchedule,
+                      () => context.act.change(
+                        () => s.family.governmentSchedule = false,
                       ),
                     ),
-          ],
+                    Pick(
+                      'Government (NIS)',
+                      s.family.governmentSchedule,
+                      () => context.act.change(
+                        () => s.family.governmentSchedule = true,
+                      ),
+                    ),
+                  ],
+                ),
+                help: s.family.governmentSchedule
+                    ? 'The National Immunisation Schedule, given at government centres. It leaves out flu, typhoid, mumps, hepatitis A and chickenpox. Ask a paediatrician about those.'
+                    : 'Used by most private paediatricians. It has everything on the government list, and more.',
+              ),
+            ),
+          ),
+        ),
+        More(
+          'Only for some children',
+          'Extra vaccines a doctor may advise',
+          icon: Ph.question,
+          tone: ToneName.child,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Pad(
+                  bottom: 6,
+                  child: Text(
+                    'Switch one on if a doctor or health worker advises it. Its doses and reminders then join the plan.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                ),
+                for (final x in extraVaccines)
+                  x.hasDates
+                      ? SwitchListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: gutter,
+                          ),
+                          value: m.extras.contains(x.id),
+                          onChanged: (v) => context.act.change(
+                            () =>
+                                v ? m.extras.add(x.id) : m.extras.remove(x.id),
+                          ),
+                          title: Text(
+                            x.name,
+                            style: T.strong.copyWith(color: c.ink),
+                          ),
+                          subtitle: _some(context, x),
+                        )
+                      : Pad(
+                          top: 8,
+                          bottom: 8,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                x.name,
+                                style: T.strong.copyWith(color: c.ink),
+                              ),
+                              _some(context, x),
+                            ],
+                          ),
+                        ),
+              ],
+            ),
+          ),
         ),
         Section(
           'Questions about vaccines?',
@@ -354,6 +407,21 @@ class _GrowthPageState extends State<GrowthPage> {
         ? null
         : Growth.read(kind, m, last.at, last.value, early: fenton);
     final fall = kind == 'weight' ? Growth.fall(m.dob!, pts) : null;
+    Widget line(Measure x) => Item(
+      title: '${x.value} $unit',
+      sub: daysBetween(m.dob!, x.at) == 0
+          ? '${When.full(x.at)}, the day of birth'
+          : '${When.full(x.at)}, at ${ageInWords(m.dob!, x.at).toLowerCase()}',
+      trail: IconAct(Ph.trash, 'Remove', () {
+        context.act.change(() => s.measures.remove(x));
+        say(
+          context,
+          'Removed',
+          undo: 'Undo',
+          onUndo: () => s.change(() => s.measures.add(x)),
+        );
+      }),
+    );
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
@@ -495,24 +563,19 @@ class _GrowthPageState extends State<GrowthPage> {
             if (pts.isEmpty)
               const Blank('None yet', 'Add one after each clinic visit.')
             else
-              Rows([
-                for (final x in pts.reversed)
-                  Item(
-                    title: '${x.value} $unit',
-                    sub: daysBetween(m.dob!, x.at) == 0
-                        ? '${When.full(x.at)}, the day of birth'
-                        : '${When.full(x.at)}, at ${ageInWords(m.dob!, x.at).toLowerCase()}',
-                    trail: IconAct(Ph.trash, 'Remove', () {
-                      context.act.change(() => s.measures.remove(x));
-                      say(
-                        context,
-                        'Removed',
-                        undo: 'Undo',
-                        onUndo: () => s.change(() => s.measures.add(x)),
-                      );
-                    }),
-                  ),
-              ]),
+              Rows([for (final x in pts.reversed.take(3)) line(x)]),
+            if (pts.length > 3) ...[
+              gap(8),
+              More(
+                'Earlier ones',
+                '${pts.length - 3} more',
+                icon: Ph.clock,
+                tone: ToneName.child,
+                child: Column(
+                  children: [for (final x in pts.reversed.skip(3)) line(x)],
+                ),
+              ),
+            ],
           ],
         ),
         LearnMore(switch (Growth.months(m.dob!, s.now)) {
@@ -599,6 +662,47 @@ class MilestonesPage extends StatelessWidget {
           (x) => x.month < age - 1 && !s.reached.contains('${m.id}/${x.id}'),
         )
         .toList();
+    // The step ahead and the last one are open. Older ones fold away.
+    final past = groups.where((g) => g <= current).toList().reversed.toList();
+    final shown = past.take(2), older = past.skip(2);
+    String named(int g) => g < 24 ? 'By $g months' : 'By ${g ~/ 12} years';
+    List<Widget> steps(int g) => [
+      for (final x in milestones.where((x) => x.month == g))
+        Builder(
+          builder: (_) {
+            final k = '${m.id}/${x.id}', on = s.reached.contains(k);
+            return MergeSemantics(
+              child: Semantics(
+                checked: on,
+                child: Item(
+                  lead: Icon(
+                    on ? PhFill.checkCircle : Ph.circle,
+                    size: 28,
+                    color: on ? c.action : c.faint,
+                  ),
+                  title: x.text,
+                  sub: x.area,
+                  onTap: () {
+                    s.change(() => on ? s.reached.remove(k) : s.reached.add(k));
+                    if (!on) {
+                      say(
+                        context,
+                        'Lovely. Keep the day too?',
+                        undo: 'Add a photo',
+                        onUndo: () {
+                          if (context.mounted) {
+                            addMoment(context, m, text: x.text);
+                          }
+                        },
+                      );
+                    }
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+    ];
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
@@ -635,52 +739,16 @@ class MilestonesPage extends StatelessWidget {
               ),
             ),
           ),
-        for (final g in groups.where((g) => g <= current).toList().reversed)
-          Section(
-            g < 24 ? 'By $g months' : 'By ${g ~/ 12} years',
-            top: 14,
-            children: [
-              Rows([
-                for (final x in milestones.where((x) => x.month == g))
-                  Builder(
-                    builder: (_) {
-                      final k = '${m.id}/${x.id}', on = s.reached.contains(k);
-                      return MergeSemantics(
-                        child: Semantics(
-                          checked: on,
-                          child: Item(
-                            lead: Icon(
-                              on ? PhFill.checkCircle : Ph.circle,
-                              size: 28,
-                              color: on ? c.action : c.faint,
-                            ),
-                            title: x.text,
-                            sub: x.area,
-                            onTap: () {
-                              s.change(
-                                () =>
-                                    on ? s.reached.remove(k) : s.reached.add(k),
-                              );
-                              if (!on) {
-                                say(
-                                  context,
-                                  'Lovely. Keep the day too?',
-                                  undo: 'Add a photo',
-                                  onUndo: () {
-                                    if (context.mounted) {
-                                      addMoment(context, m, text: x.text);
-                                    }
-                                  },
-                                );
-                              }
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-              ], indent: 62),
-            ],
+        for (final g in shown)
+          Section(named(g), top: 14, children: [Rows(steps(g), indent: 62)]),
+        gap(12),
+        for (final g in older)
+          More(
+            named(g),
+            '${milestones.where((x) => x.month == g && s.reached.contains('${m.id}/${x.id}')).length} of ${milestones.where((x) => x.month == g).length} ticked',
+            icon: Ph.puzzlePiece,
+            tone: ToneName.child,
+            child: Column(children: steps(g)),
           ),
         gap(20),
         const Note(
