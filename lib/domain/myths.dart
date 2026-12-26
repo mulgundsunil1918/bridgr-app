@@ -279,7 +279,7 @@ const myths = <Myth>[
     'Sunlight cures jaundice.',
     false,
     'It is not strong enough, and can burn or overheat a newborn. A blood test decides whether blue-light treatment is needed.',
-    ['icmrJaundice', 'nnf'],
+    ['icmrJaundice'],
     lesson: 'jaundice',
     from: 0,
     to: 21,

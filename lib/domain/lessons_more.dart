@@ -1968,7 +1968,7 @@ const moreLessons = <Lesson>[
       ('Coughing loudly?', 'Let them cough. Stay close and do not interfere.'),
       (
         'Cannot cough, cry or breathe, under 1 year',
-        'Lay the baby face down along your arm, head low. Give 5 firm back blows, then turn over and give 5 chest pushes. Repeat.',
+        'Lay the baby face down along your arm, head low. Give 5 firm back blows, then turn over and give 5 chest pushes with the heel of one hand. Repeat.',
       ),
       (
         'Over 1 year',
