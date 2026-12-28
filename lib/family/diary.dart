@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/models.dart';
+import 'also.dart';
 import 'shared.dart';
 import 'learn.dart';
 
@@ -58,20 +59,39 @@ class _DiaryPageState extends State<DiaryPage> {
         );
     final age = m.dob == null ? 99 : daysBetween(m.dob!, s.now);
 
-    void add(DiaryKind k, String detail, {bool open = false}) => s.change(
-      () => s.diary.add(
-        DiaryEntry(
-          s.newId('e'),
-          m.id,
-          k,
-          s.now,
-          open ? null : (k == DiaryKind.nappy ? null : s.now),
-          detail,
-        ),
-      ),
-    );
     bool running(DiaryEntry? e) =>
         e != null && e.kind != DiaryKind.nappy && e.end == null;
+    final twins = AlsoBar.of(s, m, 'diary');
+    DiaryEntry? live(Member x, DiaryKind k) => s.diary
+        .where((e) => e.memberId == x.id && e.kind == k && running(e))
+        .firstOrNull;
+    void add(DiaryKind k, String detail, {bool open = false}) => s.change(() {
+      for (final x in [m, ...twins]) {
+        if (x.id != m.id && live(x, k) != null) continue;
+        s.diary.add(
+          DiaryEntry(
+            s.newId('e'),
+            x.id,
+            k,
+            s.now,
+            open ? null : (k == DiaryKind.nappy ? null : s.now),
+            // Two at once drink from one side each.
+            x.id == m.id || twins.length > 1
+                ? detail
+                : switch (detail) {
+                    'Left' => 'Right',
+                    'Right' => 'Left',
+                    _ => detail,
+                  },
+          ),
+        );
+      }
+    });
+    void stop(DiaryKind k) => s.change(() {
+      for (final x in [m, ...twins]) {
+        live(x, k)?.end = s.now;
+      }
+    });
 
     final dark = Theme.of(context).brightness == Brightness.dark;
     Widget line(DiaryEntry e) => Item(
@@ -120,6 +140,7 @@ class _DiaryPageState extends State<DiaryPage> {
         ),
       ],
       children: [
+        AlsoBar(m, 'diary'),
         _Track(
           tone: ToneName.child,
           icon: Ph.drop,
@@ -133,7 +154,7 @@ class _DiaryPageState extends State<DiaryPage> {
                     : 'Last started ${When.ago(feed.start, s.now)}${feed.detail.isEmpty ? '' : ', ${feed.detail.toLowerCase()}'}'),
           live: running(feed),
           actions: running(feed)
-              ? [('Stop', () => s.change(() => feed!.end = s.now))]
+              ? [('Stop', () => stop(DiaryKind.feed))]
               : [
                   ('Left', () => add(DiaryKind.feed, 'Left', open: true)),
                   ('Right', () => add(DiaryKind.feed, 'Right', open: true)),
@@ -157,7 +178,7 @@ class _DiaryPageState extends State<DiaryPage> {
                     : 'Woke ${When.ago(sleep.end!, s.now)}'),
           live: running(sleep),
           actions: running(sleep)
-              ? [('Awake', () => s.change(() => sleep!.end = s.now))]
+              ? [('Awake', () => stop(DiaryKind.sleep))]
               : [('Fell asleep', () => add(DiaryKind.sleep, '', open: true))],
         ),
         _Track(
@@ -257,7 +278,7 @@ class _Week extends StatelessWidget {
                 'Hours asleep, with the number of feeds below',
                 style: T.small.copyWith(color: c.soft),
               ),
-              gap(10),
+              gap(8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -287,7 +308,7 @@ class _Week extends StatelessWidget {
                                 Container(
                                   height: 3 + h.clamp(0, 24) * 3.4,
                                   margin: const EdgeInsets.symmetric(
-                                    horizontal: 5,
+                                    horizontal: 4,
                                   ),
                                   decoration: BoxDecoration(
                                     color: h < .5
@@ -341,7 +362,7 @@ class _Track extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c, t = c.tone(tone);
     return Tile(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       color: t.bold,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -359,7 +380,7 @@ class _Track extends StatelessWidget {
                       sub,
                       style: T.small.copyWith(
                         color: c.ink,
-                        fontWeight: live ? FontWeight.w700 : null,
+                        fontWeight: live ? FontWeight.w600 : null,
                       ),
                     ),
                   ],
@@ -369,10 +390,10 @@ class _Track extends StatelessWidget {
           ),
           if (hint != null)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 8),
               child: Text(hint!, style: T.small.copyWith(color: c.ink)),
             ),
-          gap(14),
+          gap(16),
           Row(
             children: [
               for (final (i, (label, go)) in actions.indexed) ...[

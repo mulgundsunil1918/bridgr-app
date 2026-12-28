@@ -92,7 +92,7 @@ class _OnboardPageState extends State<OnboardPage> {
           ])
             Pick('$t $n', on == v, () => setState(() => part = v)),
         ]),
-        gap(10),
+        gap(8),
         SearchBox(find, 'Search by name, work or city', (_) => setState(() {})),
         if (on == _Part.contact)
           cold.isEmpty
@@ -332,7 +332,7 @@ class LeadPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SelectableText(text, style: T.body.copyWith(color: c.ink)),
-                  gap(14),
+                  gap(16),
                   Btn(
                     'Copy the message',
                     () async {
@@ -361,7 +361,7 @@ class LeadPage extends StatelessWidget {
         ),
         if (mine)
           Pad(
-            top: 14,
+            top: 16,
             child: Row(
               children: [
                 Quiet('Change details', () => leadSheet(context, x)),
@@ -417,7 +417,11 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
               'Laboratory registration and NABL or equivalent quality scheme',
             'shop' => 'GST or Udyam number matches the business',
             'clinic' => 'Clinic registration (KPME in Karnataka) is current',
-            'obgyn' || 'paediatrician' || 'neonatologist' || 'specialist' =>
+            'obgyn' ||
+            'fertility' ||
+            'paediatrician' ||
+            'neonatologist' ||
+            'specialist' =>
               'Name and number match the medical council register',
             _ => 'Certificate or registration is genuine and current',
           },
@@ -510,7 +514,7 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
                         : null,
                   ),
                 ),
-                gap(10),
+                gap(8),
                 Expanded(
                   child: Btn(
                     'Ask for changes',
@@ -623,7 +627,7 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
                     style: T.small.copyWith(color: c.ink),
                   ),
                   if (mine) ...[
-                    gap(10),
+                    gap(8),
                     Btn(
                       'Checked again today',
                       fresh ? () => context.act.recheck(p) : null,
@@ -695,7 +699,7 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
                 Figure(s.rating(p.id)?.toStringAsFixed(1) ?? '–', 'rating'),
               ]),
               if (s.sees(Area.bookings)) ...[
-                gap(10),
+                gap(8),
                 Rows([
                   for (final x in b.take(4)) DeskBookingRow(x),
                 ], indent: 84),
@@ -763,7 +767,7 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(8),
               child: IconAct(
                 Ph.x,
                 'Close',

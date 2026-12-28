@@ -177,6 +177,8 @@ void main() {
     await tap(t, find.text('Choose a date'));
     await tap(t, find.text('OK'));
     await tap(t, find.text('Continue'));
+    // Born today: the app asks about the mother too.
+    await tap(t, find.text('Continue'));
     await fill(t, 0, 'Nisha Rao');
     t
         .widget<PlaceFields>(find.byType(PlaceFields))

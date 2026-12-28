@@ -153,7 +153,7 @@ class _OverviewPageState extends State<OverviewPage> {
             ])
               Pick(t, days == n, () => setState(() => days = n)),
           ]),
-          gap(10),
+          gap(8),
           Bento(min: 160, [
             Cell(
               'Appointments finished',
@@ -184,7 +184,7 @@ class _OverviewPageState extends State<OverviewPage> {
               onTap: s.sees(Area.money) ? () => context.go('/o/rates') : null,
             ),
           ]),
-          gap(10),
+          gap(8),
           Tile(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,7 +236,7 @@ class _OverviewPageState extends State<OverviewPage> {
                           : 'Week from ${When.date(weeks[week].$1)}',
                       style: T.small.copyWith(color: c.soft),
                     ),
-                    gap(10),
+                    gap(8),
                     WeekBars(weeks, week, (i) => setState(() => week = i)),
                   ],
                 ),
@@ -307,7 +307,7 @@ class _OverviewPageState extends State<OverviewPage> {
         if (!s.live) const _SeeAs(),
         if (!context.isWide)
           Pad(
-            top: 14,
+            top: 16,
             child: Align(
               alignment: Alignment.centerLeft,
               child: Quiet('Back to the start page', () {
@@ -361,7 +361,7 @@ class _SeeAs extends StatelessWidget {
             style: T.small.copyWith(color: context.c.soft),
           ),
         ),
-        gap(10),
+        gap(8),
         Pad(
           child: Wrap(
             spacing: 8,
@@ -535,7 +535,7 @@ class _WorkPageState extends State<WorkPage> {
             onChanged: (v) => set(() => urgent = v),
             title: Text('Urgent', style: T.body.copyWith(color: ctx.c.ink)),
           ),
-          gap(10),
+          gap(8),
           Btn(
             'Add the task',
             t.text.trim().isEmpty

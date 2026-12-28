@@ -49,7 +49,7 @@ class CrewPage extends StatelessWidget {
                     icon: Ph.plus,
                   ),
                 ),
-                gap(10),
+                gap(8),
                 Expanded(
                   child: Btn(
                     'Make a team',
@@ -231,13 +231,13 @@ class CrewPage extends StatelessWidget {
           'They create their own Bridgr account, choose “Join the Bridgr team” and type this. It works once, for 7 days, as ${x.role.label}.',
           style: T.body.copyWith(color: ctx.c.soft),
         ),
-        gap(18),
+        gap(16),
         SelectableText(
           x.spaced,
           textAlign: TextAlign.center,
           style: T.title.copyWith(color: ctx.c.ink, letterSpacing: 1.5),
         ),
-        gap(18),
+        gap(16),
         Btn('Copy the code', () {
           Clipboard.setData(ClipboardData(text: x.spaced));
           Navigator.pop(ctx);
@@ -398,7 +398,7 @@ class StaffPage extends StatelessWidget {
           ),
         if (may)
           Pad(
-            top: 18,
+            top: 16,
             child: Btn(
               x.active ? 'End their access' : 'Let them back in',
               () async {
@@ -487,7 +487,7 @@ class StaffPage extends StatelessWidget {
                 }),
             ],
           ),
-          gap(18),
+          gap(16),
           Btn('Done', () => Navigator.pop(ctx)),
         ],
       );
@@ -758,7 +758,7 @@ class _LogPageState extends State<LogPage> {
           ),
         if (list.isNotEmpty)
           Pad(
-            top: 10,
+            top: 8,
             child: Align(
               alignment: Alignment.centerLeft,
               child: Quiet(

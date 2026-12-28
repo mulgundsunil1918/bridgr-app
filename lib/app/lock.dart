@@ -4,18 +4,74 @@ import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../design/kit.dart';
 
+/// The phone's own fingerprint or face check. Bridgr never sees either one, it
+/// is only told yes or no.
+class BodyCheck {
+  const BodyCheck();
+  Future<bool> can() async {
+    if (kIsWeb) return false;
+    try {
+      return (await LocalAuthentication().getAvailableBiometrics()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> pass() async {
+    try {
+      return await LocalAuthentication().authenticate(
+        localizedReason: 'Open Bridgr',
+        options: const AuthenticationOptions(
+          biometricOnly: true,
+          stickyAuth: true,
+        ),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
 /// A four-digit PIN asked for when Bridgr opens, so someone else holding the
 /// phone cannot look inside. It stays on this phone.
 class AppLock extends ChangeNotifier {
-  AppLock(this._prefs) : _saved = _prefs?.getString(_key) {
+  AppLock(this._prefs, {this.body = const BodyCheck()})
+    : _saved = _prefs?.getString(_key),
+      byBody = _prefs?.getBool(_bodyKey) ?? false {
     shut = on;
   }
-  static const _key = 'bridgr.lock';
+  static const _key = 'bridgr.lock', _bodyKey = 'bridgr.lock.body';
+  final BodyCheck body;
+
+  /// Whether a fingerprint or face may open it instead of the PIN.
+  bool byBody;
+  bool _asking = false;
+
+  void useBody(bool v) {
+    byBody = v;
+    unawaited(_prefs?.setBool(_bodyKey, v));
+    notifyListeners();
+  }
+
+  /// Shows the phone's own question. The PIN always works too.
+  Future<void> askBody() async {
+    if (!shut || !byBody || _asking) return;
+    _asking = true;
+    final yes = await body.pass();
+    _asking = false;
+    if (!yes) return;
+    shut = false;
+    wrong = 0;
+    waitUntil = null;
+    notifyListeners();
+  }
 
   /// How long someone may look at another app and come back.
   static const grace = Duration(minutes: 1);
@@ -44,6 +100,8 @@ class AppLock extends ChangeNotifier {
 
   void clear() {
     _saved = null;
+    byBody = false;
+    unawaited(_prefs?.remove(_bodyKey));
     shut = false;
     wrong = 0;
     waitUntil = null;
@@ -102,7 +160,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance
+      ..addObserver(this)
+      ..addPostFrameCallback((_) => widget.lock.askBody());
   }
 
   @override
@@ -115,6 +175,7 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       widget.lock.back();
+      unawaited(widget.lock.askBody());
     } else if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
       widget.lock.left();
@@ -156,7 +217,12 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
                                     : 'That is not the PIN.';
                               },
                             ),
-                            gap(10),
+                            gap(8),
+                            if (widget.lock.byBody)
+                              Quiet(
+                                'Use fingerprint or face',
+                                widget.lock.askBody,
+                              ),
                             Quiet(
                               'I forgot my PIN',
                               () => widget.onForgot(context),
@@ -250,7 +316,7 @@ class _PinPadState extends State<PinPad> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final (i, w) in x.indexed) ...[if (i > 0) gap(18), w],
+          for (final (i, w) in x.indexed) ...[if (i > 0) gap(16), w],
         ],
       ),
     );
@@ -265,7 +331,7 @@ class _PinPadState extends State<PinPad> {
             textAlign: TextAlign.center,
             style: T.head.copyWith(color: c.ink),
           ),
-          gap(14),
+          gap(16),
           Semantics(
             label: '${pin.length} of 4 numbers entered',
             child: Row(
@@ -275,7 +341,7 @@ class _PinPadState extends State<PinPad> {
                   Container(
                     width: 14,
                     height: 14,
-                    margin: const EdgeInsets.symmetric(horizontal: 7),
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: i < pin.length ? c.ink : null,

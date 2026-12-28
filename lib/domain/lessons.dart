@@ -1,4 +1,5 @@
 import 'cycle.dart';
+import 'fertility.dart';
 import 'lessons_extra.dart';
 import 'lessons_more.dart';
 import 'pregnancy.dart';
@@ -170,6 +171,18 @@ const refs = <String, Ref>{
     'July 2026',
     'https://alpstack.com/tinydose/blog/baby-vaccination-cost-india-2026-government-vs-private',
   ),
+  'priceE': Ref(
+    'Tata 1mg',
+    'Varilrix vaccine, printed price',
+    'December 2026',
+    'https://www.1mg.com/drugs/varilrix-vaccine-38084',
+  ),
+  'priceF': Ref(
+    'Tata 1mg and PharmEasy',
+    'Adacel vaccine, printed price',
+    'December 2026',
+    'https://pharmeasy.in/online-medicine-order/adacel-vaccine-85580',
+  ),
   'uip': Ref(
     'Ministry of Health',
     'National vaccination schedule',
@@ -328,6 +341,7 @@ const refs = <String, Ref>{
   ),
   ...moreRefs,
   ...extraRefs,
+  ...fertilityRefs,
 };
 
 /// Things about a person that bring a lesson forward.
@@ -2035,6 +2049,7 @@ const lessons = <Lesson>[
   ),
   ...moreLessons,
   ...extraLessons,
+  ...fertilityLessons,
 ];
 
 Lesson? lesson(String id) => lessons.where((l) => l.id == id).firstOrNull;

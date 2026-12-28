@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,8 +7,8 @@ import '../domain/care_plan.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
+import 'book.dart';
 import 'keeps.dart';
-import 'paper.dart';
 import 'shared.dart';
 
 /// Everything in one book: moments of a child, and the letters written before
@@ -66,7 +64,7 @@ class MemoryFace extends StatelessWidget {
     final t = context.c.tone(tone);
     return x.image != null
         ? Image.memory(
-            base64Decode(x.image!),
+            photoOf(x),
             fit: BoxFit.cover,
             gaplessPlayback: true,
             semanticLabel: 'Photo: ${x.text}',
@@ -92,14 +90,14 @@ class MemoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final tone = m.isChild ? ToneName.child : ToneName.mother;
+    final tone = toneOf(m, s.now);
     final list = memoriesOf(s, m);
     final photos = list.where((x) => x.image != null).length;
     void open() => context.push('/f/memories/${m.id}');
     Widget frame(Widget w) =>
         ClipRRect(borderRadius: BorderRadius.circular(16), child: w);
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: 16),
       child: Tile(
         onTap: open,
         pad: 16,
@@ -142,7 +140,7 @@ class MemoryCard extends StatelessWidget {
                 ),
               ],
             ),
-            gap(14),
+            gap(16),
             if (list.isEmpty)
               frame(
                 Container(
@@ -154,7 +152,7 @@ class MemoryCard extends StatelessWidget {
                     children: [
                       for (final d in _drawn.take(4))
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 9),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Doodle(d, size: 46, color: c.tone(tone).deep),
                         ),
                     ],
@@ -195,7 +193,7 @@ class MemoryCard extends StatelessWidget {
                                 color: c.surface.withValues(alpha: .92),
                                 padding: const EdgeInsets.fromLTRB(
                                   12,
-                                  7,
+                                  8,
                                   12,
                                   8,
                                 ),
@@ -223,7 +221,7 @@ class MemoryCard extends StatelessWidget {
                       ),
                     ),
                     if (list.length > 1) ...[
-                      gap(10),
+                      gap(8),
                       Expanded(
                         flex: 2,
                         child: Column(
@@ -231,7 +229,7 @@ class MemoryCard extends StatelessWidget {
                           children: [
                             for (final (i, x)
                                 in list.skip(1).take(2).indexed) ...[
-                              if (i > 0) gap(10),
+                              if (i > 0) gap(8),
                               Expanded(
                                 child: Semantics(
                                   label: x.text,
@@ -246,7 +244,7 @@ class MemoryCard extends StatelessWidget {
                   ],
                 ),
               ),
-            gap(14),
+            gap(16),
             Btn(
               m.isChild ? 'Add a memory' : 'Write to baby',
               () => addMoment(
@@ -281,7 +279,7 @@ class _MemoryPageState extends State<MemoryPage> {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c, m = s.family.member(widget.id);
     if (m == null) return const Missing(home: '/f/today');
-    final tone = m.isChild ? ToneName.child : ToneName.mother;
+    final tone = toneOf(m, s.now);
     final kind = m.isChild ? KeepKind.moment : KeepKind.letter;
     final list = memoriesOf(s, m);
     final photos = list.where((x) => x.image != null).toList();
@@ -313,7 +311,7 @@ class _MemoryPageState extends State<MemoryPage> {
           IconAct(
             Ph.filePdf,
             'Make a book to print',
-            () => _book(context, m, list),
+            () => context.push('/f/memorybook/${m.id}'),
             round: true,
           ),
       ],
@@ -476,14 +474,15 @@ class _MemoryPageState extends State<MemoryPage> {
           ),
         gap(16),
         if (list.isNotEmpty)
-          Pad(
-            child: Btn(
-              'Make a book to print',
-              () => _book(context, m, list),
-              second: true,
-              icon: Ph.filePdf,
+          Rows([
+            Item(
+              lead: Glyph(Ph.filePdf, tone: tone),
+              title: 'Make a book to print',
+              sub: 'Choose the cover, colours and pages',
+              go: true,
+              onTap: () => context.push('/f/memorybook/${m.id}'),
             ),
-          ),
+          ]),
         Pad(
           top: 12,
           child: Text(
@@ -505,7 +504,7 @@ class _Entry extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Tile(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       pad: 0,
       onTap: () => editMemory(context, m, x),
       child: Column(
@@ -514,7 +513,7 @@ class _Entry extends StatelessWidget {
           if (x.image != null)
             SizedBox(height: 220, child: MemoryFace(x, tone: tone)),
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 if (x.image == null) ...[
@@ -549,79 +548,4 @@ class _Entry extends StatelessWidget {
       ),
     );
   }
-}
-
-/// An A4 book: a cover, then three memories to a page.
-Future<void> _book(BuildContext context, Member m, List<Keep> list) {
-  final old = list.reversed.toList();
-  const ink = Color(0xFF17254A);
-  return savePages(context, '${m.name}, memory book', [
-    [
-      const SizedBox(height: 300),
-      Center(
-        child: Doodle(
-          m.isChild ? Dood.feet : Dood.heart,
-          size: 150,
-          color: ink,
-        ),
-      ),
-      const SizedBox(height: 40),
-      Center(
-        child: Text(
-          m.isChild ? m.name : 'Dear baby',
-          style: T.display.copyWith(fontSize: 54, color: ink),
-        ),
-      ),
-      const SizedBox(height: 10),
-      Center(
-        child: Text('Memory book', style: T.title.copyWith(color: ink)),
-      ),
-      Center(
-        child: Text(
-          '${When.full(old.first.at)} to ${When.full(old.last.at)}',
-          style: T.body.copyWith(color: ink),
-        ),
-      ),
-    ],
-    for (var i = 0; i < old.length; i += 3)
-      [
-        for (final x in old.skip(i).take(3))
-          Container(
-            height: 318,
-            padding: const EdgeInsets.only(bottom: 18),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: SizedBox(
-                    width: 300,
-                    height: 300,
-                    child: MemoryFace(x, size: 130),
-                  ),
-                ),
-                const SizedBox(width: 28),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        x.text,
-                        maxLines: 7,
-                        overflow: TextOverflow.ellipsis,
-                        style: T.title.copyWith(color: ink),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${When.full(x.at)}\n${whenOf(m, x)}',
-                        style: T.body.copyWith(color: ink),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-  ]);
 }

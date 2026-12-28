@@ -1,5 +1,6 @@
 package com.bridgr.bridgr
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// The fingerprint and face check needs this kind of activity.
+class MainActivity : FlutterFragmentActivity()

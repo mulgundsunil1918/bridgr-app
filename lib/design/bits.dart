@@ -72,7 +72,7 @@ class Cell extends StatelessWidget {
     final c = context.c;
     return Tile(
       margin: EdgeInsets.zero,
-      pad: 13,
+      pad: 12,
       color: tone == null ? null : c.tone(tone!).bold,
       doodle: doodle,
       onTap: onTap,
@@ -88,12 +88,12 @@ class Cell extends StatelessWidget {
               children: [
                 if (icon != null) ...[
                   Icon(icon, size: 18, color: c.ink),
-                  gap(7),
+                  gap(8),
                 ],
                 Expanded(
                   child: Text(
                     title,
-                    style: T.label.copyWith(fontSize: 13.5, color: c.ink),
+                    style: T.label.copyWith(fontSize: 14.5, color: c.ink),
                   ),
                 ),
               ],
@@ -119,7 +119,7 @@ class Cell extends StatelessWidget {
                 ),
               ),
             ],
-            if (child != null) ...[gap(10), child!],
+            if (child != null) ...[gap(8), child!],
           ],
         ),
       ),
@@ -157,7 +157,11 @@ class Choices extends StatelessWidget {
         final k = MediaQuery.textScalerOf(context).scale(16) / 16;
         final fit = (box.maxWidth / (152 * math.max(1, k * .85))).floor();
         // Never one button alone on the last line of a wide screen.
-        final n = fit >= 4 && list.length % 4 != 1 ? 4 : fit.clamp(1, 3);
+        final n = fit >= 4 && list.length % 4 != 1
+            ? 4
+            : (context.isWide && fit >= 3 && list.length % 3 == 1
+                  ? 2
+                  : fit.clamp(1, 3));
         return Column(
           children: [
             for (var i = 0; i < list.length; i += n) ...[
@@ -189,19 +193,19 @@ class _Choice extends StatelessWidget {
     final c = context.c;
     return Tile(
       margin: EdgeInsets.zero,
-      pad: 13,
+      pad: 12,
       color: x.tone == ToneName.alert ? c.tone(x.tone).bold : null,
       onTap: x.onTap,
       child: Row(
         children: [
           Badge(
             isLabelVisible: x.badge > 0,
-            backgroundColor: c.danger,
-            textColor: c.ground,
+            backgroundColor: c.action,
+            textColor: c.onAction,
             label: Text('${x.badge}', textScaler: TextScaler.noScaling),
             child: Glyph(x.icon, tone: x.tone, size: 42),
           ),
-          gap(11),
+          gap(12),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -213,7 +217,7 @@ class _Choice extends StatelessWidget {
                 ),
                 if (x.sub != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3),
+                    padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       x.sub!,
                       style: T.small.copyWith(
@@ -249,7 +253,7 @@ class Deck extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (i, x) in children.indexed) ...[
-                if (i > 0) gap(10),
+                if (i > 0) gap(8),
                 SizedBox(width: w, child: x),
               ],
             ],
@@ -309,18 +313,18 @@ class Bubble extends StatelessWidget {
                       )
                     : Icon(icon, size: size * .46, color: c.ink),
               ),
-              gap(7),
+              gap(8),
               Text(
                 label,
                 textAlign: TextAlign.center,
                 style: T.small.copyWith(
                   fontSize: 14,
                   height: 1.2,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w400,
                   color: c.ink,
                 ),
               ),
-              gap(6),
+              gap(8),
             ],
           ),
         ),
@@ -436,4 +440,110 @@ class _Ring extends CustomPainter {
 
   @override
   bool shouldRepaint(_Ring o) => o.part != part || o.on != on;
+}
+
+/// A thin line above the page while there is no connection. It moves the page
+/// down a little and never covers or stops anything.
+class OfflineBar extends StatelessWidget {
+  const OfflineBar(this.on, {super.key, required this.child});
+  final bool on;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    final c = context.c;
+    return ColoredBox(
+      color: c.ground,
+      child: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Semantics(
+              liveRegion: true,
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: c.band,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Ph.check, size: 16, color: c.ink),
+                    gap(4),
+                    Flexible(
+                      child: Text(
+                        'Offline. Saved on this phone',
+                        style: T.label.copyWith(
+                          color: c.ink,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The shape of a page before it has loaded, so nothing jumps when it does.
+class Bones extends StatelessWidget {
+  const Bones({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget bar(double wide, double tall, {double round = 8}) => Container(
+      width: wide,
+      height: tall,
+      decoration: BoxDecoration(
+        color: c.line,
+        borderRadius: BorderRadius.circular(round),
+      ),
+    );
+    return ExcludeSemantics(
+      child: Column(
+        children: [
+          Container(
+            height: 120,
+            decoration: BoxDecoration(
+              color: c.band,
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+          for (var i = 0; i < 3; i++)
+            Tile(
+              margin: const EdgeInsets.only(top: 12),
+              child: Row(
+                children: [
+                  bar(48, 48, round: 24),
+                  gap(12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [bar(140, 16), gap(8), bar(200, 12)],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

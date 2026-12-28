@@ -49,13 +49,13 @@ class DayLine extends StatelessWidget {
     var mark = today ? list.indexWhere((b) => b.start.isAfter(s.now)) : -1;
     if (today && mark < 0) mark = list.length;
     final now = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Container(
             width: 72,
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             decoration: BoxDecoration(
               color: c.plain.bold,
               borderRadius: BorderRadius.circular(20),
@@ -63,7 +63,7 @@ class DayLine extends StatelessWidget {
             child: Text(
               When.time(s.now),
               textScaler: TextScaler.noScaling,
-              style: T.label.copyWith(fontSize: 12, color: c.ink),
+              style: T.label.copyWith(fontSize: T.least, color: c.ink),
             ),
           ),
           Expanded(child: Container(height: 2.5, color: c.plain.mark)),
@@ -71,7 +71,7 @@ class DayLine extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -109,13 +109,13 @@ class _Slot extends StatelessWidget {
           child: Container(width: 3, color: c.plain.bold),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
               Container(
                 width: 72,
                 alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(vertical: 5),
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
                   color: c.ground,
                   borderRadius: BorderRadius.circular(12),
@@ -124,7 +124,7 @@ class _Slot extends StatelessWidget {
                   When.time(b.start),
                   textScaler: TextScaler.noScaling,
                   style: T.strong.copyWith(
-                    fontSize: 12,
+                    fontSize: T.least,
                     color: past ? c.faint : c.ink,
                   ),
                 ),
@@ -158,13 +158,13 @@ class _Slot extends StatelessWidget {
                               Text(
                                 note,
                                 style: T.small.copyWith(
-                                  fontSize: 12,
+                                  fontSize: T.least,
                                   height: 1.3,
                                   color: c.faint,
                                 ),
                               ),
                             if (b.status != BookingStatus.confirmed) ...[
-                              gap(6),
+                              gap(8),
                               Tag(label, tone: tone),
                             ],
                           ],

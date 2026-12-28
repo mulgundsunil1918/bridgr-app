@@ -77,7 +77,7 @@ const shots = <Shot>[
     'Avaxim 80U',
     'Havrix 720 Junior',
   ], about: 'hepa'),
-  Shot('var', 'Chickenpox', ['Variped', 'Nexipox'], about: 'var'),
+  Shot('var', 'Chickenpox', ['Varilrix', 'Nexipox', 'Variped'], about: 'var'),
   Shot('boost', 'Booster at 16 to 18 months', [
     'Easyfive-TT+Poliovac',
     'Pentavac+Poliovac',
@@ -87,8 +87,12 @@ const shots = <Shot>[
   ], about: 'dtp'),
   Shot('boost2', 'Booster at 4 to 6 years', ['Tetraxim'], about: 'dtp'),
   Shot('hpv', 'HPV', ['Cervavac', 'Gardasil', 'Gardasil 9'], about: 'hpv'),
-  Shot('tdap', 'Tdap at 10 years', ['Boostrix'], about: 'tdap'),
-  Shot('td', 'Td or Tdap at 16 years', ['Td-Vac', 'Boostrix'], about: 'tdap'),
+  Shot('tdap', 'Tdap at 10 years', ['Adacel', 'Boostrix'], about: 'tdap'),
+  Shot('td', 'Td or Tdap at 16 years', [
+    'Td-Vac',
+    'Adacel',
+    'Boostrix',
+  ], about: 'tdap'),
   Shot('je', 'Japanese encephalitis (JE)', ['Jeev', 'Jenvac'], about: 'je'),
   Shot('mcv', 'Meningococcal (MCV)', ['Menveo', 'Menactra'], about: 'mcv'),
   Shot('ppsv', 'Pneumococcal (PPSV23)', [

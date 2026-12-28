@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -69,7 +71,7 @@ class _HomeState extends State<Home> {
       width: 560,
       back: false,
       header: const Padding(
-        padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 14),
+        padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 16),
         child: Align(
           alignment: Alignment.centerLeft,
           child: Wordmark(size: 26),
@@ -215,26 +217,75 @@ class _HomeState extends State<Home> {
   }
 }
 
-class _Opening extends StatelessWidget {
+class _Opening extends StatefulWidget {
   const _Opening();
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Wordmark(size: 28),
-          gap(18),
-          Text(
-            'Opening your account',
-            style: T.body.copyWith(color: context.c.soft),
+  State<_Opening> createState() => _OpeningState();
+}
+
+class _OpeningState extends State<_Opening> {
+  bool slow = false;
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  void _start() {
+    _wait?.cancel();
+    slow = false;
+    _wait = Timer(const Duration(seconds: 8), () {
+      if (mounted) setState(() => slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c, s = context.act as LiveStore;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(16),
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wordmark(size: 24),
+                ),
+                gap(16),
+                const Bones(),
+                gap(20),
+                Text(
+                  slow
+                      ? 'Bridgr cannot be reached. Check that you are connected to the internet. Nothing you saved is lost.'
+                      : 'Opening your account',
+                  style: T.body.copyWith(color: c.soft),
+                ),
+                gap(16),
+                if (slow)
+                  Btn('Try again', () {
+                    setState(_start);
+                    s.retry();
+                  }, icon: Ph.arrowClockwise),
+                Quiet('Sign out', s.signOut),
+              ],
+            ),
           ),
-          gap(28),
-          Quiet('Sign out', () => (context.act as LiveStore).signOut()),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Create an account, or sign in to one.
@@ -367,7 +418,7 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ),
                 if (problem ?? told case final String x) ...[
-                  gap(6),
+                  gap(8),
                   Semantics(
                     liveRegion: true,
                     child: Text(
@@ -381,12 +432,12 @@ class _AccountPageState extends State<AccountPage> {
                 gap(16),
                 if (isNew) ...[
                   const PolicyFolds(),
-                  gap(10),
+                  gap(8),
                   Text(
                     'By creating an account you say that you are 18 or older and agree to both.',
                     style: T.small.copyWith(color: c.soft),
                   ),
-                  gap(14),
+                  gap(16),
                 ],
                 Btn(
                   busy ? 'One moment' : (isNew ? 'Create account' : 'Sign in'),
@@ -531,13 +582,13 @@ class Adults extends StatelessWidget {
             'They create their own account, choose “Join my family with a code” and type this. It works once, for 7 days, and gives them full access.',
             style: T.body.copyWith(color: ctx.c.soft),
           ),
-          gap(18),
+          gap(16),
           SelectableText(
             code,
             textAlign: TextAlign.center,
             style: T.title.copyWith(color: ctx.c.ink, letterSpacing: 1.5),
           ),
-          gap(18),
+          gap(16),
           Btn('Copy the code', () {
             Clipboard.setData(ClipboardData(text: code));
             Navigator.pop(ctx);

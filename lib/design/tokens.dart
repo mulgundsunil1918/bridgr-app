@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Two colours, taken from the sister apps: PediAid blue for babies and
-/// children, ObgAid teal for women. Everything else is navy and white, and red
-/// is kept for danger. Shades of these are the only colours in the app.
+/// Three colours: PediAid blue for babies and children, ObgAid teal for
+/// pregnancy and birth, magenta purple (#6C244C) for women’s health. Everything
+/// else is navy and white, and red is kept for danger. Shades of these are the
+/// only colours in the app.
 @immutable
 class Palette extends ThemeExtension<Palette> {
   const Palette({
@@ -19,6 +20,7 @@ class Palette extends ThemeExtension<Palette> {
     required this.night,
     required this.onNight,
     required this.child,
+    required this.mother,
     required this.woman,
     required this.plain,
     required this.danger,
@@ -27,7 +29,7 @@ class Palette extends ThemeExtension<Palette> {
 
   final Color ground, surface, band, ink, soft, faint, line;
   final Color action, onAction, night, onNight;
-  final Tone child, woman, plain;
+  final Tone child, mother, woman, plain;
   final Color danger, dangerTint;
 
   static const day = Palette(
@@ -49,12 +51,19 @@ class Palette extends ThemeExtension<Palette> {
       Color(0xFFC7DEFB),
       Color(0xFF1565C0),
     ),
-    woman: Tone(
+    mother: Tone(
       Color(0xFF1A8078),
       Color(0xFF0D5C55),
       Color(0xFFDFF1EE),
       Color(0xFFBADFD9),
       Color(0xFF0D5C55),
+    ),
+    woman: Tone(
+      Color(0xFF9A4273),
+      Color(0xFF6C244C),
+      Color(0xFFF8E9F1),
+      Color(0xFFEDCDDD),
+      Color(0xFF6C244C),
     ),
     plain: Tone(
       Color(0xFF52648C),
@@ -87,12 +96,19 @@ class Palette extends ThemeExtension<Palette> {
       Color(0xFF17457F),
       Color(0xFF0F4585),
     ),
-    woman: Tone(
+    mother: Tone(
       Color(0xFF3AA298),
       Color(0xFF8AD6CC),
       Color(0xFF123A3B),
       Color(0xFF12504C),
       Color(0xFF0B4640),
+    ),
+    woman: Tone(
+      Color(0xFFC777A2),
+      Color(0xFFF0ABCD),
+      Color(0xFF3E2036),
+      Color(0xFF592A46),
+      Color(0xFF5F2043),
     ),
     plain: Tone(
       Color(0xFF93A5B8),
@@ -120,6 +136,7 @@ class Palette extends ThemeExtension<Palette> {
     night: night,
     onNight: onNight,
     child: _frost(child, t),
+    mother: _frost(mother, t),
     woman: _frost(woman, t),
     plain: _frost(plain, t),
     danger: const Color(0xFFFFFFFF),
@@ -153,7 +170,7 @@ class Tone {
 /// pick a colour because it looks nice there.
 ///
 /// mother  pregnancy, birth and the mother      ObgAid teal
-/// cycle   periods and women's health           ObgAid teal
+/// cycle   periods, infertility, women's health magenta purple
 /// child   babies and children                  PediAid blue
 /// care    doctors, bookings, tests, messages   navy
 /// plain   everything else                      navy
@@ -162,7 +179,8 @@ enum ToneName { mother, cycle, child, care, alert, plain }
 
 extension PaletteTones on Palette {
   Tone tone(ToneName n) => switch (n) {
-    ToneName.mother || ToneName.cycle => woman,
+    ToneName.mother => mother,
+    ToneName.cycle => woman,
     ToneName.child => child,
     ToneName.care || ToneName.plain => plain,
     ToneName.alert => Tone(
@@ -205,9 +223,17 @@ extension PaletteX on BuildContext {
 
 const _fallback = ['AnekKannada', 'AnekDevanagari'];
 
-/// Six sizes, no more. Anek is drawn by Ek Type for Indian scripts, so Latin,
-/// Kannada and Devanagari sit at the same visual size on one line.
+/// Four sizes and two weights, and one large size for a single number. Anek is
+/// drawn by Ek Type for Indian scripts, so Latin, Kannada and Devanagari sit
+/// at the same visual size on one line.
+///
+/// title 24, head 17, body 16, small 14. Nothing to be read is smaller.
+/// Numbers in running text are all one width, so ages, weights and times line
+/// up under each other.
 abstract final class T {
+  /// For a word under an icon or beside a chart, never for a sentence.
+  static const least = 12.0;
+  static const _even = [FontFeature.tabularFigures()];
   static const _b = TextStyle(
     fontFamily: 'Anek',
     fontFamilyFallback: _fallback,
@@ -216,40 +242,44 @@ abstract final class T {
   static final display = _b.copyWith(
     fontSize: 36,
     height: 1.0,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -.9,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -.8,
   );
   static final title = _b.copyWith(
-    fontSize: 25,
-    height: 1.08,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -.4,
+    fontSize: 24,
+    height: 1.12,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -.3,
   );
   static final head = _b.copyWith(
-    fontSize: 17.5,
-    height: 1.2,
+    fontSize: 17,
+    height: 1.22,
     fontWeight: FontWeight.w600,
-    letterSpacing: -.2,
+    letterSpacing: -.1,
   );
   static final body = _b.copyWith(
-    fontSize: 15.5,
+    fontSize: 16,
     height: 1.38,
     fontWeight: FontWeight.w400,
+    fontFeatures: _even,
   );
   static final strong = _b.copyWith(
-    fontSize: 15.5,
+    fontSize: 16,
     height: 1.3,
     fontWeight: FontWeight.w600,
+    fontFeatures: _even,
   );
   static final small = _b.copyWith(
-    fontSize: 13.5,
-    height: 1.33,
+    fontSize: 14,
+    height: 1.34,
     fontWeight: FontWeight.w400,
+    fontFeatures: _even,
   );
   static final label = _b.copyWith(
-    fontSize: 13,
+    fontSize: 14,
     height: 1.2,
     fontWeight: FontWeight.w600,
+    fontFeatures: _even,
   );
 }
 
@@ -278,6 +308,9 @@ ThemeData buildTheme(Palette p, Brightness b) {
     extensions: [p],
     splashFactory: InkSparkle.splashFactory,
     dividerColor: p.line,
+    badgeTheme: BadgeThemeData(
+      textStyle: T.label.copyWith(fontSize: T.least, height: 1),
+    ),
     textTheme: TextTheme(
       bodyLarge: T.body.copyWith(color: p.ink),
       bodyMedium: T.body.copyWith(color: p.ink),

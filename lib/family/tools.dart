@@ -13,6 +13,7 @@ import '../domain/vaccines.dart';
 import 'cycle.dart';
 import 'keeps.dart';
 import 'shared.dart';
+import 'visits.dart';
 
 /// Everything a family follows for one person: a big button for what is used
 /// often, and the rest in named groups that open.
@@ -64,6 +65,15 @@ class TrackPage extends StatelessWidget {
       '/f/memories/${m.id}',
     );
 
+    final been = visitsOf(s, m).length;
+    final visits = row(
+      Ph.hospital,
+      'Hospital visits',
+      been == 0
+          ? 'Write them down, with the papers'
+          : '${count(been, 'visit')} written down',
+      '/f/visits/${m.id}',
+    );
     if (m.isChild) {
       final age = m.dob == null ? 0 : daysBetween(m.dob!, now);
       final kg = last('weight');
@@ -113,6 +123,7 @@ class TrackPage extends StatelessWidget {
         road,
       ]);
       rest.addAll([
+        visits,
         if (food)
           row(
             Ph.bowlFood,
@@ -230,6 +241,7 @@ class TrackPage extends StatelessWidget {
         );
       }
       if (!periods) {
+        rest.add(visits);
         rest.add(
           row(
             Ph.leaf,
@@ -251,6 +263,14 @@ class TrackPage extends StatelessWidget {
       } else {
         rest.add(
           row(Ph.path, tr('Roadmap'), 'Your months ahead', '/f/journey'),
+        );
+        often.add(
+          big(
+            Ph.flower,
+            tr('Infertility'),
+            'Tests, treatment and help',
+            '/f/fertility',
+          ),
         );
       }
     }
@@ -274,6 +294,7 @@ class TrackPage extends StatelessWidget {
             ].join(', '),
             icon: i,
             tone: t ?? tone,
+            roomy: true,
             child: Column(children: list),
           );
     return Screen(
@@ -285,43 +306,48 @@ class TrackPage extends StatelessWidget {
       top: const Align(alignment: Alignment.centerLeft, child: WhoRow()),
       children: [
         gap(12),
-        Choices(often),
-        gap(16),
-        if (ready.isNotEmpty)
-          group(Ph.suitcaseSimple, tr('Getting ready for the birth'), ready),
-        if (rest.isNotEmpty) group(Ph.listBullets, 'More for ${m.name}', rest),
-        group(Ph.usersThree, tr('For the whole family'), [
-          row(
-            Ph.bellRinging,
-            tr('Reminders'),
-            'Tablets, visits, vaccines and periods',
-            '/f/reminders',
-            ToneName.plain,
+        Cols([
+          Choices(often),
+          gap(16),
+          if (ready.isNotEmpty)
+            group(Ph.suitcaseSimple, tr('Getting ready for the birth'), ready),
+          if (rest.isNotEmpty)
+            group(Ph.listBullets, 'More for ${m.name}', rest),
+          Side(
+            group(Ph.usersThree, tr('For the whole family'), [
+              row(
+                Ph.bellRinging,
+                tr('Reminders'),
+                'Tablets, visits, vaccines and periods',
+                '/f/reminders',
+                ToneName.plain,
+              ),
+              row(
+                Ph.question,
+                'Questions for the doctor',
+                asks == 0 ? 'Write them as they come' : '$asks waiting',
+                '/f/ask',
+                ToneName.plain,
+              ),
+              row(
+                Ph.usersThree,
+                'Helping hands',
+                jobs == 0
+                    ? 'For fathers, grandparents and friends'
+                    : count(jobs, 'job'),
+                '/f/helpers',
+                ToneName.plain,
+              ),
+              row(
+                Ph.compassTool,
+                'Quick answers',
+                'Due date, vaccine dates, fertile days and more',
+                '/f/answers',
+                ToneName.plain,
+              ),
+            ], ToneName.plain),
           ),
-          row(
-            Ph.question,
-            'Questions for the doctor',
-            asks == 0 ? 'Write them as they come' : '$asks waiting',
-            '/f/ask',
-            ToneName.plain,
-          ),
-          row(
-            Ph.usersThree,
-            'Helping hands',
-            jobs == 0
-                ? 'For fathers, grandparents and friends'
-                : count(jobs, 'job'),
-            '/f/helpers',
-            ToneName.plain,
-          ),
-          row(
-            Ph.compassTool,
-            'Quick answers',
-            'Due date, vaccine dates, fertile days and more',
-            '/f/answers',
-            ToneName.plain,
-          ),
-        ], ToneName.plain),
+        ]),
       ],
     );
   }
@@ -425,7 +451,7 @@ class AnswersPage extends StatelessWidget {
           ],
         ),
       Pad(
-        top: 18,
+        top: 16,
         child: Text(
           'These are guides, not a diagnosis. Your doctor knows your full story.',
           style: T.small.copyWith(color: context.c.faint),
@@ -523,7 +549,7 @@ class _Says extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Tile(
         color: c.tone(tone).bold,
         doodle: doodle,
@@ -544,7 +570,7 @@ class _Says extends StatelessWidget {
               gap(8),
               Text(text!, style: T.body.copyWith(color: c.ink)),
             ],
-            if (child != null) ...[gap(14), child!],
+            if (child != null) ...[gap(16), child!],
           ],
         ),
       ),
@@ -789,7 +815,7 @@ class _DueCalcState extends State<DueCalc> {
         ],
         if (due != null && ok)
           Pad(
-            top: 10,
+            top: 8,
             child: Text(
               'Only about 1 baby in 20 comes on the exact day.',
               style: T.small.copyWith(color: c.faint),
@@ -843,7 +869,7 @@ class _Thirds extends StatelessWidget {
       label: '${(at * 100).round()} percent of the way',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.only(right: 34),
+        padding: const EdgeInsets.only(right: 32),
         child: _Bar(
           at: at,
           parts: [
@@ -1347,7 +1373,7 @@ class _FertileCalcState extends State<FertileCalc> {
               style: T.small.copyWith(color: c.ink),
             ),
           ),
-          gap(10),
+          gap(8),
         ],
         if (y != null) ...[
           Pad(
@@ -1454,7 +1480,7 @@ class _GainCalcState extends State<GainCalc> {
           const Note(
             'Do not try to lose weight while pregnant. If you are far outside this range, talk to your doctor.',
           ),
-          gap(10),
+          gap(8),
           Pad(
             child: Btn(
               'Talk to a food expert',
@@ -1837,7 +1863,7 @@ class _FeverCalcState extends State<FeverCalc> {
         else if (dose != null) ...[
           if (small)
             const Padding(
-              padding: EdgeInsets.only(bottom: 10),
+              padding: EdgeInsets.only(bottom: 8),
               child: Panel(
                 tone: ToneName.alert,
                 child: Text(
@@ -1901,7 +1927,7 @@ class _FeverCalcState extends State<FeverCalc> {
               ],
             ),
           ),
-          gap(10),
+          gap(8),
         ],
         if (days != null) ...[
           Panel(

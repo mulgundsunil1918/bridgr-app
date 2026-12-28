@@ -68,7 +68,7 @@ class _HelpPageState extends State<HelpPage> {
           'Go to hospital now if you see any of these',
           top: 28,
           children: [
-            gap(6),
+            gap(8),
             PickRow([
               for (final k in dangerSigns.keys)
                 Pick(k, who == k, () => setState(() => who = k)),
@@ -347,7 +347,7 @@ class NudgeSwitches extends StatelessWidget {
         Rows([
           for (final (n, title, sub) in list)
             SwitchListTile(
-              contentPadding: const EdgeInsets.fromLTRB(18, 4, 14, 4),
+              contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
               value: s.nudging.contains(n),
               onChanged: (v) async {
                 if (!v) {
@@ -371,7 +371,7 @@ class NudgeSwitches extends StatelessWidget {
         ], indent: 18),
         if (!Nudges.possible)
           Pad(
-            top: 10,
+            top: 8,
             child: Text(
               'A web page cannot ring once it is closed. Your choice is kept, and works in the phone app.',
               style: T.small.copyWith(color: c.faint),
@@ -559,11 +559,11 @@ class _ChatPageState extends State<ChatPage> {
               constraints: const BoxConstraints(maxWidth: 440),
               margin: EdgeInsets.fromLTRB(
                 m.fromFamily == fam ? 56 : gutter,
-                5,
+                4,
                 m.fromFamily == fam ? gutter : 56,
-                5,
+                4,
               ),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 9),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               decoration: BoxDecoration(
                 color: m.fromFamily == fam ? c.plain.bold : c.surface,
                 borderRadius: BorderRadius.only(
@@ -579,7 +579,7 @@ class _ChatPageState extends State<ChatPage> {
                   Text(m.text, style: T.body.copyWith(color: c.ink)),
                   Text(
                     When.ago(m.at, s.now),
-                    style: T.small.copyWith(fontSize: 12, color: c.faint),
+                    style: T.small.copyWith(fontSize: T.least, color: c.faint),
                   ),
                 ],
               ),
@@ -587,7 +587,7 @@ class _ChatPageState extends State<ChatPage> {
           ),
         if (fam)
           const Padding(
-            padding: EdgeInsets.only(bottom: 14),
+            padding: EdgeInsets.only(bottom: 16),
             child: Note(
               'Messages are not for emergencies. If it cannot wait, call 108 or go in.',
               tone: ToneName.alert,

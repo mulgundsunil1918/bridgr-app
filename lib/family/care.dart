@@ -6,6 +6,7 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
+import '../domain/places.dart';
 import '../domain/store.dart';
 import 'guard.dart';
 import 'shared.dart';
@@ -16,6 +17,7 @@ class CarePage extends StatelessWidget {
 
   static const _tests = ['lab', 'scan', 'vaccine', 'hearing'];
   static const _help = [
+    'fertility',
     'nurse',
     'lactation',
     'nutrition',
@@ -72,8 +74,8 @@ class CarePage extends StatelessWidget {
                 onTap: () => to('/f/find'),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 15,
+                    horizontal: 16,
+                    vertical: 16,
                   ),
                   child: Row(
                     children: [
@@ -95,7 +97,7 @@ class CarePage extends StatelessWidget {
       ),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: LayoutBuilder(
             builder: (_, box) {
               final k = MediaQuery.textScalerOf(context).scale(16) / 16;
@@ -108,7 +110,7 @@ class CarePage extends StatelessWidget {
                   children: [
                     for (final d in doctors)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 8),
                         child: SizedBox(width: box.maxWidth, child: d),
                       ),
                   ],
@@ -119,7 +121,7 @@ class CarePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final (i, d) in doctors.indexed) ...[
-                      if (i > 0) gap(9),
+                      if (i > 0) gap(8),
                       Expanded(child: d),
                     ],
                   ],
@@ -128,7 +130,7 @@ class CarePage extends StatelessWidget {
             },
           ),
         ),
-        gap(10),
+        gap(8),
         Choices([
           Choice(
             Ph.calendarCheck,
@@ -144,86 +146,107 @@ class CarePage extends StatelessWidget {
           ),
         ]),
         gap(16),
-        Tile(
-          pad: 0,
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-          child: Item(
-            lead: const Glyph(Ph.smiley, tone: ToneName.child, size: 42),
-            title: 'Nanny or manny',
-            sub: 'Identity, police and training papers checked',
-            go: true,
-            onTap: () => to('/f/find?need=childcare'),
+        Cols([
+          Tile(
+            pad: 0,
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Item(
+              lead: const Glyph(Ph.smiley, tone: ToneName.child, size: 42),
+              title: 'Nanny or manny',
+              sub: 'Identity, police and training papers checked',
+              go: true,
+              onTap: () => to('/f/find?need=childcare'),
+            ),
           ),
-        ),
-        More(
-          tr('Tests, scans and vaccines'),
-          'Blood tests, scans, vaccines, hearing',
-          icon: Ph.testTube,
-          child: rows(_tests),
-        ),
-        More(
-          tr('Other help'),
-          'Nurse at home, feeding, diet, therapy, specialists',
-          icon: Ph.heart,
-          child: rows(_help),
-        ),
-        Tile(
-          pad: 0,
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-          child: Item(
-            lead: const Glyph(Ph.bag, size: 42),
-            title: tr('Shop'),
-            sub: 'Only what each stage needs',
-            go: true,
-            onTap: () => to('/f/shop'),
+          More(
+            tr('Tests, scans and vaccines'),
+            'Blood tests, scans, vaccines, hearing',
+            icon: Ph.testTube,
+            roomy: true,
+            child: Column(
+              children: [
+                rows(_tests),
+                Item(
+                  lead: const Glyph(Ph.wallet, tone: ToneName.child),
+                  title: 'Vaccine prices',
+                  sub: 'Compare brands before you book',
+                  go: true,
+                  onTap: () => to('/f/prices'),
+                ),
+              ],
+            ),
           ),
-        ),
-        if (team.isNotEmpty)
-          Section(
-            'See again',
-            top: 10,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final p in team)
-                      Semantics(
-                        button: true,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => to('/f/provider/${p.id}'),
-                          child: SizedBox(
-                            width: 104,
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: Column(
-                                children: [
-                                  ProviderFace(p, size: 76),
-                                  gap(6),
-                                  Text(
-                                    p.name,
-                                    textAlign: TextAlign.center,
-                                    style: T.small.copyWith(
-                                      fontSize: 12,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w500,
-                                      color: c.ink,
-                                    ),
+          Side(
+            More(
+              tr('Other help'),
+              'Fertility, nurse at home, feeding, diet, therapy',
+              icon: Ph.heart,
+              roomy: true,
+              child: rows(_help),
+            ),
+          ),
+          Side(
+            Tile(
+              pad: 0,
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Item(
+                lead: const Glyph(Ph.bag, size: 42),
+                title: tr('Shop'),
+                sub: 'Only what each stage needs',
+                go: true,
+                onTap: () => to('/f/shop'),
+              ),
+            ),
+          ),
+          if (team.isNotEmpty)
+            Side(
+              Section(
+                'See again',
+                top: 10,
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final p in team)
+                          Semantics(
+                            button: true,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => to('/f/provider/${p.id}'),
+                              child: SizedBox(
+                                width: 104,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Column(
+                                    children: [
+                                      ProviderFace(p, size: 76),
+                                      gap(8),
+                                      Text(
+                                        p.name,
+                                        textAlign: TextAlign.center,
+                                        style: T.small.copyWith(
+                                          fontSize: T.least,
+                                          height: 1.2,
+                                          fontWeight: FontWeight.w400,
+                                          color: c.ink,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
-                ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+        ]),
       ],
     );
   }
@@ -273,14 +296,14 @@ class _Doctor extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(9, 14, 9, 12),
+                padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
                 child: Column(
                   children: [
                     Text(
                       label,
                       textAlign: TextAlign.center,
                       style: T.strong.copyWith(
-                        fontSize: 14.5,
+                        fontSize: 14,
                         height: 1.15,
                         color: c.ink,
                       ),
@@ -290,7 +313,7 @@ class _Doctor extends StatelessWidget {
                       sub,
                       textAlign: TextAlign.center,
                       style: T.small.copyWith(
-                        fontSize: 12,
+                        fontSize: T.least,
                         height: 1.2,
                         color: c.ink,
                       ),
@@ -412,7 +435,7 @@ class _FindPageState extends State<FindPage> {
           ),
         ]),
         Padding(
-          padding: const EdgeInsets.fromLTRB(gutter, 10, 12, 0),
+          padding: const EdgeInsets.fromLTRB(gutter, 8, 12, 0),
           child: Row(
             children: [
               Expanded(
@@ -458,7 +481,9 @@ class _FindPageState extends State<FindPage> {
               p,
               plan: widget.plan,
               about: about,
-              away: !Store.inPlace(p, city, state),
+              away: city == null
+                  ? !Store.inPlace(p, city, state)
+                  : Store.farness(p, city, state) > 1,
             ),
         gap(12),
         if (childcare) const FirstDay(),
@@ -484,12 +509,17 @@ class _FindPageState extends State<FindPage> {
           for (final (c, st) in <(String?, String?)>{
             if (city != null) (city, state),
             if (f.city != '') (f.city, f.state),
+            if (nearestCity(f.city, f.state) case final Place x)
+              (x.city, x.state),
             if (state case final String x when x != '') (null, x),
             if (f.state != '') (null, f.state),
             (null, null),
           })
             Item(
               title: c ?? (st == null ? 'All of India' : 'All of $st'),
+              sub: c != null && c == nearestCity(f.city, f.state)?.city
+                  ? 'The big city nearest to you'
+                  : null,
               trail: city == c && state == st
                   ? Icon(Ph.check, color: ctx.c.action)
                   : null,
@@ -553,7 +583,7 @@ class ProviderPage extends StatelessWidget {
           return ProviderFace.look(p) != null
               ? Person(ProviderFace.look(p)!, width: 138)
               : Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
+                  padding: const EdgeInsets.only(bottom: 16),
                   child: Container(
                     width: 104,
                     height: 104,
@@ -644,7 +674,7 @@ class ProviderPage extends StatelessWidget {
               s.live ? 'visits with you' : 'visits here',
             ),
         ]),
-        gap(10),
+        gap(8),
         Tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -681,7 +711,7 @@ class ProviderPage extends StatelessWidget {
                   children: [
                     if (p.sample)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
                           'This is a made-up person. For a real one, the team sees all of these first.',
                           style: T.small.copyWith(color: c.soft),
@@ -699,7 +729,7 @@ class ProviderPage extends StatelessWidget {
               ),
             ],
           ),
-          gap(10),
+          gap(8),
           const FirstDay(),
         ],
         if (team.isNotEmpty)
@@ -742,7 +772,7 @@ class ProviderPage extends StatelessWidget {
                 ),
               ),
               if (!minds(p)) ...[
-                gap(10),
+                gap(8),
                 Expanded(
                   child: Btn(
                     s.canSee(id, s.member.id) ? 'Sharing on' : 'Share records',
@@ -794,8 +824,8 @@ class ReviewRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Pad(
-      top: 14,
-      bottom: 14,
+      top: 16,
+      bottom: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -803,7 +833,7 @@ class ReviewRow extends StatelessWidget {
             children: [
               Expanded(
                 child: Wrap(
-                  spacing: 10,
+                  spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Stars(r.stars.toDouble()),
@@ -818,13 +848,12 @@ class ReviewRow extends StatelessWidget {
                 IconButton(
                   onPressed: onReport,
                   tooltip: 'Report this review',
-                  visualDensity: VisualDensity.compact,
                   icon: Icon(Ph.warning, size: 17, color: c.faint),
                 ),
             ],
           ),
           if (r.text.isNotEmpty) ...[
-            gap(5),
+            gap(4),
             Text(r.text, style: T.body.copyWith(color: c.ink)),
           ],
           if (r.reply.isNotEmpty)

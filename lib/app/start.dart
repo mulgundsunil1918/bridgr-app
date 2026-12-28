@@ -6,6 +6,7 @@ import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../family/babies.dart';
+import 'colours.dart';
 import 'place.dart';
 import 'privacy.dart';
 import 'scope.dart';
@@ -22,8 +23,12 @@ class _Steps extends StatelessWidget {
     required this.onNext,
     required this.onBack,
     this.tone = ToneName.plain,
+    this.part,
   });
   final int step, of;
+
+  /// Whose part of the questions this is.
+  final String? part;
   final String title, next;
   final String? lead;
   final List<Widget> children;
@@ -39,7 +44,7 @@ class _Steps extends StatelessWidget {
     header: Builder(
       builder: (context) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(8, 10, gutter, 10),
+          padding: const EdgeInsets.fromLTRB(8, 8, gutter, 8),
           child: Row(
             children: [
               IconAct(Ph.arrowLeft, 'Back', onBack, round: true),
@@ -56,6 +61,15 @@ class _Steps extends StatelessWidget {
                   ),
                 ),
               ),
+              if (part != null) ...[
+                gap(12),
+                Expanded(
+                  child: Text(
+                    part!,
+                    style: T.strong.copyWith(color: context.c.ink),
+                  ),
+                ),
+              ],
             ],
           ),
         );
@@ -95,7 +109,7 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         selected: on,
         button: true,
@@ -109,7 +123,7 @@ class _Choice extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Container(
@@ -133,7 +147,7 @@ class _Choice extends StatelessWidget {
                       ),
                     },
                   ),
-                  gap(14),
+                  gap(16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,6 +172,70 @@ class _Choice extends StatelessWidget {
   }
 }
 
+/// One side of the family, on its own card in its own colour, so a mother’s
+/// questions and a child’s never mix.
+class _Side extends StatelessWidget {
+  const _Side(this.tone, this.title, this.children);
+  final ToneName tone;
+  final String title;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c, t = c.tone(tone);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Material(
+        color: t.tint,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: t.solid,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: OnColour(
+                tone,
+                child: Builder(
+                  builder: (context) => Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          style: T.head.copyWith(color: context.c.ink),
+                        ),
+                      ),
+                      Text(
+                        colourName(tone),
+                        style: T.small.copyWith(color: context.c.ink),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _Part { who, mother, child, after, you }
+
+enum _Mum { me, other, skip }
+
 class StartFamily extends StatefulWidget {
   const StartFamily({super.key});
   @override
@@ -171,17 +249,21 @@ class _StartFamilyState extends State<StartFamily> {
       cycle = false,
       byPeriod = false,
       agreed = false;
-  DateTime? date, dob;
+  DateTime? date, period;
+  DateTime? get dob => babies.date;
   int expecting = 1;
   int? early;
   int earlyDays = 0;
+  _Mum mum = _Mum.me;
   final babies = Babies();
-  final you = TextEditingController(), phone = TextEditingController();
+  final you = TextEditingController(),
+      phone = TextEditingController(),
+      mumName = TextEditingController();
   String state = '', city = '';
 
   @override
   void dispose() {
-    for (final c in [you, phone]) {
+    for (final c in [you, phone, mumName]) {
       c.dispose();
     }
     babies.dispose();
@@ -191,70 +273,85 @@ class _StartFamilyState extends State<StartFamily> {
   DateTime? get edd =>
       date == null ? null : (byPeriod ? Pregnancy.eddFromLmp(date!) : date);
 
+  /// The mother’s own care goes on for about three months after a birth.
+  bool get newborn =>
+      child && dob != null && daysBetween(dob!, context.act.now) <= 90;
+
+  /// The mother’s questions and the child’s are never on one page.
+  List<_Part> get parts => [
+    _Part.who,
+    if (pregnant || cycle) _Part.mother,
+    if (child) _Part.child,
+    if (newborn && !pregnant && !cycle) _Part.after,
+    _Part.you,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final now = context.store.now, today = day(now), c = context.c;
+    final all = parts, of = all.length < 3 ? 3 : all.length;
     void back() => step == 0
         ? (context.canPop() ? context.pop() : context.go('/'))
-        : setState(
-            () => step = step == 2 && !pregnant && !child ? 0 : step - 1,
-          );
+        : setState(() => step--);
     void next() => setState(() => step++);
-    return switch (step) {
-      0 => _Steps(
+    return switch (all[step]) {
+      _Part.who => _Steps(
         step: 0,
-        of: 3,
+        of: of,
         tone: ToneName.plain,
         title: 'Who are we looking after?',
-        lead: 'Choose all that apply. You can add more people later.',
+        lead: 'Mother, child or both. You can add more people later.',
         next: tr('Continue'),
         onBack: back,
-        onNext: pregnant || child
-            ? next
-            : (cycle ? () => setState(() => step = 2) : null),
+        onNext: pregnant || child || cycle ? next : null,
         children: [
-          _Choice(
-            'I’m pregnant',
-            'Visits, scans and tests, week by week',
-            Dood.balloon,
-            ToneName.mother,
-            pregnant,
-            () => setState(() => (pregnant = !pregnant, cycle = false)),
-          ),
-          _Choice(
-            'Myself: periods and women’s health',
-            'Track periods, plan a baby, or avoid one',
-            Dood.flower,
-            ToneName.cycle,
-            cycle,
-            () => setState(() => (cycle = !cycle, pregnant = false)),
-          ),
-          _Choice(
-            'I have a child',
-            'From a newborn to a teenager',
-            Dood.duck,
-            ToneName.child,
-            child,
-            () => setState(() => child = !child),
-          ),
+          _Side(ToneName.mother, 'Pregnancy', [
+            _Choice(
+              'I’m pregnant',
+              'Visits, scans and tests, week by week',
+              Dood.balloon,
+              ToneName.mother,
+              pregnant,
+              () => setState(() => (pregnant = !pregnant, cycle = false)),
+            ),
+          ]),
+          _Side(ToneName.cycle, 'Women’s health', [
+            _Choice(
+              'Periods and women’s health',
+              'Track periods, plan a baby, avoid one, or infertility',
+              Dood.flower,
+              ToneName.cycle,
+              cycle,
+              () => setState(() => (cycle = !cycle, pregnant = false)),
+            ),
+          ]),
+          _Side(ToneName.child, 'Child', [
+            _Choice(
+              'I have a child',
+              'Growth, vaccines and milestones, from birth to 18',
+              Dood.duck,
+              ToneName.child,
+              child,
+              () => setState(() => child = !child),
+            ),
+          ]),
+          const ColourGuide(),
         ],
       ),
-      1 => _Steps(
-        step: 1,
-        of: 3,
-        title: pregnant && child
-            ? 'A few dates'
-            : (pregnant
-                  ? 'When is your baby due?'
-                  : 'Tell us about your child'),
-        lead: 'Every visit, test and vaccine is planned from these dates.',
+      _Part.mother => _Steps(
+        step: step,
+        of: of,
+        tone: pregnant ? ToneName.mother : ToneName.cycle,
+        part: pregnant ? 'Pregnancy' : 'Women’s health',
+        title: pregnant
+            ? 'When is your baby due?'
+            : 'When was your last period?',
+        lead: pregnant
+            ? 'Your visits, scans and tests are planned from this date.'
+            : 'You can leave this empty and add it later.',
         next: tr('Continue'),
         onBack: back,
-        onNext:
-            (!pregnant || date != null) &&
-                (!child || (dob != null && babies.named))
-            ? next
-            : null,
+        onNext: pregnant && date == null ? null : next,
         children: [
           if (pregnant) ...[
             Wrap(
@@ -294,39 +391,109 @@ class _StartFamilyState extends State<StartFamily> {
                 ),
               ),
             HowMany(expecting, (n) => setState(() => expecting = n)),
-          ],
-          if (child) ...[
+          ] else
+            Labelled(
+              'First day of your last period',
+              DateField(
+                period,
+                (d) => setState(() => period = d),
+                first: addDays(today, -120),
+                last: today,
+                show: When.full,
+              ),
+              help: 'Only you see this. Providers never do.',
+            ),
+        ],
+      ),
+      _Part.child => _Steps(
+        step: step,
+        of: of,
+        tone: ToneName.child,
+        part: 'Child',
+        title: 'Tell us about your child',
+        lead: 'Vaccines, growth and milestones are planned from the birthday.',
+        next: tr('Continue'),
+        onBack: back,
+        onNext: dob != null && babies.named ? next : null,
+        children: [
+          if (babies.count == 1)
             Labelled(
               'Date of birth',
               DateField(
                 dob,
-                (d) => setState(() => dob = d),
+                (d) => setState(() => babies.date = d),
                 first: DateTime(now.year - 18, now.month, now.day),
                 last: today,
                 show: When.full,
               ),
             ),
-            HowMany(
-              babies.count,
-              (n) => setState(() => babies.count = n),
-              label: 'Born together?',
-              help:
-                  'Each child gets a profile. Add brothers and sisters of other ages later.',
+          HowMany(
+            babies.count,
+            (n) => setState(() => babies.count = n),
+            label: 'Born together?',
+            help:
+                'Each child gets a profile. Add brothers and sisters of other ages later.',
+          ),
+          BabiesFields(
+            babies,
+            () => setState(() {}),
+            first: DateTime(now.year - 18, now.month, now.day),
+            last: today,
+          ),
+          if (dob != null && daysBetween(dob!, today) < 731)
+            EarlyField(
+              early,
+              earlyDays,
+              (w, d) => setState(() => (early = w, earlyDays = d)),
             ),
-            BabiesFields(babies, () => setState(() {})),
-            if (dob != null && daysBetween(dob!, today) < 731)
-              EarlyField(
-                early,
-                earlyDays,
-                (w, d) => setState(() => (early = w, earlyDays = d)),
-              ),
-          ],
         ],
       ),
-      _ => _Steps(
-        step: 2,
-        of: 3,
+      _Part.after => _Steps(
+        step: step,
+        of: of,
+        tone: ToneName.mother,
+        part: 'Mother',
+        title: 'And the mother?',
+        lead:
+            'She needs check-ups after the birth too. Her care gets a page of its own, apart from the baby’s.',
+        next: tr('Continue'),
+        onBack: back,
+        onNext: mum == _Mum.other && mumName.text.trim().isEmpty ? null : next,
+        children: [
+          for (final (x, title, sub) in [
+            (_Mum.me, 'I am the mother', 'Add my care after birth'),
+            (_Mum.other, 'Someone else is', 'Add her by name'),
+            (_Mum.skip, 'Only the child for now', 'She can be added later'),
+          ])
+            _Choice(
+              title,
+              sub,
+              switch (x) {
+                _Mum.me => Dood.heart,
+                _Mum.other => Dood.flower,
+                _ => Dood.duck,
+              },
+              x == _Mum.skip ? ToneName.child : ToneName.mother,
+              mum == x,
+              () => setState(() => mum = x),
+            ),
+          if (mum == _Mum.other)
+            Labelled(
+              'Her name',
+              Input(
+                mumName,
+                label: 'Her name',
+                max: 60,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+        ],
+      ),
+      _Part.you => _Steps(
+        step: step,
+        of: of,
         title: 'And you?',
+        part: 'You',
         next: 'Open my plan',
         onBack: back,
         onNext: agreed && city != '' && you.text.trim().isNotEmpty
@@ -358,9 +525,9 @@ class _StartFamilyState extends State<StartFamily> {
             '${context.act.live ? 'Your family’s details are kept in your account on Bridgr’s server.' : 'Your family’s details are kept on this device.'} A provider sees a person’s records only when you share them, and only until the date you set. You can erase everything at any time.',
             style: T.small.copyWith(color: c.soft),
           ),
-          gap(10),
+          gap(8),
           const PolicyFolds(),
-          gap(6),
+          gap(8),
           CheckboxListTile(
             value: agreed,
             onChanged: (v) => setState(() => agreed = v!),
@@ -383,7 +550,8 @@ class _StartFamilyState extends State<StartFamily> {
   void _finish(BuildContext context) {
     final s = context.act;
     final name = you.text.trim();
-    final kidAge = dob == null ? 999 : daysBetween(dob!, s.now);
+    // Dates typed on a page that was then unticked do not count.
+    final after = newborn;
     final f = Family(
       id: s.newId('f'),
       name: name,
@@ -391,35 +559,29 @@ class _StartFamilyState extends State<StartFamily> {
       city: city,
       state: state,
     );
-    if (pregnant || cycle || kidAge <= 90) {
-      f.members.add(
-        Member(
-          id: s.newId('m'),
-          name: name.split(' ').first,
-          role: MemberRole.mother,
-          edd: pregnant ? edd : null,
-          babies: pregnant ? expecting : 1,
-          birthDate: !pregnant && kidAge <= 90 ? dob : null,
-        ),
-      );
-    }
-    if (child) {
-      final kids = [
-        for (final b in babies.list)
-          Member(
+    final own = pregnant || cycle || mum == _Mum.me;
+    final Member? mother = pregnant || cycle || (after && mum != _Mum.skip)
+        ? Member(
             id: s.newId('m'),
-            name: b.name.text.trim(),
-            role: MemberRole.child,
-            dob: dob,
-            sex: b.sex,
-            pretermWeeks: daysBetween(dob!, s.now) < 731 ? early : null,
-            pretermDays: earlyDays,
-          ),
-      ];
+            name: (own ? name : mumName.text.trim()).split(' ').first,
+            role: MemberRole.mother,
+            edd: pregnant ? edd : null,
+            babies: pregnant ? expecting : 1,
+            birthDate: !pregnant && after ? babies.latest : null,
+          )
+        : null;
+    if (mother != null) f.members.add(mother);
+    if (child) {
+      final kids = babies.asChildren(
+        () => s.newId('m'),
+        early: daysBetween(dob!, s.now) < 731 ? early : null,
+        earlyDays: earlyDays,
+      );
       pregnant || cycle ? f.members.addAll(kids) : f.members.insertAll(0, kids);
     }
     s.families.add(f);
     s.enterFamily(f.id);
+    if (cycle && mother != null && period != null) s.logPeriod(mother, period!);
     context.go('/f/today');
   }
 }
@@ -432,6 +594,7 @@ String licenseOf(String? spec) => switch (spec) {
   'clinic' => 'Clinic registration number (KPME in Karnataka)',
   'nanny' || 'manny' => 'Childcare certificate number',
   'obgyn' ||
+  'fertility' ||
   'paediatrician' ||
   'neonatologist' ||
   'specialist' => 'Medical council registration number',
@@ -510,7 +673,7 @@ class _StartProviderState extends State<StartProvider> {
         children: [
           for (final g in {for (final n in needs) n.group}) ...[
             Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 8),
+              padding: const EdgeInsets.only(top: 8, bottom: 8),
               child: Text(tr(g), style: T.label.copyWith(color: c.faint)),
             ),
             for (final n in needs.where((n) => n.group == g))
@@ -586,7 +749,7 @@ class _StartProviderState extends State<StartProvider> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PolicyFolds(),
-        gap(6),
+        gap(8),
         CheckboxListTile(
           value: truthful,
           onChanged: (v) => setState(() => truthful = v!),

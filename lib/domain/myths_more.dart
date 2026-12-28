@@ -94,7 +94,7 @@ const moreMyths = <Myth>[
   ),
   Myth(
     'm-infert-woman',
-    'women',
+    'fertility',
     'If there is no baby, the problem is with the woman.',
     false,
     'It can be the man, the woman, both, or neither. Both should be tested from the start.',

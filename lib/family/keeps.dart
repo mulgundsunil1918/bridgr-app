@@ -11,6 +11,7 @@ import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
+import 'also.dart';
 import 'paper.dart';
 import 'shared.dart';
 
@@ -55,7 +56,7 @@ void writeLine(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Input(t, label: title, hint: hint, error: err, lines: 2),
-        gap(14),
+        gap(16),
         Btn(tr('Save'), () {
           if (t.text.trim().isEmpty) {
             set(() => err = 'Write a few words first');
@@ -93,7 +94,7 @@ class TickRow extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 11, 8, 11),
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
             child: Row(
               children: [
                 Container(
@@ -106,7 +107,7 @@ class TickRow extends StatelessWidget {
                   ),
                   child: on ? Icon(Ph.check, size: 17, color: c.surface) : null,
                 ),
-                gap(14),
+                gap(16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,7 +195,7 @@ class AskPage extends StatelessWidget {
               ),
             ),
           Pad(
-            top: 6,
+            top: 8,
             child: Text(
               'Tick a question once it is answered. If something feels urgent, do not keep it for the visit.',
               style: T.small.copyWith(color: c.faint),
@@ -510,7 +511,7 @@ class HelpersPage extends StatelessWidget {
         icon: Ph.plus,
       ),
       children: [
-        gap(6),
+        gap(8),
         if (list.isEmpty)
           const Blank(
             'Nothing on the list',
@@ -664,6 +665,7 @@ void addMoment(
   final had = {for (final x in keepsOf(s, kind, m.id)) x.text};
   var at = was?.at ?? day(s.now);
   String? img = was?.image, err;
+  final also = <String>{};
   sheet(
     context,
     title: was != null
@@ -685,7 +687,7 @@ void addMoment(
                 lines: letter ? 3 : 1,
                 onChanged: (_) => set(() {}),
               ),
-              gap(10),
+              gap(8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -716,7 +718,7 @@ void addMoment(
         ),
         if (img != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 8),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Image.memory(
@@ -736,32 +738,37 @@ void addMoment(
           second: true,
           icon: Ph.camera,
         ),
-        gap(10),
+        gap(8),
+        if (was == null && !letter)
+          AlsoFor(s.bornWith(m), also, () => set(() {}), top: 4),
         Btn(tr('Save'), () async {
           if (t.text.trim().isEmpty) {
             set(() => err = 'Write a few words first');
             return;
           }
-          final k = Keep(
-            was?.id ?? s.newId('k'),
-            s.familyId,
-            was?.memberId ?? m.id,
-            kind,
-            t.text.trim(),
-            at,
-            image: img,
-          );
+          final fresh = [
+            for (final x in [was?.memberId ?? m.id, ...also])
+              Keep(
+                was?.id ?? s.newId('k'),
+                s.familyId,
+                x,
+                kind,
+                t.text.trim(),
+                at,
+                image: img,
+              ),
+          ];
           s.change(() {
             s.keeps
-              ..removeWhere((x) => x.id == k.id)
-              ..add(k);
+              ..removeWhere((x) => x.id == was?.id)
+              ..addAll(fresh);
           });
           await s.save();
           if (!ctx.mounted) return;
           Navigator.pop(ctx);
           if (s.lastSaveFailed) {
             s.change(() {
-              s.keeps.remove(k);
+              s.keeps.removeWhere(fresh.contains);
               if (was != null) s.keeps.add(was);
             });
             if (context.mounted) {
@@ -770,6 +777,11 @@ void addMoment(
                 'There is no room left on this device for more photos. This one was not saved.',
               );
             }
+          } else if (context.mounted) {
+            kept(context, s, () {
+              s.keeps.removeWhere(fresh.contains);
+              if (was != null) s.keeps.add(was);
+            }, 'Saved in the memory book');
           }
         }),
         if (was != null) ...[
@@ -873,7 +885,7 @@ class TeethPage extends StatelessWidget {
               ]),
             ],
           ),
-        gap(14),
+        gap(16),
         Rows([
           Item(
             lead: const Glyph(Ph.bookOpen, tone: ToneName.child),
@@ -900,7 +912,7 @@ class TeethPage extends StatelessWidget {
             'Usually comes between ${f.$2.$1} and ${f.$2.$2} months. A few months either way is common.',
             style: T.body.copyWith(color: ctx.c.soft),
           ),
-          gap(14),
+          gap(16),
           Labelled(
             'First seen on',
             DateField(
@@ -937,13 +949,32 @@ class TeethPage extends StatelessWidget {
 }
 
 class _Mouth extends StatelessWidget {
-  const _Mouth(this.w, this.out, this.onTap);
+  _Mouth(this.w, this.out, this.onTap);
+
+  /// Every tooth is as wide as a thumb needs, and none lies on the next, so
+  /// the jaws are drawn as long as that takes.
+  static const _hit = 48.0;
   final double w;
+  late final double _rx = w / 2 - _hit / 2;
+  late final (double ry, List<double> turns) _arch = () {
+    for (var ry = _rx * .8; ; ry += 2) {
+      final turns = <double>[];
+      var far = 0.0, was = Offset(0, -ry);
+      for (var i = 1; i <= 900 && turns.length < 5; i++) {
+        final a = i / 900 * math.pi / 2;
+        final p = Offset(_rx * math.sin(a), -ry * math.cos(a));
+        far += (p - was).distance;
+        was = p;
+        if (far >= (_hit + 2) * (turns.length + .5)) turns.add(a);
+      }
+      if (turns.length == 5) return (ry, turns);
+    }
+  }();
   final Map<String, Keep> out;
   final void Function(String) onTap;
   @override
   Widget build(BuildContext context) {
-    final c = context.c, h = w * 1.18;
+    final c = context.c, h = (_arch.$1 + _hit / 2 + 24) * 2;
     return SizedBox(
       width: w,
       height: h,
@@ -951,7 +982,7 @@ class _Mouth extends StatelessWidget {
         children: [
           for (final jaw in ['A', 'B'])
             for (var n = 1; n <= 10; n++) _tooth(c, jaw, n, h),
-          for (final (t, y) in [('Upper', .33), ('Lower', .61)])
+          for (final (t, y) in [('Upper', .36), ('Lower', .6)])
             Positioned(
               left: 0,
               right: 0,
@@ -970,14 +1001,14 @@ class _Mouth extends StatelessWidget {
     final step = (n - 1) ~/ 2;
     // The child's right is on the left of the picture.
     final side = n.isOdd ? -1.0 : 1.0;
-    final turn = (step + .5) * 17.5 * math.pi / 180;
-    final rx = w * .4, ry = h * .37;
-    final x = w / 2 + side * rx * math.sin(turn);
+    final (ry, turns) = _arch;
+    final turn = turns[step];
+    final x = w / 2 + side * _rx * math.sin(turn);
     final y = jaw == 'A'
-        ? h * .47 - ry * math.cos(turn)
-        : h * .53 + ry * math.cos(turn);
+        ? h / 2 - 24 - ry * math.cos(turn)
+        : h / 2 + 24 + ry * math.cos(turn);
     final size = w * const [.118, .112, .118, .138, .146][step];
-    final hit = math.max(size, 40.0);
+    const hit = _hit;
     return Positioned(
       left: x - hit / 2,
       top: y - hit / 2,
@@ -1119,7 +1150,7 @@ class _BreathePageState extends State<BreathePage>
             },
           ),
         ),
-        gap(14),
+        gap(16),
         Pad(
           child: AnimatedBuilder(
             animation: run,

@@ -79,7 +79,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 ),
               ),
               Pad(
-                top: 6,
+                top: 8,
                 child: Row(
                   children: [
                     for (var i = 0; i < 7; i++)
@@ -102,7 +102,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                     horizontal: 2,
                                   ),
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: 9,
+                                    vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
                                     color: sel ? c.ink : c.surface,
@@ -117,7 +117,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                         When.weekday(d),
                                         textScaler: TextScaler.noScaling,
                                         style: T.label.copyWith(
-                                          fontSize: 12,
+                                          fontSize: T.least,
                                           color: sel ? c.onAction : c.ink,
                                         ),
                                       ),
@@ -155,7 +155,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   ],
                 ),
               ),
-              gap(18),
+              gap(16),
             ],
           );
         },
@@ -193,7 +193,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                 : 'Tap a time to close it. Families will not see it.'),
                       style: T.small.copyWith(color: c.soft),
                     ),
-                    gap(10),
+                    gap(8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,

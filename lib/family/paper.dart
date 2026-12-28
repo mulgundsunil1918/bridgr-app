@@ -13,18 +13,18 @@ import '../design/kit.dart';
 Future<pw.Document> _draw(
   BuildContext context,
   String name,
-  List<List<Widget>> pages,
+  List<SheetOfPaper> pages,
 ) async {
   final layer = Overlay.of(context, rootOverlay: true);
   final doc = pw.Document(title: name);
-  for (final children in pages) {
+  for (final page in pages) {
     final key = GlobalKey();
     final entry = OverlayEntry(
       builder: (_) => Positioned(
         left: -4000,
         top: 0,
         child: ExcludeSemantics(
-          child: RepaintBoundary(key: key, child: SheetOfPaper(children)),
+          child: RepaintBoundary(key: key, child: page),
         ),
       ),
     );
@@ -68,7 +68,7 @@ Future<void> printPage(
   List<Widget> children,
 ) async {
   try {
-    final doc = await _draw(context, name, [children]);
+    final doc = await _draw(context, name, [SheetOfPaper(children)]);
     await Printing.layoutPdf(name: name, onLayout: (_) => doc.save());
   } catch (e) {
     debugPrint('Printing failed: $e');
@@ -83,12 +83,22 @@ Future<void> savePages(
   BuildContext context,
   String name,
   List<List<Widget>> pages,
-) async {
+) => saveSheets(context, name, [for (final x in pages) SheetOfPaper(x)]);
+
+/// The same for pages that have a look of their own, or the print window.
+Future<void> saveSheets(
+  BuildContext context,
+  String name,
+  List<SheetOfPaper> pages, {
+  bool print = false,
+}) async {
   say(context, 'Making the PDF');
   try {
     final doc = await _draw(context, name, pages);
     final bytes = await doc.save();
-    await Printing.sharePdf(bytes: bytes, filename: '$name.pdf');
+    await (print
+        ? Printing.layoutPdf(name: name, onLayout: (_) => bytes)
+        : Printing.sharePdf(bytes: bytes, filename: '$name.pdf'));
   } catch (e) {
     debugPrint('PDF failed: $e');
     if (context.mounted) say(context, 'The PDF could not be made. Try again.');
@@ -97,19 +107,26 @@ Future<void> savePages(
 
 /// White paper with dark ink, whatever colours the app is wearing.
 class SheetOfPaper extends StatelessWidget {
-  const SheetOfPaper(this.children, {super.key});
+  const SheetOfPaper(
+    this.children, {
+    super.key,
+    this.color = Colors.white,
+    this.pad = 56,
+  });
   final List<Widget> children;
+  final Color color;
+  final double pad;
   @override
   Widget build(BuildContext context) => MediaQuery(
     data: const MediaQueryData(size: Size(794, 1123)),
     child: Theme(
       data: buildTheme(Palette.day, Brightness.light),
       child: Material(
-        color: Colors.white,
+        color: color,
         child: Container(
           width: 794,
           constraints: const BoxConstraints(minHeight: 1123),
-          padding: const EdgeInsets.all(56),
+          padding: EdgeInsets.all(pad),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: children,
@@ -172,7 +189,7 @@ class PaperHead extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Wordmark(),
-      gap(18),
+      gap(16),
       Text(title, style: T.title.copyWith(color: Palette.day.ink)),
       Text(sub, style: T.body.copyWith(color: Palette.day.soft)),
     ],

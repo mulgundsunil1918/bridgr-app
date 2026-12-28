@@ -135,8 +135,8 @@ void main() {
       mum,
       on: a.s.now,
       babies: [
-        (name: 'Tara', sex: Sex.girl, kg: 2.1),
-        (name: 'Veer', sex: Sex.boy, kg: 2.3),
+        Newborn(name: 'Tara', sex: Sex.girl, kg: 2.1),
+        Newborn(name: 'Veer', sex: Sex.boy, kg: 2.3),
       ],
     );
     await a.fine();

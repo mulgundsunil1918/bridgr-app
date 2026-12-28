@@ -126,8 +126,8 @@ class GrowthPainter extends CustomPainter {
         text: TextSpan(
           text: s,
           style: T.label.copyWith(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontSize: T.least,
+            fontWeight: FontWeight.w400,
             color: color ?? c.faint,
           ),
         ),
@@ -233,7 +233,7 @@ List<List<Widget>> growthPages(Store s, Member m) {
       if (!on) continue;
       charts.add(
         Padding(
-          padding: const EdgeInsets.only(top: 18),
+          padding: const EdgeInsets.only(top: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -273,11 +273,11 @@ List<List<Widget>> growthPages(Store s, Member m) {
     children: [
       for (final x in cells)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Text(
             x,
             style: (head ? T.label : T.small).copyWith(
-              fontSize: 13,
+              fontSize: 14,
               height: 1.25,
               color: c.ink,
             ),
@@ -300,11 +300,12 @@ List<List<Widget>> growthPages(Store s, Member m) {
         for (final (kind, _, unit) in _what) cell(e.value, kind, unit),
       ]),
   ];
-  const fit = 16;
+  // An early baby's rows run to four lines.
+  final fit = born ? 10 : 14;
   final tables = [
     for (var i = 0; i < rows.length; i += fit)
       [
-        gap(18),
+        gap(16),
         Text(
           i == 0 ? 'All measurements' : 'All measurements, continued',
           style: T.head.copyWith(color: c.ink),
@@ -351,7 +352,7 @@ List<List<Widget>> growthPages(Store s, Member m) {
         gap(16),
         Text(
           [whoSource, if (born) fentonSource].join(' '),
-          style: T.small.copyWith(fontSize: 11, color: c.faint),
+          style: T.small.copyWith(fontSize: T.least, color: c.faint),
         ),
       ],
   ];

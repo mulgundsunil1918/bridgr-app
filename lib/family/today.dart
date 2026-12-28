@@ -17,6 +17,7 @@ import 'cycle.dart';
 import 'journey.dart';
 import 'memory.dart';
 import 'learn.dart';
+import 'prices.dart';
 import 'guard.dart';
 import 'shared.dart';
 import 'tracking.dart';
@@ -77,11 +78,11 @@ class TodayPage extends StatelessWidget {
           _Hero(m, plan),
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1040),
+              constraints: const BoxConstraints(maxWidth: deskWidth),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  gap(14),
+                  gap(16),
                   const NoticeCard(),
                   if (s.stopped(s.familyId) != null)
                     Padding(
@@ -92,43 +93,49 @@ class TodayPage extends StatelessWidget {
                         icon: Ph.warning,
                       ),
                     ),
-                  const _Ask(),
-                  gap(8),
-                  _HelpPill(m),
-                  if (s.grieving(m))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Tile(
-                        onTap: () => context.push('/f/learn/after-loss'),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Take your time',
-                              style: T.strong.copyWith(color: context.c.ink),
-                            ),
-                            Text(
-                              'Nothing here needs doing. When you are ready, this explains what your body does now, and who you can talk to.',
-                              style: T.small.copyWith(color: context.c.soft),
-                            ),
-                          ],
+                  if (!context.isWide) ...[const _Ask(), gap(8), _HelpPill(m)],
+                  Cols([
+                    if (s.grieving(m))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Tile(
+                          onTap: () => context.push('/f/learn/after-loss'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Take your time',
+                                style: T.strong.copyWith(color: context.c.ink),
+                              ),
+                              Text(
+                                'Nothing here needs doing. When you are ready, this explains what your body does now, and who you can talk to.',
+                                style: T.small.copyWith(color: context.c.soft),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
+                    CardCopy(m),
+                    _ToDo(
+                      m,
+                      next: next,
+                      more: due.length - 1,
+                      visits: upcoming.take(2).toList(),
+                      review: review,
                     ),
-                  CardCopy(m),
-                  _ToDo(
-                    m,
-                    next: next,
-                    more: due.length - 1,
-                    visits: upcoming.take(2).toList(),
-                    review: review,
-                  ),
-                  gap(10),
-                  Choices(_choices(context, s, m)),
-                  if (!s.grieving(m)) RoadCard(m),
-                  if (m.isChild || m.isPregnant) MemoryCard(m),
-                  _GoodToKnow(m),
-                  if (!s.live && isSample(s.familyId)) const _Exploring(),
+                    Side(
+                      Padding(
+                        padding: EdgeInsets.only(top: context.isWide ? 0 : 8),
+                        child: Choices(_choices(context, s, m)),
+                      ),
+                    ),
+                    if (!s.grieving(m)) Side(RoadCard(m)),
+                    if (!s.grieving(m) && (m.isChild || m.isPregnant))
+                      Side(PriceAhead(m)),
+                    if (m.isChild || m.isPregnant) Side(MemoryCard(m)),
+                    _GoodToKnow(m),
+                    if (!s.live && isSample(s.familyId)) const _Exploring(),
+                  ]),
                 ],
               ),
             ),
@@ -146,7 +153,7 @@ class _Head extends StatelessWidget {
   final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(gutter, 14, 12, 4),
+    padding: const EdgeInsets.fromLTRB(gutter, 16, 12, 4),
     child: Row(
       children: [
         Flexible(
@@ -182,6 +189,39 @@ class _Hero extends StatelessWidget {
       }
     }
 
+    if (context.isWide) {
+      return SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: deskWidth),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 16, 0, 8),
+                  child: _TopBar(m),
+                ),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: t.solid,
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: OnColour(
+                    toneOf(m, now),
+                    child: Builder(
+                      builder: (_) =>
+                          cyclic(m, now) ? CycleHero(m) : _Scene(m, plan, t),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return WhiteClock(
       child: Container(
         clipBehavior: Clip.antiAlias,
@@ -197,7 +237,7 @@ class _Hero extends StatelessWidget {
             bottom: false,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1040),
+                constraints: const BoxConstraints(maxWidth: deskWidth),
                 child: Column(
                   children: [
                     _TopBar(m),
@@ -250,7 +290,7 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 10, 0),
+      padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
       child: Row(
         children: [
           Expanded(
@@ -276,7 +316,7 @@ class _TopBar extends StatelessWidget {
                             child: Container(
                               width: 48,
                               height: 48,
-                              padding: const EdgeInsets.all(3),
+                              padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
@@ -330,6 +370,10 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
+          if (context.isWide) ...[
+            const SizedBox(width: 400, child: _Ask()),
+            gap(8),
+          ],
           _Named(
             tr('Messages'),
             IconAct(
@@ -378,9 +422,9 @@ class _Named extends StatelessWidget {
               context,
             ).clamp(maxScaleFactor: 1.15),
             style: T.small.copyWith(
-              fontSize: 12,
+              fontSize: T.least,
               height: 1.2,
-              fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: on ? FontWeight.w600 : FontWeight.w400,
               color: context.c.ink,
             ),
           ),
@@ -459,7 +503,7 @@ class _Scene extends StatelessWidget {
         onTap: open,
         child: Container(
           width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 200),
+          constraints: BoxConstraints(minHeight: context.isWide ? 216 : 200),
           child: Stack(
             children: [
               Positioned.fill(
@@ -467,19 +511,23 @@ class _Scene extends StatelessWidget {
                   painter: _Hills(c.surface.withValues(alpha: .34)),
                 ),
               ),
-              Positioned.fill(
-                child: Doodles([
-                  (dood[0], .42, .93),
-                  (dood[3], .52, .06),
-                ], size: 40),
-              ),
+              // Only where there is empty ground between words and picture.
+              if (context.isWide)
+                Positioned.fill(
+                  child: Doodles([
+                    (dood[0], .62, .3),
+                    (dood[3], .72, .62),
+                  ], size: 44),
+                ),
               Positioned(
-                right: m.isPregnant ? 4 : -6,
+                right: context.isWide ? 40 : (m.isPregnant ? 4 : -6),
                 bottom: m.isPregnant ? 10 : 0,
                 child: Opacity(opacity: k > 1.4 ? .35 : 1, child: art),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 20),
+                padding: context.isWide
+                    ? const EdgeInsets.fromLTRB(32, 32, 32, 24)
+                    : const EdgeInsets.fromLTRB(gutter, 12, gutter, 20),
                 child: FractionallySizedBox(
                   widthFactor: k > 1.4 ? 1 : .56,
                   alignment: Alignment.centerLeft,
@@ -496,7 +544,7 @@ class _Scene extends StatelessWidget {
                           color: c.ink,
                         ),
                       ),
-                      gap(10),
+                      gap(8),
                       Text(small, style: T.small.copyWith(color: c.ink)),
                       if (m.isPregnant) ...[
                         gap(16),
@@ -523,7 +571,7 @@ class _Chip extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
       color: context.c.surface,
       borderRadius: BorderRadius.circular(20),
@@ -770,7 +818,7 @@ class _Step extends StatelessWidget {
           onTap: open,
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(69, 0, 14, 10),
+          padding: const EdgeInsets.fromLTRB(69, 0, 16, 8),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -853,7 +901,7 @@ class _Exploring extends StatelessWidget {
   const _Exploring();
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
     child: Tile(
       margin: EdgeInsets.zero,
       child: Column(
@@ -863,7 +911,7 @@ class _Exploring extends StatelessWidget {
             'You are exploring',
             style: T.head.copyWith(color: context.c.ink),
           ),
-          gap(3),
+          gap(4),
           Text(
             'These are sample people. Start with your own family whenever you like.',
             style: T.small.copyWith(color: context.c.soft),
@@ -913,7 +961,9 @@ List<Choice> _choices(BuildContext context, Store s, Member m) {
                       : kg.length < 2
                       ? 'In the usual range'
                       : 'Growing well'}',
-        tone: fall != null || (where?.alert ?? false) ? ToneName.alert : tone,
+        tone: fall?.alert ?? false
+            ? ToneName.alert
+            : (fall != null || (where?.alert ?? false) ? ToneName.plain : tone),
       ),
       Choice(
         Ph.syringe,
@@ -982,6 +1032,13 @@ List<Choice> _choices(BuildContext context, Store s, Member m) {
       ),
       mood,
       see(tr('Women’s doctor'), 'women', ToneName.cycle),
+      Choice(
+        Ph.flower,
+        tr('Infertility'),
+        to('/f/fertility'),
+        sub: 'When a baby takes time',
+        tone: ToneName.cycle,
+      ),
     ];
   }
   return [
@@ -1036,7 +1093,7 @@ class _Ask extends StatelessWidget {
       pad: 0,
       onTap: () => context.push('/f/search'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
           children: [
             Icon(Ph.magnifyingGlass, size: 22, color: c.ink),

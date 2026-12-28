@@ -106,7 +106,7 @@ class _BookingsPageState extends State<AllBookingsPage> {
               () => setState(() => (cut = v, show = _shown)),
             ),
         ]),
-        gap(10),
+        gap(8),
         SearchBox(
           find,
           'Search by family, provider or service',
@@ -118,7 +118,7 @@ class _BookingsPageState extends State<AllBookingsPage> {
             for (final x in cities)
               Pick(x, city == x, () => setState(() => city = x)),
           ]),
-          gap(10),
+          gap(8),
         ],
         if (list.isEmpty)
           Blank(
@@ -142,7 +142,7 @@ class _BookingsPageState extends State<AllBookingsPage> {
           ),
         if (list.isNotEmpty)
           Pad(
-            top: 10,
+            top: 8,
             child: Align(
               alignment: Alignment.centerLeft,
               child: Quiet(
@@ -176,7 +176,7 @@ class _BookingsPageState extends State<AllBookingsPage> {
               ),
             ),
           ),
-        gap(14),
+        gap(16),
         const Note(
           'Health details, notes and records are never visible to the Bridgr team.',
           icon: Ph.lock,
@@ -251,8 +251,8 @@ class BookingDeskPage extends StatelessWidget {
       children: [
         Pad(
           child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               Tag(bookingTag(b.status).$1, tone: bookingTag(b.status).$2),
               if (b.owed) const Tag('Refund due', tone: ToneName.alert),
@@ -261,7 +261,7 @@ class BookingDeskPage extends StatelessWidget {
             ],
           ),
         ),
-        gap(10),
+        gap(8),
         Rows([
           if (p != null)
             Item(
@@ -279,7 +279,7 @@ class BookingDeskPage extends StatelessWidget {
             onTap: () => context.push('/o/family/${b.familyId}'),
           ),
         ], indent: 76),
-        gap(10),
+        gap(8),
         Rows([
           PhoneRow(p?.phone ?? '', p?.name ?? '', '/o/booking/$id'),
           PhoneRow(
@@ -323,7 +323,7 @@ class BookingDeskPage extends StatelessWidget {
                 ],
               ),
             ),
-            if (s.can(Area.money)) ...[gap(10), RefundActions(id)],
+            if (s.can(Area.money)) ...[gap(8), RefundActions(id)],
           ],
         ),
         if (mine && soon)
@@ -349,7 +349,7 @@ class BookingDeskPage extends StatelessWidget {
                         final x = now(context);
                         if (x != null) context.act.deskConfirm(x);
                       }, icon: Ph.check),
-                      gap(10),
+                      gap(8),
                     ],
                     if (p != null && future) ...[
                       Btn(
@@ -366,7 +366,7 @@ class BookingDeskPage extends StatelessWidget {
                         second: true,
                         icon: Ph.clockClockwise,
                       ),
-                      gap(10),
+                      gap(8),
                     ],
                     if (b.status == BookingStatus.confirmed && !future) ...[
                       Btn('Mark as missed', () async {
@@ -383,7 +383,7 @@ class BookingDeskPage extends StatelessWidget {
                         final x = now(context);
                         if (x != null) context.act.deskMissed(x);
                       }, second: true),
-                      gap(10),
+                      gap(8),
                     ],
                     Btn(
                       'Cancel it',
@@ -444,7 +444,7 @@ class BookingDeskPage extends StatelessWidget {
                 Pick(r, t.text == r, () => set(() => t.text = r)),
             ],
           ),
-          gap(14),
+          gap(16),
           Labelled(
             'Reason, sent to both sides',
             Input(
@@ -550,7 +550,7 @@ class _OrdersPageState extends State<AllOrdersPage> {
                 () => setState(() => st = x),
               ),
         ]),
-        gap(10),
+        gap(8),
         SearchBox(
           find,
           'Search by family, shop or product',
@@ -625,7 +625,7 @@ class OrderDeskPage extends StatelessWidget {
             onTap: () => context.push('/o/family/${o.familyId}'),
           ),
         ], indent: 76),
-        gap(10),
+        gap(8),
         Rows([
           PhoneRow(p?.phone ?? '', p?.name ?? '', '/o/order/$id'),
           PhoneRow(who?.phone ?? '', s.familyName(o.familyId), '/o/order/$id'),
@@ -677,7 +677,7 @@ class OrderDeskPage extends StatelessWidget {
             p != null &&
             o.status.index < OrderStatus.delivered.index)
           Pad(
-            top: 14,
+            top: 16,
             child: Btn(
               'Remind the seller',
               () {
@@ -762,7 +762,7 @@ class _FamiliesPageState extends State<FamiliesPage> {
             () => setState(() => held = true),
           ),
         ]),
-        gap(10),
+        gap(8),
         if (all.isEmpty)
           Blank(
             held ? 'Nobody is on hold' : 'Nobody matches',
@@ -837,7 +837,7 @@ class FamilyDeskPage extends StatelessWidget {
             ),
           ),
         Rows([PhoneRow(f.phone, f.name, '/o/family/$id')], indent: 66),
-        gap(10),
+        gap(8),
         Figures([
           Figure('${b.length}', 'bookings'),
           Figure(
@@ -887,7 +887,7 @@ class FamilyDeskPage extends StatelessWidget {
           ),
         if (s.can(Area.safety))
           Pad(
-            top: 18,
+            top: 16,
             child: hold == null
                 ? Btn(
                     'Put this account on hold',

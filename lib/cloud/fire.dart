@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,7 +10,22 @@ import '../domain/models.dart';
 import 'cloud.dart';
 import 'config.dart';
 
-class Fire implements Cloud {
+class Fire implements Cloud, Reach {
+  @override
+  final ValueNotifier<bool> away = ValueNotifier(false);
+  Timer? _slow;
+
+  /// Answers that come only from this phone's own copy, for a few seconds on
+  /// end, mean there is no connection.
+  void _heard({required bool fromPhone}) {
+    _slow?.cancel();
+    if (!fromPhone) {
+      away.value = false;
+    } else if (!away.value) {
+      _slow = Timer(const Duration(seconds: 4), () => away.value = true);
+    }
+  }
+
   Fire._();
 
   static Future<Fire?> start() async {
@@ -144,7 +161,15 @@ class Fire implements Cloud {
   @override
   Stream<Map<String, Json>> watch(Find q) =>
       (q.one
-              ? _db.doc(q.path).snapshots().map(_single)
+              ? (q.path.startsWith('users/')
+                    ? _db
+                          .doc(q.path)
+                          .snapshots(includeMetadataChanges: true)
+                          .map((d) {
+                            _heard(fromPhone: d.metadata.isFromCache);
+                            return _single(d);
+                          })
+                    : _db.doc(q.path).snapshots().map(_single))
               : _query(q).snapshots().map(_all))
           .handleError(
             (Object e) => throw e is FirebaseException

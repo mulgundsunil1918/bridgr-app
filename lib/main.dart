@@ -17,8 +17,7 @@ import 'app/scope.dart';
 import 'app/session.dart';
 import 'cloud/fire.dart';
 import 'cloud/live.dart';
-import 'design/kit.dart' show confirm;
-import 'design/tokens.dart';
+import 'design/kit.dart';
 import 'domain/store.dart';
 
 Future<void> main() async {
@@ -192,10 +191,16 @@ class _BridgrAppState extends State<BridgrApp> {
                         systemNavigationBarContrastEnforced: false,
                       ),
               child: MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: _words(context, s.textSize)),
-                child: LockGate(_lock, onForgot: _forgot, child: page!),
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: _words(context, s.textSize),
+                  boldText: s.picks['bold'] != null ? true : null,
+                  disableAnimations: s.picks['calm'] != null ? true : null,
+                ),
+                child: LockGate(
+                  _lock,
+                  onForgot: _forgot,
+                  child: OfflineBar(s.offline, child: page!),
+                ),
               ),
             );
           },

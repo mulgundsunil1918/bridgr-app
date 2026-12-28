@@ -9,6 +9,7 @@ import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import '../domain/vaccines.dart';
+import 'also.dart';
 import 'faces.dart';
 import 'learn.dart';
 
@@ -30,6 +31,7 @@ IconData recordIcon(RecordType t) => switch (t) {
   RecordType.visit => Ph.stethoscope,
   RecordType.vaccine => Ph.syringe,
   RecordType.other => Ph.fileText,
+  RecordType.hospital => Ph.hospital,
 };
 
 (String, ToneName) bookingTag(BookingStatus s) => switch (s) {
@@ -38,8 +40,8 @@ IconData recordIcon(RecordType t) => switch (t) {
   BookingStatus.started => ('In progress', ToneName.care),
   BookingStatus.completed => ('Completed', ToneName.plain),
   BookingStatus.cancelled => ('Cancelled', ToneName.plain),
-  BookingStatus.declined => ('Not available', ToneName.alert),
-  BookingStatus.missed => ('Missed', ToneName.alert),
+  BookingStatus.declined => ('Not available', ToneName.plain),
+  BookingStatus.missed => ('Missed', ToneName.plain),
 };
 
 (String, ToneName) orderTag(OrderStatus s) => switch (s) {
@@ -68,17 +70,33 @@ String window(PlanItem i, DateTime now) {
 }
 
 /// Everything about one step in the plan, and the two things to do with it.
-Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
+Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) {
+  final also = <String>{};
+  return _planSheet(context, m, i, also);
+}
+
+/// The others of the same birth for whom this step is still open.
+List<Member> _openToo(Store s, Member m, PlanItem i) => [
+  for (final x in s.bornWith(m))
+    if (s.planFor(x).any((p) => p.id == i.id && p.isOpen)) x,
+];
+
+Future<void> _planSheet(
+  BuildContext context,
+  Member m,
+  PlanItem i,
+  Set<String> also,
+) => sheet(
   context,
   title: i.title,
-  body: (ctx, _) {
+  body: (ctx, set) {
     final s = ctx.act, c = ctx.c;
     final state = i.stateAt(s.now);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(i.why, style: T.body.copyWith(color: c.ink)),
-        gap(14),
+        gap(16),
         _Fact(Ph.calendarBlank, window(i, s.now)),
         _Fact(Ph.user, 'For ${m.name}'),
         _Fact(Ph.bookOpen, 'Based on: ${i.source}'),
@@ -105,7 +123,14 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
                 }),
             ],
           ),
-          gap(6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Quiet('See brands and prices', () {
+              Navigator.pop(ctx);
+              context.push('/f/prices?m=${m.id}');
+            }),
+          ),
+          gap(8),
         ],
         if (lesson(lessonForPlan(i) ?? '') case final l?)
           Align(
@@ -115,7 +140,7 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
               context.push('/f/learn/${l.id}');
             }),
           ),
-        gap(18),
+        gap(16),
         if (state != PlanState.done && i.need != null) ...[
           Btn(tr('Book'), () {
             Navigator.pop(ctx);
@@ -130,6 +155,8 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
           }, second: true),
           gap(8),
         ],
+        if (state != PlanState.done && state != PlanState.skipped)
+          AlsoFor(_openToo(s, m, i), also, () => set(() {})),
         if (state == PlanState.done)
           Btn('Undo', () {
             s.setDone(m, i.id, null);
@@ -147,20 +174,33 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
               lastDate: day(s.now),
             );
             if (d == null || !ctx.mounted) return;
-            s.setDone(m, i.id, d);
+            final who = [
+              m,
+              ..._openToo(s, m, i).where((x) => also.contains(x.id)),
+            ];
+            for (final x in who) {
+              // A twin may be a day younger than the date picked.
+              final own = x.dob != null && d.isBefore(x.dob!) ? x.dob! : d;
+              s.setDone(x, i.id, own);
+            }
             Navigator.pop(ctx);
             say(
               context,
-              '${i.title}: done',
+              who.length > 1
+                  ? '${i.title}: done for ${who.map((x) => x.name).join(' and ')}'
+                  : '${i.title}: done',
               undo: 'Undo',
-              onUndo: () => s.setDone(m, i.id, null),
+              onUndo: () {
+                for (final x in who) {
+                  s.setDone(x, i.id, null);
+                }
+              },
             );
-            await _alsoFor(context, m, i, d);
           }, second: true),
         if (state != PlanState.done && state != PlanState.skipped)
           Center(
             child: Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 8),
               child: Quiet('Skip this', () {
                 Navigator.pop(ctx);
                 skipPlanItem(context, m, i);
@@ -172,35 +212,10 @@ Future<void> openPlanItem(BuildContext context, Member m, PlanItem i) => sheet(
   },
 );
 
-/// Twins mostly go together: one question saves ticking everything twice.
-Future<void> _alsoFor(
-  BuildContext context,
-  Member m,
-  PlanItem i,
-  DateTime on,
-) async {
-  final s = context.act;
-  final rest = [
-    for (final x in s.bornWith(m))
-      if (s.planFor(x).any((p) => p.id == i.id && p.isOpen)) x,
-  ];
-  if (rest.isEmpty || !context.mounted) return;
-  final names = rest.map((x) => x.name).join(' and ');
-  if (await confirm(
-    context,
-    title: 'Done for $names too?',
-    text: '${i.title}, on ${When.full(on)}.',
-    yes: 'Yes, mark it',
-  )) {
-    for (final x in rest) {
-      s.setDone(x, i.id, on);
-    }
-  }
-}
-
 /// Leaving a step out is the family's choice, made after reading the risk.
 Future<void> skipPlanItem(BuildContext context, Member m, PlanItem i) {
   var sure = false;
+  final also = <String>{};
   return sheet(
     context,
     title: 'Skip ${i.title.toLowerCase()}?',
@@ -215,7 +230,7 @@ Future<void> skipPlanItem(BuildContext context, Member m, PlanItem i) {
             'Talk to your doctor first if you can. If it was already done somewhere else, go back and tap Mark as done.',
             style: T.body.copyWith(color: c.ink),
           ),
-          gap(6),
+          gap(8),
           CheckboxListTile(
             value: sure,
             onChanged: (v) => set(() => sure = v!),
@@ -229,18 +244,29 @@ Future<void> skipPlanItem(BuildContext context, Member m, PlanItem i) {
             ),
           ),
           gap(8),
+          AlsoFor(_openToo(s, m, i), also, () => set(() {})),
           Btn(
             'Skip this',
             !sure
                 ? null
                 : () {
-                    s.setSkipped(m, i.id, true);
+                    final who = [
+                      m,
+                      ..._openToo(s, m, i).where((x) => also.contains(x.id)),
+                    ];
+                    for (final x in who) {
+                      s.setSkipped(x, i.id, true);
+                    }
                     Navigator.pop(ctx);
                     say(
                       context,
                       '${i.title}: skipped',
                       undo: 'Undo',
-                      onUndo: () => s.setSkipped(m, i.id, false),
+                      onUndo: () {
+                        for (final x in who) {
+                          s.setSkipped(x, i.id, false);
+                        }
+                      },
                     );
                   },
           ),
@@ -269,12 +295,12 @@ class FactRow extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 20, color: context.c.faint),
-        gap(10),
+        gap(8),
         Expanded(
           child: Text(text, style: T.small.copyWith(color: context.c.soft)),
         ),
@@ -321,7 +347,7 @@ class DateBlock extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           width: 50,
-          padding: const EdgeInsets.fromLTRB(2, 8, 2, 6),
+          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
           decoration: BoxDecoration(
             color: t.bold,
             borderRadius: BorderRadius.circular(17),
@@ -336,7 +362,10 @@ class DateBlock extends StatelessWidget {
               Text(
                 When.date(d).split(' ').last,
                 textScaler: TextScaler.noScaling,
-                style: T.label.copyWith(fontSize: 12, color: context.c.ink),
+                style: T.label.copyWith(
+                  fontSize: T.least,
+                  color: context.c.ink,
+                ),
               ),
             ],
           ),
@@ -367,9 +396,9 @@ class ProviderRow extends StatelessWidget {
     final r = s.rating(p.id);
     final next = p.kind == ProviderKind.clinic ? null : s.nextSlot(p);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Tile(
-        pad: 14,
+        pad: 16,
         onTap: () => context.push(
           linkTo('/f/provider/${p.id}', {'plan': plan, 'about': about}),
         ),
@@ -377,7 +406,7 @@ class ProviderRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ProviderFace(p, size: 92),
-            gap(14),
+            gap(16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,8 +422,8 @@ class ProviderRow extends StatelessWidget {
                   ),
                   gap(8),
                   Wrap(
-                    spacing: 7,
-                    runSpacing: 6,
+                    spacing: 8,
+                    runSpacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (next != null)
@@ -422,7 +451,7 @@ class StarTag extends StatelessWidget {
   final double value;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: context.c.band,
       borderRadius: BorderRadius.circular(20),
@@ -476,7 +505,7 @@ class ProductTile extends StatelessWidget {
             Container(
               height: 138,
               width: double.infinity,
-              margin: const EdgeInsets.all(6),
+              margin: const EdgeInsets.all(8),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: t.bold,
@@ -485,7 +514,7 @@ class ProductTile extends StatelessWidget {
               child: ProductArt(p.icon, size: 112),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 12, 14),
+              padding: const EdgeInsets.fromLTRB(16, 4, 12, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -495,11 +524,11 @@ class ProductTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: T.small.copyWith(
                       height: 1.25,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w400,
                       color: c.ink,
                     ),
                   ),
-                  gap(3),
+                  gap(4),
                   Text(
                     p.stock > 0 ? money(p.price) : 'Out of stock',
                     style: T.strong.copyWith(
@@ -541,7 +570,7 @@ class ProductGrid extends StatelessWidget {
   final List<Product> items;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 14),
+    padding: const EdgeInsets.symmetric(horizontal: 16),
     child: LayoutBuilder(
       builder: (_, box) {
         final n = (box.maxWidth / 180).floor().clamp(2, 5);
@@ -572,7 +601,7 @@ class WhoRow extends StatelessWidget {
     if (list.length < 2 && !add) return const SizedBox.shrink();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Row(
         children: [
           for (final m in list)
@@ -595,7 +624,7 @@ class WhoRow extends StatelessWidget {
                           () => context.act.memberId = m.id,
                         ),
                         child: Padding(
-                          padding: EdgeInsets.fromLTRB(5, 5, on ? 18 : 12, 5),
+                          padding: EdgeInsets.fromLTRB(4, 4, on ? 16 : 12, 4),
                           child: Row(
                             children: [
                               ClipOval(
@@ -655,7 +684,15 @@ List<PlanItem> openPlan(Store s, Member m) =>
 
 /// The colour of what a lesson is about.
 ToneName stageHue(String stage) => switch (stage) {
-  'women' => ToneName.cycle,
+  'women' || 'fertility' => ToneName.cycle,
   'pregnancy' || 'birth' => ToneName.mother,
   _ => ToneName.child,
 };
+
+/// Says something was saved, with a way to take it back.
+void kept(
+  BuildContext context,
+  Store s,
+  VoidCallback back, [
+  String text = 'Saved',
+]) => say(context, text, undo: 'Undo', onUndo: () => s.change(back));

@@ -190,7 +190,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
       ]),
       if (ready.isNotEmpty)
         Pad(
-          top: 14,
+          top: 16,
           child: Btn(
             'Make ${count(ready.length, 'bill')} for ${monthName(on)}',
             () async {
@@ -208,7 +208,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
             icon: Ph.receipt,
           ),
         ),
-      gap(14),
+      gap(16),
       if (all.isNotEmpty) ...[
         PickRow([
           Pick(
@@ -220,7 +220,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
             if (all.where((b) => b.state == x).length case final n when n > 0)
               Pick('${x.label} $n', st == x, () => setState(() => st = x)),
         ]),
-        gap(10),
+        gap(8),
         Rows([
           for (final b in list)
             Item(
@@ -239,7 +239,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
             ),
         ], indent: 74),
         Pad(
-          top: 10,
+          top: 8,
           child: Align(
             alignment: Alignment.centerLeft,
             child: Quiet(
@@ -302,7 +302,7 @@ class RefundActions extends StatelessWidget {
               if (x != null) context.act.remindRefund(x);
               say(context, 'Reminder sent');
             }, icon: Ph.bell),
-            gap(10),
+            gap(8),
             Btn(
               'It has reached the family',
               () => writeSheet(
@@ -371,7 +371,7 @@ Future<void> refundSheet(
             '${s.familyName(b.familyId)} paid ${money(b.total)} to ${s.provider(b.providerId)?.name}. The provider sends the money back.',
             style: T.body.copyWith(color: ctx.c.soft),
           ),
-          gap(14),
+          gap(16),
           Labelled(
             'How much goes back',
             Column(
@@ -394,7 +394,7 @@ Future<void> refundSheet(
                       ),
                   ],
                 ),
-                gap(10),
+                gap(8),
                 Input(
                   amount,
                   label: 'Amount',
@@ -534,10 +534,10 @@ class BillDeskPage extends StatelessWidget {
       ],
       children: [
         Pad(
-          bottom: 10,
+          bottom: 8,
           child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               Tag(b.state.label),
               if (b.lateAt(s.now))
@@ -549,7 +549,7 @@ class BillDeskPage extends StatelessWidget {
         ),
         BillFacts(b),
         if (b.ref.isNotEmpty) ...[
-          gap(10),
+          gap(8),
           Rows([
             Item(
               lead: const Glyph(Ph.receipt),
@@ -581,7 +581,7 @@ class BillDeskPage extends StatelessWidget {
                     ),
                     icon: Ph.check,
                   ),
-                  gap(10),
+                  gap(8),
                   if (b.owes < 0)
                     const SizedBox.shrink()
                   else if (b.state == BillState.said)

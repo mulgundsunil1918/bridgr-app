@@ -36,6 +36,15 @@ const needs = <Need>[
     'Pregnancy doctor',
   ),
   Need(
+    'fertility',
+    'Fertility specialist',
+    'When a baby is taking time, for both partners',
+    Ph.flower,
+    ToneName.cycle,
+    'Doctors',
+    'Fertility doctor',
+  ),
+  Need(
     'paediatrician',
     'Paediatrician',
     'Children from birth to 18',
@@ -270,6 +279,14 @@ const reasons = <String, List<String>>{
     'Planning a baby',
     'Trouble getting pregnant',
     'A check-up',
+  ],
+  'fertility': [
+    'We have been trying for a year',
+    'My periods are not regular',
+    'A low semen report',
+    'After a miscarriage',
+    'IUI or IVF',
+    'A second opinion',
   ],
   'paediatrician': [
     'Fever, cough or cold',

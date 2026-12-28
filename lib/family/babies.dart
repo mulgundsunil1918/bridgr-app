@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/models.dart';
 
@@ -19,6 +20,10 @@ extension Capital on String {
 class BabyDraft {
   final name = TextEditingController(), weight = TextEditingController();
   Sex sex = Sex.unset;
+
+  /// Own day of birth, when it is not the first baby’s, and the minute.
+  DateTime? on;
+  int? at;
 
   /// Null when nothing was written, NaN when it cannot be a birth weight.
   double? get kg {
@@ -45,6 +50,60 @@ class Babies {
     while (list.length > n) {
       list.removeLast().dispose();
     }
+  }
+
+  /// The day of the first baby, which the others follow until changed.
+  DateTime? get date => list.first.on;
+  set date(DateTime? d) {
+    list.first.on = d;
+    for (final b in list.skip(1)) {
+      b.on = null;
+    }
+  }
+
+  DateTime? dayOf(int i) => list[i].on ?? date;
+  DateTime? get latest {
+    if (date == null) return null;
+    return [
+      for (var i = 0; i < count; i++) dayOf(i)!,
+    ].reduce((a, b) => b.isAfter(a) ? b : a);
+  }
+
+  /// True when this baby’s time is earlier than the one before on the same
+  /// day: most often the clock had passed midnight in between.
+  bool pastMidnight(int i) {
+    if (i == 0 || date == null) return false;
+    final a = list[i - 1].at, b = list[i].at;
+    return a != null &&
+        b != null &&
+        b < a &&
+        daysBetween(dayOf(i - 1)!, dayOf(i)!) == 0;
+  }
+
+  /// These drafts as children of one birth.
+  List<Member> asChildren(
+    String Function() newId, {
+    int? early,
+    int earlyDays = 0,
+  }) {
+    final birth = count > 1 ? newId() : null;
+    return [
+      for (final (i, b) in list.indexed)
+        () {
+          final e = earlyBy(early, earlyDays, daysBetween(date!, dayOf(i)!));
+          return Member(
+            id: newId(),
+            name: b.name.text.trim(),
+            role: MemberRole.child,
+            dob: dayOf(i),
+            bornAt: b.at,
+            birthId: birth,
+            sex: b.sex,
+            pretermWeeks: e?.$1,
+            pretermDays: e?.$2 ?? 0,
+          );
+        }(),
+    ];
   }
 
   bool get named => list.every((b) => b.name.text.trim().isNotEmpty);
@@ -82,7 +141,40 @@ class HowMany extends StatelessWidget {
   );
 }
 
-/// Name, girl or boy, and sometimes the birth weight, for each child.
+/// The time of birth. Never asked for, only offered.
+class BirthTime extends StatelessWidget {
+  const BirthTime(this.at, this.onPick, {super.key});
+  final int? at;
+  final ValueChanged<int?> onPick;
+  @override
+  Widget build(BuildContext context) => Labelled(
+    'Time of birth, if you know',
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Pick(
+          at == null ? 'Add the time' : When.minutes(at!),
+          at != null,
+          () async {
+            final x = await showTimePicker(
+              context: context,
+              initialTime: at == null
+                  ? const TimeOfDay(hour: 9, minute: 0)
+                  : TimeOfDay(hour: at! ~/ 60, minute: at! % 60),
+            );
+            if (x != null) onPick(x.hour * 60 + x.minute);
+          },
+          icon: Ph.clock,
+        ),
+        if (at != null) Pick('Clear', false, () => onPick(null)),
+      ],
+    ),
+  );
+}
+
+/// Name, girl or boy, and sometimes the birth weight, for each child. Twins
+/// and more each get their own day and time of birth.
 class BabiesFields extends StatelessWidget {
   const BabiesFields(
     this.babies,
@@ -91,7 +183,10 @@ class BabiesFields extends StatelessWidget {
     this.weights = false,
     this.optional = false,
     this.checked = false,
+    required this.first,
+    required this.last,
   });
+  final DateTime first, last;
   final Babies babies;
   final VoidCallback onChange;
   final bool weights, optional, checked;
@@ -120,6 +215,58 @@ class BabiesFields extends StatelessWidget {
               onChanged: (_) => onChange(),
             ),
           ),
+          if (many) ...[
+            Labelled(
+              'Date of birth',
+              DateField(
+                babies.dayOf(i),
+                (d) {
+                  // The others follow the first baby until they are changed.
+                  b.on = d;
+                  onChange();
+                },
+                key: ValueKey('born.$i'),
+                first: first,
+                last: last,
+                show: When.full,
+              ),
+              help: i == 1
+                  ? 'The same as the first baby. Change it if midnight came in between.'
+                  : null,
+            ),
+            BirthTime(b.at, (x) {
+              b.at = x;
+              onChange();
+            }),
+            if (babies.pastMidnight(i))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Panel(
+                  tone: ToneName.child,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${When.minutes(b.at!)} is before the ${_th[i - 1].toLowerCase()} baby’s ${When.minutes(babies.list[i - 1].at!)}. Was it after midnight?',
+                        style: T.small.copyWith(color: context.c.ink),
+                      ),
+                      if (daysBetween(babies.dayOf(i)!, last) > 0) ...[
+                        gap(8),
+                        Btn(
+                          'Yes, born on ${When.date(addDays(babies.dayOf(i)!, 1))}',
+                          () {
+                            b.on = addDays(babies.dayOf(i)!, 1);
+                            onChange();
+                          },
+                          small: true,
+                          wide: false,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
           Labelled(
             'Girl or boy',
             Wrap(
@@ -180,29 +327,29 @@ class EarlyField extends StatelessWidget {
           ],
         ),
         if (weeks != null) ...[
-          gap(10),
+          gap(8),
           Text(
             'Weeks at birth',
             style: T.small.copyWith(color: context.c.soft),
           ),
-          gap(6),
+          gap(8),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (var w = 22; w < 37; w++)
                 Pick('$w', weeks == w, () => onPick(w, days)),
             ],
           ),
-          gap(10),
+          gap(8),
           Text(
             'And days, if you know',
             style: T.small.copyWith(color: context.c.soft),
           ),
-          gap(6),
+          gap(8),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (var d = 0; d < 7; d++)
                 Pick('$d', days == d, () => onPick(weeks, d)),

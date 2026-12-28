@@ -4,8 +4,10 @@ import 'dart:io';
 
 import 'package:bridgr/app/info.dart';
 import 'package:bridgr/app/lock.dart';
+import 'package:bridgr/design/kit.dart';
 import 'package:bridgr/domain/desk.dart';
 import 'package:bridgr/domain/models.dart';
+import 'package:bridgr/domain/nudge.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/domain/team.dart';
 import 'package:bridgr/family/guard.dart';
@@ -52,6 +54,43 @@ void main() {
       expect(b.open('4826'), isFalse);
     });
 
+    test('a fingerprint opens it only when switched on', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      AppLock(prefs, body: _Yes()).set('4826');
+      final a = AppLock(prefs, body: _Yes());
+      await a.askBody();
+      expect(a.shut, isTrue);
+      a.useBody(true);
+      final b = AppLock(prefs, body: _Yes());
+      await b.askBody();
+      expect(b.shut, isFalse);
+      b.clear();
+      expect(AppLock(prefs).byBody, isFalse);
+    });
+    test('a reminder can say nothing on a locked phone', () {
+      final s = Store(clock: () => noon)
+        ..start()
+        ..enterFamily('f1')
+        ..nudging = {...Nudging.values};
+      final open = nudgesFor(s);
+      expect(open, isNotEmpty);
+      s.pickFor('quiet', '1');
+      final shut = nudgesFor(s);
+      expect(shut.length, open.length);
+      expect({for (final n in shut) n.title}, {'Bridgr'});
+      expect({for (final n in shut) n.body}.length, 1);
+    });
+    testWidgets('without a connection it says so and carries on', (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Palette.day, Brightness.light),
+          home: const OfflineBar(true, child: Scaffold(body: Text('A page'))),
+        ),
+      );
+      expect(find.text('Offline. Saved on this phone'), findsOneWidget);
+      expect(find.text('A page'), findsOneWidget);
+    });
     testWidgets('hides everything until the PIN is typed', (t) async {
       final prefs = await SharedPreferences.getInstance();
       AppLock(prefs).set('4826');
@@ -216,4 +255,11 @@ void main() {
       ..complete(b, note: 'All normal', image: 'AAAA');
     expect(s.records.firstWhere((r) => r.id == 'r_${b.id}').image, 'AAAA');
   });
+}
+
+class _Yes extends BodyCheck {
+  @override
+  Future<bool> can() async => true;
+  @override
+  Future<bool> pass() async => true;
 }

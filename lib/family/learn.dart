@@ -19,6 +19,11 @@ import 'vaccine.dart';
 
 const topics = {
   'women': ('Women’s health', 'Periods, planning, health checks', Ph.drop),
+  'fertility': (
+    'Infertility',
+    'Reasons, tests and treatment, for both of you',
+    Ph.flower,
+  ),
   'pregnancy': ('Pregnancy', 'Food, tests, sleep, getting ready', Ph.heart),
   'birth': ('Birth & recovery', 'Healing, feeding, how you feel', Ph.leaf),
   'newborn': ('Newborn', 'Feeding, nappies, sleep, drops', Ph.babyCarriage),
@@ -67,7 +72,7 @@ class PhotoArt extends StatelessWidget {
   }
 
   static Dood _scene(String? s) => switch (s) {
-    'women' => Dood.flower,
+    'women' || 'fertility' => Dood.flower,
     'pregnancy' => Dood.balloon,
     'birth' => Dood.leaf,
     'newborn' => Dood.feet,
@@ -87,7 +92,7 @@ class Credit extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 8),
       child: Text(
         'Photo: ${p.by}, ${p.licence}, via Wikimedia Commons. Cropped.',
-        style: T.small.copyWith(fontSize: 12, color: context.c.faint),
+        style: T.small.copyWith(fontSize: T.least, color: context.c.faint),
       ),
     ),
   );
@@ -172,7 +177,7 @@ class _MythCardState extends State<MythCard> {
     final m = widget.m, c = context.c;
     void say(bool x) => setState(() => guess = x);
     return Tile(
-      margin: widget.margin ?? const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      margin: widget.margin ?? const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -259,14 +264,13 @@ class _LearnPageState extends State<LearnPage> {
     ];
     return Screen(
       back: false,
-      width: 760,
       tone: ToneName.plain,
       doodles: const [Dood.sun],
       title: tr('Learn'),
       top: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Input(
               q,
               label: 'Search',
@@ -289,60 +293,65 @@ class _LearnPageState extends State<LearnPage> {
           else
             Rows([for (final l in hit) LessonRow(l)], indent: 92),
         ] else ...[
-          if (now.isNotEmpty)
+          Cols([
+            if (now.isNotEmpty)
+              Section(
+                'For ${m.name}, now',
+                top: 18,
+                children: [
+                  Rows([for (final l in now.take(3)) LessonRow(l)], indent: 92),
+                ],
+              ),
+            if (odd.isNotEmpty)
+              Side(
+                Section(
+                  'Myth or fact?',
+                  top: 20,
+                  action: 'All of them',
+                  onAction: () => context.push('/f/myths'),
+                  children: [
+                    MythCard(
+                      odd[s.now.day % odd.length],
+                      key: ValueKey(odd[s.now.day % odd.length].id),
+                    ),
+                  ],
+                ),
+              ),
             Section(
-              'For ${m.name}, now',
-              top: 18,
+              'All lessons',
+              top: 14,
               children: [
-                Rows([for (final l in now.take(3)) LessonRow(l)], indent: 92),
-              ],
-            ),
-          if (odd.isNotEmpty)
-            Section(
-              'Myth or fact?',
-              top: 20,
-              action: 'All of them',
-              onAction: () => context.push('/f/myths'),
-              children: [
-                MythCard(
-                  odd[s.now.day % odd.length],
-                  key: ValueKey(odd[s.now.day % odd.length].id),
+                Rows([for (final k in near) _topic(context, k)], indent: 78),
+                gap(8),
+                More(
+                  tr('More topics'),
+                  [for (final k in far) _named(k)].join(', '),
+                  icon: Ph.bookOpen,
+                  roomy: true,
+                  child: Column(
+                    children: [for (final k in far) _topic(context, k)],
+                  ),
                 ),
               ],
             ),
-          Section(
-            'All lessons',
-            top: 14,
-            children: [
-              Rows([for (final k in near) _topic(context, k)], indent: 78),
-              gap(8),
-              More(
-                tr('More topics'),
-                [for (final k in far) _named(k)].join(', '),
-                icon: Ph.bookOpen,
-                child: Column(
-                  children: [for (final k in far) _topic(context, k)],
+            Pad(
+              top: 16,
+              child: Text(
+                'Every lesson names its sources: the Health Ministry, ICMR, the Indian Academy of Pediatrics and FOGSI first.',
+                style: T.small.copyWith(color: c.faint),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Quiet(
+                  'Sources and photo credits',
+                  () => context.push('/f/credits'),
                 ),
               ),
-            ],
-          ),
-          Pad(
-            top: 18,
-            child: Text(
-              'Every lesson names its sources: the Health Ministry, ICMR, the Indian Academy of Pediatrics and FOGSI first.',
-              style: T.small.copyWith(color: c.faint),
             ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Quiet(
-                'Sources and photo credits',
-                () => context.push('/f/credits'),
-              ),
-            ),
-          ),
+          ]),
         ],
       ],
     );
@@ -352,7 +361,7 @@ class _LearnPageState extends State<LearnPage> {
   static List<String> _near(Store s, Member m) {
     if (m.isPregnant) return ['pregnancy', 'birth', 'newborn'];
     if (!m.isChild) {
-      return cyclic(m, s.now) ? ['women', 'pregnancy'] : ['birth', 'newborn'];
+      return cyclic(m, s.now) ? ['women', 'fertility'] : ['birth', 'newborn'];
     }
     final days = m.dob == null ? 0 : daysBetween(m.dob!, s.now);
     return [
@@ -380,7 +389,10 @@ class _LearnPageState extends State<LearnPage> {
       sub: t?.$2 ?? 'Why, side effects, how it is given, cost',
       trail: Text('$n', style: T.label.copyWith(color: context.c.faint)),
       go: true,
-      onTap: () => context.push(t == null ? '/f/vaccine' : '/f/topic/$k'),
+      onTap: () => context.push(switch (k) {
+        'fertility' => '/f/fertility',
+        _ => t == null ? '/f/vaccine' : '/f/topic/$k',
+      }),
     );
   }
 }
@@ -415,7 +427,6 @@ const groups = <String, List<(String, List<String>)>>{
         'abortion',
         'planning',
         'thalassaemia',
-        'infertility',
         'after-loss',
       ],
     ),
@@ -442,6 +453,39 @@ const groups = <String, List<(String, List<String>)>>{
         'menopause',
         'safe-home',
       ],
+    ),
+  ],
+  'fertility': [
+    (
+      'Start here',
+      [
+        'infertility',
+        'fert-her',
+        'fert-him',
+        'fert-change',
+        'fert-first-visit',
+        'fert-second',
+      ],
+    ),
+    ('Tests', ['fert-semen', 'fert-tests-her', 'fert-tubes', 'fert-reserve']),
+    (
+      'Treatment, step by step',
+      [
+        'fert-tablets',
+        'fert-iui',
+        'fert-ivf',
+        'fert-icsi',
+        'fert-unexplained',
+        'fert-warning',
+      ],
+    ),
+    (
+      'Your rights, the cost and the clinic',
+      ['fert-law', 'fert-cost', 'fert-extras'],
+    ),
+    (
+      'You, and other ways to a family',
+      ['fert-feelings', 'fert-donor', 'fert-freeze', 'fert-adopt'],
     ),
   ],
   'pregnancy': [
@@ -774,7 +818,7 @@ class LessonPage extends StatelessWidget {
       children: [
         if (photo != null) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
               child: PhotoArt(
@@ -788,13 +832,13 @@ class LessonPage extends StatelessWidget {
           Credit(photo),
         ],
         Tile(
-          pad: 6,
+          pad: 8,
           child: Column(
             children: [
               for (final (i, (h, t)) in a.points.indexed) ...[
                 if (i > 0) const Rule(indent: 62),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
+                  padding: const EdgeInsets.fromLTRB(12, 16, 16, 16),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -812,13 +856,13 @@ class LessonPage extends StatelessWidget {
                           style: T.strong.copyWith(color: c.ink),
                         ),
                       ),
-                      gap(14),
+                      gap(16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(h, style: T.strong.copyWith(color: c.ink)),
-                            gap(3),
+                            gap(4),
                             Text(t, style: T.body.copyWith(color: c.soft)),
                           ],
                         ),
@@ -843,6 +887,7 @@ class LessonPage extends StatelessWidget {
             ],
           ),
         ),
+        if (id.contains('vaccine')) ...[gap(12), const PricesCard()],
         gap(16),
         Pad(
           child: Btn(
@@ -956,7 +1001,7 @@ class CreditsPage extends StatelessWidget {
                 style: T.small.copyWith(color: context.c.soft),
               ),
             ),
-            gap(10),
+            gap(8),
             Rows([
               for (final e in photos.entries)
                 Item(

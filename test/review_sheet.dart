@@ -155,6 +155,7 @@ void main() {
     }
     const names = {
       'women': 'Lessons: periods and women’s health',
+      'fertility': 'Lessons: when a baby is taking time',
       'pregnancy': 'Lessons: pregnancy',
       'birth': 'Lessons: birth and recovery',
       'newborn': 'Lessons: newborn',

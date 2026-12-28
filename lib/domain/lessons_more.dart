@@ -861,12 +861,12 @@ const moreLessons = <Lesson>[
   Lesson(
     'infertility',
     'When a baby is taking time',
-    'women',
+    'fertility',
     2,
     [
       (
         'When to ask',
-        'After 12 months of trying. Go sooner if you are over 35, or your periods are irregular.',
+        'After 12 months of trying, or 6 if you are over 35. Go now if your periods are irregular.',
       ),
       (
         'It is often the man',
@@ -879,7 +879,7 @@ const moreLessons = <Lesson>[
     ],
     'See a doctor early if either of you has had surgery, an infection or cancer treatment in that area.',
     ['infert'],
-    'women',
+    'fertility',
     cond: Cond.trying,
   ),
   Lesson(

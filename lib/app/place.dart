@@ -61,11 +61,11 @@ class _Field extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(15),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Icon(Ph.mapPin, size: 20, color: c.soft),
-                gap(10),
+                gap(8),
                 Expanded(
                   child: Text(
                     value == '' ? hint : value,
@@ -120,7 +120,7 @@ Future<String?> pickState(BuildContext context, {String on = ''}) {
           ),
         if (list.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
               'No state has that name. Check the spelling.',
               style: T.body.copyWith(color: ctx.c.soft),
@@ -155,10 +155,33 @@ Future<Place?> pickCity(
           onChanged: (_) => set(() {}),
         ),
         gap(8),
+        if (!any && typed == '') ...[
+          Text(
+            'Live in a small place? Pick the nearest big city.',
+            style: T.small.copyWith(color: ctx.c.soft),
+          ),
+          gap(8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final x in bigCities(state))
+                Pick(
+                  'Near $x',
+                  on == 'Near $x',
+                  () => Navigator.pop(ctx, (city: 'Near $x', state: state)),
+                ),
+            ],
+          ),
+          gap(12),
+        ],
         for (final x in list)
           Item(
             title: x.city,
-            sub: any ? x.state : null,
+            sub: switch (nearestCity(x.city, x.state)) {
+              final n? => 'Near ${n.city}${any ? ', ${x.state}' : ''}',
+              _ => any ? x.state : null,
+            },
             trail: x.city == on ? Icon(Ph.check, color: ctx.c.action) : null,
             onTap: () => Navigator.pop(ctx, x),
           ),
@@ -169,10 +192,50 @@ Future<Place?> pickCity(
             trail: Icon(Ph.plus, color: ctx.c.action),
             onTap: () => Navigator.pop(ctx, (city: typed, state: state)),
           ),
+        if (list.length == 60)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'There are more. Type a few letters to find yours.',
+              style: T.small.copyWith(color: ctx.c.soft),
+            ),
+          ),
       ]);
     },
   );
-  if (p == null || p.state != '' || !context.mounted) return p;
-  final st = await pickState(context);
-  return st == null ? null : (city: tidyPlace(p.city, st), state: st);
+  if (p == null || !context.mounted) return p;
+  var at = p;
+  if (p.state == '') {
+    final st = await pickState(context);
+    if (st == null || !context.mounted) return null;
+    at = (city: tidyPlace(p.city, st), state: st);
+  }
+  if (places[at.state]!.contains(at.city) ||
+      nearestCity(at.city, at.state) != null) {
+    return at;
+  }
+  final near = await _pickNear(context, at);
+  return (
+    city: near == null ? at.city : '${at.city}, near $near',
+    state: at.state,
+  );
 }
+
+/// Asked only for a place that is not listed.
+Future<String?> _pickNear(BuildContext context, Place at) => sheet<String>(
+  context,
+  title: 'Which big city is ${at.city} near?',
+  body: (ctx, _) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        'Then we can also show you who works there.',
+        style: T.body.copyWith(color: ctx.c.soft),
+      ),
+      gap(8),
+      for (final x in bigCities(at.state))
+        Item(title: 'Near $x', onTap: () => Navigator.pop(ctx, x)),
+      Item(title: 'None of these', onTap: () => Navigator.pop(ctx)),
+    ],
+  ),
+);

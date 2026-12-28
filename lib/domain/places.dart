@@ -1,3 +1,5 @@
+import 'towns.dart';
+
 /// States and union territories, each with its main cities and towns. The
 /// list is a shortcut, not a limit: any other place can be typed.
 const _india = <String, String>{
@@ -69,9 +71,63 @@ const _india = <String, String>{
       'Kolkata, Howrah, Durgapur, Asansol, Siliguri, Bardhaman, Malda, Baharampur, Kharagpur, Haldia, Krishnanagar, Medinipur, Jalpaiguri, Raiganj, Balurghat, Bankura, Purulia, Cooch Behar, Darjeeling, Kalimpong, Alipurduar, Barasat, Barrackpore, Bidhannagar, Kalyani, Chinsurah, Serampore, Tamluk, Contai, Basirhat, Bangaon, Diamond Harbour, Suri, Bolpur, Rampurhat, Jhargram, Ranaghat, Habra',
 };
 
-final Map<String, List<String>> places = {
-  for (final e in _india.entries) e.key: List.unmodifiable(e.value.split(', ')),
+/// Every town with a big city near it, as 'state|town'.
+final Map<String, Place> _near = {
+  for (final e in nearCities.entries)
+    for (final group in e.value.split('; '))
+      if (group.split(': ') case [final head, final towns])
+        for (final t in towns.split(', '))
+          '${e.key}|$t': switch (RegExp(r'^(.*) \((.*)\)$').firstMatch(head)) {
+            final m? => (city: m[1]!, state: m[2]!),
+            _ => (city: head, state: e.key),
+          },
 };
+
+/// Main cities first, then every other town by name.
+final Map<String, List<String>> places = {
+  for (final e in _india.entries)
+    e.key: List.unmodifiable({
+      ...e.value.split(', '),
+      ...[
+        for (final k in _near.keys)
+          if (k.startsWith('${e.key}|')) k.substring(e.key.length + 1),
+      ]..sort(),
+    }),
+};
+
+/// The big cities of a state, the biggest first.
+List<String> bigCities(String state) {
+  final hubs = {
+    for (final p in _near.values)
+      if (p.state == state) p.city,
+  };
+  final main = _india[state]?.split(', ') ?? const <String>[];
+  final out = [
+    for (final x in main)
+      if (hubs.contains(x)) x,
+  ];
+  return out.isEmpty ? main.take(3).toList() : out;
+}
+
+final _nearWord = RegExp(r'(?:^|, )near (.+)$', caseSensitive: false);
+
+/// The big city nearest to a town. Someone whose town is not listed has it
+/// written with the town, as 'Kuppam, near Tirupati' or 'Near Tirupati'.
+/// Null for a big city, and for a place nothing is known about.
+Place? nearestCity(String city, String state) {
+  final said = _nearWord.firstMatch(city)?[1];
+  if (said != null) return (city: said, state: state);
+  return _near['$state|$city'];
+}
+
+/// True when one of two places is the big city nearest to the other.
+bool closeBy(String city, String state, String city2, String state2) {
+  bool at(Place? p, String c, String s) =>
+      p != null && sameCity(p.city, p.state, c, s);
+  final a = nearestCity(city, state), b = nearestCity(city2, state2);
+  return at(a, city2, state2) || at(b, city, state);
+}
+
 final List<String> states = List.unmodifiable(places.keys);
 
 /// Names people still use, and the name shown in the list.
@@ -136,14 +192,16 @@ const _also = <String, String>{
   'simla': 'Shimla',
 };
 
-String _plain(String s) =>
+final _said = <String, String>{};
+String _plain(String s) => _said[s] ??= _bare(s);
+String _bare(String s) =>
     s.toLowerCase().replaceAll(RegExp(r'[\s.\-–]+'), ' ').trim();
 
 typedef Place = ({String city, String state});
 
 /// Places whose name, or old name, contains [text]. Best matches first.
 List<Place> findPlaces(String text, {String? state}) {
-  final q = _plain(text);
+  final q = _bare(text);
   final old = {
     for (final e in _also.entries)
       if (q.length > 1 && e.key.startsWith(q)) e.value,
@@ -178,10 +236,11 @@ String stateOf(String city) {
 /// What someone typed, as the list spells it, or tidied when it is not listed.
 /// Two people typing the same town in different ways should still match.
 String tidyPlace(String typed, String state) {
-  final q = _plain(typed);
+  final q = _bare(typed);
   for (final x in places[state] ?? const <String>[]) {
     if (_plain(x) == q || _also[q] == x) return x;
   }
+  if (_nearWord.hasMatch(typed)) return typed.trim();
   return typed
       .trim()
       .split(RegExp(r'\s+'))

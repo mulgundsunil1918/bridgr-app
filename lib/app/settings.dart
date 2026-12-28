@@ -15,8 +15,10 @@ import '../family/more.dart';
 import '../family/shared.dart';
 import '../ops/support.dart' show TalkLine;
 import 'account.dart';
+import 'colours.dart';
 import 'info.dart';
 import 'lock.dart';
+import 'nudges.dart';
 import 'news.dart';
 import 'place.dart';
 import 'privacy.dart';
@@ -140,6 +142,20 @@ class SettingsPage extends StatelessWidget {
     final pro = s.role == Role.provider ? s.me : null;
     final at = _side(s);
     void to(String x) => context.push(x);
+    Item row(IconData i, String title, String sub, String at) => Item(
+      lead: Glyph(i),
+      title: title,
+      sub: sub,
+      go: true,
+      onTap: () => to(at),
+    );
+    Widget toggle(String key, String title, String sub) => SwitchListTile(
+      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      value: s.picks[key] != null,
+      onChanged: (v) => context.act.pickFor(key, v ? '1' : null),
+      title: Text(title, style: T.strong.copyWith(color: c.ink)),
+      subtitle: Text(sub, style: T.small.copyWith(color: c.soft)),
+    );
     final blocked = fam || pro != null ? blockedList(s).length : 0;
     return Screen(
       home: homeOf(s, '/f/family', '/p/practice'),
@@ -177,16 +193,151 @@ class SettingsPage extends StatelessWidget {
               go: true,
               onTap: () => to('/o/staff/${s.staffId}'),
             ),
-          if (fam)
-            Item(
-              lead: const Glyph(Ph.bellRinging),
-              title: 'Reminders',
-              sub: 'What rings on this phone',
-              go: true,
-              onTap: () => to('/f/reminders'),
+          if (fam) ...[
+            row(
+              Ph.usersThree,
+              'Mother and children',
+              '${count(s.family.members.length, 'profile')}. Add, change, move or remove',
+              '/f/profiles',
             ),
+            row(
+              Ph.heart,
+              'Partner and grandparents',
+              s.live
+                  ? 'Invite someone to share this family'
+                  : 'Who may call or book for you',
+              '/f/family',
+            ),
+          ],
         ], indent: 78),
-        const NewsSwitch(),
+        Section(
+          'Alerts and reminders',
+          children: [
+            Rows([
+              if (fam)
+                row(
+                  Ph.bellRinging,
+                  'Reminders',
+                  s.nudging.isEmpty
+                      ? 'Nothing rings on this phone yet'
+                      : '${count(s.nudging.length, 'kind')} switched on',
+                  '/f/reminders',
+                ),
+              row(
+                Ph.bell,
+                'Alerts',
+                'Everything Bridgr told you',
+                '$at/alerts',
+              ),
+            ], indent: 78),
+            const NewsSwitch(),
+          ],
+        ),
+        if (fam)
+          Section(
+            'Your child’s vaccines',
+            children: [
+              Pad(
+                child: Labelled(
+                  'Which schedule?',
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (gov, name) in const [
+                        (false, 'IAP, 2025'),
+                        (true, 'Government (NIS)'),
+                      ])
+                        Pick(
+                          name,
+                          s.family.governmentSchedule == gov,
+                          () => context.act.change(
+                            () => context.act.family.governmentSchedule = gov,
+                          ),
+                        ),
+                    ],
+                  ),
+                  help: 'The IAP list is what most private doctors use.',
+                ),
+              ),
+              Rows([
+                row(
+                  Ph.wallet,
+                  'Vaccine prices',
+                  'Your brands, and the clinic’s fee',
+                  '/f/prices',
+                ),
+              ], indent: 78),
+            ],
+          ),
+        if (fam)
+          Section(
+            'Visits, orders and money',
+            children: [
+              Rows([
+                row(
+                  Ph.calendarCheck,
+                  'Bookings',
+                  'Change, cancel or book again',
+                  '/f/bookings',
+                ),
+                row(Ph.package, 'Orders', 'What you bought', '/f/orders'),
+                row(
+                  Ph.wallet,
+                  'Money for the birth',
+                  'What to keep ready',
+                  '/f/money',
+                ),
+              ], indent: 78),
+            ],
+          ),
+        if (pro != null)
+          Section(
+            'Your work',
+            children: [
+              Rows([
+                if (pro.kind != ProviderKind.shop &&
+                    pro.kind != ProviderKind.clinic) ...[
+                  row(
+                    Ph.listBullets,
+                    pro.kind == ProviderKind.lab
+                        ? 'Tests and prices'
+                        : 'Services and prices',
+                    count(pro.services.length, 'service'),
+                    '/p/services',
+                  ),
+                  row(
+                    Ph.clock,
+                    'Working hours and leave',
+                    'When families can book you',
+                    '/p/hours',
+                  ),
+                ],
+                if (pro.kind == ProviderKind.clinic)
+                  row(Ph.usersThree, 'Team', 'Who works here', '/p/team'),
+                row(
+                  Ph.identificationCard,
+                  'Papers',
+                  'Certificates for ${pro.name}',
+                  '/p/papers',
+                ),
+                if (pro.kind != ProviderKind.shop)
+                  row(
+                    Ph.star,
+                    'Reviews',
+                    'What families say, and your replies',
+                    '/p/reviews',
+                  ),
+                Item(
+                  lead: const Glyph(Ph.wallet),
+                  title: 'Earnings and bills',
+                  sub: 'What came in, and Bridgr’s share',
+                  go: true,
+                  onTap: () => context.go('/p/earnings'),
+                ),
+              ], indent: 78),
+            ],
+          ),
         Section(
           'Look and language',
           children: [
@@ -202,7 +353,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                   const Labelled('Text size', TextSizePick()),
                   Labelled(
-                    'Colours',
+                    'Light or dark',
                     const ShadePick(),
                     help: fam
                         ? 'Dark is easier on the eyes for night feeds.'
@@ -211,6 +362,12 @@ class SettingsPage extends StatelessWidget {
                 ],
               ),
             ),
+            Rows([
+              toggle('bold', 'Thicker words', 'Easier to read in poor light'),
+              toggle('calm', 'Less movement', 'Pages change without sliding'),
+            ], indent: 18),
+            gap(12),
+            const ColourGuide(margin: EdgeInsets.symmetric(horizontal: 12)),
           ],
         ),
         if (pro != null && pro.kind != ProviderKind.shop)
@@ -228,7 +385,7 @@ class SettingsPage extends StatelessWidget {
           children: [
             Rows([
               SwitchListTile(
-                contentPadding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+                contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                 value: lock.on,
                 onChanged: (v) => v
                     ? pinSheet(context, context.read<AppLock>())
@@ -242,11 +399,18 @@ class SettingsPage extends StatelessWidget {
                   style: T.small.copyWith(color: c.soft),
                 ),
               ),
+              if (lock.on) const _ByBody(),
               if (lock.on)
                 Item(
                   title: 'Change the PIN',
                   go: true,
                   onTap: () => pinSheet(context, context.read<AppLock>()),
+                ),
+              if (Nudges.possible)
+                toggle(
+                  'quiet',
+                  'Hide details in reminders',
+                  'A locked phone shows only that Bridgr has a reminder',
                 ),
               if (fam)
                 Item(
@@ -265,6 +429,12 @@ class SettingsPage extends StatelessWidget {
                   onTap: () => to('$at/blocked'),
                 ),
               if (fam) ...[
+                Item(
+                  title: 'Emergency numbers',
+                  sub: '108, and what to do first',
+                  go: true,
+                  onTap: () => to('/f/help'),
+                ),
                 Item(
                   title: 'Get a copy of my data',
                   sub: 'Everything about your family, as text',
@@ -326,12 +496,12 @@ class SettingsPage extends StatelessWidget {
                 context.act.leave();
                 context.go('/');
               }, second: true),
-              gap(10),
+              gap(8),
               if (s is LiveStore) ...[
                 Btn('Sign out', () async {
                   if (await s.signOut() && context.mounted) context.go('/');
                 }, second: true),
-                gap(10),
+                gap(8),
                 Btn(
                   'Delete my account',
                   () => eraseSheet(context),
@@ -345,7 +515,7 @@ class SettingsPage extends StatelessWidget {
                   second: true,
                 ),
               if (fam && !s.live) ...[
-                gap(10),
+                gap(8),
                 Btn(
                   'Erase my family',
                   () async {
@@ -393,6 +563,41 @@ class SettingsPage extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Shown only on a phone that has a fingerprint or face set up.
+class _ByBody extends StatefulWidget {
+  const _ByBody();
+  @override
+  State<_ByBody> createState() => _ByBodyState();
+}
+
+class _ByBodyState extends State<_ByBody> {
+  late final can = context.read<AppLock>().body.can();
+  @override
+  Widget build(BuildContext context) {
+    final lock = context.watch<AppLock>(), c = context.c;
+    return FutureBuilder(
+      future: can,
+      builder: (_, x) => x.data != true
+          ? const SizedBox.shrink()
+          : SwitchListTile(
+              contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              value: lock.byBody,
+              onChanged: (v) async {
+                if (!v || await lock.body.pass()) lock.useBody(v);
+              },
+              title: Text(
+                'Open with fingerprint or face',
+                style: T.strong.copyWith(color: c.ink),
+              ),
+              subtitle: Text(
+                'Your PIN still works. Bridgr never sees either one',
+                style: T.small.copyWith(color: c.soft),
+              ),
+            ),
     );
   }
 }
@@ -685,7 +890,7 @@ class AboutPage extends StatelessWidget {
                 'Bridgr joins up care for women, pregnancy and children: what is due next, the people who can do it, and one place for your records.',
                 style: T.body.copyWith(color: c.ink),
               ),
-              gap(10),
+              gap(8),
               Text(
                 'What it tells you is general information. Bridgr is not a medical device, does not diagnose or treat, and does not replace your doctor. In an emergency call 108.',
                 style: T.body.copyWith(color: c.soft),

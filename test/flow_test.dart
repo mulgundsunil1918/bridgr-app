@@ -214,7 +214,8 @@ void main() {
     final s = fresh()..enterFamily('f1');
     await t.pumpWidget(BridgrApp(s, at: '/f/settings'));
     await t.pump(const Duration(seconds: 1));
-    double tall() => t.getSize(find.text('Look and language').first).height;
+    await reach(t, find.byKey(const ValueKey('text-5')));
+    double tall() => t.getSize(find.text('Text size').first).height;
     final before = tall();
     await t.tap(find.byKey(const ValueKey('text-5')));
     await t.pump(const Duration(seconds: 1));

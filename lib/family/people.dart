@@ -44,7 +44,7 @@ class FamilyPage extends StatelessWidget {
               children: [
                 for (final m in f.members)
                   Padding(
-                    padding: const EdgeInsets.only(right: 14),
+                    padding: const EdgeInsets.only(right: 16),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
                       onTap: () => to('/f/member/${m.id}'),
@@ -113,93 +113,98 @@ class FamilyPage extends StatelessWidget {
       ),
       children: [
         gap(12),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.usersThree),
-            title: 'Manage profiles',
-            sub:
-                '${count(f.members.length, 'profile')}. Add, change, move or remove',
-            go: true,
-            onTap: () => to('/f/profiles'),
-          ),
-          Item(
-            lead: const Glyph(Ph.bellRinging),
-            title: tr('Reminders'),
-            sub: 'Tablets, visits, vaccines and periods',
-            go: true,
-            onTap: () => to('/f/reminders'),
-          ),
-          Item(
-            lead: const Glyph(Ph.heart),
-            title: 'Helping hands',
-            sub: 'Small jobs to share out',
-            go: true,
-            onTap: () => to('/f/helpers'),
-          ),
-          Item(
-            lead: const Glyph(Ph.package),
-            title: tr('Orders'),
-            sub: orders == 0 ? 'Nothing ordered yet' : count(orders, 'order'),
-            go: true,
-            onTap: () => to('/f/orders'),
-          ),
-        ], indent: 78),
-        if (s.live)
-          const Adults()
-        else
-          Section(
-            'People who help',
-            action: 'Add',
-            onAction: () => _invite(context),
-            children: [
-              if (f.caregivers.isEmpty)
-                Pad(
-                  child: Text(
-                    'Add a partner or grandparent, so providers know who may call or book.',
-                    style: T.body.copyWith(color: c.soft),
-                  ),
-                ),
-              Rows([
-                for (final g in f.caregivers)
-                  Item(
-                    lead: ArchPortrait(
-                      name: g.name,
-                      tone: c.tone(ToneName.plain),
-                      size: 48,
+        Cols([
+          Rows([
+            Item(
+              lead: const Glyph(Ph.usersThree),
+              title: 'Manage profiles',
+              sub:
+                  '${count(f.members.length, 'profile')}. Add, change, move or remove',
+              go: true,
+              onTap: () => to('/f/profiles'),
+            ),
+            Item(
+              lead: const Glyph(Ph.bellRinging),
+              title: tr('Reminders'),
+              sub: 'Tablets, visits, vaccines and periods',
+              go: true,
+              onTap: () => to('/f/reminders'),
+            ),
+            Item(
+              lead: const Glyph(Ph.heart),
+              title: 'Helping hands',
+              sub: 'Small jobs to share out',
+              go: true,
+              onTap: () => to('/f/helpers'),
+            ),
+            Item(
+              lead: const Glyph(Ph.package),
+              title: tr('Orders'),
+              sub: orders == 0 ? 'Nothing ordered yet' : count(orders, 'order'),
+              go: true,
+              onTap: () => to('/f/orders'),
+            ),
+          ], indent: 78),
+          if (s.live)
+            const Side(Adults())
+          else
+            Side(
+              Section(
+                'People who help',
+                top: context.isWide ? 0 : 20,
+                action: 'Add',
+                onAction: () => _invite(context),
+                children: [
+                  if (f.caregivers.isEmpty)
+                    Pad(
+                      child: Text(
+                        'Add a partner or grandparent, so providers know who may call or book.',
+                        style: T.body.copyWith(color: c.soft),
+                      ),
                     ),
-                    title: g.name,
-                    sub:
-                        '${g.relation}, ${g.canBook ? 'can book and cancel' : 'can view only'}',
-                    trail: IconAct(Ph.trash, 'Remove ${g.name}', () {
-                      s.change(() => f.caregivers.remove(g));
-                      say(
-                        context,
-                        'Removed',
-                        undo: 'Undo',
-                        onUndo: () => s.change(() => f.caregivers.add(g)),
-                      );
-                    }),
-                  ),
-              ], indent: 76),
-            ],
-          ),
-        gap(14),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.gear, tone: ToneName.plain),
-            title: tr('Settings'),
-            sub: 'Text size, colours, language, privacy',
-            go: true,
-            onTap: () => to('/f/settings'),
-          ),
-          Item(
-            lead: const Glyph(Ph.question, tone: ToneName.plain),
-            title: 'Ask Bridgr',
-            sub: 'Questions about the app or a booking',
-            go: true,
-            onTap: () => to('/f/support'),
-          ),
-        ], indent: 78),
+                  Rows([
+                    for (final g in f.caregivers)
+                      Item(
+                        lead: ArchPortrait(
+                          name: g.name,
+                          tone: c.tone(ToneName.plain),
+                          size: 48,
+                        ),
+                        title: g.name,
+                        sub:
+                            '${g.relation}, ${g.canBook ? 'can book and cancel' : 'can view only'}',
+                        trail: IconAct(Ph.trash, 'Remove ${g.name}', () {
+                          s.change(() => f.caregivers.remove(g));
+                          say(
+                            context,
+                            'Removed',
+                            undo: 'Undo',
+                            onUndo: () => s.change(() => f.caregivers.add(g)),
+                          );
+                        }),
+                      ),
+                  ], indent: 76),
+                ],
+              ),
+            ),
+          gap(16),
+          Rows([
+            Item(
+              lead: const Glyph(Ph.gear, tone: ToneName.plain),
+              title: tr('Settings'),
+              sub: 'Text size, colours, language, privacy',
+              go: true,
+              onTap: () => to('/f/settings'),
+            ),
+            Item(
+              lead: const Glyph(Ph.question, tone: ToneName.plain),
+              title: 'Ask Bridgr',
+              sub: 'Questions about the app or a booking',
+              go: true,
+              onTap: () => to('/f/support'),
+            ),
+          ], indent: 78),
+        ]),
       ],
     );
   }
@@ -245,7 +250,7 @@ class FamilyPage extends StatelessWidget {
               style: T.body.copyWith(color: ctx.c.ink),
             ),
           ),
-          gap(10),
+          gap(8),
           Btn(tr('Save'), () {
             if (n.text.trim().isEmpty) {
               set(() => err = 'Enter a name');
@@ -282,6 +287,7 @@ class _MemberPageState extends State<MemberPage> {
   late String blood = m?.blood ?? '';
   late int? early = m?.pretermWeeks;
   late int earlyDays = m?.pretermDays ?? 0;
+  late int? bornAt = m?.bornAt;
   late int babies = m?.babies ?? 1;
 
   @override
@@ -318,6 +324,7 @@ class _MemberPageState extends State<MemberPage> {
                     ..blood = blood
                     ..pretermWeeks = early
                     ..pretermDays = earlyDays
+                    ..bornAt = bornAt
                     ..babies = babies;
                 });
                 say(context, 'Saved');
@@ -343,6 +350,8 @@ class _MemberPageState extends State<MemberPage> {
                   show: When.full,
                 ),
               ),
+              if (m.isChild)
+                BirthTime(bornAt, (x) => setState(() => bornAt = x)),
               if (m.isPregnant)
                 Labelled(
                   'Due date',
@@ -488,7 +497,7 @@ Future<void> lossSheet(BuildContext context, Member m) {
           'Bridgr will stop the pregnancy plan, its reminders and every page about the baby. Your records and anything you wrote stay.',
           style: T.body.copyWith(color: ctx.c.ink),
         ),
-        gap(14),
+        gap(16),
         Labelled(
           'When',
           DateField(
@@ -542,7 +551,9 @@ class _AddMemberPageState extends State<AddMemberPage> {
   late String who = widget.who == 'twins' ? 'child' : widget.who;
   bool get child => who == 'child';
   bool get woman => who == 'woman';
-  DateTime? date;
+  DateTime? due;
+  DateTime? get date => child ? babies.date : due;
+  set date(DateTime? d) => child ? babies.date = d : due = d;
   int expecting = 1;
   int? early;
   int earlyDays = 0;
@@ -565,18 +576,11 @@ class _AddMemberPageState extends State<AddMemberPage> {
     s.change(() {
       final list = s.family.members;
       if (child) {
-        final kids = [
-          for (final b in babies.list)
-            Member(
-              id: s.newId('m'),
-              name: b.name.text.trim(),
-              role: MemberRole.child,
-              dob: date,
-              sex: b.sex,
-              pretermWeeks: early,
-              pretermDays: earlyDays,
-            ),
-        ];
+        final kids = babies.asChildren(
+          () => s.newId('m'),
+          early: early,
+          earlyDays: earlyDays,
+        );
         list.addAll(kids);
         s.memberId = kids.first.id;
         return;
@@ -613,7 +617,11 @@ class _AddMemberPageState extends State<AddMemberPage> {
     return Screen(
       home: '/f/profiles',
       width: 560,
-      tone: child ? ToneName.child : ToneName.mother,
+      tone: child
+          ? ToneName.child
+          : woman
+          ? ToneName.cycle
+          : ToneName.mother,
       doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: 'Add to your family',
       bottom: Btn(tr('Save'), ok ? _save : null),
@@ -667,7 +675,7 @@ class _AddMemberPageState extends State<AddMemberPage> {
                   'Name',
                   Input(name, label: 'Name', onChanged: (_) => setState(() {})),
                 ),
-              if (!woman)
+              if (!woman && !(child && babies.count > 1))
                 Labelled(
                   child ? 'Date of birth' : 'Due date',
                   DateField(
@@ -690,7 +698,12 @@ class _AddMemberPageState extends State<AddMemberPage> {
                   label: 'Born together?',
                   help: 'Each child gets a profile of their own.',
                 ),
-                BabiesFields(babies, () => setState(() {})),
+                BabiesFields(
+                  babies,
+                  () => setState(() {}),
+                  first: DateTime(today.year - 18, today.month, today.day),
+                  last: today,
+                ),
                 if (date != null && daysBetween(date!, today) < 731)
                   EarlyField(
                     early,

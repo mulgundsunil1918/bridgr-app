@@ -75,7 +75,7 @@ class _VisitPageState extends State<VisitPage> {
         BookingStatus.requested => Row(
           children: [
             Expanded(child: Btn('Accept', () => context.act.accept(b))),
-            gap(10),
+            gap(8),
             Expanded(
               child: Btn('Decline', () => _decline(context, b), second: true),
             ),
@@ -135,7 +135,7 @@ class _VisitPageState extends State<VisitPage> {
                 ),
                 if (!lab && !childcare && note.text.trim().isEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: 16),
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -152,7 +152,7 @@ class _VisitPageState extends State<VisitPage> {
                   ),
                 if (photo != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Image.memory(
@@ -165,7 +165,7 @@ class _VisitPageState extends State<VisitPage> {
                   ),
                 if (!childcare)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: 16),
                     child: Btn(
                       photo != null
                           ? 'Change the photo'
@@ -173,7 +173,7 @@ class _VisitPageState extends State<VisitPage> {
                                 ? 'Add a photo of the report'
                                 : 'Add a photo of the prescription'),
                       () async {
-                        final x = await pickPhoto(context);
+                        final x = await pickPhoto(context, paper: true);
                         if (x != null && mounted) setState(() => photo = x);
                       },
                       second: true,
@@ -261,7 +261,7 @@ class _VisitPageState extends State<VisitPage> {
         ),
         if ((b.told && !b.paid && b.status.isOpen) || b.owed)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 8),
             child: Panel(
               tone: ToneName.care,
               child: Column(
@@ -327,7 +327,7 @@ class _VisitPageState extends State<VisitPage> {
               if (!lab &&
                   !childcare &&
                   (b.status == BookingStatus.completed || writing)) ...[
-                gap(10),
+                gap(8),
                 Btn(
                   'Refer to someone else',
                   () => _refer(context, b),
@@ -336,14 +336,14 @@ class _VisitPageState extends State<VisitPage> {
                 ),
               ],
               if (b.status == BookingStatus.confirmed) ...[
-                gap(10),
+                gap(8),
                 Btn(
                   'Change the time',
                   () => moveSheet(context, b, byFamily: false),
                   second: true,
                   icon: Ph.clockClockwise,
                 ),
-                gap(10),
+                gap(8),
                 if (b.start.isBefore(s.now))
                   Btn(
                     'They did not come',
@@ -351,7 +351,7 @@ class _VisitPageState extends State<VisitPage> {
                     second: true,
                     icon: Ph.userMinus,
                   ),
-                if (b.start.isBefore(s.now)) gap(10),
+                if (b.start.isBefore(s.now)) gap(8),
                 Btn(
                   'Cancel this visit',
                   () async {
@@ -414,9 +414,7 @@ class _VisitPageState extends State<VisitPage> {
             .toList()
           ..sort((x, y) {
             final f = s.familyBy(b.familyId);
-            int near(Provider p) => Store.inPlace(p, f?.city, f?.state)
-                ? 0
-                : (Store.inPlace(p, null, f?.state) ? 1 : 2);
+            int near(Provider p) => Store.farness(p, f?.city, f?.state);
             final n = near(x).compareTo(near(y));
             return n != 0
                 ? n
@@ -434,7 +432,7 @@ class _VisitPageState extends State<VisitPage> {
             'Reason, for the family',
             Input(why, label: 'Reason', lines: 2),
           ),
-          Text('To', style: T.label.copyWith(fontSize: 13, color: ctx.c.ink)),
+          Text('To', style: T.label.copyWith(fontSize: 14, color: ctx.c.ink)),
           for (final p in list)
             Item(
               title: p.name,
@@ -478,7 +476,7 @@ class _VideoLinkState extends State<VideoLink> {
     }
 
     return Pad(
-      bottom: 10,
+      bottom: 8,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

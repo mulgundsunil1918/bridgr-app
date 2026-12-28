@@ -13,6 +13,7 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import '../domain/vaccines.dart';
+import 'also.dart';
 import 'shared.dart';
 import 'growth_chart.dart';
 import 'keeps.dart';
@@ -49,13 +50,15 @@ class VaccinesPage extends StatelessWidget {
             ? PhFill.checkCircle
             : i.skippedOn != null
             ? Ph.question
-            : (i.stateAt(s.now) == PlanState.later
-                  ? Ph.circleDashed
-                  : Ph.circle),
+            : switch (i.stateAt(s.now)) {
+                PlanState.later => Ph.circleDashed,
+                PlanState.overdue => Ph.clock,
+                _ => Ph.circle,
+              },
         size: 28,
         color: i.doneOn != null
             ? c.action
-            : (i.stateAt(s.now) == PlanState.overdue ? c.danger : c.faint),
+            : (i.stateAt(s.now) == PlanState.overdue ? c.ink : c.faint),
       ),
       title: i.title,
       sub: i.why,
@@ -178,7 +181,7 @@ class VaccinesPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Pad(
-                  bottom: 6,
+                  bottom: 8,
                   child: Text(
                     'Switch one on if a doctor or health worker advises it. Its doses and reminders then join the plan.',
                     style: T.small.copyWith(color: c.soft),
@@ -293,7 +296,7 @@ class CardCopy extends StatelessWidget {
     final list = open(context.store, m), c = context.c;
     if (list.length < 3) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Panel(
         tone: ToneName.child,
         child: Column(
@@ -353,7 +356,7 @@ class CardCopy extends StatelessWidget {
               title: Text(i.title, style: T.strong.copyWith(color: ctx.c.ink)),
               subtitle: Text(i.why, style: T.small.copyWith(color: ctx.c.soft)),
             ),
-          gap(10),
+          gap(8),
           Btn(
             tr('Save'),
             on.isEmpty
@@ -435,7 +438,7 @@ class _GrowthPageState extends State<GrowthPage> {
         ]),
         if (early && m.sex != Sex.unset)
           Pad(
-            top: 14,
+            top: 16,
             bottom: 0,
             child: Labelled(
               'Which chart?',
@@ -457,7 +460,7 @@ class _GrowthPageState extends State<GrowthPage> {
           ),
         if (fall != null)
           Padding(
-            padding: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.only(top: 16),
             child: Note(
               fall.long,
               tone: fall.alert ? ToneName.alert : ToneName.child,
@@ -465,7 +468,7 @@ class _GrowthPageState extends State<GrowthPage> {
           ),
         if (m.sex == Sex.unset)
           Padding(
-            padding: const EdgeInsets.only(top: 18),
+            padding: const EdgeInsets.only(top: 16),
             child: Note(
               'Choose girl or boy in ${m.name}’s details to see the growth lines.',
               tone: ToneName.child,
@@ -473,14 +476,14 @@ class _GrowthPageState extends State<GrowthPage> {
           )
         else if (!fenton && Growth.months(m.dob!, s.now) > 60)
           const Padding(
-            padding: EdgeInsets.only(top: 18),
+            padding: EdgeInsets.only(top: 16),
             child: Note(
               'These growth lines cover birth to 5 years. Your measurements are still kept, and your paediatrician uses the IAP charts from 5 to 18.',
             ),
           )
         else
           Tile(
-            margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -506,7 +509,7 @@ class _GrowthPageState extends State<GrowthPage> {
                       alignment: Alignment.centerLeft,
                       child: Tag(
                         where.text,
-                        tone: where.alert ? ToneName.alert : ToneName.child,
+                        tone: where.alert ? ToneName.plain : ToneName.child,
                       ),
                     ),
                   ],
@@ -541,7 +544,7 @@ class _GrowthPageState extends State<GrowthPage> {
         if (last != null &&
             (m.sex == Sex.unset || Growth.months(m.dob!, s.now) > 60))
           Pad(
-            top: 18,
+            top: 16,
             child: Text(
               '${last.value} $unit on ${When.full(last.at)}',
               style: T.head.copyWith(color: c.ink),
@@ -549,7 +552,7 @@ class _GrowthPageState extends State<GrowthPage> {
           ),
         if (s.measures.any((x) => x.memberId == m.id && _kinds[x.kind] != null))
           Pad(
-            top: 14,
+            top: 16,
             child: Btn(
               'Save all charts as a PDF',
               () => saveGrowthPdf(context, m),
@@ -584,7 +587,7 @@ class _GrowthPageState extends State<GrowthPage> {
           < 60 => ['how-much', 'fussy'],
           _ => const [],
         }),
-        gap(14),
+        gap(16),
         Pad(
           child: Text(
             early ? '$whoSource\n$fentonSource' : whoSource,
@@ -595,15 +598,17 @@ class _GrowthPageState extends State<GrowthPage> {
     );
   }
 
-  void _add(BuildContext context, Member m) {
+  void _add(BuildContext context, Member m, [DateTime? on]) {
     final (label, unit, lo, hi) = _kinds[kind]!;
     final v = TextEditingController();
     final s = context.act;
-    var at = day(s.now);
+    var at = on ?? day(s.now);
+    if (at.isBefore(m.dob!)) at = m.dob!;
     String? err;
     sheet(
       context,
-      title: 'Add $label'.replaceFirst(label, label.toLowerCase()),
+      title:
+          'Add ${label.toLowerCase()}${s.bornWith(m).isEmpty ? '' : ' for ${m.name}'}',
       body: (ctx, set) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -639,6 +644,28 @@ class _GrowthPageState extends State<GrowthPage> {
             }
             s.change(() => s.measures.add(Measure(m.id, kind, at, x)));
             Navigator.pop(ctx);
+            // Each twin has their own number, so the next sheet is one tap away.
+            final next = s
+                .bornWith(m)
+                .where(
+                  (y) => !s.measures.any(
+                    (z) =>
+                        z.memberId == y.id &&
+                        z.kind == kind &&
+                        daysBetween(z.at, at) == 0,
+                  ),
+                )
+                .firstOrNull;
+            if (next != null) {
+              say(
+                context,
+                'Saved for ${m.name}',
+                undo: 'Now ${next.name}',
+                onUndo: () {
+                  if (context.mounted) _add(context, next, at);
+                },
+              );
+            }
           }),
         ],
       ),
@@ -683,7 +710,15 @@ class MilestonesPage extends StatelessWidget {
                   title: x.text,
                   sub: x.area,
                   onTap: () {
-                    s.change(() => on ? s.reached.remove(k) : s.reached.add(k));
+                    s.change(() {
+                      if (on) {
+                        s.reached.remove(k);
+                        return;
+                      }
+                      for (final y in [m, ...AlsoBar.of(s, m, 'milestone')]) {
+                        s.reached.add('${y.id}/${x.id}');
+                      }
+                    });
                     if (!on) {
                       say(
                         context,
@@ -710,6 +745,7 @@ class MilestonesPage extends StatelessWidget {
       title: '${m.name}’s milestones',
       lead: 'Tick what you have seen. Children reach these at different times.',
       children: [
+        AlsoBar(m, 'milestone'),
         if (missing.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 20),
@@ -756,7 +792,7 @@ class MilestonesPage extends StatelessWidget {
           tone: ToneName.alert,
         ),
         LearnMore(age < 12 ? ['play-baby', 'talking'] : ['talking', 'screens']),
-        gap(14),
+        gap(16),
         Pad(
           child: Text(
             'Adapted from the AIIMS child neurology milestone card.',
@@ -787,7 +823,7 @@ class HealthPage extends StatelessWidget {
         bp.isNotEmpty && (bp.first.value >= 160 || bp.first.value2! >= 110);
     return Screen(
       home: '/f/today',
-      tone: ToneName.mother,
+      tone: toneOf(m, s.now),
       doodles: const [Dood.heart, Dood.star, Dood.flower],
       title: tr('Your health'),
       lead: 'Readings you take at home, ready for your next visit.',
@@ -989,8 +1025,12 @@ class HealthPage extends StatelessWidget {
               );
               return;
             }
-            s.change(() => s.measures.add(Measure(m.id, 'bp', s.now, x, y)));
+            final one = Measure(m.id, 'bp', s.now, x, y);
+            s.change(() => s.measures.add(one));
             Navigator.pop(ctx);
+            if (context.mounted) {
+              kept(context, s, () => s.measures.remove(one));
+            }
           }),
         ],
       ),
@@ -1024,10 +1064,12 @@ class HealthPage extends StatelessWidget {
               set(() => err = 'Enter a weight in kilograms');
               return;
             }
-            s.change(
-              () => s.measures.add(Measure(m.id, 'mumWeight', s.now, x)),
-            );
+            final one = Measure(m.id, 'mumWeight', s.now, x);
+            s.change(() => s.measures.add(one));
             Navigator.pop(ctx);
+            if (context.mounted) {
+              kept(context, s, () => s.measures.remove(one));
+            }
           }),
         ],
       ),
@@ -1140,7 +1182,7 @@ class _MoodPageState extends State<MoodPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(x, style: T.head.copyWith(color: c.ink)),
-                gap(10),
+                gap(8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,

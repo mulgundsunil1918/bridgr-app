@@ -3,6 +3,7 @@ import 'dart:math';
 import 'models.dart';
 import 'places.dart';
 import 'desk.dart';
+import 'seed_more.dart';
 import 'store.dart';
 import 'team.dart';
 
@@ -1201,6 +1202,19 @@ void seed(Store s) {
       from: 'Dr. Vivek Hiremath',
     ),
     HealthRecord(
+      id: 'r5',
+      memberId: 'm2',
+      type: RecordType.hospital,
+      title: 'Fever and cough',
+      date: at(-20, 18),
+      note:
+          'Chest clear, a cold virus. Fluids and rest. Come back if breathing is fast.',
+      from: 'Navanagar Children’s Clinic',
+      kind: 'Illness',
+      doctor: 'Dr. S. Patil',
+      again: addDays(today, 5),
+    ),
+    HealthRecord(
       id: 'r4',
       memberId: 'm4',
       type: RecordType.visit,
@@ -1772,4 +1786,6 @@ void _seedTeam(Store s) {
       ),
     );
   }
+
+  seedMore(s);
 }

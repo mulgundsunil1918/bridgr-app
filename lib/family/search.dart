@@ -49,12 +49,30 @@ const appPages = <(IconData, String, String, String)>[
     '/f/foods/{kid}',
   ),
   (Ph.pill, 'Medicines given', 'dose tablet syrup', '/f/medicines/{kid}'),
+  (
+    Ph.hospital,
+    'Hospital visits',
+    'admitted admission emergency surgery discharge clinic follow-up',
+    '/f/visits/{kid}',
+  ),
   (Ph.tooth, 'Milk teeth', 'tooth teething', '/f/teeth/{kid}'),
   (
     Ph.star,
     'Memory book',
     'photo first word first step letter',
     '/f/memories/{any}',
+  ),
+  (
+    Ph.flower,
+    'Infertility',
+    'trying for a baby conceive ivf iui semen sperm test clinic',
+    '/f/fertility',
+  ),
+  (
+    Ph.testTube,
+    'Read a semen report',
+    'sperm count motility infertility male',
+    '/f/semen',
   ),
   (Ph.path, 'Roadmap', 'plan steps visits next due', '/f/journey'),
   (
@@ -264,7 +282,7 @@ class _SearchPageState extends State<SearchPage> {
             ),
           )
         else ...[
-          gap(14),
+          gap(16),
           if (urgent(t)) ...[
             Tile(
               color: c.tone(ToneName.alert).bold,
@@ -277,7 +295,7 @@ class _SearchPageState extends State<SearchPage> {
                 onTap: () => context.push('/f/help'),
               ),
             ),
-            gap(10),
+            gap(8),
           ],
           if (none)
             const Blank(

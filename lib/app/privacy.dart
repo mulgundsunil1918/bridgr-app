@@ -29,7 +29,7 @@ class PolicyText extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     Widget point(String x) => Padding(
-      padding: const EdgeInsets.only(top: 5),
+      padding: const EdgeInsets.only(top: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -44,18 +44,18 @@ class PolicyText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final p in this.p.parts) ...[
-          gap(18),
+          gap(16),
           Semantics(
             header: true,
             child: Text(p.title, style: T.strong.copyWith(color: c.ink)),
           ),
           if (p.lead.isNotEmpty) ...[
-            gap(3),
+            gap(4),
             Text(p.lead, style: T.body.copyWith(color: c.soft)),
           ],
           for (final x in p.points) point(x),
         ],
-        gap(18),
+        gap(16),
         Text(p.draft, style: T.small.copyWith(color: c.faint)),
       ],
     );
@@ -105,7 +105,7 @@ class _PolicyFoldState extends State<_PolicyFold> {
             child: InkWell(
               onTap: () => setState(() => open = !open),
               child: Padding(
-                padding: const EdgeInsets.all(15),
+                padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
                     Icon(
@@ -113,7 +113,7 @@ class _PolicyFoldState extends State<_PolicyFold> {
                       size: 20,
                       color: c.soft,
                     ),
-                    gap(10),
+                    gap(8),
                     Expanded(
                       child: Text(
                         widget.p.read,
@@ -134,7 +134,7 @@ class _PolicyFoldState extends State<_PolicyFold> {
           ),
           if (open)
             Padding(
-              padding: const EdgeInsets.fromLTRB(15, 0, 15, 12),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -180,7 +180,7 @@ class PolicyPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(Ph.check, size: 20, color: c.action),
-                      gap(10),
+                      gap(8),
                       Expanded(
                         child: Text(x, style: T.body.copyWith(color: c.ink)),
                       ),
@@ -207,7 +207,7 @@ Future<void> copyMyData(BuildContext context) => sheet(
         'Everyone in your family, with records, measurements, bookings, messages, lists and who you share with. Photos are listed, not included.',
         style: T.body.copyWith(color: ctx.c.ink),
       ),
-      gap(10),
+      gap(8),
       const Note(
         'It has private health details. Paste it only where you trust.',
       ),

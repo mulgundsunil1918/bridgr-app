@@ -100,7 +100,7 @@ class WorkdayPage extends StatelessWidget {
         builder: (context) {
           final c = context.c;
           return Padding(
-            padding: const EdgeInsets.only(bottom: 18),
+            padding: const EdgeInsets.only(bottom: 16),
             child: next == null
                 ? Tile(
                     child: Row(
@@ -128,7 +128,7 @@ class WorkdayPage extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(18, 16, 6, 16),
+                              padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -137,7 +137,7 @@ class WorkdayPage extends StatelessWidget {
                                         ? 'With you now'
                                         : 'Next, ${When.time(next.start)}',
                                     style: T.label.copyWith(
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       color: c.soft,
                                     ),
                                   ),
@@ -211,7 +211,7 @@ class WorkdayPage extends StatelessWidget {
             ),
           ],
           right: [
-            gap(18),
+            gap(16),
             Bento([
               Cell(
                 'Finished',
@@ -299,7 +299,7 @@ class StatusBanner extends StatelessWidget {
     };
     if (x == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -307,7 +307,7 @@ class StatusBanner extends StatelessWidget {
           if (me.status == Verification.changes ||
               me.status == Verification.draft)
             Pad(
-              top: 10,
+              top: 8,
               child: Btn(
                 me.status == Verification.draft
                     ? 'Complete my profile'
@@ -319,7 +319,7 @@ class StatusBanner extends StatelessWidget {
           if (me.status == Verification.submitted &&
               !context.store.papers.any((p) => p.providerId == me.id))
             Pad(
-              top: 10,
+              top: 8,
               child: Btn(
                 'Add your certificates',
                 () => context.push('/p/papers'),
@@ -405,7 +405,7 @@ class RequestCard extends StatelessWidget {
               ),
             ],
           ),
-          gap(10),
+          gap(8),
           Text(
             '${b.what}${who ? ', with ${s.provider(b.providerId)?.name}' : ''}',
             style: T.strong.copyWith(fontSize: 14, color: c.ink),
@@ -413,7 +413,7 @@ class RequestCard extends StatelessWidget {
           if (b.reason.isNotEmpty)
             Text(b.reason, style: T.small.copyWith(color: c.soft)),
           const Spacer(),
-          gap(14),
+          gap(16),
           Row(
             children: [
               Expanded(
@@ -503,7 +503,7 @@ class _PatientsPageState extends State<PatientsPage> {
             for (final b in list)
               Tile(
                 margin: EdgeInsets.zero,
-                pad: 14,
+                pad: 16,
                 onTap: () => context.push('/p/patient/${b.memberId}'),
                 child: SizedBox(
                   width: double.infinity,
@@ -522,7 +522,7 @@ class _PatientsPageState extends State<PatientsPage> {
                             ),
                         ],
                       ),
-                      gap(10),
+                      gap(8),
                       Text(patient(s, b), style: T.head.copyWith(color: c.ink)),
                       Text(
                         (personOf(s, b)?.isChild ?? false)
@@ -536,7 +536,7 @@ class _PatientsPageState extends State<PatientsPage> {
                             ? 'First visit ${When.nearIn(b.start, s.now)}'
                             : '${count(visits[b.memberId]!, 'visit')}, ${b.start.isAfter(s.now) ? 'next' : 'last'} ${When.nearIn(b.start, s.now)}',
                         style: T.small.copyWith(
-                          fontSize: 12,
+                          fontSize: T.least,
                           height: 1.3,
                           color: c.faint,
                         ),

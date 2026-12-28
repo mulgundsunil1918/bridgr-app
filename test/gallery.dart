@@ -53,7 +53,7 @@ void main() {
   /// Twins at home, triplets on the way.
   void twins(Store s) {
     s.enterFamily('f2');
-    final a = s.family.children.first;
+    final a = s.family.children.first..birthId = 'b1';
     s.family.members.add(
       Member(
         id: 'tw',
@@ -61,6 +61,7 @@ void main() {
         role: MemberRole.child,
         dob: a.dob,
         sex: Sex.boy,
+        birthId: 'b1',
         pretermWeeks: a.pretermWeeks,
       ),
     );
@@ -186,12 +187,19 @@ void main() {
     ('topic', '/f/topic/newborn', kavya),
     ('lesson', '/f/learn/nappies', kid),
     ('myths', '/f/myths', kavya),
+    ('fertility', '/f/fertility', nisha),
+    ('semen', '/f/semen', nisha),
+    ('visits', '/f/visits/{kid}', kid),
+    ('visit', '/f/record/r5', kid),
+    ('roadkid', '/f/journey', kid),
+    ('diarytwins', '/f/diary/tw', twins),
     ('credits', '/f/credits', kavya),
     ('ask', '/f/ask', kavya),
     ('bag', '/f/bag', kavya),
     ('wishes', '/f/wishes', kavya),
     ('helpers', '/f/helpers', kavya),
     ('memories', '/f/memories/{kid}', kid),
+    ('book', '/f/memorybook/{kid}', kid),
     ('names', '/f/names', kavya),
     ('letters', '/f/letters/m1', kavya),
     ('body', '/f/body', kavya),

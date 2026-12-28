@@ -121,7 +121,7 @@ class Welcome extends StatelessWidget {
             color: c.ink,
           ),
         ),
-        gap(10),
+        gap(8),
         Text(
           'Periods, pregnancy, birth and growing up. The right doctor, test or answer at every step.',
           style: T.body.copyWith(color: c.soft),
@@ -133,7 +133,7 @@ class Welcome extends StatelessWidget {
             () => own.isNotEmpty ? family(own.last.id) : pro(ownPros.last.id),
             icon: PhFill.heart,
           ),
-          gap(10),
+          gap(8),
         ],
         Btn(
           'Start with my family',
@@ -141,14 +141,14 @@ class Welcome extends StatelessWidget {
           icon: own.isEmpty || s.live ? PhFill.heart : Ph.plus,
           second: !s.live && own.isNotEmpty,
         ),
-        gap(10),
+        gap(8),
         Btn(
           'I give care or services',
           () => open(true),
           second: true,
           icon: Ph.stethoscope,
         ),
-        gap(10),
+        gap(8),
         Btn(
           'Just explore the app',
           s.live
@@ -157,7 +157,7 @@ class Welcome extends StatelessWidget {
           second: true,
           icon: Ph.compass,
         ),
-        gap(6),
+        gap(8),
         Text(
           'Look around with sample people. Nothing to fill in, and you can start your own any time.',
           textAlign: TextAlign.center,
@@ -167,21 +167,21 @@ class Welcome extends StatelessWidget {
           Center(
             child: Quiet('Reset and start fresh', () => startFresh(context)),
           ),
-        gap(6),
+        gap(8),
         const Center(child: LangPick()),
-        gap(14),
+        gap(16),
         Text(
           '${s.live ? '' : 'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '}'
           'Bridgr gives general information and does not replace a doctor. In an emergency call 108.',
           textAlign: TextAlign.center,
-          style: T.small.copyWith(fontSize: 12, color: c.faint),
+          style: T.small.copyWith(fontSize: T.least, color: c.faint),
         ),
       ],
     );
     final top = Row(
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: c.surface,
             borderRadius: BorderRadius.circular(24),
@@ -200,7 +200,7 @@ class Welcome extends StatelessWidget {
           const LeavePreview(),
       ],
     );
-    final sky = c.woman.solid;
+    final sky = c.mother.solid;
     if (wide) {
       return Scaffold(
         body: Row(
@@ -277,7 +277,7 @@ class Welcome extends StatelessWidget {
       children: [
         for (final (i, (group, list)) in all.indexed) ...[
           Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 4),
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 16, bottom: 4),
             child: Text(group, style: T.label.copyWith(color: ctx.c.soft)),
           ),
           for (final (name, what, look, icon, go) in list)
@@ -288,7 +288,7 @@ class Welcome extends StatelessWidget {
                 go();
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: [
                     ArchPortrait(
@@ -302,7 +302,7 @@ class Welcome extends StatelessWidget {
                       look: look,
                       icon: look == null ? icon : null,
                     ),
-                    gap(14),
+                    gap(16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

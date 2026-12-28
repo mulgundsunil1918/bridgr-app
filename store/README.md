@@ -16,8 +16,8 @@ The steps are in [LAUNCH.md](../LAUNCH.md). This page holds the text and the ans
 > TRACK: periods, growth charts, vaccines and what they cost, milestones, feeds, blood pressure, first teeth.
 > LEARN: short lessons with real photos and named sources, and myth or fact cards.
 > SERVICES: pregnancy, women’s and child doctors, tests, home care, and nannies and mannies whose papers are checked.
-> RECORDS: scans and reports in one place. You choose who sees them, and until when.
-> MEMORIES: first smile, first steps and the photos you want to keep.
+> RECORDS: scan papers with your phone and keep reports and hospital visits in one place. You choose who sees them, and until when.
+> MEMORIES: first smile, first steps and the photos you want to keep, in a book you can design and print.
 >
 > For doctors, clinics, labs and sellers: bookings, notes, hours, prices and earnings.
 >
@@ -133,8 +133,9 @@ For each one: collected, not shared, not only processed for a moment. None is us
 | Notifications, vibrate | Reminders and news. Asked only when someone switches one on |
 | Keep awake, receive messages | Pushes from Firebase |
 | Start after restart | To put reminders back |
+| Fingerprint or face | Opening a locked app, if someone switches it on. Bridgr is only told yes or no |
 
-Photos come through the phone's own camera and picker, so the app asks for no camera or storage permission on Android.
+Photos and scanned papers come through the phone's own camera, picker and document scanner, so the app asks for no camera or storage permission on Android.
 
 ## iPhone, later
 

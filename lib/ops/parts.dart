@@ -180,7 +180,7 @@ class SearchBox extends StatelessWidget {
   final ValueChanged<String> onChanged;
   @override
   Widget build(BuildContext context) => Pad(
-    bottom: 10,
+    bottom: 8,
     child: Input(ctrl, label: hint, hint: hint, onChanged: onChanged),
   );
 }
@@ -198,7 +198,7 @@ class Bars extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, (name, v)) in rows.indexed) ...[
-          if (i > 0) gap(10),
+          if (i > 0) gap(8),
           Row(
             children: [
               Expanded(
@@ -291,8 +291,8 @@ class CaseCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   Tag(who == null ? 'Nobody yet' : who.name),
                   if (x != null && s.squad(x.squad) != null)
@@ -318,7 +318,7 @@ class CaseCard extends StatelessWidget {
                 SelectableText(n.text, style: T.body.copyWith(color: c.ink)),
               ],
               if (s.can(area)) ...[
-                gap(14),
+                gap(16),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -456,7 +456,7 @@ Future<void> workSheet(
           onChanged: (v) => set(() => urgent = v),
           title: Text('Urgent', style: T.body.copyWith(color: ctx.c.ink)),
         ),
-        gap(10),
+        gap(8),
         Btn(tr('Save'), () {
           edit(
             (k) => k
@@ -494,7 +494,7 @@ Future<void> writeSheet(
       children: [
         if (ready.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,

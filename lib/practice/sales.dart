@@ -45,7 +45,7 @@ class SellerHome extends StatelessWidget {
         const NoticeCard(),
         const StatusBanner(),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               for (final (i, (n, what, icon, tone)) in [
@@ -72,7 +72,7 @@ class SellerHome extends StatelessWidget {
                 Expanded(
                   child: Tile(
                     margin: EdgeInsets.zero,
-                    pad: 14,
+                    pad: 16,
                     color: c.tone(tone).bold,
                     child: SizedBox(
                       width: double.infinity,
@@ -94,7 +94,7 @@ class SellerHome extends StatelessWidget {
         ),
         if (low.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 8),
             child: Note(
               'Running low: ${low.map((p) => p.name).join(', ')}.',
               tone: ToneName.plain,
@@ -190,7 +190,7 @@ class SellerOrderPage extends StatelessWidget {
           ),
         ),
         if (o.status != OrderStatus.cancelled) OrderSpans(o),
-        gap(18),
+        gap(16),
         Tile(
           child: Column(
             children: [
@@ -250,7 +250,7 @@ class ProductsPage extends StatelessWidget {
           for (final p in list)
             Tile(
               margin: EdgeInsets.zero,
-              pad: 6,
+              pad: 8,
               onTap: () => _edit(context, p),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,7 +269,7 @@ class ProductsPage extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 8, 8),
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -277,7 +277,7 @@ class ProductsPage extends StatelessWidget {
                           p.name,
                           style: T.small.copyWith(
                             height: 1.25,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w400,
                             color: c.ink,
                           ),
                         ),
@@ -290,7 +290,7 @@ class ProductsPage extends StatelessWidget {
                         Text(
                           '${p.stock} in stock, ${s.orders.where((o) => o.sellerId == s.me.id && o.status != OrderStatus.cancelled).expand((o) => o.lines).where((l) => l.ref == p.id).fold(0, (a, l) => a + l.qty)} sold',
                           style: T.small.copyWith(
-                            fontSize: 12,
+                            fontSize: T.least,
                             color: p.stock < 6 ? c.danger : c.soft,
                           ),
                         ),
@@ -298,7 +298,7 @@ class ProductsPage extends StatelessWidget {
                           Text(
                             'Hidden from the shop',
                             style: T.small.copyWith(
-                              fontSize: 12,
+                              fontSize: T.least,
                               color: c.soft,
                             ),
                           ),
@@ -387,7 +387,7 @@ class ProductsPage extends StatelessWidget {
               style: T.body.copyWith(color: ctx.c.ink),
             ),
           ),
-          gap(10),
+          gap(8),
           Btn(tr('Save'), () {
             final pr = int.tryParse(price.text), st = int.tryParse(stock.text);
             if (name.text.trim().isEmpty ||

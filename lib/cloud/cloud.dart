@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../domain/models.dart';
 
 /// The few things Bridgr needs from a server. The app talks to Firebase
@@ -40,6 +42,12 @@ abstract class Cloud {
     List<String> reads,
     List<Write> Function(Map<String, Json?> found) build,
   );
+}
+
+/// A server that can tell when it is out of reach. What is saved meanwhile
+/// stays on the phone and is sent later.
+abstract interface class Reach {
+  ValueListenable<bool> get away;
 }
 
 /// One document (`users/abc`) or the documents of one collection.

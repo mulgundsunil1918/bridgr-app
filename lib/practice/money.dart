@@ -86,9 +86,9 @@ class _EarningsPageState extends State<EarningsPage> {
                   ],
                 ),
               ),
-              gap(18),
+              gap(16),
               Pad(
-                bottom: 18,
+                bottom: 16,
                 child: WeekBars(
                   weeks,
                   i,
@@ -111,7 +111,7 @@ class _EarningsPageState extends State<EarningsPage> {
                   if (gross > 0)
                     ExcludeSemantics(
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 8),
                         child: Row(
                           children: [
                             Expanded(
@@ -313,7 +313,7 @@ class WeekBars extends StatelessWidget {
                           height: 2,
                           color: bold ? c.ink.withValues(alpha: .3) : c.line,
                         ),
-                        gap(6),
+                        gap(8),
                         Text(
                           When.date(d),
                           maxLines: 1,
@@ -321,7 +321,7 @@ class WeekBars extends StatelessWidget {
                           softWrap: false,
                           textScaler: TextScaler.noScaling,
                           style: T.label.copyWith(
-                            fontSize: 12,
+                            fontSize: T.least,
                             color: i == on || bold ? c.ink : c.faint,
                           ),
                         ),

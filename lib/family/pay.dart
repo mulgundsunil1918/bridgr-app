@@ -41,7 +41,7 @@ Future<void> paySheet(BuildContext context, Booking b) {
           style: T.body.copyWith(color: ctx.c.soft),
         ),
         if (s.live) ...[
-          gap(6),
+          gap(8),
           Text(
             p.upi,
             textAlign: TextAlign.center,
@@ -72,7 +72,7 @@ Future<void> paySheet(BuildContext context, Booking b) {
             second: true,
             icon: Ph.copy,
           ),
-          gap(10),
+          gap(8),
           Text(
             'If your app refuses the code, pay to the UPI ID and type the amount yourself. Check the name before you pay.',
             style: T.small.copyWith(color: ctx.c.faint),
@@ -103,7 +103,7 @@ class QrPicture extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),

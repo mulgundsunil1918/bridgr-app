@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'dart:io';
 
 import 'package:bridgr/domain/vaccines.dart';
 import 'package:bridgr/domain/lessons.dart';
+import 'package:bridgr/design/kit.dart';
 import 'package:bridgr/family/learn.dart';
+import 'package:bridgr/family/paper.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/main.dart';
@@ -83,6 +87,8 @@ List<Stop> tour() {
       '/f/learn',
       '/f/search',
       '/f/myths',
+      '/f/fertility',
+      '/f/semen',
       '/f/answers',
       '/f/ask',
       '/f/bag',
@@ -110,6 +116,7 @@ List<Stop> tour() {
         '/f/member/${m.id}',
         '/f/summary/${m.id}',
         '/f/letters/${m.id}',
+        '/f/visits/${m.id}',
       ],
       for (final k in kids) ...[
         '/f/vaccines/$k',
@@ -118,6 +125,7 @@ List<Stop> tour() {
         '/f/milestones/$k',
         '/f/diary/$k',
         '/f/memories/$k',
+        '/f/memorybook/$k',
         '/f/teeth/$k',
         '/f/foods/$k',
         '/f/medicines/$k',
@@ -137,11 +145,12 @@ List<Stop> tour() {
   }
 
   final once = [
-    for (final p in s.providers.where((p) => p.isLive)) ...[
-      '/f/provider/${p.id}',
-      if (p.services.isNotEmpty) '/f/book/${p.id}',
-    ],
-    for (final p in s.products) '/f/product/${p.id}',
+    for (final p in s.providers.where(
+      // The crowd of samples is all alike, so one of each kind stands for it.
+      (p) => p.isLive && (!p.id.startsWith('z') || p.id.endsWith('1')),
+    )) ...['/f/provider/${p.id}', if (p.services.isNotEmpty) '/f/book/${p.id}'],
+    for (final p in s.products.where((p) => !p.id.startsWith('z')))
+      '/f/product/${p.id}',
     for (final a in lessons) '/f/learn/${a.id}',
     for (final v in vaccineInfo) '/f/vaccine/${v.id}',
     '/f/vaccine',
@@ -244,6 +253,101 @@ List<Stop> tour() {
   ];
 }
 
+/// Pages that are themselves the way back.
+const _homes = {'/', '/f/today', '/p/today', '/o/overview'};
+
+/// No sketch may lie on words, on a face or on another sketch, and every page
+/// needs a way back.
+void looks(WidgetTester t, String route) {
+  final screen = Offset.zero & t.view.physicalSize;
+  Rect? at(Element e) {
+    final b = e.renderObject;
+    if (b is! RenderBox || !b.attached || !b.hasSize) return null;
+    final r = MatrixUtils.transformRect(
+      b.getTransformTo(null),
+      Offset.zero & b.size,
+    );
+    // Only the part that is not scrolled away counts.
+    var seen = r.intersect(screen);
+    e.visitAncestorElements((a) {
+      if (a.renderObject case final RenderBox v
+          when a.widget is Viewport ||
+              a.widget is ShrinkWrappingViewport ||
+              a.widget is SingleChildScrollView) {
+        seen = seen.intersect(
+          MatrixUtils.transformRect(
+            v.getTransformTo(null),
+            Offset.zero & v.size,
+          ),
+        );
+      }
+      return true;
+    });
+    return seen.width > 1 && seen.height > 1 ? seen : null;
+  }
+
+  final marks = [
+    for (final e in find.byType(Doodle).evaluate())
+      if (at(e) case final r?) (e, r.deflate(r.shortestSide * .12)),
+  ];
+  final things = <(String, Rect)>[
+    for (final e in find.byType(RichText).evaluate())
+      if (at(e) case final r?)
+        ((e.widget as RichText).text.toPlainText(), r.deflate(2)),
+    for (final type in [Person, Swaddle])
+      for (final e in find.byType(type).evaluate())
+        if (at(e) case final r?) ('$type', r.deflate(6)),
+  ];
+  final bad = <String>[
+    for (final (i, (e, r)) in marks.indexed) ...[
+      for (final (name, x) in things)
+        if (r.overlaps(x)) '${(e.widget as Doodle).kind.name} on "$name"',
+      for (final (o, x) in marks.skip(i + 1))
+        if (r.overlaps(x))
+          '${(e.widget as Doodle).kind.name} on ${(o.widget as Doodle).kind.name}',
+    ],
+  ];
+  expect(bad, isEmpty, reason: 'overlapping sketches');
+  if (_homes.contains(route)) return;
+  final back = find.byWidgetPredicate(
+    (w) => w is Icon && (w.icon == Ph.arrowLeft || w.icon == Ph.x),
+  );
+  expect(back, findsWidgets, reason: 'a way back');
+}
+
+/// Buttons big enough for a thumb, each with a name, and no tiny words.
+Future<void> touch(WidgetTester t) async {
+  final bad = <String>[];
+  for (final (g, what) in [
+    (androidTapTargetGuideline, 'too small'),
+    (labeledTapTargetGuideline, 'no name'),
+  ]) {
+    var r = await g.evaluate(t);
+    if (!r.passed) {
+      // A row half under the top edge measures short. Move a little and measure
+      // again: a button that really is small fails both times.
+      for (final e in find.byType(Scrollable).evaluate()) {
+        final p = ((e as StatefulElement).state as ScrollableState).position;
+        if (p.axis == Axis.vertical && p.pixels > 0) {
+          p.jumpTo(math.max(0, p.pixels - 28));
+        }
+      }
+      await t.pump(const Duration(milliseconds: 600));
+      r = await g.evaluate(t);
+    }
+    if (!r.passed) bad.add('$what: ${r.reason}');
+  }
+  for (final e in find.byType(RichText).evaluate()) {
+    if (e.findAncestorWidgetOfExactType<SheetOfPaper>() != null) continue;
+    (e.widget as RichText).text.visitChildren((x) {
+      final n = x.style?.fontSize ?? 14;
+      if (n < 12) bad.add('small words ($n): ${x.toPlainText()}');
+      return true;
+    });
+  }
+  expect(bad, isEmpty);
+}
+
 void sweep(
   String name,
   Size size, {
@@ -267,9 +371,12 @@ void sweep(
           s
             ..shade = dusk ? 'dark' : 'light'
             ..lang = lang;
+          final reader = t.ensureSemantics();
           await t.pumpWidget(BridgrApp(s, at: r, key: UniqueKey()));
           await t.pump(const Duration(milliseconds: 400));
           expect(t.takeException(), isNull);
+          if (text == 1) looks(t, r);
+          if (text == 1 && lang == 'en') await touch(t);
           // Walk the page so lazily built rows are laid out too.
           final list = find.byType(Scrollable);
           for (var i = 0; i < 6 && list.evaluate().isNotEmpty; i++) {
@@ -281,6 +388,7 @@ void sweep(
             await t.pump(const Duration(milliseconds: 60));
             expect(t.takeException(), isNull);
           }
+          reader.dispose();
           await t.pumpWidget(const SizedBox());
           await t.pump(const Duration(seconds: 6));
         });

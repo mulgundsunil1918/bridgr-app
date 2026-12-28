@@ -14,6 +14,7 @@ import 'cycle.dart';
 import 'learn.dart';
 import 'babies.dart';
 import 'shared.dart';
+import 'visits.dart';
 
 /// One place on the road.
 class _Stop {
@@ -79,7 +80,7 @@ class _JourneyPageState extends State<JourneyPage> {
               child: OnColour(
                 toneOf(m, now),
                 child: Padding(
-                  padding: EdgeInsets.only(top: safe.top + 14),
+                  padding: EdgeInsets.only(top: safe.top + 16),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 620),
@@ -119,6 +120,16 @@ class _JourneyPageState extends State<JourneyPage> {
                             ),
                           ),
                           const WhoRow(),
+                          if (!cyclic(m, now))
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                              child: Btn(
+                                'Add a hospital visit',
+                                () => visitSheet(context, m),
+                                icon: Ph.plus,
+                                small: true,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -182,13 +193,13 @@ class _JourneyPageState extends State<JourneyPage> {
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
+                                  horizontal: 16,
                                   vertical: 12,
                                 ),
                                 child: Text(
                                   'Back to now',
                                   style: T.label.copyWith(
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     color: c.surface,
                                   ),
                                 ),
@@ -236,7 +247,7 @@ List<_Stop> _plan(BuildContext context, Member m) {
   (String, ToneName) land(Stage x) =>
       (tr(x == Stage.birth ? 'Birth' : x.label), stageTone(x));
   final born = m.isChild ? m.dob : m.birthDate;
-  return [
+  final road = <_Stop>[
     if (born != null && !m.isPregnant)
       _Stop(
         m.isChild ? '${m.name} was born' : 'Your baby was born',
@@ -245,6 +256,7 @@ List<_Stop> _plan(BuildContext context, Member m) {
         land(m.isChild ? Stage.newborn : Stage.birth),
         Ph.baby,
         () => context.push('/f/member/${m.id}'),
+        born,
       ),
     for (final i in plan)
       () {
@@ -276,6 +288,86 @@ List<_Stop> _plan(BuildContext context, Member m) {
         () => context.push('/f/arrived'),
       ),
   ];
+
+  /// Puts something that happened, or will, at its own date on the road. It
+  /// wears the colour of the stretch it lands in.
+  void place(DateTime at, _Stop Function((String, ToneName)) stop) {
+    var i = road.indexWhere((x) => x.from != null && x.from!.isAfter(at));
+    if (i < 0) {
+      i = road.indexWhere((x) => x.from == null);
+      if (i < 0) i = road.length;
+    }
+    final stage = road.isEmpty
+        ? land(stageOn(m, at))
+        : road[math.max(0, i - 1)].stage;
+    road.insert(i, stop(stage));
+  }
+
+  for (final v in roadVisits(s, m)) {
+    final r = v.main;
+    if (r.date.isAfter(now)) continue;
+    place(
+      day(r.date),
+      (stage) => _Stop(
+        r.title,
+        [
+          if (r.type == RecordType.hospital) stayText(r) else When.full(r.date),
+          if (r.from.isNotEmpty) r.from,
+          if (v.papers > 0) 'with ${count(v.papers, 'paper')}',
+        ].join(', '),
+        PlanState.done,
+        stage,
+        recordIcon(r.type),
+        () => context.push('/f/record/${r.id}'),
+        day(r.date),
+      ),
+    );
+  }
+  for (final r in followUps(s, m)) {
+    final left = daysBetween(now, r.again!);
+    place(
+      r.again!,
+      (stage) => _Stop(
+        'Follow-up: ${r.title}',
+        left < 0
+            ? 'Was on ${When.date(r.again!)}. Tap when you have been.'
+            : [
+                When.near(r.again!, now),
+                if (r.from.isNotEmpty) r.from,
+              ].join(', '),
+        left <= 0 ? PlanState.now : PlanState.later,
+        stage,
+        Ph.hospital,
+        () => left <= 0
+            ? visitSheet(context, m, again: r)
+            : context.push('/f/record/${r.id}'),
+        r.again,
+      ),
+    );
+  }
+  final known = {for (final i in plan) i.id};
+  for (final b in s.bookings) {
+    if (b.familyId != s.familyId ||
+        b.memberId != m.id ||
+        !b.status.isOpen ||
+        b.start.isBefore(day(now)) ||
+        known.contains(b.planItem)) {
+      continue;
+    }
+    place(
+      day(b.start),
+      (stage) => _Stop(
+        s.provider(b.providerId)?.name ?? 'Visit',
+        'Booked for ${When.bothIn(b.start, now)}',
+        daysBetween(now, b.start) == 0 ? PlanState.now : PlanState.later,
+        stage,
+        Ph.calendarCheck,
+        () => context.push('/f/booking/${b.id}'),
+        day(b.start),
+      ),
+    );
+  }
+  return road;
 }
 
 List<_Stop> _months(BuildContext context, Member m) {
@@ -346,7 +438,7 @@ class RoadCard extends StatelessWidget {
     final done = stops.where((x) => x.state == PlanState.done).length;
     final t = c.tone(tone);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
       child: Material(
         color: t.solid,
         borderRadius: BorderRadius.circular(24),
@@ -359,7 +451,7 @@ class RoadCard extends StatelessWidget {
               builder: (context) {
                 final c = context.c;
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -416,13 +508,13 @@ class RoadCard extends StatelessWidget {
                             tone: tone,
                           ),
                       ],
-                      gap(10),
+                      gap(8),
                       Material(
                         color: c.surface,
                         shape: const StadiumBorder(),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
+                            horizontal: 16,
                             vertical: 12,
                           ),
                           child: Row(
@@ -503,7 +595,7 @@ class _Milestone extends StatelessWidget {
           gap(12),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -591,8 +683,8 @@ class _Road extends StatelessWidget {
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 5,
+                        horizontal: 16,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: c.tone(tone).bold,
@@ -648,9 +740,7 @@ class _StopRow extends StatelessWidget {
               width: here ? 4 : 3.5,
               color: here
                   ? c.ink
-                  : (missed
-                        ? c.danger
-                        : (done || skipped ? c.surface : t.mark)),
+                  : (missed ? t.deep : (done || skipped ? c.surface : t.mark)),
             ),
           ),
           child: here
@@ -681,17 +771,19 @@ class _StopRow extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: x.tap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (here)
                     Text(
                       'You are here',
                       style: T.label.copyWith(
-                        fontSize: 12,
+                        fontSize: T.least,
                         color: c.plain.bold,
                       ),
                     ),
@@ -711,9 +803,9 @@ class _StopRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: T.small.copyWith(
-                      fontSize: 12,
+                      fontSize: T.least,
                       height: 1.22,
-                      color: here ? c.surface : (missed ? c.danger : c.soft),
+                      color: here ? c.surface : (missed ? c.ink : c.soft),
                     ),
                   ),
                 ],
@@ -808,7 +900,7 @@ class _WeekPageState extends State<WeekPage> {
       top: Builder(
         builder: (context) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 18),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Center(
               child: Womb(w, size: 250, count: s.mother?.babies ?? 1),
             ),
@@ -825,7 +917,7 @@ class _WeekPageState extends State<WeekPage> {
               icon: Ph.arrowLeft,
             ),
           ),
-          gap(10),
+          gap(8),
           Expanded(
             child: Btn(
               'Week ${w + 1}',
@@ -854,7 +946,7 @@ class _WeekPageState extends State<WeekPage> {
             ],
           ),
         ),
-        gap(10),
+        gap(8),
         Bento(min: 280, [
           Cell(
             'Your baby',
@@ -872,7 +964,7 @@ class _WeekPageState extends State<WeekPage> {
           ),
         ]),
         Pad(
-          top: 14,
+          top: 16,
           child: Text(
             (s.mother?.babies ?? 1) > 1
                 ? 'Sizes are for one baby. ${together(s.mother!.babies).capital} are often smaller in the last three months, and that is expected.'
@@ -903,7 +995,7 @@ class ArrivedPage extends StatefulWidget {
 class _ArrivedPageState extends State<ArrivedPage> {
   late final Member? mother = _who();
   late final babies = Babies()..count = mother?.babies ?? 1;
-  DateTime? on;
+  DateTime? get on => babies.date;
   bool checked = false;
 
   Member? _who() {
@@ -949,7 +1041,13 @@ class _ArrivedPageState extends State<ArrivedPage> {
                   on: on!,
                   babies: [
                     for (final x in babies.list)
-                      (name: x.name.text, sex: x.sex, kg: x.kg),
+                      Newborn(
+                        name: x.name.text,
+                        sex: x.sex,
+                        kg: x.kg,
+                        on: x.on,
+                        at: x.at,
+                      ),
                   ],
                 );
                 context.go('/f/today');
@@ -966,20 +1064,23 @@ class _ArrivedPageState extends State<ArrivedPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Labelled(
-                'Date of birth',
-                DateField(
-                  on,
-                  (d) => setState(() => on = d),
-                  first: addDays(day(now), -60),
-                  last: day(now),
-                  show: When.full,
+              if (!many)
+                Labelled(
+                  'Date of birth',
+                  DateField(
+                    on,
+                    (d) => setState(() => babies.date = d),
+                    first: addDays(day(now), -60),
+                    last: day(now),
+                    show: When.full,
+                  ),
                 ),
-              ),
               HowMany(babies.count, (n) => setState(() => babies.count = n)),
               BabiesFields(
                 babies,
                 () => setState(() {}),
+                first: addDays(day(now), -60),
+                last: day(now),
                 weights: true,
                 optional: true,
                 checked: checked,

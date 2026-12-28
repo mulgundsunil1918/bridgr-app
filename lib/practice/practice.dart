@@ -44,7 +44,7 @@ class PracticePage extends StatelessWidget {
       lead: n.label,
       top: me.isLive
           ? const Padding(
-              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 22),
+              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Tag('Live on Bridgr', tone: ToneName.care),
@@ -151,7 +151,10 @@ class PracticePage extends StatelessWidget {
                           Text(
                             weekdays[d - 1][0],
                             textScaler: TextScaler.noScaling,
-                            style: T.label.copyWith(fontSize: 12, color: c.ink),
+                            style: T.label.copyWith(
+                              fontSize: T.least,
+                              color: c.ink,
+                            ),
                           ),
                         ],
                       ),
@@ -198,12 +201,13 @@ class PracticePage extends StatelessWidget {
         ], indent: 78),
         if (const {
           'obgyn',
+          'fertility',
           'paediatrician',
           'neonatologist',
         }.contains(me.specialty)) ...[
           gap(24),
           Note(
-            me.specialty == 'obgyn'
+            me.specialty == 'obgyn' || me.specialty == 'fertility'
                 ? 'For calculators, protocols and drug references, use ObgAid. This workspace is for your bookings and families.'
                 : 'For calculators, growth charts and drug doses, use PediAid. This workspace is for your bookings and families.',
             tone: ToneName.plain,
@@ -563,7 +567,7 @@ class HoursPage extends StatelessWidget {
             ),
             if (hit > 0)
               Padding(
-                padding: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.only(bottom: 16),
                 child: Note(
                   'You have ${count(hit, 'booking')} on these days. They stay booked until you move or cancel them.',
                   tone: ToneName.alert,

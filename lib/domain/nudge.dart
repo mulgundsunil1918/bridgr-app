@@ -151,5 +151,16 @@ List<Nudge> nudgesFor(Store s) {
     if (a.daily != b.daily) return a.daily ? -1 : 1;
     return a.at.compareTo(b.at);
   });
-  return out.take(mostNudges).toList();
+  final list = out.take(mostNudges);
+  if (s.picks['quiet'] == null) return list.toList();
+  return [
+    for (final n in list)
+      Nudge(
+        n.at,
+        'Bridgr',
+        'You have a reminder. Open the app to see it.',
+        n.route,
+        daily: n.daily,
+      ),
+  ];
 }

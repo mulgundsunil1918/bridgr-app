@@ -45,6 +45,7 @@ abstract final class Ph {
   static const fileText = IconData(0xe23a, fontFamily: 'Ph');
   static const firstAid = IconData(0xe56e, fontFamily: 'Ph');
   static const firstAidKit = IconData(0xe570, fontFamily: 'Ph');
+  static const flower = IconData(0xe75e, fontFamily: 'Ph');
   static const folderOpen = IconData(0xe256, fontFamily: 'Ph');
   static const gear = IconData(0xe270, fontFamily: 'Ph');
   static const gift = IconData(0xe276, fontFamily: 'Ph');

@@ -149,7 +149,7 @@ class _QuestionPageState extends State<QuestionPage> {
             ),
           ),
         ], indent: 74),
-        gap(14),
+        gap(16),
         for (final x in talk) TalkLine(x, mine: x.byTeam, name: t.fromName),
         if (mine)
           Pad(
@@ -183,7 +183,7 @@ class _QuestionPageState extends State<QuestionPage> {
                   'Send and close',
                   reply.text.trim().isEmpty ? null : () => send(true),
                 ),
-                gap(10),
+                gap(8),
                 Btn(
                   'Send and keep open',
                   reply.text.trim().isEmpty ? null : () => send(false),
@@ -222,7 +222,7 @@ class TalkLine extends StatelessWidget {
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Column(
@@ -232,8 +232,8 @@ class TalkLine extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+                  horizontal: 16,
+                  vertical: 8,
                 ),
                 decoration: BoxDecoration(
                   color: mine ? c.plain.tint : c.surface,
@@ -244,7 +244,7 @@ class TalkLine extends StatelessWidget {
                   style: T.body.copyWith(color: c.ink),
                 ),
               ),
-              gap(3),
+              gap(4),
               Text(
                 '${x.byTeam ? 'Bridgr' : name}, ${When.ago(x.at, s.now)}',
                 style: T.small.copyWith(color: c.faint),
@@ -336,7 +336,7 @@ class _SafetyPageState extends State<SafetyPage> {
           ],
           _Side.reviews => [
             Pad(
-              bottom: 10,
+              bottom: 8,
               child: Text(
                 'Hide a review only if it names a patient, abuses someone or is not about the visit. A low score is not a reason.',
                 style: T.body.copyWith(color: c.soft),
@@ -451,7 +451,7 @@ class ReportPage extends StatelessWidget {
           Tile(
             child: SelectableText(r.text, style: T.body.copyWith(color: c.ink)),
           ),
-          gap(10),
+          gap(8),
         ],
         Rows([
           Item(
@@ -531,7 +531,7 @@ class ReportPage extends StatelessWidget {
           ),
         if (!r.open)
           Pad(
-            top: 14,
+            top: 16,
             child: Text(
               'Closed. You answered: ${r.answer}',
               style: T.body.copyWith(color: c.soft),

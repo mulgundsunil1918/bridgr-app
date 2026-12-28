@@ -291,6 +291,50 @@ void main() {
         isFalse,
       );
     });
+    test('most towns are listed, each with the big city nearest to it', () {
+      final all = places.values.fold(0, (a, b) => a + b.length);
+      expect(all, greaterThan(6000));
+      for (final (town, state, city) in [
+        ('Medchal', 'Telangana', 'Hyderabad'),
+        ('Sullia', 'Karnataka', 'Mangaluru'),
+        ('Kavali', 'Andhra Pradesh', 'Nellore'),
+        ('Baramati', 'Maharashtra', 'Pune'),
+      ]) {
+        expect(places[state], contains(town));
+        expect(nearestCity(town, state)?.city, city, reason: town);
+      }
+      // Every big city named is itself listed, in the state it is said to be.
+      for (final e in places.entries) {
+        expect(bigCities(e.key), isNotEmpty, reason: e.key);
+        for (final x in e.value) {
+          if (nearestCity(x, e.key) case final n?) {
+            expect(places[n.state], contains(n.city), reason: '$x, ${e.key}');
+          }
+        }
+      }
+    });
+    test('someone in a small town also sees who works in the big city', () {
+      final s = fresh()..enterFamily('f1');
+      final city = s.search(city: 'Mangaluru', state: 'Karnataka');
+      final here = {
+        for (final p in city)
+          if (Store.inPlace(p, 'Mangaluru', 'Karnataka')) p.id,
+      };
+      for (final home in [
+        'Sullia',
+        'Near Mangaluru',
+        'Kolti, near Mangaluru',
+      ]) {
+        final list = s.search(city: home, state: 'Karnataka');
+        expect({for (final p in list) p.id}.containsAll(here), isTrue);
+        // They come before anyone who can only be met by video.
+        expect(
+          here.contains(list.first.id) || list.first.city == home,
+          isTrue,
+          reason: home,
+        );
+      }
+    });
     test('far away providers show only if they see people by video', () {
       final s = fresh()..enterFamily('f1');
       final near = s.search(city: 'Mangaluru', state: 'Karnataka');

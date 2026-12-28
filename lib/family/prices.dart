@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../app/scope.dart';
 import '../design/kit.dart';
+import '../domain/care_plan.dart';
 import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/prices.dart';
@@ -183,7 +184,7 @@ class _PricesPageState extends State<PricesPage> {
                     doodle: Dood.star,
                   ),
                 ]
-              : [gap(10), _Totals(plan), gap(10), _Brands(plan)],
+              : [gap(8), _Totals(plan), gap(8), _Brands(plan)],
         ),
         if (plan != null) ...[
           if (plan.coming.isNotEmpty)
@@ -194,8 +195,8 @@ class _PricesPageState extends State<PricesPage> {
                   for (final v in plan.coming) v.item.from.year,
                 }) ...[
                   Pad(
-                    top: 6,
-                    bottom: 6,
+                    top: 8,
+                    bottom: 8,
                     child: Text('$y', style: T.label.copyWith(color: c.soft)),
                   ),
                   Rows([
@@ -206,7 +207,7 @@ class _PricesPageState extends State<PricesPage> {
               ],
             ),
           if (plan.missed.isNotEmpty) ...[
-            gap(10),
+            gap(8),
             Fold(
               'Earlier ones, not ticked',
               count: plan.missed.length,
@@ -227,6 +228,43 @@ class _PricesPageState extends State<PricesPage> {
               ),
             ),
           ],
+          if (on != null && on!.isChild)
+            Section(
+              'Only if a doctor advises',
+              children: [
+                Pad(
+                  bottom: 4,
+                  child: Text(
+                    'Switch one on and it joins the plan, the reminders and the total.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                ),
+                Rows([
+                  for (final x in extraVaccines)
+                    if (x.hasDates)
+                      SwitchListTile(
+                        contentPadding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
+                        value: on!.extras.contains(x.id),
+                        onChanged: (v) => context.act.change(
+                          () => v
+                              ? on!.extras.add(x.id)
+                              : on!.extras.remove(x.id),
+                        ),
+                        title: Text(
+                          x.name,
+                          style: T.strong.copyWith(color: c.ink),
+                        ),
+                        subtitle: Text(
+                          '${x.who}\n${_rangeOf(x.id)} a dose',
+                          style: T.small.copyWith(color: c.soft),
+                        ),
+                      ),
+                ], indent: 18),
+              ],
+            ),
+          if (on != null && on!.isPregnant) const _ForHer(),
+          gap(12),
+          const _Every(),
           gap(12),
           const Note(
             'Prices are approximate. They are the printed prices ($pricesRead) for one dose, and shops often charge less. Ask the clinic before you go. The brand names are for comparing. Your doctor helps you choose.',
@@ -246,7 +284,14 @@ class _PricesPageState extends State<PricesPage> {
             top: 18,
             children: [
               Rows([
-                for (final x in ['priceA', 'priceB', 'priceC', 'priceD'])
+                for (final x in [
+                  'priceA',
+                  'priceB',
+                  'priceC',
+                  'priceD',
+                  'priceE',
+                  'priceF',
+                ])
                   RefRow(refs[x]!),
               ]),
             ],
@@ -281,6 +326,181 @@ List<(String, List<PriceVisit>)> _spans(PricePlan p) {
   ];
 }
 
+/// The higher end over a year, a month at a time, in round fifties.
+int _monthly(Span s) => (s.$2 / 12 / 50).ceil() * 50;
+
+/// The cheapest to the dearest brand of one vaccine.
+String _rangeOf(String id) {
+  final b = vaccineOf(id)?.brands ?? const [];
+  if (b.isEmpty) return 'Ask for the price';
+  return rupees(
+    b.map((x) => x.low).reduce((a, x) => a < x ? a : x),
+    b.map((x) => x.high).reduce((a, x) => a > x ? a : x),
+  );
+}
+
+/// The mother’s own vaccines, apart from the baby’s.
+class _ForHer extends StatelessWidget {
+  const _ForHer();
+  @override
+  Widget build(BuildContext context) => Section(
+    'For you, in this pregnancy',
+    children: [
+      Rows([
+        for (final (id, title, sub, price) in [
+          (
+            'tdap',
+            'Whooping cough (Tdap)',
+            'One dose, between 27 and 36 weeks. Adacel or Boostrix',
+            '₹1,320 to ₹1,690',
+          ),
+          ('flu', 'Flu', 'One dose, at any stage', _rangeOf('flu')),
+          (
+            'tdap',
+            'Tetanus and diphtheria (Td)',
+            'Government (NIS), at any health centre',
+            '₹0',
+          ),
+        ])
+          Item(
+            lead: const Glyph(Ph.syringe, tone: ToneName.mother),
+            title: title,
+            sub: sub,
+            trail: _price(context, price),
+            onTap: () => context.push('/f/vaccine/$id'),
+          ),
+      ], indent: 78),
+      Pad(
+        top: 8,
+        child: Quiet(
+          'Read: vaccines in pregnancy',
+          () => context.push('/f/learn/mother-vaccines'),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The whole price list, for anyone who only wants to look something up.
+class _Every extends StatelessWidget {
+  const _Every();
+  @override
+  Widget build(BuildContext context) => More(
+    'Every vaccine and brand',
+    '${vaccineInfo.length} vaccines, with the price of one dose',
+    icon: Ph.listBullets,
+    tone: ToneName.child,
+    child: Column(
+      children: [
+        for (final v in vaccineInfo)
+          Item(
+            title: v.name,
+            sub: v.brands.isEmpty
+                ? v.cost
+                : v.brands.map((b) => '${b.name}: ${b.price}').join('\n'),
+            go: true,
+            onTap: () => context.push('/f/vaccine/${v.id}'),
+          ),
+      ],
+    ),
+  );
+}
+
+/// On the overview: the next visit and the year ahead, in rupees.
+class PriceAhead extends StatelessWidget {
+  const PriceAhead(this.m, {super.key});
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final born = m.isChild ? m.dob : m.edd;
+    if (born == null) return const SizedBox.shrink();
+    final p = PricePlan(
+      m.isChild
+          ? m
+          : Member(
+              id: '-',
+              name: 'Your baby',
+              role: MemberRole.child,
+              dob: born,
+            ),
+      s.now,
+      government: s.family.governmentSchedule,
+      chosen: s.brands,
+      fee: int.tryParse(s.brands['fee'] ?? '') ?? 0,
+      babies: m.isChild ? 1 : m.babies,
+    );
+    final l = _spans(p);
+    if (l.isEmpty) return const SizedBox.shrink();
+    final next = l.first.$2.first;
+    final year = l.where((x) => x.$1 == 'Next 12 months').firstOrNull ?? l.last;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Tile(
+        onTap: () => context.push('/f/prices?m=${m.id}'),
+        pad: 16,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Glyph(Ph.wallet, tone: ToneName.child, size: 42),
+                gap(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Vaccine price planner',
+                          style: T.head.copyWith(color: c.ink),
+                        ),
+                      ),
+                      Text(
+                        'Compare brands and plan the year',
+                        style: T.small.copyWith(color: c.soft),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Ph.caretRight, size: 18, color: c.faint),
+              ],
+            ),
+            gap(12),
+            for (final (a, b, v) in [
+              (
+                'Next, ${When.nearIn(next.item.from, s.now)}',
+                next.item.title,
+                span(next.cost),
+              ),
+              (year.$1, count(year.$2.length, 'visit'), span(p.total(year.$2))),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(a, style: T.small.copyWith(color: c.soft)),
+                          Text(b, style: T.small.copyWith(color: c.ink)),
+                        ],
+                      ),
+                    ),
+                    gap(12),
+                    _price(context, v),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Totals extends StatelessWidget {
   const _Totals(this.p);
   final PricePlan p;
@@ -312,6 +532,13 @@ class _Totals extends StatelessWidget {
             '${count(visits(main.$2), 'visit')}${p.babies > 1 ? ', for ${p.babies} babies' : ''}${p.fee > 0 ? ', with the clinic’s fee' : ', without the clinic’s fee'}',
             style: T.small.copyWith(color: c.soft),
           ),
+          if (main.$1 == 'Next 12 months') ...[
+            gap(8),
+            Text(
+              'Keep about ₹${thousands(_monthly(p.total(main.$2)))} aside each month to be ready.',
+              style: T.small.copyWith(color: c.ink),
+            ),
+          ],
           for (final (name, v) in l)
             if (name != main.$1) ...[
               gap(8),
@@ -324,7 +551,7 @@ class _Totals extends StatelessWidget {
                     span(p.total(v)),
                     style: T.small.copyWith(
                       color: c.ink,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -378,7 +605,7 @@ class _Brands extends StatelessWidget {
             }(),
         ]),
         Pad(
-          top: 6,
+          top: 8,
           child: Text(
             'Price for one dose. Tap to compare and pick.',
             style: T.small.copyWith(color: c.soft),
@@ -426,7 +653,7 @@ Future<void> _choose(BuildContext context, PricePlan p, Shot x) async {
           for (final o in x.optionsFor(p.member.sex))
             row(o.name, o.name, o.note, o.price),
           row(null, 'Not decided yet', 'Shows the lowest to the highest', null),
-          gap(10),
+          gap(8),
           if (x.about != null)
             Quiet(
               'Read about this vaccine',
@@ -491,7 +718,7 @@ Future<void> _pdf(BuildContext context, PricePlan p) {
                 ),
           ]),
         if (short && rows.isNotEmpty) PaperPart('Visit by visit', rows),
-        gap(18),
+        gap(16),
         Text(
           'Approximate printed prices, $pricesRead. Ask the clinic before you go. Your doctor helps you choose the brand.',
           style: T.small.copyWith(color: Palette.day.soft),

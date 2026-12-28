@@ -68,6 +68,10 @@ class Store extends ChangeNotifier {
   /// False while we do not know yet who is using this device.
   bool get settledIn => true;
 
+  /// True while the server cannot be reached. Everything still works, and is
+  /// sent when the connection is back.
+  bool get offline => false;
+
   // Data
   List<Family> families = [];
   List<Provider> providers = [];
@@ -110,6 +114,12 @@ class Store extends ChangeNotifier {
   /// Vaccine brands picked in the price planner on this device, by vaccine,
   /// and the clinic’s fee under `fee`.
   Map<String, String> brands = {};
+
+  /// Small choices kept on this device only: `calm` for less movement, `bold`
+  /// for thicker words, and `book.<member>` for how a memory book looks.
+  Map<String, String> picks = {};
+  void pickFor(String key, String? value) =>
+      change(() => value == null ? picks.remove(key) : picks[key] = value);
 
   /// Which colleague is using the team side.
   String staffId = '';
@@ -185,11 +195,17 @@ class Store extends ChangeNotifier {
   Member? get mother =>
       families.isEmpty ? null : (member.isChild ? family.mother : member);
 
-  /// Brothers and sisters born on the same day.
+  /// The others of one birth: twins, triplets. Their birthdays may be a day
+  /// apart, or more.
   List<Member> bornWith(Member m) => [
     if (m.isChild && m.dob != null)
       for (final x in family.members)
-        if (x.id != m.id && x.dob != null && daysBetween(x.dob!, m.dob!) == 0)
+        if (x.id != m.id &&
+            x.isChild &&
+            x.dob != null &&
+            (x.birthId != null && m.birthId != null
+                ? x.birthId == m.birthId
+                : daysBetween(x.dob!, m.dob!) == 0))
           x,
   ];
 
@@ -319,10 +335,13 @@ class Store extends ChangeNotifier {
   List<Member> recordBirths(
     Member mother, {
     required DateTime on,
-    required List<({String name, Sex sex, double? kg})> babies,
+    required List<Newborn> babies,
   }) {
-    final along = mother.edd == null ? 280 : 280 - daysBetween(on, mother.edd!);
-    final weeks = along ~/ 7;
+    DateTime bornOn(Newborn b) => day(b.on ?? on);
+    int along(Newborn b) =>
+        mother.edd == null ? 280 : 280 - daysBetween(bornOn(b), mother.edd!);
+    final last = babies.map(bornOn).reduce((a, b) => b.isAfter(a) ? b : a);
+    final birth = babies.length > 1 ? newId('b') : null;
     final born = [
       for (final (i, b) in babies.indexed)
         Member(
@@ -331,22 +350,24 @@ class Store extends ChangeNotifier {
               ? b.name.trim()
               : (babies.length == 1 ? 'Baby' : 'Baby ${i + 1}'),
           role: MemberRole.child,
-          dob: day(on),
+          dob: bornOn(b),
+          bornAt: b.at,
+          birthId: birth,
           sex: b.sex,
-          pretermWeeks: weeks < 37 ? weeks : null,
-          pretermDays: weeks < 37 ? along % 7 : 0,
+          pretermWeeks: along(b) < 259 ? along(b) ~/ 7 : null,
+          pretermDays: along(b) < 259 ? along(b) % 7 : 0,
         ),
     ];
     change(() {
       mother
         ..edd = null
         ..babies = 1
-        ..birthDate = day(on)
+        ..birthDate = last
         ..clearPlan(['m.']);
       family.members.insertAll(family.members.indexOf(mother) + 1, born);
       for (final (i, b) in babies.indexed) {
         if (b.kg != null) {
-          measures.add(Measure(born[i].id, 'weight', day(on), b.kg!));
+          measures.add(Measure(born[i].id, 'weight', bornOn(b), b.kg!));
         }
       }
       memberId = born.first.id;
@@ -363,7 +384,7 @@ class Store extends ChangeNotifier {
   }) => recordBirths(
     mother,
     on: on,
-    babies: [(name: name, sex: sex, kg: weightKg)],
+    babies: [Newborn(name: name, sex: sex, kg: weightKg)],
   ).first;
 
   // ── Marketplace: finding care ────────────────────────────────────────────
@@ -383,6 +404,19 @@ class Store extends ChangeNotifier {
       ? state == null || state == '' || p.state == state
       : sameCity(p.city, p.state, city, state ?? '');
 
+  /// Whether [p] works in the big city nearest to this place, or in a town
+  /// that this city is the nearest one to.
+  static bool nearBy(Provider p, String? city, String? state) =>
+      city != null && closeBy(p.city, p.state, city, state ?? '');
+
+  /// How near [p] is, nearest first: here, close by, this state, elsewhere.
+  static int farness(Provider p, String? city, String? state) =>
+      inPlace(p, city, state)
+      ? 0
+      : nearBy(p, city, state)
+      ? 1
+      : (inPlace(p, null, state) ? 2 : 3);
+
   List<Provider> search({
     String text = '',
     String? need,
@@ -398,7 +432,9 @@ class Store extends ChangeNotifier {
       if (blocks.contains('${familyId}_${p.id}_f')) return false;
       if (savedOnly && !family.saved.contains(p.id)) return false;
       if (need != null && !offers(p, need)) return false;
-      if (!inPlace(p, city, state) && !p.modes.contains(Mode.video)) {
+      if (!inPlace(p, city, state) &&
+          !nearBy(p, city, state) &&
+          !p.modes.contains(Mode.video)) {
         return false;
       }
       if (mode != null && !p.modes.contains(mode)) return false;
@@ -409,8 +445,7 @@ class Store extends ChangeNotifier {
         ...p.services.map((s) => s.name), ...p.languages,
       ].any((s) => s.toLowerCase().contains(q));
     }).toList();
-    int near(Provider p) =>
-        inPlace(p, city, state) ? 0 : (inPlace(p, null, state) ? 1 : 2);
+    int near(Provider p) => farness(p, city, state);
     int by(Provider a, Provider b) => switch (sort) {
       'price' => a.fromPrice.compareTo(b.fromPrice),
       'rating' => (rating(b.id) ?? 0).compareTo(rating(a.id) ?? 0),
@@ -1130,7 +1165,7 @@ class Store extends ChangeNotifier {
   }
 
   /// Which sample world the saved data came from.
-  static const _world = 5;
+  static const _world = 6;
 
   /// Someone who visited before gets the newer sample people and services
   /// too, without losing anything they entered.
@@ -1163,7 +1198,17 @@ class Store extends ChangeNotifier {
     }
     final known = {for (final p in providers) p.id};
     providers.addAll(
-      fresh.providers.where((p) => minds(p) && !known.contains(p.id)),
+      fresh.providers.where(
+        (p) => (minds(p) || p.id.startsWith('z')) && !known.contains(p.id),
+      ),
+    );
+    final sold = {for (final p in products) p.id};
+    products.addAll(
+      fresh.products.where((p) => p.id.startsWith('z') && !sold.contains(p.id)),
+    );
+    final said = {for (final r in reviews) r.id};
+    reviews.addAll(
+      fresh.reviews.where((r) => r.id.startsWith('z') && !said.contains(r.id)),
     );
     for (final p in products) {
       p.icon = fresh.product(p.id)?.icon ?? p.icon;
@@ -1185,12 +1230,16 @@ class Store extends ChangeNotifier {
 
   void reset() {
     final l = lang, d = shade, z = textSize;
+    final look = {
+      for (final k in ['calm', 'bold']) k: ?picks[k],
+    };
     fromJson({});
     seed(this);
     change(() {
       lang = l;
       shade = d;
       textSize = z;
+      picks = look;
     });
   }
 
@@ -1272,6 +1321,7 @@ class Store extends ChangeNotifier {
     'blocks': blocks.toList(),
     'closed': closed.toList(),
     'brands': brands,
+    'picks': picks,
   };
 
   void fromJson(Json j) {
@@ -1332,5 +1382,6 @@ class Store extends ChangeNotifier {
     blocks = {...((j['blocks'] as List?) ?? []).cast<String>()};
     closed = {...((j['closed'] as List?) ?? []).cast<String>()};
     brands = {...((j['brands'] as Map?) ?? {}).cast<String, String>()};
+    picks = {...((j['picks'] as Map?) ?? {}).cast<String, String>()};
   }
 }

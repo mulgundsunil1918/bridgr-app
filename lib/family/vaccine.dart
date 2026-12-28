@@ -31,7 +31,7 @@ class VaccineListPage extends StatelessWidget {
         ),
         gap(12),
         const PricesCard(),
-        gap(10),
+        gap(8),
         const FeverCard(),
       ],
     );
@@ -93,7 +93,7 @@ class VaccinePage extends StatelessWidget {
     final v = vaccineOf(id), c = context.c;
     if (v == null) return const Missing(home: '/f/vaccine');
     Widget fact(IconData i, String head, String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -101,7 +101,7 @@ class VaccinePage extends StatelessWidget {
             padding: const EdgeInsets.only(top: 1),
             child: Icon(i, size: 22, color: c.tone(ToneName.child).deep),
           ),
-          gap(14),
+          gap(16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,10 +199,10 @@ class VaccinePage extends StatelessWidget {
             Pad(
               child: Text(v.wait, style: T.body.copyWith(color: c.ink)),
             ),
-            if (v.also.isNotEmpty) ...[gap(10), Note(v.also)],
+            if (v.also.isNotEmpty) ...[gap(8), Note(v.also)],
           ],
         ),
-        gap(14),
+        gap(16),
         Panel(
           tone: ToneName.alert,
           child: Column(

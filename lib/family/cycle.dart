@@ -96,21 +96,29 @@ class CycleHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     final y = Cycle.of(s.measures, m, s.now);
-    final spots = Doodles(const [
-      (Dood.flower, .04, .1),
-      (Dood.leaf, .96, .92),
-    ], size: 34);
+    final wide = context.isWide;
     if (!y.known) {
       return Stack(
         children: [
-          Positioned.fill(child: spots),
+          if (wide)
+            const Positioned.fill(
+              child: Doodles([
+                (Dood.flower, .64, .3),
+                (Dood.leaf, .73, .62),
+              ], size: 44),
+            ),
           Positioned(
-            right: -8,
+            right: wide ? 40 : -8,
             bottom: 0,
-            child: Person(lookOf(m, s.now), width: 158),
+            child: Person(lookOf(m, s.now), width: wide ? 176 : 140),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(gutter, 14, 130, 22),
+          Container(
+            width: double.infinity,
+            // Tall enough for the whole head.
+            constraints: BoxConstraints(minHeight: wide ? 220 : 176),
+            padding: wide
+                ? const EdgeInsets.fromLTRB(32, 32, 300, 24)
+                : const EdgeInsets.fromLTRB(gutter, 16, 136, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -120,7 +128,7 @@ class CycleHero extends StatelessWidget {
                   'When did your last period start?',
                   style: T.title.copyWith(color: c.ink),
                 ),
-                gap(18),
+                gap(16),
                 Btn(
                   'Add the date',
                   () => periodSheet(context, m),
@@ -139,21 +147,52 @@ class CycleHero extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: () => context.push('/f/period'),
-        child: Stack(
-          children: [
-            Positioned.fill(child: spots),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-              child: Center(
-                child: CycleRing(
-                  y,
-                  size: 206,
-                  child: _RingWords(y, s.now, over: 'Hello ${m.name}'),
+        child: wide
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(32, 16, 56, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hello ${m.name}',
+                            style: T.strong.copyWith(color: c.ink),
+                          ),
+                          gap(4),
+                          Text(
+                            cycleLine(y, s.now),
+                            style: T.display.copyWith(
+                              fontSize: 34,
+                              height: 1.1,
+                              color: c.ink,
+                            ),
+                          ),
+                          gap(16),
+                          Btn(
+                            'My periods',
+                            () => context.push('/f/period'),
+                            small: true,
+                            icon: Ph.calendarBlank,
+                          ),
+                        ],
+                      ),
+                    ),
+                    CycleRing(y, size: 206, child: _RingWords(y, s.now)),
+                  ],
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Center(
+                  child: CycleRing(
+                    y,
+                    size: 206,
+                    child: _RingWords(y, s.now, over: 'Hello ${m.name}'),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -172,7 +211,7 @@ class _RingWords extends StatelessWidget {
       children: [
         Text(
           over ?? 'Your cycle',
-          style: T.small.copyWith(fontWeight: FontWeight.w500, color: c.ink),
+          style: T.small.copyWith(fontWeight: FontWeight.w400, color: c.ink),
         ),
         Text(
           'Day ${y.today}',
@@ -241,7 +280,7 @@ Future<void> periodSheet(
                 'Count from the first day of one to the first day of the next. Leave it at 28 if you are not sure.',
           ),
         ],
-        gap(18),
+        gap(16),
         Btn(tr('Save'), () {
           if (ending) {
             s.logPeriod(m, y.last!, daysBetween(y.last!, at) + 1);
@@ -392,16 +431,16 @@ class _PeriodPageState extends State<PeriodPage> {
                   ),
                 ),
               ),
-              gap(10),
+              gap(8),
               if (y.late > 0 && !y.stale) _Late(m, y),
               _Goal(m, y),
-              gap(10),
+              gap(8),
               _Answer(y, now),
             ],
             right: [
-              gap(10),
+              gap(8),
               _Month(m, y, shift, (v) => setState(() => shift = v)),
-              gap(10),
+              gap(8),
               if (y.flags.isNotEmpty) ...[
                 Panel(
                   tone: ToneName.cycle,
@@ -413,7 +452,7 @@ class _PeriodPageState extends State<PeriodPage> {
                         style: T.head.copyWith(color: c.ink),
                       ),
                       for (final f in y.flags) ...[
-                        gap(6),
+                        gap(8),
                         Text(f, style: T.small.copyWith(color: c.ink)),
                       ],
                       gap(12),
@@ -430,7 +469,7 @@ class _PeriodPageState extends State<PeriodPage> {
                     ],
                   ),
                 ),
-                gap(10),
+                gap(8),
               ],
               _Past(m, y),
             ],
@@ -447,7 +486,7 @@ class _PeriodPageState extends State<PeriodPage> {
           icon: Ph.lock,
         ),
         Pad(
-          top: 14,
+          top: 16,
           child: Text(
             'Dates are estimates. Fertile days are the 5 days before an egg is released, and that day. They can move by days or weeks from one month to the next.',
             style: T.small.copyWith(color: c.faint),
@@ -466,7 +505,7 @@ class _Late extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Tile(
         color: c.woman.bold,
         child: Column(
@@ -481,7 +520,7 @@ class _Late extends StatelessWidget {
               'A few days is common. If you could be pregnant, a home test works from the day your period was due.',
               style: T.small.copyWith(color: c.ink),
             ),
-            gap(14),
+            gap(16),
             Btn(
               'I’m pregnant',
               () => pregnantSheet(context, m, y),
@@ -513,12 +552,12 @@ Future<void> pregnantSheet(BuildContext context, Member m, Cycle y) {
           last: addDays(day(s.now), 290),
           show: When.full,
         ),
-        gap(10),
+        gap(8),
         Text(
           'Worked out from your last period. Your first scan will give a better date, and you can change this any time.',
           style: T.small.copyWith(color: ctx.c.soft),
         ),
-        gap(18),
+        gap(16),
         Btn('Start my pregnancy plan', () {
           Navigator.pop(ctx);
           s.startPregnancy(m, due);
@@ -582,7 +621,7 @@ class _Answer extends StatelessWidget {
         small(
           'Having sex every 2 or 3 days all month works just as well as counting. Start folic acid before you get pregnant; ask your doctor which one.',
         ),
-        gap(10),
+        gap(8),
         small(
           'See a doctor if you have tried for a year, or for 6 months if you are 35 or older.',
         ),
@@ -631,7 +670,7 @@ class LowerDays extends StatelessWidget {
                   risky ? 'Higher chance today' : 'Lower chance today',
                   style: T.title.copyWith(fontSize: 23.5, color: c.ink),
                 ),
-                gap(6),
+                gap(8),
                 p(
                   'This month pregnancy is most likely from ${When.date(from)} to ${When.date(to)}. The other days have a lower chance, never zero.',
                 ),
@@ -640,7 +679,7 @@ class LowerDays extends StatelessWidget {
                   'Counting days will not protect you',
                   style: T.head.copyWith(color: c.ink),
                 ),
-                gap(6),
+                gap(8),
                 p(
                   y.lengths.length < 3
                       ? 'Counting only works for very regular periods, 26 to 32 days apart. Add at least 4 periods to find out if yours are. Until then, use protection on every day.'
@@ -650,7 +689,7 @@ class LowerDays extends StatelessWidget {
             ],
           ),
         ),
-        gap(10),
+        gap(8),
         Panel(
           tone: ToneName.plain,
           child: Column(
@@ -664,11 +703,11 @@ class LowerDays extends StatelessWidget {
               p(
                 'About 1 in 8 women who rely on counting days get pregnant within a year. Pills, injections and a copper-T protect far better. Only condoms also protect you from infections.',
               ),
-              gap(10),
+              gap(8),
               p(
                 'Had sex without protection? An emergency pill works best straight away, and up to 5 days at most. A copper-T fitted within 5 days works even better.',
               ),
-              gap(14),
+              gap(16),
               Btn(
                 'Talk to a doctor about protection',
                 () => context.push(
@@ -724,7 +763,7 @@ class _Month extends StatelessWidget {
               ),
             ],
           ),
-          gap(6),
+          gap(8),
           Row(
             children: [
               for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
@@ -755,10 +794,10 @@ class _Month extends StatelessWidget {
                   ),
               ],
             ),
-          gap(10),
+          gap(8),
           Wrap(
-            spacing: 14,
-            runSpacing: 6,
+            spacing: 16,
+            runSpacing: 8,
             children: [
               for (final (k, w) in const [
                 (DayKind.period, 'Period'),
@@ -777,7 +816,7 @@ class _Month extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                     ),
-                    gap(6),
+                    gap(8),
                     Text(w, style: T.small.copyWith(color: c.soft)),
                   ],
                 ),
@@ -835,7 +874,7 @@ class _Day extends StatelessWidget {
                   context,
                 ).clamp(maxScaleFactor: 1.3),
                 style: T.strong.copyWith(
-                  fontSize: 13.5,
+                  fontSize: 14.5,
                   height: 1,
                   color: k == DayKind.period || k == DayKind.peak
                       ? c.ground
@@ -912,7 +951,7 @@ class _Past extends StatelessWidget {
           gap(8),
           for (final (d, n, b) in rows)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   SizedBox(
@@ -943,7 +982,7 @@ class _Past extends StatelessWidget {
                       ),
                     ),
                   ),
-                  gap(10),
+                  gap(8),
                   Text(count(n, 'day'), style: T.label.copyWith(color: c.ink)),
                 ],
               ),

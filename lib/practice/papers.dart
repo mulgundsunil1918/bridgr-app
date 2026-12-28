@@ -35,7 +35,7 @@ class PapersPage extends StatelessWidget {
                   .where((p) => p.providerId == me.id && p.kind == kind)
                   .firstOrNull;
               Future<void> add() async {
-                final image = await pickPhoto(context);
+                final image = await pickPhoto(context, paper: true);
                 if (image == null || !context.mounted) return;
                 final s = context.act;
                 s.change(() {
@@ -45,7 +45,7 @@ class PapersPage extends StatelessWidget {
               }
 
               return Tile(
-                margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -82,7 +82,7 @@ class PapersPage extends StatelessWidget {
                         _ => 'All four corners in the photo, easy to read',
                       }, style: T.small.copyWith(color: c.soft))
                     else ...[
-                      gap(10),
+                      gap(8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
                         child: Image.memory(
@@ -160,14 +160,14 @@ class BillPage extends StatelessWidget {
         BillFacts(b, mine: true),
         if (b.state == BillState.said)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 8),
             child: Note(
               'You told us you paid, with reference ${b.ref}. We are checking our bank.',
             ),
           ),
         if (b.state == BillState.paid && b.paidOn != null)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 8),
             child: Note(
               'Settled on ${When.full(b.paidOn!)}${b.ref.isEmpty ? '' : ', reference ${b.ref}'}.',
               icon: Ph.sealCheck,
@@ -175,7 +175,7 @@ class BillPage extends StatelessWidget {
           ),
         if (b.state == BillState.due && b.owes > 0)
           Pad(
-            top: 14,
+            top: 16,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -198,13 +198,13 @@ class BillPage extends StatelessWidget {
                       }),
                     ],
                   ),
-                  gap(10),
+                  gap(8),
                 ] else ...[
                   Text(
                     'Write to Ask Bridgr for where to send it.',
                     style: T.small.copyWith(color: c.soft),
                   ),
-                  gap(10),
+                  gap(8),
                 ],
                 Btn('I have paid', () => _paid(context)),
               ],
@@ -233,7 +233,7 @@ class BillPage extends StatelessWidget {
             ]),
           ],
         ),
-        gap(10),
+        gap(8),
         Pad(
           child: Text(
             'Something looks wrong? Write to Ask Bridgr before you pay.',

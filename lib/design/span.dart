@@ -222,7 +222,7 @@ class BridgrMark extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
     size: Size(size, size * .78),
     painter: _MarkPainter(
-      color ?? context.c.woman.deep,
+      color ?? context.c.mother.deep,
       accent ?? context.c.child.deep,
     ),
   );

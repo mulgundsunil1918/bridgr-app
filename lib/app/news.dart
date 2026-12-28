@@ -48,7 +48,7 @@ class NewsSwitch extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: Rows([
         SwitchListTile(
-          contentPadding: const EdgeInsets.fromLTRB(18, 4, 14, 4),
+          contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           value: p.on,
           onChanged: p.busy ? null : (v) => _switch(context, v),
           title: Text(
@@ -75,7 +75,7 @@ class NewsOffer extends StatelessWidget {
     final p = context.watch<Push>();
     if (!p.possible || p.on) return const SizedBox.shrink();
     return Pad(
-      top: 10,
+      top: 8,
       child: Btn(
         kIsWeb
             ? 'Tell me in this browser when there is news'

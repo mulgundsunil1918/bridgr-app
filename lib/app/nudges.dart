@@ -134,6 +134,8 @@ class Nudges {
             channelDescription: 'Tablets, visits, vaccines and checks',
             importance: Importance.high,
             priority: Priority.high,
+            // A phone set to hide private notices hides these.
+            visibility: NotificationVisibility.private,
           ),
           iOS: DarwinNotificationDetails(),
         ),

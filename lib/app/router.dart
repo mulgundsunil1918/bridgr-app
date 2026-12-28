@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 import '../cloud/live.dart';
 import '../design/kit.dart';
 import '../domain/store.dart';
+import '../family/book.dart';
 import '../family/booking.dart';
 import '../family/care.dart';
 import '../family/cycle.dart';
 import '../family/diary.dart';
 import '../family/journey.dart';
 import '../family/extras.dart';
+import '../family/fertility.dart';
 import '../family/keeps.dart';
 import '../family/learn.dart';
 import '../family/memory.dart';
@@ -25,6 +27,7 @@ import '../family/today.dart';
 import '../family/tools.dart';
 import '../family/tracking.dart';
 import '../family/vaccine.dart';
+import '../family/visits.dart';
 import '../ops/appointments.dart';
 import '../ops/crew.dart';
 import '../ops/home.dart';
@@ -184,6 +187,9 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/vaccine/:id', (s) => VaccinePage(id(s))),
           page('/f/learn/:id', (s) => LessonPage(id(s))),
           page('/f/topic/:id', (s) => TopicPage(id(s))),
+          page('/f/visits/:id', (st) => VisitsPage(st.pathParameters['id']!)),
+          page('/f/fertility', (_) => const FertilityPage()),
+          page('/f/semen', (_) => const SemenPage()),
           page('/f/myths', (_) => const MythsPage()),
           page('/f/credits', (_) => const CreditsPage()),
           page('/f/answers', (_) => const AnswersPage()),
@@ -191,6 +197,7 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/bag', (_) => const BagPage()),
           page('/f/wishes', (_) => const WishesPage()),
           page('/f/helpers', (_) => const HelpersPage()),
+          page('/f/memorybook/:id', (s) => MemoryBookPage(id(s))),
           page('/f/memories/:id', (s) => MemoryPage(id(s))),
           page('/f/firsts/:id', (s) => MemoryPage(id(s))),
           page('/f/teeth/:id', (s) => TeethPage(id(s))),

@@ -25,9 +25,24 @@ class LiveStore extends Store {
     nudging = nudgingOf(l['nudging']);
     closed = {...((l['closed'] as List?) ?? []).cast<String>()};
     brands = {...((l['brands'] as Map?) ?? {}).cast<String, String>()};
+    picks = {...((l['picks'] as Map?) ?? {}).cast<String, String>()};
     _remembered = l['member'] ?? '';
     _account = cloud.changed.listen((_) => _sync());
+    if (cloud case final Reach r) r.away.addListener(notifyListeners);
     _sync();
+  }
+
+  @override
+  bool get offline => switch (cloud) {
+    final Reach r => uid != '' && r.away.value,
+    _ => false,
+  };
+
+  /// Asks the server for everything again.
+  void retry() {
+    _closeAll();
+    _sync();
+    notifyListeners();
   }
 
   static const _lookKey = 'bridgr.look';
@@ -1080,6 +1095,7 @@ class LiveStore extends Store {
         'nudging': [for (final x in nudging) x.name],
         'closed': closed.toList(),
         'brands': brands,
+        'picks': picks,
         'member': memberId == '' ? _remembered : memberId,
       }),
     );

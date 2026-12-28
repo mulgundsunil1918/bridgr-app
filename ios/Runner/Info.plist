@@ -4,6 +4,8 @@
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To attach a photo of a report, or keep a photo of a moment, in your own records.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>To open Bridgr with your face instead of your PIN.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>To photograph a report or prescription for your own records.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

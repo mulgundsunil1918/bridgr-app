@@ -117,9 +117,9 @@ void main() {
       mum,
       on: on,
       babies: [
-        (name: 'Asha', sex: Sex.girl, kg: .7),
-        (name: '', sex: Sex.boy, kg: null),
-        (name: ' ', sex: Sex.unset, kg: .66),
+        Newborn(name: 'Asha', sex: Sex.girl, kg: .7),
+        Newborn(name: '', sex: Sex.boy, kg: null),
+        Newborn(name: ' ', sex: Sex.unset, kg: .66),
       ],
     );
     expect(b.map((x) => x.name), ['Asha', 'Baby 2', 'Baby 3']);

@@ -108,18 +108,18 @@ class _ShopPageState extends State<ShopPage> {
                             ),
                             child: ProductArt(art, size: 50),
                           ),
-                          gap(6),
+                          gap(8),
                           Text(
                             x == null ? 'All' : tr(x.label),
                             textAlign: TextAlign.center,
                             style: T.small.copyWith(
-                              fontSize: 12,
+                              fontSize: T.least,
                               height: 1.2,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w400,
                               color: c.ink,
                             ),
                           ),
-                          gap(6),
+                          gap(8),
                         ],
                       ),
                     ),
@@ -190,9 +190,9 @@ class _Set extends StatelessWidget {
             style: T.small.copyWith(color: c.ink),
           ),
           const Spacer(),
-          gap(10),
+          gap(8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: c.surface,
               borderRadius: BorderRadius.circular(20),
@@ -222,7 +222,7 @@ class ProductPage extends StatelessWidget {
         builder: (context) {
           final c = context.c;
           return Padding(
-            padding: const EdgeInsets.only(bottom: 22),
+            padding: const EdgeInsets.only(bottom: 24),
             child: Center(
               child: Container(
                 width: 236,
@@ -266,7 +266,7 @@ class ProductPage extends StatelessWidget {
             children: [
               Text(p.about, style: T.body.copyWith(color: c.ink)),
               if (p.inside.isNotEmpty) ...[
-                gap(18),
+                gap(16),
                 Text('What is inside', style: T.head.copyWith(color: c.ink)),
                 gap(4),
                 for (final x in p.inside) FactRow(Ph.check, x),
@@ -399,7 +399,7 @@ class _CartPageState extends State<CartPage> {
           ),
         for (final seller in sellers) ...[
           Pad(
-            top: 6,
+            top: 8,
             child: Text(
               'From ${s.provider(seller)?.name}',
               style: T.label.copyWith(color: c.soft),
@@ -420,7 +420,7 @@ class _CartPageState extends State<CartPage> {
                 ),
               ),
           ]),
-          gap(10),
+          gap(8),
         ],
         Tile(
           child: Column(
@@ -553,7 +553,7 @@ class OrderPage extends StatelessWidget {
                 'Ordered ${When.bothIn(o.createdAt, s.now)}',
               ),
               FactRow(Ph.mapPin, o.address),
-              gap(10),
+              gap(8),
               for (final l in o.lines)
                 MoneyRow(l.qty == 1 ? l.name : '${l.name}, ${l.qty}', l.total),
               MoneyRow('Delivery', o.delivery),
@@ -596,7 +596,7 @@ class OrderPage extends StatelessWidget {
                   second: true,
                   icon: Ph.arrowClockwise,
                 ),
-              gap(10),
+              gap(8),
               Btn(
                 'Something is wrong with it',
                 () => context.push('/f/support?topic=An%20order'),
@@ -618,7 +618,7 @@ class OrderSpans extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Pad(
-      top: 18,
+      top: 16,
       child: Column(
         children: [
           Viaduct(
@@ -628,7 +628,7 @@ class OrderSpans extends StatelessWidget {
             height: 34,
           ),
           Container(height: 2, color: c.ink),
-          gap(5),
+          gap(4),
           Row(
             children: [
               for (final (i, x) in [
@@ -642,7 +642,7 @@ class OrderSpans extends StatelessWidget {
                     x,
                     textAlign: TextAlign.center,
                     style: T.label.copyWith(
-                      fontSize: 12,
+                      fontSize: T.least,
                       color: i <= o.status.index ? c.ink : c.faint,
                     ),
                   ),

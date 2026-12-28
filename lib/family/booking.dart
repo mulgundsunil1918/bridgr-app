@@ -128,7 +128,7 @@ class _BookPageState extends State<BookPage> {
       title: lab ? 'Book a home collection' : 'Book a visit',
       lead: 'With ${p.name}',
       art: Padding(
-        padding: const EdgeInsets.only(right: 6, bottom: 0),
+        padding: const EdgeInsets.only(right: 8, bottom: 0),
         child: ProviderFace(p, size: 104),
       ),
       bottom: Row(
@@ -234,14 +234,14 @@ class _BookPageState extends State<BookPage> {
                   ],
                 ),
                 if (visits.length > 1) ...[
-                  gap(10),
+                  gap(8),
                   Text(
                     '${visits.map((x) => When.date(x)).join(', ')}, at ${When.time(pick)}. Each day can be moved or cancelled on its own.',
                     style: T.small.copyWith(color: c.soft),
                   ),
                 ],
                 if (again != _Again.once && visits.length < again.many) ...[
-                  gap(6),
+                  gap(8),
                   Text(
                     'Not free at this time on every day, so only ${count(visits.length, 'visit')} can be asked for.',
                     style: T.small.copyWith(color: c.soft),
@@ -423,18 +423,18 @@ class _Part extends StatelessWidget {
   final bool flush;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.only(bottom: 8),
     child: Tile(
       pad: 0,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(gutter, 16, gutter, 10),
+            padding: const EdgeInsets.fromLTRB(gutter, 16, gutter, 8),
             child: Text(title, style: T.head.copyWith(color: context.c.ink)),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(flush ? 0 : 14, 0, flush ? 0 : 14, 16),
+            padding: EdgeInsets.fromLTRB(flush ? 0 : 16, 0, flush ? 0 : 16, 16),
             child: child,
           ),
         ],
@@ -470,7 +470,7 @@ class _Who extends StatelessWidget {
           child: Row(
             children: [
               MemberFace(m, context.store.now, size: 48),
-              gap(10),
+              gap(8),
               Text(m.name, style: T.strong.copyWith(color: c.ink)),
             ],
           ),
@@ -500,7 +500,7 @@ class _Service extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
                   Icon(
@@ -581,12 +581,12 @@ class SlotPicker extends StatelessWidget {
         for (final (name, list) in parts)
           if (list.isNotEmpty)
             Pad(
-              top: 14,
+              top: 16,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name, style: T.small.copyWith(color: c.soft)),
-                  gap(6),
+                  gap(8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -700,7 +700,7 @@ class BookingPage extends StatelessWidget {
                   height: 34,
                 ),
                 Container(height: 2, color: c.ink),
-                gap(5),
+                gap(4),
                 Row(
                   children: [
                     for (final (i, x) in steps.indexed)
@@ -709,7 +709,7 @@ class BookingPage extends StatelessWidget {
                           x,
                           textAlign: TextAlign.center,
                           style: T.label.copyWith(
-                            fontSize: 12,
+                            fontSize: T.least,
                             color: i < at ? c.ink : c.faint,
                           ),
                         ),
@@ -722,7 +722,7 @@ class BookingPage extends StatelessWidget {
         if (b.status.isOpen)
           if (moneyLine(b, p.name) case final x?)
             Padding(
-              padding: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.only(top: 8),
               child: Note(x, icon: Ph.wallet),
             ),
         if (s.canPay(b))
@@ -777,7 +777,7 @@ class BookingPage extends StatelessWidget {
                 ),
               ),
               Pad(
-                top: 6,
+                top: 8,
                 bottom: 0,
                 child: Wrap(
                   spacing: 8,
@@ -925,7 +925,7 @@ class BookingPage extends StatelessWidget {
                   b.link.isEmpty ? null : () => openLink(context, b.link),
                   icon: Ph.videoCamera,
                 ),
-                gap(10),
+                gap(8),
               ],
               Btn(
                 'Message ${p.name}',
@@ -934,14 +934,14 @@ class BookingPage extends StatelessWidget {
                 icon: Ph.chatCircle,
               ),
               if (canMove) ...[
-                gap(10),
+                gap(8),
                 Btn(
                   'Change the time',
                   () => moveSheet(context, b, byFamily: true),
                   second: true,
                   icon: Ph.clockClockwise,
                 ),
-                gap(10),
+                gap(8),
                 Btn(
                   'Cancel this booking',
                   () => _cancel(context, b),
@@ -950,7 +950,7 @@ class BookingPage extends StatelessWidget {
                 ),
               ],
               if (b.paid && b.status == BookingStatus.completed) ...[
-                gap(10),
+                gap(8),
                 Btn(
                   'Save the receipt',
                   () => receiptPdf(context, b),
@@ -962,7 +962,7 @@ class BookingPage extends StatelessWidget {
                   asked == null &&
                   !b.status.isOpen &&
                   daysBetween(b.start, s.now) <= 60) ...[
-                gap(10),
+                gap(8),
                 Btn(
                   'Ask for a refund',
                   () => reportSheet(
@@ -977,7 +977,7 @@ class BookingPage extends StatelessWidget {
                 ),
               ],
               if (!b.status.isOpen) ...[
-                gap(10),
+                gap(8),
                 Btn(
                   'Book again',
                   () => context.push(
@@ -1040,10 +1040,10 @@ Future<void> visitPdf(BuildContext context, Booking b) {
           lab ? 'Results' : 'Notes',
           style: T.head.copyWith(color: Palette.day.ink),
         ),
-        gap(6),
+        gap(8),
         Text(b.visitNote, style: T.body.copyWith(color: Palette.day.ink)),
         if (b.followUp != null) ...[
-          gap(14),
+          gap(16),
           Text(
             'Come back around ${When.full(b.followUp!)}.',
             style: T.strong.copyWith(color: Palette.day.ink),

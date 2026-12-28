@@ -7,6 +7,7 @@ import '../domain/models.dart';
 import '../domain/desk.dart';
 import '../domain/store.dart';
 import '../domain/team.dart';
+import '../family/faces.dart';
 import '../ops/parts.dart';
 import 'l10n.dart';
 import 'scope.dart';
@@ -62,6 +63,8 @@ IconData _solid(IconData x) => switch (x) {
   _ => x,
 };
 
+String _last = '';
+
 class Shell extends StatelessWidget {
   const Shell({super.key, required this.path, required this.child});
   final String path;
@@ -70,6 +73,9 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
+    final child = s.role == Role.family
+        ? Hue(toneOf(s.member, s.now), child: this.child)
+        : this.child;
     // The team's menu follows the role: nobody sees a door they cannot open.
     final all = [
       if (s.role == Role.ops)
@@ -109,6 +115,9 @@ class Shell extends StatelessWidget {
     };
 
     if (context.isWide) {
+      // A page opened from a tab keeps that tab lit.
+      if (side.any((t) => t.path == path)) _last = path;
+      final at0 = path.endsWith('/settings') ? '' : _last;
       return Scaffold(
         body: Row(
           children: [
@@ -117,14 +126,14 @@ class Shell extends StatelessWidget {
               color: c.surface,
               child: SafeArea(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 22, 12, 16),
+                  padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
                   children: [
                     const Padding(
-                      padding: EdgeInsets.only(left: 10, bottom: 4),
+                      padding: EdgeInsets.only(left: 8, bottom: 4),
                       child: Wordmark(),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 22),
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
                       child: Text(switch (s.role) {
                         Role.provider => s.me.name,
                         Role.ops => '${s.self.name}, ${s.self.role.label}',
@@ -134,24 +143,42 @@ class Shell extends StatelessWidget {
                     for (final t in side)
                       _Side(
                         t,
-                        t.path == path,
+                        t.path == at0,
                         badge(t),
                         () => context.go(t.path),
                       ),
-                    gap(20),
-                    if (s.role == Role.family) ...[
-                      Btn(
-                        tr('Get help now'),
-                        () => context.push('/f/help'),
-                        icon: Ph.firstAid,
-                        second: true,
-                        small: true,
+                    if (s.role != Role.ops)
+                      _Side(
+                        _Tab(
+                          s.role == Role.family ? '/f/settings' : '/p/settings',
+                          'Settings',
+                          Ph.gear,
+                          Ph.gear,
+                        ),
+                        path.endsWith('/settings'),
+                        0,
+                        () => context.push(
+                          s.role == Role.family ? '/f/settings' : '/p/settings',
+                        ),
                       ),
-                      gap(20),
+                    gap(16),
+                    if (s.role == Role.family) ...[
+                      Material(
+                        color: c.tone(ToneName.alert).bold,
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        child: Item(
+                          lead: Icon(Ph.firstAid, color: c.ink),
+                          title: tr('Get help now'),
+                          sub: 'Something feels wrong?',
+                          onTap: () => context.push('/f/help'),
+                        ),
+                      ),
+                      gap(16),
                     ],
                     if (!s.live)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: Text(
                           'Preview with sample people and prices. Nothing is charged or sent.',
                           style: T.small.copyWith(color: c.faint),
@@ -183,7 +210,7 @@ class Shell extends StatelessWidget {
               top: false,
               minimum: const EdgeInsets.only(bottom: 12),
               child: Container(
-                margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 decoration: BoxDecoration(
                   color: c.surface,
                   borderRadius: BorderRadius.circular(26),
@@ -248,7 +275,7 @@ class _Side extends StatelessWidget {
                     ),
                   ),
                   if (badge > 0)
-                    Text('$badge', style: T.label.copyWith(color: c.danger)),
+                    Text('$badge', style: T.label.copyWith(color: c.ink)),
                 ],
               ),
             ),
@@ -275,20 +302,20 @@ class _Bottom extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
+          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Badge(
                 isLabelVisible: badge > 0,
-                backgroundColor: c.danger,
-                textColor: c.ground,
+                backgroundColor: c.action,
+                textColor: c.onAction,
                 label: Text('$badge', textScaler: TextScaler.noScaling),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 3,
+                    horizontal: 12,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     color: on
@@ -303,7 +330,7 @@ class _Bottom extends StatelessWidget {
                   ),
                 ),
               ),
-              gap(3),
+              gap(4),
               Text(
                 tr(tab.label),
                 maxLines: 1,
@@ -312,7 +339,7 @@ class _Bottom extends StatelessWidget {
                   context,
                 ).clamp(maxScaleFactor: 1.2),
                 style: T.label.copyWith(
-                  fontSize: 12,
+                  fontSize: T.least,
                   color: on ? c.ink : c.faint,
                 ),
               ),

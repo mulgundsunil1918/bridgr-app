@@ -43,6 +43,8 @@ class Member {
     this.conditions = '',
     this.pretermWeeks,
     this.pretermDays = 0,
+    this.bornAt,
+    this.birthId,
     this.babies = 1,
     Map<String, DateTime>? done,
     Map<String, DateTime>? skipped,
@@ -69,6 +71,13 @@ class Member {
 
   /// Days beyond those weeks, 0 to 6.
   int pretermDays;
+
+  /// Minutes after midnight on the day of birth, when the family noted it.
+  int? bornAt;
+
+  /// The same for all children of one birth, whose birthdays may differ:
+  /// one twin can arrive just before midnight and the other just after.
+  String? birthId;
 
   /// How many babies she is expecting: 2 for twins, 3 for triplets.
   int babies;
@@ -107,6 +116,8 @@ class Member {
     'conditions': conditions,
     'pretermWeeks': pretermWeeks,
     'pretermDays': pretermDays,
+    'bornAt': ?bornAt,
+    'birthId': ?birthId,
     'babies': babies,
     'done': done.map((k, v) => MapEntry(k, v.toIso8601String())),
     'skipped': skipped.map((k, v) => MapEntry(k, v.toIso8601String())),
@@ -125,11 +136,39 @@ class Member {
     conditions: j['conditions'] ?? '',
     pretermWeeks: j['pretermWeeks'],
     pretermDays: j['pretermDays'] ?? 0,
+    bornAt: j['bornAt'],
+    birthId: j['birthId'],
     babies: j['babies'] ?? 1,
     done: _days(j['done']),
     skipped: _days(j['skipped']),
     extras: {...((j['extras'] as List?) ?? []).cast<String>()},
   );
+}
+
+/// One baby of a birth, as the family wrote it down.
+class Newborn {
+  const Newborn({
+    this.name = '',
+    this.sex = Sex.unset,
+    this.kg,
+    this.on,
+    this.at,
+  });
+  final String name;
+  final Sex sex;
+  final double? kg;
+
+  /// This baby’s own day and minute of birth, when they are not the first’s.
+  final DateTime? on;
+  final int? at;
+}
+
+/// Weeks and days at birth for a baby born [later] days after the first one,
+/// or null from 37 weeks on.
+(int, int)? earlyBy(int? weeks, int days, int later) {
+  if (weeks == null) return null;
+  final n = weeks * 7 + days + later;
+  return n >= 259 ? null : (n ~/ 7, n % 7);
 }
 
 class Caregiver {
@@ -696,7 +735,7 @@ class Review {
   );
 }
 
-enum RecordType { scan, lab, prescription, visit, vaccine, other }
+enum RecordType { scan, lab, prescription, visit, vaccine, other, hospital }
 
 extension RecordTypeText on RecordType {
   String get label => switch (this) {
@@ -706,6 +745,7 @@ extension RecordTypeText on RecordType {
     RecordType.visit => 'Visit note',
     RecordType.vaccine => 'Vaccine',
     RecordType.other => 'Other',
+    RecordType.hospital => 'Hospital visit',
   };
 }
 
@@ -719,8 +759,18 @@ class HealthRecord {
     this.note = '',
     this.from = '',
     this.image,
+    this.kind = '',
+    this.doctor = '',
+    this.until,
+    this.again,
   });
   final String id, memberId, title, note, from;
+
+  /// For a hospital visit: what kind it was, and who saw them.
+  final String kind, doctor;
+
+  /// The day they went home after a stay, and the day to come back.
+  final DateTime? until, again;
   final RecordType type;
   final DateTime date;
 
@@ -735,6 +785,10 @@ class HealthRecord {
     'note': note,
     'from': from,
     'image': image,
+    if (kind.isNotEmpty) 'kind': kind,
+    if (doctor.isNotEmpty) 'doctor': doctor,
+    'until': ?until?.toIso8601String(),
+    'again': ?again?.toIso8601String(),
   };
   static HealthRecord of(Json j) => HealthRecord(
     id: j['id'],
@@ -745,6 +799,10 @@ class HealthRecord {
     note: j['note'],
     from: j['from'],
     image: j['image'],
+    kind: j['kind'] ?? '',
+    doctor: j['doctor'] ?? '',
+    until: _d(j['until']),
+    again: _d(j['again']),
   );
 }
 

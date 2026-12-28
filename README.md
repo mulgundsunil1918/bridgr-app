@@ -23,7 +23,8 @@ A booking made on the family side is the same booking the provider accepts. In t
 | Colour | Means |
 | --- | --- |
 | Blue | Babies and children, the same blue as PediAid |
-| Teal | Women: periods, pregnancy and after birth, as in ObgAid |
+| Teal | Pregnancy, birth and the weeks after, as in ObgAid |
+| Magenta purple (#6C244C) | Women’s health: periods, infertility, health checks |
 | Navy and white | Everything shared: services, records, settings |
 | Red | Danger, and nothing else |
 
@@ -31,7 +32,7 @@ Drawings are single-line pen sketches in the same colours, never shaded or gone 
 
 ## More than one of anyone
 
-A family can hold several women and children. Twins and triplets can be set while pregnant, added at birth in one go, or added later. **Manage profiles** changes, reorders or removes anyone. The start page always offers **Just explore the app** and **Reset and start fresh**.
+A family can hold several women and children. Twins and triplets can be set while pregnant, added at birth in one go, or added later. Each twin keeps their own birth date and time, so one born at 11:59 pm and the other at 12:01 am is fine. Vaccines, feeds, visits and records can be marked for the other twin in the same tap. **Manage profiles** changes, reorders or removes anyone. The start page always offers **Just explore the app** and **Reset and start fresh**.
 
 ## Tools for families
 
@@ -44,14 +45,25 @@ A family can hold several women and children. Twins and triplets can be set whil
 | Is my child growing well? | Weight and height against the usual range | WHO 2006. Fenton 2025 for babies born early, up to 50 weeks |
 | Save all charts as a PDF | A4 pages with name, date, every chart and a table of all measurements | The same charts |
 | How much weight should I gain? | Range for height and weight before pregnancy | IOM 2009 |
+| When a baby is taking time | When to see a doctor, tests for both, a semen report explained, treatments and usual costs | WHO infertility guideline 2025, WHO semen manual 2021, ART Act 2021, HFEA |
 | My baby came early | Corrected age | |
 | How tall will my child be? | A range from the parents' heights | Mid-parental height |
 
 Lower-chance days are shown only when cycles are regular enough for the method, and never called safe.
 
+## Hospital visits, papers and the memory book
+
+A child's hospital visits, past or new, go into their records and onto their roadmap, with reports attached. Papers are scanned with the phone's own document scanner (Google's on Android, Apple's on iPhone), which finds the edges and straightens the page. The memory book prints as A4 pages with a chosen title, colour, cover, photos per page and extra pages, and suggests what would make it nicer.
+
+## Towns
+
+The list has about 5,500 towns. Someone in a smaller place picks the nearest big city, and services are shown from nearest to farthest.
+
 ## Text size, light and dark
 
 Settings has six text sizes, on top of whatever the phone is set to, and Light, Dark, or Same as phone. Every screen is tested at 1.8 times the normal size.
+
+The tests also check, on every screen, that each button is at least 48 by 48 and has a name, that no words are smaller than 12, that no sketch lies over words or another sketch, and that there is a way back. Both colour sets are checked for WCAG AA contrast.
 
 ## Who can see what
 
@@ -96,7 +108,7 @@ flutter run -d chrome
 flutter test
 ```
 
-`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. `cycle_test` covers periods and the calculators. `pay_nudge_test` and `pay_screens_test` cover payments and reminders. `search_test` checks that the words families type find the right page. `lessons_test` checks that every lesson has sources and every photo has a credit. `extras_test` covers names, first foods, medicines given, symptoms and what happens when a pregnancy is lost. `account_test` covers accounts, and opens every signed-in screen. `prices_test` covers what the vaccines will cost, and `childcare_test` covers nannies and mannies, repeat bookings and the yearly police check. `complete_test` covers the PIN lock, blocking, refunds, bills, time away and notices. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi. `OUT=shots flutter test test/gallery.dart` saves a picture of each main screen.
+`engine_test` covers the rules: dates, WHO growth values, vaccine schedules, double booking, refunds, commission, consent and stock. `flow_test` taps through a full visit. `cycle_test` covers periods and the calculators. `pay_nudge_test` and `pay_screens_test` cover payments and reminders. `search_test` checks that the words families type find the right page. `lessons_test` checks that every lesson has sources and every photo has a credit. `extras_test` covers names, first foods, medicines given, symptoms and what happens when a pregnancy is lost. `account_test` covers accounts, and opens every signed-in screen. `prices_test` covers what the vaccines will cost, and `childcare_test` covers nannies and mannies, repeat bookings and the yearly police check. `twins_test` covers twins and hospital visits, `contrast_test` covers the colours. `complete_test` covers the PIN and fingerprint lock, blocking, refunds, bills, time away and notices. The other files open every screen on a small phone, on a desktop at night, with large text in Kannada, and on a tablet in Hindi. `OUT=shots flutter test test/gallery.dart` saves a picture of each main screen.
 
 `sh server/test.sh` checks shared data and the privacy rules against a local copy of the server.
 
@@ -117,4 +129,4 @@ Every change to `main` is tested and then published by GitHub Actions.
 
 ## Credits
 
-Growth tables: WHO Child Growth Standards, 2006. Preterm growth: Fenton, Elmrayed and Alshaikh, 2025, [doi 10.1111/ppe.70035](https://doi.org/10.1111/ppe.70035). Typeface: Anek by Ek Type (OFL). Icons: Phosphor (MIT). Lesson photos: Wikimedia Commons, each credited under the picture and in Learn, Sources and photo credits. The photos keep their own licences.
+Growth tables: WHO Child Growth Standards, 2006. Preterm growth: Fenton, Elmrayed and Alshaikh, 2025, [doi 10.1111/ppe.70035](https://doi.org/10.1111/ppe.70035). Typeface: Anek by Ek Type (OFL). Icons: Phosphor (MIT). Towns: Wikidata (CC0). Lesson photos: Wikimedia Commons, each credited under the picture and in Learn, Sources and photo credits. The photos keep their own licences.

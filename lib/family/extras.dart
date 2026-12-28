@@ -10,7 +10,9 @@ import '../domain/names.dart';
 import '../domain/signs.dart';
 import 'keeps.dart';
 import 'learn.dart';
+import 'also.dart';
 import 'shared.dart';
+import 'vaccine.dart' show PricesCard;
 
 // ---- Names ------------------------------------------------------------------
 
@@ -122,7 +124,7 @@ class _NamesPageState extends State<NamesPage> {
               }),
             ),
         ]),
-        gap(14),
+        gap(16),
         if (list.isEmpty)
           Blank(
             'Not in our list',
@@ -165,7 +167,7 @@ class _NamesPageState extends State<NamesPage> {
             ),
           ),
         Pad(
-          top: 14,
+          top: 16,
           child: Text(
             'Meanings differ between families and languages. Check with your elders before you decide.',
             style: T.small.copyWith(color: c.faint),
@@ -198,26 +200,34 @@ class FoodsPage extends StatelessWidget {
     final bad = had.values.where((k) => k.who == 'reaction').toList();
     final months = m.dob == null ? 12 : daysBetween(m.dob!, s.now) ~/ 30;
 
+    final also = <String>{};
     void open(String food) => sheet(
       context,
       title: food,
       body: (ctx, set) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          AlsoFor(s.bornWith(m), also, () => set(() {})),
           Text('How did it go?', style: T.body.copyWith(color: ctx.c.soft)),
           gap(12),
           for (final e in _went.entries) ...[
             Btn(e.value, () {
               s.change(() {
-                s.keeps.removeWhere(
-                  (k) =>
-                      k.kind == KeepKind.food &&
-                      k.memberId == id &&
-                      k.text == food,
-                );
-                s.keeps.add(
-                  newKeep(s, KeepKind.food, food, of: id)..who = e.key,
-                );
+                for (final x in {id, ...also}) {
+                  s.keeps.removeWhere(
+                    (k) =>
+                        k.kind == KeepKind.food &&
+                        k.memberId == x &&
+                        k.text == food,
+                  );
+                  // One child’s reaction says nothing about the other.
+                  final went = e.key == 'reaction' && x != id
+                      ? 'unsure'
+                      : e.key;
+                  s.keeps.add(
+                    newKeep(s, KeepKind.food, food, of: x)..who = went,
+                  );
+                }
               });
               Navigator.pop(ctx);
               if (e.key == 'reaction') _reacted(context, food);
@@ -282,7 +292,7 @@ class FoodsPage extends StatelessWidget {
             children: [
               if (title == 'One at a time')
                 Pad(
-                  bottom: 10,
+                  bottom: 8,
                   child: Text(
                     'These cause most food allergies. From 6 months, try a little of one at a time, in the morning, and wait two or three days before the next.',
                     style: T.small.copyWith(color: c.soft),
@@ -382,13 +392,16 @@ class MedicinesPage extends StatelessWidget {
       latest.putIfAbsent(k.text, () => k);
     }
     void give(String what) {
-      final k = newKeep(s, KeepKind.medicine, what, of: id);
-      s.change(() => s.keeps.add(k));
+      final given = [
+        for (final x in [m, ...AlsoBar.of(s, m, 'medicine')])
+          newKeep(s, KeepKind.medicine, what, of: x.id),
+      ];
+      s.change(() => s.keeps.addAll(given));
       say(
         context,
         '${When.time(s.now)}. Written down.',
         undo: 'Undo',
-        onUndo: () => s.change(() => s.keeps.remove(k)),
+        onUndo: () => s.change(() => s.keeps.removeWhere(given.contains)),
       );
     }
 
@@ -410,6 +423,15 @@ class MedicinesPage extends StatelessWidget {
         icon: Ph.plus,
       ),
       children: [
+        AlsoBar(m, 'medicine'),
+        if (AlsoBar.of(s, m, 'medicine').isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Note(
+              'Only if each child was given the same amount. Doses go by weight, so check each one.',
+              tone: ToneName.child,
+            ),
+          ),
         if (all.isEmpty)
           const Blank(
             'Nothing written yet',
@@ -433,7 +455,7 @@ class MedicinesPage extends StatelessWidget {
                     ],
                   ),
                 ),
-                gap(10),
+                gap(8),
                 Btn('Given now', () async {
                   final d = s.now.difference(k.at);
                   if (d.inHours < 4 &&
@@ -470,7 +492,7 @@ class MedicinesPage extends StatelessWidget {
             ],
           ),
         const Padding(
-          padding: EdgeInsets.only(top: 14),
+          padding: EdgeInsets.only(top: 16),
           child: Note(
             'Follow the label or your doctor’s note. The only dose Bridgr works out is paracetamol for fever after a vaccine.',
           ),
@@ -554,7 +576,7 @@ class _BodyPageState extends State<BodyPage> {
               () => setState(() => picked = addDays(today, -i)),
             ),
         ]),
-        gap(14),
+        gap(16),
         Tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -563,7 +585,7 @@ class _BodyPageState extends State<BodyPage> {
                 'What did you notice?',
                 style: T.strong.copyWith(color: c.ink),
               ),
-              gap(10),
+              gap(8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -583,7 +605,7 @@ class _BodyPageState extends State<BodyPage> {
             ],
           ),
         ),
-        gap(10),
+        gap(8),
         if (trying) ...[
           Tile(
             child: Column(
@@ -594,7 +616,7 @@ class _BodyPageState extends State<BodyPage> {
                   'If you used a strip. Positive means an egg may be released in the next day or two.',
                   style: T.small.copyWith(color: c.soft),
                 ),
-                gap(10),
+                gap(8),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -612,7 +634,7 @@ class _BodyPageState extends State<BodyPage> {
               ],
             ),
           ),
-          gap(10),
+          gap(8),
         ],
         Tile(
           child: Row(
@@ -672,7 +694,7 @@ class _BodyPageState extends State<BodyPage> {
           icon: Ph.warning,
         ),
         Pad(
-          top: 10,
+          top: 8,
           child: Btn(
             'Get help now',
             () => context.push('/f/help'),
@@ -737,7 +759,7 @@ class MoneyPage extends StatelessWidget {
               type: TextInputType.number,
               max: 8,
             ),
-            gap(14),
+            gap(16),
             Btn(tr('Save'), () {
               final n = int.tryParse(t.text.replaceAll(RegExp('[^0-9]'), ''));
               s.change(() {
@@ -776,7 +798,7 @@ class MoneyPage extends StatelessWidget {
             ],
           ),
         ),
-        gap(10),
+        gap(8),
         Rows([
           for (final u in [
             ..._usual,
@@ -794,8 +816,10 @@ class MoneyPage extends StatelessWidget {
               onTap: () => ask(u),
             ),
         ]),
+        gap(8),
+        const PricesCard(),
         Pad(
-          top: 10,
+          top: 8,
           child: Btn(
             'Add something else',
             () => writeLine(

@@ -320,8 +320,12 @@ const vaccineInfo = <VaccineInfo>[
     safe:
         'Yes. If spots appear, keep your child away from newborns, pregnant women and anyone with weak immunity until they dry.',
     wait: _live,
-    brands: [Brand('Variped', '', 2500), Brand('Nexipox', '', 2340, 2780)],
-    sources: ['cdcSide', 'chop', 'iapAcvip', 'priceB'],
+    brands: [
+      Brand('Varilrix', '', 2030),
+      Brand('Nexipox', '', 2340, 2780),
+      Brand('Variped', '', 2500),
+    ],
+    sources: ['cdcSide', 'chop', 'iapAcvip', 'priceB', 'priceE'],
   ),
   VaccineInfo(
     'tdap',
@@ -335,6 +339,7 @@ const vaccineInfo = <VaccineInfo>[
     safe: 'Yes.',
     wait: _allergy,
     brands: [
+      Brand('Adacel', 'Tdap', 1320, 1400),
       Brand('Boostrix', 'Tdap', 1540, 1690),
       Brand(
         'Td-Vac',
@@ -342,7 +347,7 @@ const vaccineInfo = <VaccineInfo>[
         210,
       ),
     ],
-    sources: ['nhmFever', 'cdcSide', 'chop', 'iapAcvip', 'priceB'],
+    sources: ['nhmFever', 'cdcSide', 'chop', 'iapAcvip', 'priceB', 'priceF'],
   ),
   VaccineInfo(
     'hpv',

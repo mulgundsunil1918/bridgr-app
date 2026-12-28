@@ -555,7 +555,7 @@ class BridgeScene extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: Size.infinite,
-      painter: _BridgePainter(context.c.woman.solid, context.c.child.solid),
+      painter: _BridgePainter(context.c.mother.solid, context.c.child.solid),
     ),
   );
 }

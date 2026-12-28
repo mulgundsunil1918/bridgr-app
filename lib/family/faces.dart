@@ -80,7 +80,36 @@ class ProviderFace extends StatelessWidget {
   const ProviderFace(this.p, {super.key, this.size = 62});
   final Provider p;
   final double size;
-  static Look? look(Provider p) => p.sample ? _sample[p.id] : null;
+  static Look? look(Provider p) {
+    if (!p.sample) return null;
+    if (_sample[p.id] case final x?) return x;
+    // The larger crowd of samples: `zw…` are women and `zm…` are men.
+    if (!p.id.startsWith('z') ||
+        p.kind != ProviderKind.person ||
+        p.specialty == 'scan') {
+      return null;
+    }
+    final n = Look.pick(p.id, 97);
+    final coat = p.name.startsWith('Dr. ');
+    return p.id[1] == 'w'
+        ? Look(
+            hair: const [
+              Hair.bun,
+              Hair.bob,
+              Hair.long,
+              Hair.curls,
+            ][p.name.length % 4],
+            coat: coat,
+            glasses: n % 3 == 0,
+          )
+        : Look(
+            hair: n.isEven ? Hair.short : Hair.side,
+            coat: coat,
+            beard: n % 3 == 0,
+            glasses: n % 4 == 0,
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     final n = needOf(p.specialty);
