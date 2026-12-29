@@ -259,7 +259,7 @@ class OneCard extends StatelessWidget {
       builder: (_, box) {
         final wide = box.maxWidth >= 720;
         final tall =
-            !wide && list.length == 3 && k <= 1.2 && box.maxWidth >= 300;
+            !wide && list.length == 3 && k <= 1.2 && box.maxWidth >= 290;
         final n = wide
             ? (list.length > 4 && box.maxWidth < 960 ? 3 : list.length)
             : tall

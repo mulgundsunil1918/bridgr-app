@@ -550,19 +550,28 @@ void _swaddle(_Sketch s) {
 /// The bridge itself, with a family crossing it, from the women's bank to the
 /// child's. Used on the first screen.
 class BridgeScene extends StatelessWidget {
-  const BridgeScene({super.key});
+  const BridgeScene({super.key, this.people = .3, this.sun = .74});
+
+  /// Where the family walks and the sun rises, as parts of the width.
+  final double people, sun;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: Size.infinite,
-      painter: _BridgePainter(context.c.mother.solid, context.c.child.solid),
+      painter: _BridgePainter(
+        context.base.mother.solid,
+        context.base.child.solid,
+        people,
+        sun,
+      ),
     ),
   );
 }
 
 class _BridgePainter extends CustomPainter {
-  _BridgePainter(this.sky, this.water);
+  _BridgePainter(this.sky, this.water, this.people, this.at);
   final Color sky, water;
+  final double people, at;
   @override
   void paint(Canvas c, Size z) {
     c.clipRect(Offset.zero & z);
@@ -586,7 +595,7 @@ class _BridgePainter extends CustomPainter {
     c.scale(u);
     final s = _Sketch(c, ink, 100)
       ..p.strokeWidth = (h * .0075).clamp(1.9, 3.6) / u;
-    final sun = wide * .74;
+    final sun = wide * at;
     s.line(Path()..addOval(_oval(sun, 36, 11, 11)));
     for (var i = 0; i < 9; i++) {
       final a = math.pi + i * math.pi / 8;
@@ -596,10 +605,13 @@ class _BridgePainter extends CustomPainter {
         k: .8,
       );
     }
-    // Far hills, either side of the family.
-    s.d('M -4 51 C ${wide * .04} 45 ${wide * .1} 41 ${wide * .17} 41', k: .7);
+    // Far hills, clear of the family and of the words on a wide page.
+    if (people < .5) {
+      s.d('M -4 51 C ${wide * .04} 45 ${wide * .1} 41 ${wide * .17} 41', k: .7);
+    }
+    final hill = wide * (people < .5 ? people + .13 : people - .41);
     s.d(
-      'M ${wide * .43} 47 C ${wide * .5} 42 ${wide * .57} 44 ${wide * .64} 54',
+      'M $hill 47 C ${hill + wide * .07} 42 ${hill + wide * .14} 44 ${hill + wide * .21} 54',
       k: .7,
     );
     // Deck and arches.
@@ -620,7 +632,7 @@ class _BridgePainter extends CustomPainter {
       );
     }
     // The family, walking across.
-    c.translate(wide * .3, deck);
+    c.translate(wide * people, deck);
     c.scale(.44);
     final f = _Sketch(c, ink, 100)..p.strokeWidth = s.p.strokeWidth / .44;
     _mother(f, -24);
@@ -671,7 +683,8 @@ class _BridgePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BridgePainter o) => o.sky != sky || o.water != water;
+  bool shouldRepaint(_BridgePainter o) =>
+      o.sky != sky || o.water != water || o.people != people || o.at != at;
 }
 
 // ---- Doodles ----------------------------------------------------------------

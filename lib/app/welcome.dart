@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' show ReadContext;
@@ -35,17 +37,30 @@ class Welcome extends StatelessWidget {
         : context.push(pro_ ? '/start/provider' : '/start/family');
 
     final people =
-        <(String, List<(String, String, Look?, IconData, VoidCallback)>)>[
+        <
+          (
+            String,
+            List<(String, String, Look?, IconData, ToneName, VoidCallback)>,
+          )
+        >[
           (
             'A family',
             [
               for (final f in own)
-                (f.name, 'Your family', null, Ph.heart, () => family(f.id)),
+                (
+                  f.name,
+                  'Your family',
+                  null,
+                  Ph.heart,
+                  ToneName.plain,
+                  () => family(f.id),
+                ),
               (
                 'Kavya and Aarav',
                 '25 weeks pregnant, with a toddler',
                 const Look(hair: Hair.bun),
                 Ph.heart,
+                ToneName.mother,
                 () => family('f1'),
               ),
               (
@@ -53,6 +68,7 @@ class Welcome extends StatelessWidget {
                 'Home with a 9-day-old',
                 const Look(hair: Hair.long, baby: true),
                 Ph.heart,
+                ToneName.child,
                 () => family('f2'),
               ),
               (
@@ -60,6 +76,7 @@ class Welcome extends StatelessWidget {
                 'Tracking her periods, hoping for a baby',
                 const Look(hair: Hair.bob),
                 Ph.heart,
+                ToneName.cycle,
                 () => family('f3'),
               ),
             ],
@@ -73,6 +90,7 @@ class Welcome extends StatelessWidget {
                   'Your practice',
                   null,
                   Ph.stethoscope,
+                  needOf(p.specialty).tone,
                   () => pro(p.id),
                 ),
               for (final (id, what) in [
@@ -88,6 +106,7 @@ class Welcome extends StatelessWidget {
                     what,
                     ProviderFace.look(p),
                     needOf(p.specialty).icon,
+                    needOf(p.specialty).tone,
                     () => pro(id),
                   ),
             ],
@@ -100,6 +119,7 @@ class Welcome extends StatelessWidget {
                 'Check providers, watch bookings, set rates',
                 null,
                 Ph.compassTool,
+                ToneName.plain,
                 () {
                   context.act.enterOps();
                   context.go('/o/overview');
@@ -109,157 +129,228 @@ class Welcome extends StatelessWidget {
           ),
         ];
 
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'For every step, someone beside you.',
-          style: T.display.copyWith(
-            fontSize: wide ? 58 : 37,
-            height: 1.04,
-            color: c.ink,
-          ),
+    final again = !s.live && (own.isNotEmpty || ownPros.isNotEmpty);
+    // Which card was touched is already an answer to the first question.
+    void begin(String who) =>
+        s.live ? open(false) : context.push('/start/family?for=$who');
+
+    final top = OnColour(
+      ToneName.mother,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(gutter, 4, 8, 4),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Wordmark(size: 24, color: Colors.white),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const LangLinks(),
+                if (s.live)
+                  Quiet('Sign in', () => context.push('/account'))
+                else
+                  const LeavePreview(),
+              ],
+            ),
+          ],
         ),
-        gap(8),
-        Text(
-          'Periods, pregnancy, birth and growing up. The right doctor, test or answer at every step.',
-          style: T.body.copyWith(color: c.soft),
+      ),
+    );
+    final words = OnColour(
+      ToneName.mother,
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'For every step, someone beside you.',
+                style: T.display.copyWith(
+                  fontSize: wide ? 52 : 34,
+                  height: 1.08,
+                  color: context.c.ink,
+                ),
+              ),
+            ),
+            gap(8),
+            Text(
+              'Periods, pregnancy, birth and growing up. The right doctor, test or answer at every step.',
+              style: T.body.copyWith(color: context.c.ink),
+            ),
+          ],
         ),
-        gap(20),
-        if (!s.live && (own.isNotEmpty || ownPros.isNotEmpty)) ...[
-          Btn(
+      ),
+    );
+    final main = again
+        ? Btn(
             'Carry on as ${own.lastOrNull?.name ?? ownPros.last.name}',
             () => own.isNotEmpty ? family(own.last.id) : pro(ownPros.last.id),
             icon: PhFill.heart,
-          ),
-          gap(8),
-        ],
-        Btn(
-          'Start with my family',
-          () => open(false),
-          icon: own.isEmpty || s.live ? PhFill.heart : Ph.plus,
-          second: !s.live && own.isNotEmpty,
+          )
+        : Btn('Start with my family', () => open(false), icon: PhFill.heart);
+    final card = OneCard([
+      Choice(
+        Ph.babyCarriage,
+        'Pregnancy',
+        () => begin('pregnancy'),
+        sub: 'Visits, scans and birth',
+        tone: ToneName.mother,
+      ),
+      Choice(
+        Ph.flower,
+        'Women’s health',
+        () => begin('women'),
+        sub: 'Periods, fertility, planning',
+        tone: ToneName.cycle,
+      ),
+      Choice(
+        Ph.baby,
+        'Child',
+        () => begin('child'),
+        sub: 'Growth, vaccines, up to 18',
+        tone: ToneName.child,
+      ),
+    ]);
+    final ways = Rows([
+      if (again)
+        Item(
+          lead: const Glyph(Ph.plus),
+          title: 'Start with my family',
+          sub: 'Set up another family on this device',
+          go: true,
+          onTap: () => open(false),
         ),
-        gap(8),
-        Btn(
-          'I give care or services',
-          () => open(true),
-          second: true,
-          icon: Ph.stethoscope,
-        ),
-        gap(8),
-        Btn(
-          'Just explore the app',
-          s.live
-              ? () => context.read<Session>().look(true)
-              : () => _peek(context, people),
-          second: true,
-          icon: Ph.compass,
-        ),
-        gap(8),
-        Text(
-          'Look around with sample people. Nothing to fill in, and you can start your own any time.',
-          textAlign: TextAlign.center,
-          style: T.small.copyWith(color: c.soft),
-        ),
+      Item(
+        lead: const Glyph(Ph.compass),
+        title: 'Just explore the app',
+        sub: 'Sample people, and nothing to fill in',
+        go: true,
+        onTap: s.live
+            ? () => context.read<Session>().look(true)
+            : () => _peek(context, people),
+      ),
+      Item(
+        lead: const Glyph(Ph.stethoscope),
+        title: 'I give care or services',
+        sub: 'Doctors, nurses, therapists, labs, nannies and shops',
+        go: true,
+        onTap: () => open(true),
+      ),
+    ], indent: 78);
+    final small = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (!s.live)
           Center(
             child: Quiet('Reset and start fresh', () => startFresh(context)),
           ),
-        gap(8),
-        const Center(child: LangPick()),
-        gap(16),
-        Text(
-          '${s.live ? '' : 'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '}'
-          'Bridgr gives general information and does not replace a doctor. In an emergency call 108.',
-          textAlign: TextAlign.center,
-          style: T.small.copyWith(fontSize: T.least, color: c.faint),
-        ),
-      ],
-    );
-    final top = Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(24),
+        Pad(
+          top: s.live ? 16 : 0,
+          child: Text(
+            '${s.live ? '' : 'This is a preview. People, clinics and prices are samples, payments are simulated, and what you enter stays on this device. '}'
+            'Bridgr gives general information and does not replace a doctor. In an emergency call 108.',
+            textAlign: TextAlign.center,
+            style: T.small.copyWith(fontSize: T.least, color: c.faint),
           ),
-          child: const Wordmark(size: 24),
         ),
-        const Spacer(),
-        if (s.live)
-          Btn(
-            'Sign in',
-            () => context.push('/account'),
-            small: true,
-            wide: false,
-          )
-        else
-          const LeavePreview(),
       ],
     );
-    final sky = c.mother.solid;
+    final size = MediaQuery.sizeOf(context),
+        safe = MediaQuery.paddingOf(context);
+    Widget page(Widget w) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: deskWidth),
+        child: w,
+      ),
+    );
+    // The water under the bridge runs on behind the card, down to the page.
+    const water = ToneName.child;
+    final Widget hero;
     if (wide) {
-      return Scaffold(
-        body: Row(
+      const scene = 420.0;
+      final w = size.width;
+      hero = SizedBox(
+        height: (size.height * .66).clamp(560.0, 640.0).roundToDouble(),
+        child: Stack(
           children: [
-            Expanded(
-              flex: 11,
-              child: ColoredBox(
-                color: sky,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: const BridgeScene()),
-                    Positioned(left: 24, top: 24, right: 24, child: top),
-                  ],
-                ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: scene,
+              child: BridgeScene(
+                people: .5 + 230 / w,
+                sun: math.min(.5 + 440 / w, 1 - 100 / w),
               ),
             ),
-            Expanded(
-              flex: 9,
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(48),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: words,
+            page(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  gap(8),
+                  top,
+                  gap(24),
+                  Pad(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 520),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            words,
+                            gap(20),
+                            SizedBox(
+                              width: 300,
+                              child: OnColour(ToneName.mother, child: main),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ],
         ),
       );
+    } else {
+      hero = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          gap(safe.top),
+          top,
+          gap(8),
+          Pad(child: words),
+          SizedBox(
+            height: (size.height * .3).clamp(190.0, 260.0).roundToDouble(),
+            child: const BridgeScene(),
+          ),
+        ],
+      );
     }
-    final size = MediaQuery.sizeOf(context),
-        safe = MediaQuery.paddingOf(context);
     return Scaffold(
       body: ListView(
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.only(bottom: 24 + safe.bottom),
         children: [
           WhiteClock(
-            child: Container(
-              height: (size.height * .43).clamp(250.0, 420.0),
-              color: sky,
-              child: Stack(
-                children: [
-                  // Below the clock, so the name never covers the family.
-                  Positioned.fill(top: safe.top, child: const BridgeScene()),
-                  Positioned(
-                    left: 14,
-                    right: 14,
-                    top: safe.top + 12,
-                    child: top,
-                  ),
-                ],
-              ),
-            ),
+            child: ColoredBox(color: c.mother.solid, child: hero),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(gutter, 24, gutter, 20 + safe.bottom),
-            child: words,
+          Seam(water, card),
+          page(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                gap(16),
+                if (!wide) ...[Pad(child: main), gap(12)],
+                ways,
+                gap(8),
+                small,
+              ],
+            ),
           ),
         ],
       ),
@@ -268,7 +359,10 @@ class Welcome extends StatelessWidget {
 
   static void _peek(
     BuildContext context,
-    List<(String, List<(String, String, Look?, IconData, VoidCallback)>)> all,
+    List<
+      (String, List<(String, String, Look?, IconData, ToneName, VoidCallback)>)
+    >
+    all,
   ) => sheet(
     context,
     title: 'Explore as',
@@ -280,7 +374,7 @@ class Welcome extends StatelessWidget {
             padding: EdgeInsets.only(top: i == 0 ? 0 : 16, bottom: 4),
             child: Text(group, style: T.label.copyWith(color: ctx.c.soft)),
           ),
-          for (final (name, what, look, icon, go) in list)
+          for (final (name, what, look, icon, tone, go) in list)
             InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: () {
@@ -293,11 +387,7 @@ class Welcome extends StatelessWidget {
                   children: [
                     ArchPortrait(
                       name: name,
-                      tone: ctx.c.tone(
-                        i == 0
-                            ? ToneName.plain
-                            : (i == 1 ? ToneName.care : ToneName.plain),
-                      ),
+                      tone: ctx.c.tone(tone),
                       size: 58,
                       look: look,
                       icon: look == null ? icon : null,

@@ -107,7 +107,7 @@ GoRouter buildRouter(Store store, String? at) {
       page('/privacy', (_) => const PolicyPage(Policy.privacy)),
       page('/terms', (_) => const PolicyPage(Policy.terms)),
       page('/about', (_) => const AboutPage()),
-      page('/start/family', (_) => const StartFamily()),
+      page('/start/family', (s) => StartFamily(first: q(s, 'for'))),
       page('/start/provider', (_) => const StartProvider()),
       ShellRoute(
         builder: (_, s, child) => Shell(path: s.uri.path, child: child),

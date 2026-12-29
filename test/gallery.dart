@@ -150,6 +150,8 @@ void main() {
     ('welcome', '/', none),
     ('startf', '/start/family', none),
     ('startp', '/start/provider', none),
+    ('startchild', '/start/family?for=child', none),
+    ('startwomen', '/start/family?for=women', none),
     ('today', '/f/today', kavya),
     ('photo', '/f/today', photo),
     ('photomember', '/f/member/{kid}', photo),

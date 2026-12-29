@@ -74,16 +74,15 @@ class _HomeState extends State<Home> {
         padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 16),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Wordmark(size: 26),
+          child: Wordmark(size: 26, color: Colors.white),
         ),
       ),
-      tone: ToneName.plain,
+      tone: ToneName.mother,
       doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: f == null && !s.ownPractice && !s.onTeam
           ? 'What brings you here?'
           : 'Where to?',
       children: [
-        const Rule(),
         Rows([
           if (f != null)
             Item(
@@ -364,7 +363,7 @@ class _AccountPageState extends State<AccountPage> {
     final c = context.c;
     return Screen(
       width: 480,
-      tone: ToneName.plain,
+      tone: ToneName.mother,
       doodles: const [Dood.star, Dood.heart, Dood.spark],
       title: isNew ? 'Create your account' : 'Sign in',
       lead: isNew

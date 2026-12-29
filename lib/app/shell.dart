@@ -625,6 +625,30 @@ class _Bottom extends StatelessWidget {
 /// For the moment before Kannada and Hindi letters have arrived.
 const _plain = {'en': 'English', 'kn': 'Kannada', 'hi': 'Hindi'};
 
+/// The other languages by their own names, where someone who cannot read this
+/// page will see them first.
+class LangLinks extends StatelessWidget {
+  const LangLinks({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    return ValueListenableBuilder(
+      valueListenable: lettersReady,
+      builder: (context, ready, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final e in languages.entries)
+            if (e.key != s.lang)
+              Quiet(
+                ready ? e.value : _plain[e.key]!,
+                () => context.act.change(() => context.act.lang = e.key),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Language and night mode, reachable before anyone has signed in.
 class LangPick extends StatelessWidget {
   const LangPick({super.key});

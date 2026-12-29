@@ -38,7 +38,7 @@ class _Steps extends StatelessWidget {
   final ToneName tone;
   @override
   Widget build(BuildContext context) => Screen(
-    width: 560,
+    width: 680,
     back: false,
     tone: tone,
     doodles: const [Dood.star, Dood.heart, Dood.spark],
@@ -118,7 +118,7 @@ class _Choice extends StatelessWidget {
           color: on ? c.tone(tone).bold : c.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: on ? c.ink : c.surface, width: 2.5),
+            side: on ? BorderSide(color: c.ink, width: 2.5) : BorderSide.none,
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -173,60 +173,158 @@ class _Choice extends StatelessWidget {
   }
 }
 
+/// The sides of the family: under each other on a phone, beside each other on a
+/// desktop.
+class _Sides extends StatelessWidget {
+  const _Sides(this.list);
+  final List<_Side> list;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final k = MediaQuery.textScalerOf(context).scale(16) / 16;
+      if (box.maxWidth < 600 * k) {
+        return Column(
+          children: [
+            for (final x in list)
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: x),
+          ],
+        );
+      }
+      return _Beside(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, x) in list.indexed) ...[
+                  if (i > 0) gap(12),
+                  Expanded(child: x),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Tells a [_Side] that it stands beside others, so it is tall.
+class _Beside extends InheritedWidget {
+  const _Beside({required super.child});
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Beside>() != null;
+  @override
+  bool updateShouldNotify(_Beside old) => false;
+}
+
 /// One side of the family, on its own card in its own colour, so a mother’s
-/// questions and a child’s never mix.
+/// questions and a child’s never mix. The whole card is one button.
 class _Side extends StatelessWidget {
-  const _Side(this.tone, this.title, this.children);
+  const _Side(
+    this.tone,
+    this.side,
+    this.title,
+    this.sub,
+    this.dood,
+    this.on,
+    this.onTap,
+  );
   final ToneName tone;
-  final String title;
-  final List<Widget> children;
+  final String side, title, sub;
+  final Dood dood;
+  final bool on;
+  final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
     final c = context.c, t = c.tone(tone);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    final tall = _Beside.of(context);
+    final picture = Container(
+      width: 62,
+      height: 62,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? c.surface : t.bold,
+        shape: BoxShape.circle,
+      ),
+      child: Doodle(dood, size: 38, color: c.ink.withValues(alpha: .7)),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: T.strong.copyWith(color: c.ink)),
+        Text(sub, style: T.small.copyWith(color: on ? c.ink : c.soft)),
+      ],
+    );
+    return Semantics(
+      selected: on,
+      button: true,
       child: Material(
-        color: t.tint,
-        borderRadius: BorderRadius.circular(24),
+        color: on ? t.bold : c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: on ? BorderSide(color: c.ink, width: 2.5) : BorderSide.none,
+        ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              color: t.solid,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: OnColour(
-                tone,
-                child: Builder(
-                  builder: (context) => Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          style: T.head.copyWith(color: context.c.ink),
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                color: t.solid,
+                padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                child: OnColour(
+                  tone,
+                  child: Builder(
+                    builder: (context) => Row(
+                      children: [
+                        Expanded(
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 200,
+                            children: [
+                              Text(
+                                side,
+                                style: T.strong.copyWith(color: context.c.ink),
+                              ),
+                              Text(
+                                colourName(tone),
+                                style: T.small.copyWith(color: context.c.ink),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(
-                        colourName(tone),
-                        style: T.small.copyWith(color: context.c.ink),
-                      ),
-                    ],
+                        gap(8),
+                        Icon(
+                          on ? PhFill.checkCircle : Ph.circle,
+                          size: 22,
+                          color: context.c.ink,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: tall
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [picture, gap(12), words],
+                      )
+                    : Row(
+                        children: [
+                          picture,
+                          gap(16),
+                          Expanded(child: words),
+                        ],
+                      ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -238,7 +336,10 @@ enum _Part { who, mother, child, after, you }
 enum _Mum { me, other, skip }
 
 class StartFamily extends StatefulWidget {
-  const StartFamily({super.key});
+  const StartFamily({super.key, this.first});
+
+  /// What was chosen on the start page: `pregnancy`, `women` or `child`.
+  final String? first;
   @override
   State<StartFamily> createState() => _StartFamilyState();
 }
@@ -247,11 +348,10 @@ class _StartFamilyState extends State<StartFamily> {
   /// Of the woman whose profile is being made.
   String photo = '';
   int step = 0;
-  bool pregnant = false,
-      child = false,
-      cycle = false,
-      byPeriod = false,
-      agreed = false;
+  late bool pregnant = widget.first == 'pregnancy',
+      child = widget.first == 'child',
+      cycle = widget.first == 'women';
+  bool byPeriod = false, agreed = false;
   DateTime? date, period;
   DateTime? get dob => babies.date;
   int expecting = 1;
@@ -280,6 +380,16 @@ class _StartFamilyState extends State<StartFamily> {
   bool get newborn =>
       child && dob != null && daysBetween(dob!, context.act.now) <= 90;
 
+  /// The pages for everyone wear the colour of what was chosen, and that of the
+  /// start page before anything is.
+  ToneName get tone => pregnant
+      ? ToneName.mother
+      : cycle
+      ? ToneName.cycle
+      : child
+      ? ToneName.child
+      : ToneName.mother;
+
   /// The mother’s questions and the child’s are never on one page.
   List<_Part> get parts => [
     _Part.who,
@@ -301,44 +411,43 @@ class _StartFamilyState extends State<StartFamily> {
       _Part.who => _Steps(
         step: 0,
         of: of,
-        tone: ToneName.plain,
+        tone: tone,
         title: 'Who are we looking after?',
         lead: 'Mother, child or both. You can add more people later.',
         next: tr('Continue'),
         onBack: back,
         onNext: pregnant || child || cycle ? next : null,
         children: [
-          _Side(ToneName.mother, 'Pregnancy', [
-            _Choice(
+          _Sides([
+            _Side(
+              ToneName.mother,
+              'Pregnancy',
               'I’m pregnant',
               'Visits, scans and tests, week by week',
               Dood.balloon,
-              ToneName.mother,
               pregnant,
               () => setState(() => (pregnant = !pregnant, cycle = false)),
             ),
-          ]),
-          _Side(ToneName.cycle, 'Women’s health', [
-            _Choice(
+            _Side(
+              ToneName.cycle,
+              'Women’s health',
               'Periods and women’s health',
               'Track periods, plan a baby, avoid one, or infertility',
               Dood.flower,
-              ToneName.cycle,
               cycle,
               () => setState(() => (cycle = !cycle, pregnant = false)),
             ),
-          ]),
-          _Side(ToneName.child, 'Child', [
-            _Choice(
+            _Side(
+              ToneName.child,
+              'Child',
               'I have a child',
               'Growth, vaccines and milestones, from birth to 18',
               Dood.duck,
-              ToneName.child,
               child,
               () => setState(() => child = !child),
             ),
           ]),
-          const ColourGuide(),
+          const Fold('What the colours mean', child: ColourGuide()),
         ],
       ),
       _Part.mother => _Steps(
@@ -501,6 +610,7 @@ class _StartFamilyState extends State<StartFamily> {
       _Part.you => _Steps(
         step: step,
         of: of,
+        tone: tone,
         title: 'And you?',
         part: 'You',
         next: 'Open my plan',
@@ -618,6 +728,86 @@ String licenseOf(String? spec) => switch (spec) {
   _ => 'Registration or certificate number',
 };
 
+/// Every kind of work, in short lists by group: one column on a phone, two on a
+/// desktop.
+class _Work extends StatelessWidget {
+  const _Work(this.on, this.onPick);
+  final String? on;
+  final ValueChanged<Need> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget list(String g) => Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Semantics(
+              header: true,
+              child: Text(tr(g), style: T.head.copyWith(color: c.ink)),
+            ),
+          ),
+          Material(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (i, n)
+                    in needs.where((n) => n.group == g).indexed) ...[
+                  if (i > 0) const Rule(indent: 63),
+                  Semantics(
+                    selected: on == n.id,
+                    button: true,
+                    child: Material(
+                      color: on == n.id ? c.tone(n.tone).bold : c.surface,
+                      child: Item(
+                        lead: Glyph(n.icon, tone: n.tone),
+                        title: n.label,
+                        trail: Icon(
+                          on == n.id ? PhFill.checkCircle : Ph.circle,
+                          size: 22,
+                          color: on == n.id ? c.ink : c.faint,
+                        ),
+                        onTap: () => onPick(n),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final groups = {for (final n in needs) n.group}.toList();
+    return LayoutBuilder(
+      builder: (_, box) {
+        if (box.maxWidth < 600)
+          return Column(children: groups.map(list).toList());
+        // The next group goes under the shorter column.
+        final tall = [0, 0];
+        final cols = [<Widget>[], <Widget>[]];
+        for (final g in groups) {
+          final i = tall[0] <= tall[1] ? 0 : 1;
+          cols[i].add(list(g));
+          tall[i] += needs.where((n) => n.group == g).length + 1;
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Column(children: cols[0])),
+            gap(16),
+            Expanded(child: Column(children: cols[1])),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class StartProvider extends StatefulWidget {
   const StartProvider({super.key});
   @override
@@ -678,9 +868,14 @@ class _StartProviderState extends State<StartProvider> {
     void next() => setState(() => step++);
     void re(String _) => setState(() {});
     final of = sells ? 3 : 4;
+    // The colour of the work, from the moment it is chosen.
+    final tone = switch (needs.where((n) => n.id == spec).firstOrNull?.tone) {
+      null || ToneName.care || ToneName.plain => ToneName.mother,
+      final x => x,
+    };
     if (step == 0) {
       return _Steps(
-        tone: ToneName.care,
+        tone: tone,
         step: 0,
         of: of,
         title: 'What do you offer?',
@@ -688,32 +883,21 @@ class _StartProviderState extends State<StartProvider> {
         onBack: back,
         onNext: spec == null ? null : next,
         children: [
-          for (final g in {for (final n in needs) n.group}) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 8),
-              child: Text(tr(g), style: T.label.copyWith(color: c.faint)),
-            ),
-            for (final n in needs.where((n) => n.group == g))
-              _Choice(
-                n.label,
-                '',
-                n.icon,
-                n.tone,
-                spec == n.id,
-                () => setState(() {
-                  spec = n.id;
-                  mode = childcare ? Mode.home : Mode.clinic;
-                  minutes = childcare ? 240 : 20;
-                }),
-              ),
-          ],
+          _Work(
+            spec,
+            (n) => setState(() {
+              spec = n.id;
+              mode = childcare ? Mode.home : Mode.clinic;
+              minutes = childcare ? 240 : 20;
+            }),
+          ),
         ],
       );
     }
     final license = licenseOf(spec);
     if (step == 1) {
       return _Steps(
-        tone: ToneName.care,
+        tone: tone,
         step: 1,
         of: of,
         title: kind == ProviderKind.person
@@ -787,7 +971,7 @@ class _StartProviderState extends State<StartProvider> {
     );
     if (step == 2) {
       return _Steps(
-        tone: ToneName.care,
+        tone: tone,
         step: 2,
         of: of,
         title: 'Where do you work?',
@@ -827,7 +1011,7 @@ class _StartProviderState extends State<StartProvider> {
     }
     final p = int.tryParse(price.text) ?? 0;
     return _Steps(
-      tone: ToneName.care,
+      tone: tone,
       step: 3,
       of: 4,
       title: 'Your first service',

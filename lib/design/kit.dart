@@ -91,7 +91,7 @@ class Screen extends StatelessWidget {
           // On a desktop the colour runs into the menu beside it, and the page
           // is one sheet in that frame. Every main page has the same edges.
           final wide = context.isWide;
-          final room = !wide
+          final room = !wide || !InFrame.of(context)
               ? width
               : math.max(width, back ? 760.0 : deskWidth);
           final pad = ((box.maxWidth - room) / 2).clamp(0.0, side);
