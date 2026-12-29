@@ -432,9 +432,12 @@ class RoadCard extends StatelessWidget {
     final stops = _stopsOf(context, m);
     void open() => context.push('/f/journey');
     final here = stops.isEmpty ? 0 : _hereOf(stops);
-    // Where you are and what comes after. The whole road is one tap away.
-    final a = math.max(0, math.min(here, stops.length - 2));
-    final show = stops.skip(a).take(2).toList();
+    // Where you are and what comes after, leaving out what is already done.
+    // The whole road is one tap away.
+    final show = [
+      ...stops.skip(here).take(1),
+      ...stops.skip(here + 1).where((x) => x.state != PlanState.done).take(1),
+    ];
     final done = stops.where((x) => x.state == PlanState.done).length;
     final t = c.tone(tone);
     return Padding(
@@ -502,7 +505,7 @@ class RoadCard extends StatelessWidget {
                         for (final (i, x) in show.indexed)
                           _Milestone(
                             x,
-                            here: a + i == here,
+                            here: i == 0,
                             first: i == 0,
                             last: i == show.length - 1,
                             tone: tone,

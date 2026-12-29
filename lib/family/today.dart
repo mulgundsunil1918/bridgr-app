@@ -22,6 +22,7 @@ import 'prices.dart';
 import 'guard.dart';
 import 'shared.dart';
 import 'tracking.dart';
+import 'visits.dart';
 
 /// One person, one picture, and what to do next.
 class TodayPage extends StatelessWidget {
@@ -76,7 +77,7 @@ class TodayPage extends StatelessWidget {
           bottom: 24 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          _Hero(m, plan),
+          _Hero(m, _nextLine(s, next, upcoming.firstOrNull)),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: deskWidth),
@@ -127,16 +128,29 @@ class TodayPage extends StatelessWidget {
                     Side(
                       Padding(
                         padding: EdgeInsets.only(top: context.isWide ? 0 : 8),
-                        child: Choices(_choices(context, s, m)),
+                        child: Choices(
+                          _choices(context, s, m),
+                          most: context.isWide ? 2 : 4,
+                        ),
                       ),
                     ),
-                    if (!s.grieving(m)) Side(RoadCard(m)),
+                    // Someone with no memory book has the road beside the list,
+                    // so that neither side of a wide screen stands empty.
+                    if (!s.grieving(m))
+                      if (m.isChild || m.isPregnant)
+                        Side(RoadCard(m))
+                      else
+                        RoadCard(m),
                     if (m.isChild) Side(MealsCard(m)),
                     if (!s.grieving(m) && (m.isChild || m.isPregnant))
                       Side(PriceAhead(m)),
-                    if (m.isChild || m.isPregnant) Side(MemoryCard(m)),
-                    _GoodToKnow(m),
-                    if (!s.live && isSample(s.familyId)) const _Exploring(),
+                    if (m.isChild || m.isPregnant) MemoryCard(m),
+                    Side(_GoodToKnow(m)),
+                    if (!s.live && isSample(s.familyId))
+                      if (m.isChild || m.isPregnant)
+                        const _Exploring()
+                      else
+                        const Side(_Exploring()),
                   ]),
                 ],
               ),
@@ -173,10 +187,23 @@ class _Head extends StatelessWidget {
 
 // ---- The picture at the top -------------------------------------------------
 
+/// The same next thing the list below starts with, so the two never disagree.
+String _nextLine(Store s, PlanItem? i, Booking? visit) {
+  final state = i?.stateAt(s.now);
+  if (i != null && state == PlanState.overdue) return '${i.title}: overdue';
+  if (i != null && state == PlanState.now) return '${i.title}: due now';
+  if (visit != null) return '${visit.what}: ${When.both(visit.start, s.now)}';
+  if (i == null) return 'All caught up';
+  final wait = daysBetween(s.now, i.from);
+  return '${i.title} in ${wait > 60 ? '${wait ~/ 30} months' : count(wait, 'day')}';
+}
+
 class _Hero extends StatelessWidget {
-  const _Hero(this.m, this.plan);
+  const _Hero(this.m, this.line);
   final Member m;
-  final List<PlanItem> plan;
+
+  /// What comes next, in one line.
+  final String line;
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +241,7 @@ class _Hero extends StatelessWidget {
                     toneOf(m, now),
                     child: Builder(
                       builder: (_) =>
-                          cyclic(m, now) ? CycleHero(m) : _Scene(m, plan, t),
+                          cyclic(m, now) ? CycleHero(m) : _Scene(m, line, t),
                     ),
                   ),
                 ),
@@ -270,7 +297,7 @@ class _Hero extends StatelessWidget {
                           key: ValueKey(m.id),
                           child: cyclic(m, now)
                               ? CycleHero(m)
-                              : _Scene(m, plan, t),
+                              : _Scene(m, line, t),
                         ),
                       ),
                     ),
@@ -447,9 +474,9 @@ String _short(Member m, List<Member> with_) {
 }
 
 class _Scene extends StatelessWidget {
-  const _Scene(this.m, this.plan, this.t);
+  const _Scene(this.m, this.line, this.t);
   final Member m;
-  final List<PlanItem> plan;
+  final String line;
   final Tone t;
   @override
   Widget build(BuildContext context) {
@@ -481,15 +508,7 @@ class _Scene extends StatelessWidget {
     } else {
       over = '${m.name} is';
       big = start == null ? m.name : ageInWords(start, now);
-      final n = plan
-          .where((i) => i.isOpen && !i.to.isBefore(day(now)))
-          .firstOrNull;
-      final wait = n == null ? 0 : daysBetween(now, n.from);
-      small = n == null
-          ? 'All caught up'
-          : (wait > 0
-                ? '${n.title} in ${wait > 60 ? '${wait ~/ 30} months' : count(wait, 'day')}'
-                : '${n.title}: due now');
+      small = line;
       art = age < 120
           ? Swaddle(size: 162, count: s.bornWith(m).length + 1)
           : Person(lookOf(m, now), width: 166);
@@ -687,8 +706,10 @@ class _ToDo extends StatelessWidget {
     // Faces are narrower than icons; the words beside them still line up.
     Widget face(Provider p) =>
         SizedBox(width: 42, child: Center(child: ProviderFace(p, size: 42)));
+    // A step months away is something to know, not something to do.
+    final far = next != null && daysBetween(now, next!.from) > 30;
     final rows = <Widget>[
-      if (next case final i?) _Step(m, i),
+      if (next case final i? when !far) _Step(m, i),
       for (final b in visits)
         Item(
           lead: switch (s.provider(b.providerId)) {
@@ -703,6 +724,23 @@ class _ToDo extends StatelessWidget {
           go: true,
           onTap: () => to('/f/booking/${b.id}'),
         ),
+      // A visit the doctor asked for, once it is near or has gone by.
+      for (final r in followUps(s, m))
+        if (daysBetween(now, r.again!) case final left when left <= 14)
+          Item(
+            lead: Glyph(Ph.hospital, tone: toneOf(m, now), size: 42),
+            title: 'Follow-up: ${r.title}',
+            sub: left < 0
+                ? 'Was on ${When.date(r.again!)}. Tap when you have been.'
+                : [
+                    When.near(r.again!, now),
+                    if (r.from.isNotEmpty) r.from,
+                  ].join(', '),
+            go: true,
+            onTap: () => left <= 0
+                ? visitSheet(context, m, again: r)
+                : to('/f/record/${r.id}'),
+          ),
       for (final r in s.referrals.where(
         (r) => r.familyId == s.familyId && !r.closed && r.memberId == m.id,
       ))
@@ -710,11 +748,12 @@ class _ToDo extends StatelessWidget {
           Item(
             lead: face(p),
             title: 'See ${p.name}',
-            sub: 'Suggested by ${s.provider(r.fromId)?.name ?? 'your doctor'}',
+            sub:
+                '${kindLabel(p)}, suggested by ${s.provider(r.fromId)?.name ?? 'your doctor'}',
             go: true,
             onTap: () => to('/f/provider/${p.id}'),
           ),
-      for (final r in daily) ReminderRow(r),
+      for (final r in daily) ReminderRow(r, name: false),
       if (review case final b?)
         Item(
           lead: const Glyph(Ph.star, size: 42),
@@ -741,9 +780,28 @@ class _ToDo extends StatelessWidget {
         ),
         rows.isEmpty
             ? Tile(
-                child: Text(
-                  'Nothing to do right now.',
-                  style: T.body.copyWith(color: c.soft),
+                pad: 12,
+                child: Row(
+                  children: [
+                    Glyph(Ph.check, tone: toneOf(m, now), size: 42),
+                    gap(12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Nothing to do right now',
+                            style: T.body.copyWith(color: c.ink),
+                          ),
+                          if (next case final i? when far)
+                            Text(
+                              'Next is ${i.title}, ${window(i, now)}',
+                              style: T.small.copyWith(color: c.soft),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               )
             : Rows(rows, indent: 84),
@@ -779,6 +837,7 @@ int _waiting(Store s, Member m) {
         s.planFor(m),
         s.now,
       ).where((i) => !booked.contains(i.id)).length +
+      followUps(s, m).where((r) => daysBetween(s.now, r.again!) <= 14).length +
       s.bookings
           .where(
             (b) =>
@@ -843,9 +902,12 @@ class _Step extends StatelessWidget {
 // ---- Tablets and drops ------------------------------------------------------
 
 class ReminderRow extends StatelessWidget {
-  const ReminderRow(this.r, {super.key, this.trail});
+  const ReminderRow(this.r, {super.key, this.trail, this.name = true});
   final Reminder r;
   final Widget? trail;
+
+  /// Not needed on a page about one person.
+  final bool name;
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
@@ -861,7 +923,7 @@ class ReminderRow extends StatelessWidget {
           ),
           title: r.title,
           sub:
-              '${When.minutes(r.minutes)}, ${s.family.member(r.memberId)?.name ?? ''}',
+              '${When.minutes(r.minutes)}${name ? ', ${s.family.member(r.memberId)?.name ?? ''}' : ''}',
           strike: done,
           trail: trail,
           onTap: () => context.act.change(
@@ -903,9 +965,8 @@ class _Exploring extends StatelessWidget {
   const _Exploring();
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    padding: const EdgeInsets.only(top: 8),
     child: Tile(
-      margin: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -936,8 +997,13 @@ List<Choice> _choices(BuildContext context, Store s, Member m) {
   List<Measure> of(String k) =>
       s.measures.where((x) => x.memberId == m.id && x.kind == k).toList()
         ..sort((a, b) => a.at.compareTo(b.at));
-  Choice see(String label, String need, ToneName tone) =>
-      Choice(Ph.stethoscope, label, to('/f/find?need=$need'), tone: tone);
+  Choice see(String label, String need, ToneName tone) => Choice(
+    Ph.stethoscope,
+    label,
+    to('/f/find?need=$need'),
+    sub: 'Book a visit',
+    tone: tone,
+  );
   if (m.isChild) {
     const tone = ToneName.child;
     final kg = of('weight');

@@ -302,14 +302,15 @@ class _PricesPageState extends State<PricesPage> {
   }
 }
 
-Widget _price(BuildContext context, String text) => ConstrainedBox(
-  constraints: const BoxConstraints(maxWidth: 108),
-  child: Text(
-    text,
-    textAlign: TextAlign.end,
-    style: T.strong.copyWith(color: context.c.ink),
-  ),
-);
+Widget _price(BuildContext context, String text, [double most = 108]) =>
+    ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: most),
+      child: Text(
+        text,
+        textAlign: TextAlign.end,
+        style: T.strong.copyWith(color: context.c.ink),
+      ),
+    );
 
 /// The spans that matter for this child, each with its visits.
 List<(String, List<PriceVisit>)> _spans(PricePlan p) {
@@ -470,7 +471,9 @@ class PriceAhead extends StatelessWidget {
             gap(12),
             for (final (a, b, v) in [
               (
-                'Next, ${When.nearIn(next.item.from, s.now)}',
+                next.item.from.isAfter(s.now)
+                    ? 'Next, ${When.nearIn(next.item.from, s.now)}'
+                    : 'Due now',
                 next.item.title,
                 span(next.cost),
               ),
@@ -490,7 +493,8 @@ class PriceAhead extends StatelessWidget {
                       ),
                     ),
                     gap(12),
-                    _price(context, v),
+                    // Wide enough for both ends of the range on one line.
+                    _price(context, v, 168),
                   ],
                 ),
               ),

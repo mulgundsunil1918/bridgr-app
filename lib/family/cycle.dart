@@ -169,6 +169,13 @@ class CycleHero extends StatelessWidget {
                               color: c.ink,
                             ),
                           ),
+                          if (!y.stale && y.late == 0) ...[
+                            gap(4),
+                            Text(
+                              'Next period around ${When.date(y.next)}',
+                              style: T.small.copyWith(color: c.ink),
+                            ),
+                          ],
                           gap(16),
                           Btn(
                             'My periods',
@@ -179,7 +186,11 @@ class CycleHero extends StatelessWidget {
                         ],
                       ),
                     ),
-                    CycleRing(y, size: 206, child: _RingWords(y, s.now)),
+                    CycleRing(
+                      y,
+                      size: 206,
+                      child: _RingWords(y, s.now, line: 'of about ${y.length}'),
+                    ),
                   ],
                 ),
               )
@@ -199,10 +210,10 @@ class CycleHero extends StatelessWidget {
 }
 
 class _RingWords extends StatelessWidget {
-  const _RingWords(this.y, this.now, {this.over});
+  const _RingWords(this.y, this.now, {this.over, this.line});
   final Cycle y;
   final DateTime now;
-  final String? over;
+  final String? over, line;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -218,7 +229,7 @@ class _RingWords extends StatelessWidget {
           style: T.display.copyWith(fontSize: 40, height: 1.1, color: c.ink),
         ),
         Text(
-          cycleLine(y, now),
+          line ?? cycleLine(y, now),
           textAlign: TextAlign.center,
           style: T.strong.copyWith(color: c.ink),
         ),

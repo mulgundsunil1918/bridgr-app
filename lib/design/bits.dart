@@ -147,8 +147,11 @@ class Choice {
 
 /// Big buttons of one size, two beside each other on a phone.
 class Choices extends StatelessWidget {
-  const Choices(this.list, {super.key});
+  const Choices(this.list, {super.key, this.most = 4});
   final List<Choice> list;
+
+  /// The most beside each other, however wide the screen.
+  final int most;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -157,11 +160,12 @@ class Choices extends StatelessWidget {
         final k = MediaQuery.textScalerOf(context).scale(16) / 16;
         final fit = (box.maxWidth / (152 * math.max(1, k * .85))).floor();
         // Never one button alone on the last line of a wide screen.
-        final n = fit >= 4 && list.length % 4 != 1
+        final free = fit >= 4 && list.length % 4 != 1
             ? 4
             : (context.isWide && fit >= 3 && list.length % 3 == 1
                   ? 2
                   : fit.clamp(1, 3));
+        final n = math.min(free, most);
         return Column(
           children: [
             for (var i = 0; i < list.length; i += n) ...[

@@ -37,7 +37,9 @@ String whenOf(Member m, Keep x) {
   if (m.isChild && m.dob != null) {
     return x.at.isBefore(m.dob!)
         ? 'Before the birth'
-        : 'At ${ageInWords(m.dob!, x.at)}';
+        : (daysBetween(m.dob!, x.at) == 0
+              ? 'The day of birth'
+              : 'At ${ageInWords(m.dob!, x.at)}');
   }
   if (m.edd != null) {
     final w = Pregnancy.weeksAt(m.edd!, x.at);
@@ -136,7 +138,7 @@ class MemoryCard extends StatelessWidget {
                   m.isChild ? Dood.feet : Dood.heart,
                   size: 44,
                   turn: .1,
-                  color: c.tone(tone).solid,
+                  color: c.tone(tone).mark,
                 ),
               ],
             ),

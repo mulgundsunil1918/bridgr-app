@@ -879,7 +879,7 @@ class TeethPage extends StatelessWidget {
                   Item(
                     title: toothFacts(x.text).$1,
                     sub:
-                        '${When.full(x.at)}${m.dob == null ? '' : ', at ${ageInWords(m.dob!, x.at)}'}',
+                        '${When.full(x.at)}${m.dob == null || daysBetween(m.dob!, x.at) == 0 ? '' : ', at ${ageInWords(m.dob!, x.at)}'}',
                     onTap: () => _tap(context, m, x.text, x),
                   ),
               ]),
