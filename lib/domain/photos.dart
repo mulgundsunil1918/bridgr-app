@@ -461,7 +461,7 @@ const photos = <String, Photo>{
   ),
   'hearing': Photo(
     title: 'Newborn hearing screening, Oude Pekela (2019) 02',
-    by: 'Donald Trung Quoc Don (Chữ Hán: 徵國單) - Wikimedia Commons - ©',
+    by: 'Donald Trung Quoc Don',
     licence: 'CC BY-SA 4.0',
     link: 'https://creativecommons.org/licenses/by-sa/4.0',
     page:
@@ -583,7 +583,7 @@ const photos = <String, Photo>{
   ),
   'autism': Photo(
     title: 'Autism',
-    by: 'No machine-readable author provided. Kevinfruet assumed (bas',
+    by: 'Kevinfruet',
     licence: 'CC BY-SA 3.0',
     link: 'https://creativecommons.org/licenses/by-sa/3.0',
     page: 'https://commons.wikimedia.org/wiki/File:Autism.jpg',
@@ -1699,7 +1699,7 @@ const photos = <String, Photo>{
   ),
   'early-bleeding': Photo(
     title: 'Kruidvat menstruation pad, Winschoten (2020) 03',
-    by: 'Donald Trung Quoc Don (Chữ Hán: 徵國單) - Wikimedia Commons - © CC BY-SA 4.0 International.(Want to use this image?)Original publication 📤: --Donald Trung 『徵國單』 (No Fake News 💬) (WikiProject Numismatics 💴) (Articles 📚) 21:10, 9 October 2020 (UTC)',
+    by: 'Donald Trung Quoc Don',
     licence: 'CC BY-SA 4.0',
     link: 'https://creativecommons.org/licenses/by-sa/4.0',
     page:
@@ -2332,7 +2332,7 @@ const photos = <String, Photo>{
   ),
   'dish-sweetpotato': Photo(
     title: 'Gushiegu Potato-Festival 2016-11-15 P02 B002',
-    by: 'official photographer of the U.S. Embassy in Ghana / USAID in Ghana',
+    by: 'U.S. Embassy in Ghana, USAID',
     licence: 'Public domain',
     link: '',
     page:
@@ -2490,5 +2490,466 @@ const photos = <String, Photo>{
     link: 'https://creativecommons.org/licenses/by-sa/4.0',
     page: 'https://commons.wikimedia.org/wiki/File:Jam_Biscuit.jpg',
     alt: 'Rows of jam biscuits in a shop',
+  ),
+  'hiv-child': Photo(
+    title: 'Antiretroviral Drug to Treat HIV Infection (32596243406)',
+    by: 'NIAID',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Antiretroviral_Drug_to_Treat_HIV_Infection_(32596243406).jpg',
+    alt: 'A tablet held in an open palm',
+  ),
+  'heart-born': Photo(
+    title: '2D ECHOCARDIOGRAM MACHINE WITH A TABLE AND A STETHOSCOPE',
+    by: 'Dr D. Malleswara Rao',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:2D_ECHOCARDIOGRAM_MACHINE_WITH_A_TABLE_AND_A_STETHOSCOPE.jpg',
+    alt: 'A heart scan machine beside an examination table',
+  ),
+  'after-heart-op': Photo(
+    title: 'Cardiac surgery operating room',
+    by: 'Pfree2014',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Cardiac_surgery_operating_room.jpg',
+    alt: 'A heart operating theatre with the team at work',
+  ),
+  'child-bp': Photo(
+    title: 'Blood pressure (25843520372) (2)',
+    by: 'Oregon State University',
+    licence: 'CC BY-SA 2.0',
+    link: 'https://creativecommons.org/licenses/by-sa/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Blood_pressure_(25843520372)_(2).jpg',
+    alt: 'A blood pressure dial and cuff',
+  ),
+  'diabetes-child': Photo(
+    title: 'Blood Glucose Check - Howrah - 2015-04-12 7550',
+    by: 'Biswarup Ganguly',
+    licence: 'CC BY 3.0',
+    link: 'https://creativecommons.org/licenses/by/3.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Blood_Glucose_Check_-_Howrah_-_2015-04-12_7550.JPG',
+    alt: 'A finger-prick blood sugar check',
+  ),
+  'thalassaemia-child': Photo(
+    title: 'Ics-codablock-blood-bag sample',
+    by: 'ICSident',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Ics-codablock-blood-bag_sample.jpg',
+    alt: 'A sample blood bag with its label',
+  ),
+  'haemophilia': Photo(
+    title: 'Freezer ice packs',
+    by: 'Santeri Viinamäki',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Freezer_ice_packs.jpg',
+    alt: 'Two blue ice packs in a freezer basket',
+  ),
+  'kidney-long': Photo(
+    title: 'Fotos produzidas pelo Senado (33285234832)',
+    by: 'Senado Federal',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Fotos_produzidas_pelo_Senado_(33285234832).jpg',
+    alt: 'A person’s arm during dialysis',
+  ),
+  'epilepsy': Photo(
+    title: 'EEG electrode',
+    by: 'Gspilich2',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0',
+    page: 'https://commons.wikimedia.org/wiki/File:EEG_electrode.jpg',
+    alt: 'A small brain-wave (EEG) sensor held between fingers',
+  ),
+  'fit-now': Photo(
+    title: 'Восстановительная поза, шаг 2',
+    by: 'Anastasiya Lvova',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:%D0%92%D0%BE%D1%81%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F_%D0%BF%D0%BE%D0%B7%D0%B0,_%D1%88%D0%B0%D0%B3_2.jpg',
+    alt: 'A first aid trainer turning a person onto their side',
+  ),
+  'cerebral-palsy': Photo(
+    title: 'Prueba kusibot1',
+    by: 'G.Barbarov',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Prueba_kusibot1.jpg',
+    alt: 'A hand pressing a big red switch that moves a toy',
+  ),
+  'cystic-fibrosis': Photo(
+    title:
+        'Health professional preparing nebulizer equipment for patient treatment in clinical setting undefined',
+    by: 'Shixart1985',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Health_professional_preparing_nebulizer_equipment_for_patient_treatment_in_clinical_setting_undefined.jpg',
+    alt: 'A health worker getting a nebuliser mask ready',
+  ),
+  'home-oxygen': Photo(
+    title: 'Pulsoximeter på finger ',
+    by: 'Johanchristell99',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Pulsoximeter_p%C3%A5_finger_.jpg',
+    alt: 'A fingertip oxygen meter',
+  ),
+  'joints': Photo(
+    title: 'Human knees',
+    by: 'Genusfotografen (Tomas Gunnarsson) / Wikimedia Sverige',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Human_knees.jpg',
+    alt: 'A pair of knees, seen from the side',
+  ),
+  'birth-differences': Photo(
+    title: 'CTEV during management',
+    by: 'Dr rajatsubhra',
+    licence: 'CC BY 4.0',
+    link: 'https://creativecommons.org/licenses/by/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:CTEV_during_management.jpg',
+    alt: 'A newborn’s feet in soft plaster for clubfoot',
+  ),
+  'gene-next': Photo(
+    title: 'Illumina MiSeq sequencer',
+    by: 'Konrad Förstner',
+    licence: 'CC0',
+    link: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Illumina_MiSeq_sequencer.jpg',
+    alt: 'A gene testing machine in a laboratory',
+  ),
+  'leukaemia': Photo(
+    title: 'Infusion1',
+    by: 'Gruppe 2 ap0813',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Infusion1.JPG',
+    alt: 'Drip bags hanging on a stand',
+  ),
+  'cancer-care': Photo(
+    title:
+        'Disinfectant at Haim Sheba Medical Center - Tel Hashomer, April 2024 05',
+    by: 'Chenspec',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Disinfectant_at_Haim_Sheba_Medical_Center_-_Tel_Hashomer,_April_2024_05.jpg',
+    alt: 'Hand disinfectant hanging on a hospital bed',
+  ),
+  'after-cancer': Photo(
+    title: 'Childhood Joy',
+    by: 'Jubair Ahmed Arnob',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Childhood_Joy.jpg',
+    alt: 'Children running between lengths of bright cloth',
+  ),
+  'comfort-care': Photo(
+    title: '106.Gather.NEM.March.WDC.11October2009 (50451717062)',
+    by: 'Elvert Barnes',
+    licence: 'CC BY-SA 2.0',
+    link: 'https://creativecommons.org/licenses/by-sa/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:106.Gather.NEM.March.WDC.11October2009_(50451717062).jpg',
+    alt: 'Two people holding hands',
+  ),
+  'dish-spinachdal': Photo(
+    title: 'Dal Palak',
+    by: 'Vis M',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Dal_Palak.jpg',
+    alt: 'A pan of dal cooked with spinach',
+  ),
+  'dish-paneer': Photo(
+    title: 'Homemade Paneer cut into pieces for cooking Cheese Fromage India',
+    by: 'Ian Brown',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Homemade_Paneer_cut_into_pieces_for_cooking_Cheese_Fromage_India.jpg',
+    alt: 'Homemade paneer cut into cubes',
+  ),
+  'dish-nutcurd': Photo(
+    title: 'Aloo Parantha',
+    by: 'Dharitis',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Aloo_Parantha.JPG',
+    alt: 'A glass bowl of plain curd',
+  ),
+  'dish-eggmash': Photo(
+    title: 'Boiled eggs',
+    by: 'Michail Jungierek, Paddy and Crux',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    page: 'https://commons.wikimedia.org/wiki/File:Boiled_eggs.jpg',
+    alt: 'Two boiled eggs in egg cups',
+  ),
+  'dish-eggpieces': Photo(
+    title: 'Big Omelette (523784359)',
+    by: 'Marcus Quigmire from Florida, USA',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Big_Omelette_(523784359).jpg',
+    alt: 'A folded omelette in a pan',
+  ),
+  'feed-rich': Photo(
+    title: 'Home made Ghee',
+    by: 'Neha Sonal',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Home_made_Ghee.jpg',
+    alt: 'Homemade ghee in a bowl with a spoon',
+  ),
+  'feed-own': Photo(
+    title: 'Beijingmeeting2004 007 (1992526)',
+    by: 'shizhao',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Beijingmeeting2004_007_(1992526).jpg',
+    alt: 'A small child at a table with a bowl of food',
+  ),
+  'feed-ill': Photo(
+    title: 'Clean water (30313108598)',
+    by: 'Alachua County, Florida',
+    licence: 'Public domain',
+    link: '',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Clean_water_(30313108598).jpg',
+    alt: 'A glass of clean water',
+  ),
+  'puree': Photo(
+    title: 'Durchschlag',
+    by: 'EvaK',
+    licence: 'CC BY-SA 2.5',
+    link: 'https://creativecommons.org/licenses/by-sa/2.5',
+    page: 'https://commons.wikimedia.org/wiki/File:Durchschlag.jpg',
+    alt: 'A steel sieve on a white table',
+  ),
+  'feed-thick': Photo(
+    title: 'Bowl of porridge with spoon',
+    by: 'Keypunch',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Bowl_of_porridge_with_spoon.jpg',
+    alt: 'Thick porridge in a bowl with a spoon',
+  ),
+  'dish-suji': Photo(
+    title: 'Suji ka Halwa',
+    by: 'Zee Patel',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Suji_ka_Halwa.JPG',
+    alt: 'A glass bowl of soft cooked suji',
+  ),
+  'school-start': Photo(
+    title: 'Nursery school Gujarat',
+    by: 'Yann',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    page: 'https://commons.wikimedia.org/wiki/File:Nursery_school_Gujarat.jpg',
+    alt: 'Small children sitting on the floor of a nursery school',
+  ),
+  'how-they-grow': Photo(
+    title: 'Balanza pediátrica',
+    by: 'Navazob',
+    licence: 'CC BY 4.0',
+    link: 'https://creativecommons.org/licenses/by/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Balanza_pedi%C3%A1trica.jpg',
+    alt: 'A baby weighing scale',
+  ),
+  'thin-child': Photo(
+    title: 'Individual records for malnutrition (13897387422) (2)',
+    by: 'Julien Harneis from Sana’a, Yemen',
+    licence: 'CC BY-SA 2.0',
+    link: 'https://creativecommons.org/licenses/by-sa/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Individual_records_for_malnutrition_(13897387422)_(2).jpg',
+    alt: 'A folder of children’s health records',
+  ),
+  'food-toddler': Photo(
+    title: 'Indian Upma',
+    by: 'Intodustin',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Indian_Upma.JPG',
+    alt: 'A plate of vegetable upma',
+  ),
+  'weak-immunity': Photo(
+    title: 'Child washing hands closeup',
+    by: 'Shixart1985',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Child_washing_hands_closeup.jpg',
+    alt: 'A child washing soapy hands under a tap',
+  ),
+  'covid-child': Photo(
+    title:
+        'Person holding a black bag and a face mask while standing in a kitchen with red cabinets',
+    by: 'Shixart1985',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Person_holding_a_black_bag_and_a_face_mask_while_standing_in_a_kitchen_with_red_cabinets.jpg',
+    alt: 'A hand holding a face mask by its loops',
+  ),
+  'cough-again': Photo(
+    title: 'Female doctor listens to the patient using a stethoscope closeup',
+    by: 'Shixart1985',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Female_doctor_listens_to_the_patient_using_a_stethoscope_closeup.jpg',
+    alt: 'A doctor listening to a child’s back',
+  ),
+  'yoga': Photo(
+    title: '014Aa. Чехол из текстиля для коврика (2)',
+    by: 'GAlexandrova',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:014Aa._%D0%A7%D0%B5%D1%85%D0%BE%D0%BB_%D0%B8%D0%B7_%D1%82%D0%B5%D0%BA%D1%81%D1%82%D0%B8%D0%BB%D1%8F_%D0%B4%D0%BB%D1%8F_%D0%BA%D0%BE%D0%B2%D1%80%D0%B8%D0%BA%D0%B0_(2).jpg',
+    alt: 'A rolled yoga mat beside its bag',
+  ),
+  'child-rights': Photo(
+    title: 'Indo-German School, Nelavoy 16',
+    by: 'Immanuel Giel',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Indo-German_School,_Nelavoy_16.jpg',
+    alt: 'Girls in school uniform learning with a floor game',
+  ),
+  'long-illness': Photo(
+    title: 'Instal·lacions de l’Hospital de Sant Joan Despí',
+    by: 'Ncsi24',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Instal%C2%B7lacions_de_l%27Hospital_de_Sant_Joan_Desp%C3%AD.jpg',
+    alt: 'A long, bright hospital treatment room',
+  ),
+  'thyroid-child': Photo(
+    title: 'Covid',
+    by: 'Bachelot Pierre J-P',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Covid.jpg',
+    alt: 'A card with dried drops of blood for testing',
+  ),
+  'coeliac': Photo(
+    title: 'Bhakri - 01',
+    by: 'Dharmadhyaksha',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Bhakri_-_01.JPG',
+    alt: 'Three jowar bhakris',
+  ),
+  'liver-child': Photo(
+    title: '2026 - Blood test samples',
+    by: 'Oleg Yunakov',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:2026_-_Blood_test_samples.jpg',
+    alt: 'Blood samples in tubes with coloured caps',
+  ),
+  'nephrotic': Photo(
+    title: '20150120 Analisi Urina 1',
+    by: 'Federico Candoni',
+    licence: 'CC BY-SA 4.0',
+    link: 'https://creativecommons.org/licenses/by-sa/4.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:20150120_Analisi_Urina_1.jpg',
+    alt: 'A gloved hand holding a urine sample',
+  ),
+  'kidney-born': Photo(
+    title: 'Kidney ultrasound 110302110501 1109320',
+    by: 'Nevit Dilmen (talk)',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Kidney_ultrasound_110302110501_1109320.jpg',
+    alt: 'An ultrasound picture of a kidney',
+  ),
+  'dish-papaya': Photo(
+    title: '226Poblacion, Baliuag, Bulacan 11',
+    by: 'Judgefloro',
+    licence: 'CC0',
+    link: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en',
+    page:
+        'https://commons.wikimedia.org/wiki/File:226Poblacion,_Baliuag,_Bulacan_11.jpg',
+    alt: 'Ripe papaya cut into pieces',
+  ),
+  'down-syndrome': Photo(
+    title:
+        'A child is focused on creating with vibrant building blocks on a table',
+    by: 'Shixart1985',
+    licence: 'CC BY 2.0',
+    link: 'https://creativecommons.org/licenses/by/2.0',
+    page:
+        'https://commons.wikimedia.org/wiki/File:A_child_is_focused_on_creating_with_vibrant_building_blocks_on_a_table.jpg',
+    alt: 'A child’s hands building with bright blocks',
+  ),
+  'early-late-puberty': Photo(
+    title: 'X-ray of normal hand by dorsoplantar projection',
+    by: 'Mikael Häggström, M.D.',
+    licence: 'CC0',
+    link: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en',
+    page:
+        'https://commons.wikimedia.org/wiki/File:X-ray_of_normal_hand_by_dorsoplantar_projection.jpg',
+    alt: 'An X-ray of a hand',
+  ),
+  'weak-limbs': Photo(
+    title: 'Bola-bola mainan (3)',
+    by: 'Wagino 20100516',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Bola-bola_mainan_(3).JPG',
+    alt: 'A blue and white toy ball',
+  ),
+  'duchenne': Photo(
+    title: 'Ramp at boy’s hostel',
+    by: 'Dr Satendra',
+    licence: 'CC BY-SA 3.0',
+    link: 'https://creativecommons.org/licenses/by-sa/3.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Ramp_at_boy%27s_hostel.jpg',
+    alt: 'A ramp with handrails into a building',
+  ),
+  'marrow': Photo(
+    title: 'Trilineage hematopoiesis (original)',
+    by: 'Mikael Häggström, M.D.',
+    licence: 'CC0',
+    link: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Trilineage_hematopoiesis_(original).jpg',
+    alt: 'Bone marrow cells seen under a microscope',
+  ),
+  'tummy-again': Photo(
+    title: 'Baron Fig 2017-01-12 (Unsplash)',
+    by: 'Baron Fig',
+    licence: 'CC0',
+    link: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en',
+    page:
+        'https://commons.wikimedia.org/wiki/File:Baron_Fig_2017-01-12_(Unsplash).jpg',
+    alt: 'Three small notebooks, for keeping a diary',
   ),
 };

@@ -1091,14 +1091,14 @@ const feedingLessons = <Lesson>[
       ),
       (
         'Add a little ghee or oil, and cool',
-        'Test it on the inside of your wrist. Add no salt, sugar or honey.',
+        'Test it on the inside of your wrist. No salt, sugar or honey. Use it within 2 hours if you have no fridge, and throw away what is left in your baby’s bowl.',
       ),
       (
         'Make it lumpier each week',
         'Smooth food is only for the first few weeks. By 9 to 10 months your baby should be used to lumps.',
       ),
     ],
-    'Throw away anything left in the bowl your baby ate from. Cooked food kept outside a fridge should be eaten within 2 hours.',
+    'Go now for swelling of the face, trouble breathing or repeated vomiting after a new food. See a doctor if your baby gags or chokes at most meals.',
     ['iapCf', 'iapFeed'],
     'nutrition',
     from: 150,
@@ -1174,7 +1174,7 @@ const feedingLessons = <Lesson>[
       ),
       (
         'Soak and sprout',
-        'Wash ragi, wheat or moong. Soak it overnight, drain, and tie it in a clean damp cloth for 1 or 2 days until small shoots appear.',
+        'Wash ragi, wheat or moong. Soak it overnight, drain, and tie it in a clean damp cloth for 1 or 2 days until small shoots appear. Throw it away if it is slimy, sour or mouldy.',
       ),
       (
         'Dry, roast and grind',
@@ -1185,7 +1185,7 @@ const feedingLessons = <Lesson>[
         'Cook 1 or 2 tablespoons like ragi porridge, or stir a teaspoon into any thick porridge while it cooks.',
       ),
     ],
-    'Throw the grain away if it smells sour, feels slimy or shows mould.',
+    'See a doctor for loose motions or vomiting after a new food, or if your baby is not gaining weight.',
     ['iapCf', 'iapFeed'],
     'nutrition',
     from: 170,

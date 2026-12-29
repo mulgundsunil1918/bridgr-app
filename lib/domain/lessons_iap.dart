@@ -626,7 +626,7 @@ const iapLessons = <Lesson>[
       ),
       (
         'Milk has a limit',
-        'Too much milk fills the stomach and leaves no room for iron. Use it in cooking rather than glass after glass.',
+        'Not more than 2 cups (500 mL) a day. More than that fills the stomach and leaves no room for iron.',
       ),
       (
         'New foods take time',
@@ -638,7 +638,7 @@ const iapLessons = <Lesson>[
       ),
     ],
     'See a doctor if your child gains no weight for 2 to 3 months, or eats fewer than a handful of foods.',
-    ['nut12'],
+    ['nut12', 'iap069'],
     'nutrition',
     from: 365,
     to: 730,
