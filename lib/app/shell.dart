@@ -251,13 +251,25 @@ class _Menu extends StatelessWidget {
               ),
             for (final t in side)
               _Side(t, t.path == at, badge(t), () => context.go(t.path)),
-            if (s.role == Role.provider)
+            if (s.role == Role.provider) ...[
+              _Side(
+                const _Tab(
+                  '/p/messages',
+                  'Messages',
+                  Ph.chatCircle,
+                  Ph.chatCircle,
+                ),
+                path == '/p/messages' || path.startsWith('/p/chat/'),
+                s.unread,
+                () => context.push('/p/messages'),
+              ),
               _Side(
                 const _Tab('/p/settings', 'Settings', Ph.gear, Ph.gear),
                 path.startsWith('/p/settings'),
                 0,
                 () => context.push('/p/settings'),
               ),
+            ],
             if (fam) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -278,7 +290,9 @@ class _Menu extends StatelessWidget {
                           icon,
                           tr(name),
                           n,
-                          path.startsWith(to),
+                          path.startsWith(to) ||
+                              (to == '/f/messages' &&
+                                  path.startsWith('/f/chat/')),
                           () => context.push(to),
                         ),
                       ),

@@ -53,7 +53,8 @@ class Person {
   }
 
   Future<void> until(bool Function() ok, String what) async {
-    for (var i = 0; i < 100; i++) {
+    // Twenty seconds: a large photo can take ten on a busy test machine.
+    for (var i = 0; i < 250; i++) {
       if (ok()) return;
       await Future<void>.delayed(const Duration(milliseconds: 80));
     }

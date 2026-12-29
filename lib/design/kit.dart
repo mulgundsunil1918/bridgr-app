@@ -33,14 +33,15 @@ class Screen extends StatelessWidget {
     this.title,
     this.lead,
     this.actions = const [],
-    required this.children,
+    this.children = const [],
     this.bottom,
     this.width = 720,
     this.back = true,
     this.home = '/',
     this.header,
     this.controller,
-    this.reverse = false,
+    this.who,
+    this.fill,
     this.tone = ToneName.plain,
     this.doodles = const [],
     this.art,
@@ -52,7 +53,14 @@ class Screen extends StatelessWidget {
   final List<Widget> actions, children;
   final Widget? bottom, header;
   final double width;
-  final bool back, reverse;
+  final bool back;
+
+  /// Beside the back button in place of a title: the face and name of a chat.
+  final Widget? who;
+
+  /// Takes the room under the header and scrolls by itself, in place of
+  /// [children].
+  final Widget? fill;
 
   /// The colour this page belongs to.
   final ToneName tone;
@@ -102,6 +110,136 @@ class Screen extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: pad),
             child: w,
           );
+          final head = <Widget>[
+            if (title != null || header != null || top != null)
+              Container(
+                clipBehavior: Clip.antiAlias,
+                padding: wide ? const EdgeInsets.only(bottom: 8) : null,
+                decoration: BoxDecoration(color: t.solid),
+                child: OnColour(
+                  tone,
+                  child: Stack(
+                    children: [
+                      if (doodles.isNotEmpty &&
+                          art == null &&
+                          (bar || actions.isEmpty))
+                        Positioned(
+                          top: bar ? 2 : 14,
+                          right: edge + 20,
+                          child: Doodle(doodles.first, size: 40, turn: .12),
+                        ),
+                      if (art != null)
+                        Positioned(
+                          right: edge + 14 + shift,
+                          bottom: 0,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 96),
+                            child: FittedBox(
+                              alignment: Alignment.bottomRight,
+                              child: art,
+                            ),
+                          ),
+                        ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: edge),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: art == null ? 0 : 100,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ?header,
+                              if (title != null)
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    gutter,
+                                    bar ? (wide ? 8 : 0) : 16,
+                                    art == null ? 60 : 118 + shift,
+                                    lead == null ? 16 : 2,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (up != null) ...[
+                                        IconAct(
+                                          Ph.arrowLeft,
+                                          'Back',
+                                          () => context.canPop()
+                                              ? context.pop()
+                                              : context.go(up),
+                                          round: true,
+                                        ),
+                                        gap(8),
+                                      ],
+                                      Flexible(
+                                        child: Padding(
+                                          padding: EdgeInsets.only(
+                                            top: up == null ? 0 : 8,
+                                          ),
+                                          child: Semantics(
+                                            header: true,
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  title!,
+                                                  style: T.title.copyWith(
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                const Underline(),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (lead != null)
+                                Padding(
+                                  // Under the title, not the button.
+                                  padding: EdgeInsets.fromLTRB(
+                                    gutter + (up == null ? 0 : 56),
+                                    0,
+                                    art == null ? 60 : 118 + shift,
+                                    16,
+                                  ),
+                                  child: Text(
+                                    lead!,
+                                    style: T.small.copyWith(
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ?top,
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (!bar && actions.isNotEmpty)
+                        Positioned(
+                          top: 12,
+                          right: edge + 12,
+                          child: Row(
+                            children: [
+                              for (final (i, a) in actions.indexed) ...[
+                                if (i > 0) gap(8),
+                                a,
+                              ],
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            seam == null ? SheetEdge(tone) : Seam(tone, seam!),
+          ];
           return Stack(
             children: [
               // Behind the seam between the bar and the title.
@@ -143,7 +281,10 @@ class Screen extends StatelessWidget {
                                               : context.go(home),
                                           round: true,
                                         ),
-                                      const Spacer(),
+                                      if (who != null)
+                                        Expanded(child: who!)
+                                      else
+                                        const Spacer(),
                                       if (art == null && !wide)
                                         for (final (i, d)
                                             in doodles
@@ -174,163 +315,26 @@ class Screen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // A chat grows from the bottom, so its edge stays put.
-                  if (reverse) SheetEdge(tone),
                   Expanded(
-                    child: ListView(
-                      controller: controller,
-                      reverse: reverse,
-                      padding: EdgeInsets.only(
-                        bottom: 40 + (bottom == null ? safe.bottom : 0),
-                      ),
-                      children: [
-                        if (title != null || header != null || top != null)
-                          Container(
-                            clipBehavior: Clip.antiAlias,
-                            padding: wide
-                                ? const EdgeInsets.only(bottom: 8)
-                                : null,
-                            decoration: BoxDecoration(color: t.solid),
-                            child: OnColour(
-                              tone,
-                              child: Stack(
-                                children: [
-                                  if (doodles.isNotEmpty &&
-                                      art == null &&
-                                      (bar || actions.isEmpty))
-                                    Positioned(
-                                      top: bar ? 2 : 14,
-                                      right: edge + 20,
-                                      child: Doodle(
-                                        doodles.first,
-                                        size: 40,
-                                        turn: .12,
-                                      ),
-                                    ),
-                                  if (art != null)
-                                    Positioned(
-                                      right: edge + 14 + shift,
-                                      bottom: 0,
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxHeight: 96,
-                                        ),
-                                        child: FittedBox(
-                                          alignment: Alignment.bottomRight,
-                                          child: art,
-                                        ),
-                                      ),
-                                    ),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: edge,
-                                    ),
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        minHeight: art == null ? 0 : 100,
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          ?header,
-                                          if (title != null)
-                                            Padding(
-                                              padding: EdgeInsets.fromLTRB(
-                                                gutter,
-                                                bar ? (wide ? 8 : 0) : 16,
-                                                art == null ? 60 : 118 + shift,
-                                                lead == null ? 16 : 2,
-                                              ),
-                                              child: Row(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  if (up != null) ...[
-                                                    IconAct(
-                                                      Ph.arrowLeft,
-                                                      'Back',
-                                                      () => context.canPop()
-                                                          ? context.pop()
-                                                          : context.go(up),
-                                                      round: true,
-                                                    ),
-                                                    gap(8),
-                                                  ],
-                                                  Flexible(
-                                                    child: Padding(
-                                                      padding: EdgeInsets.only(
-                                                        top: up == null ? 0 : 8,
-                                                      ),
-                                                      child: Semantics(
-                                                        header: true,
-                                                        child: Column(
-                                                          crossAxisAlignment:
-                                                              CrossAxisAlignment
-                                                                  .start,
-                                                          children: [
-                                                            Text(
-                                                              title!,
-                                                              style: T.title
-                                                                  .copyWith(
-                                                                    color: Colors
-                                                                        .white,
-                                                                  ),
-                                                            ),
-                                                            const Underline(),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          if (lead != null)
-                                            Padding(
-                                              // Under the title, not the button.
-                                              padding: EdgeInsets.fromLTRB(
-                                                gutter + (up == null ? 0 : 56),
-                                                0,
-                                                art == null ? 60 : 118 + shift,
-                                                16,
-                                              ),
-                                              child: Text(
-                                                lead!,
-                                                style: T.small.copyWith(
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                            ),
-                                          ?top,
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  if (!bar && actions.isNotEmpty)
-                                    Positioned(
-                                      top: 12,
-                                      right: edge + 12,
-                                      child: Row(
-                                        children: [
-                                          for (final (i, a)
-                                              in actions.indexed) ...[
-                                            if (i > 0) gap(8),
-                                            a,
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
+                    child: fill == null
+                        ? ListView(
+                            controller: controller,
+                            padding: EdgeInsets.only(
+                              bottom: 40 + (bottom == null ? safe.bottom : 0),
                             ),
+                            children: [
+                              ...head,
+                              for (final w in children) inset(w),
+                            ],
+                          )
+                        : CustomScrollView(
+                            physics: const ClampingScrollPhysics(),
+                            slivers: [
+                              for (final w in head)
+                                SliverToBoxAdapter(child: w),
+                              SliverFillRemaining(child: inset(fill!)),
+                            ],
                           ),
-                        if (!reverse)
-                          seam == null ? SheetEdge(tone) : Seam(tone, seam!),
-                        for (final w in children) inset(w),
-                      ],
-                    ),
                   ),
                   if (bottom != null)
                     Container(
@@ -1247,6 +1251,8 @@ class Input extends StatelessWidget {
     this.focus = false,
     this.hidden = false,
     this.autofill,
+    this.node,
+    this.grow = false,
   });
   final TextEditingController ctrl;
   final String? hint, error, prefix, suffix, label;
@@ -1255,21 +1261,27 @@ class Input extends StatelessWidget {
   final TextInputType? type;
   final ValueChanged<String>? onChanged, onDone;
   final bool focus, hidden;
+  final FocusNode? node;
+
+  /// One line that grows with a longer text. Enter still finishes.
+  final bool grow;
   final List<String>? autofill;
   @override
   Widget build(BuildContext context) => Semantics(
     label: label,
     child: TextField(
       controller: ctrl,
+      focusNode: node,
       autofocus: focus,
       obscureText: hidden,
       autocorrect: !hidden && type != TextInputType.emailAddress,
       enableSuggestions: !hidden,
       autofillHints: autofill,
       minLines: lines,
-      maxLines: lines == 1 ? 1 : lines + 3,
+      maxLines: grow ? 5 : (lines == 1 ? 1 : lines + 3),
+      textInputAction: grow ? TextInputAction.send : null,
       maxLength: max,
-      keyboardType: type,
+      keyboardType: grow ? TextInputType.text : type,
       onChanged: onChanged,
       onSubmitted: onDone,
       style: T.body.copyWith(color: context.c.ink),
