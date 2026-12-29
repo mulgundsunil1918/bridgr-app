@@ -523,7 +523,7 @@ class SharedRecords extends StatelessWidget {
   final Member m;
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
+    final s = context.store;
     final ok = desk(s).any((p) => s.canSee(p, m.id));
     if (!ok) {
       return Section(
@@ -564,13 +564,19 @@ class SharedRecords extends StatelessWidget {
             children: [
               Rows([
                 for (final r in recs.take(8))
-                  Item(
-                    lead: Icon(recordIcon(r.type), color: c.soft),
-                    title: r.title,
-                    sub: '${When.full(r.date)}, ${r.from}',
-                    note: r.note,
-                  ),
-              ], indent: 58),
+                  r.image == null
+                      ? Item(
+                          lead: Glyph(recordIcon(r.type)),
+                          title: r.title,
+                          sub: [
+                            When.full(r.date),
+                            if (r.from.isNotEmpty) r.from,
+                          ].join(', '),
+                          note: r.note,
+                        )
+                      // The photo is why the family shared it.
+                      : RecordRow(r, onTap: () => showPaper(context, r)),
+              ], indent: 78),
             ],
           ),
       ],

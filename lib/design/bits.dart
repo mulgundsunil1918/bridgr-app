@@ -17,7 +17,8 @@ class Bento extends StatelessWidget {
         final k = MediaQuery.textScalerOf(context).scale(16) / 16;
         final n = (box.maxWidth / (min * math.max(1, k * .82))).floor().clamp(
           1,
-          4,
+          // Two cells fill the width between them.
+          math.max<int>(1, math.min<int>(4, children.length)),
         );
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,8 +208,11 @@ class _Choice extends StatelessWidget {
 
 /// A [Choice] without a card of its own, for a card that holds several.
 class ChoiceCell extends StatelessWidget {
-  const ChoiceCell(this.x, {super.key});
+  const ChoiceCell(this.x, {super.key, this.tall = false});
   final Choice x;
+
+  /// The picture above the word, for three beside each other on a phone.
+  final bool tall;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -220,11 +224,84 @@ class ChoiceCell extends StatelessWidget {
         onTap: x.onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: _ChoiceFace(x),
+          child: tall
+              ? Column(
+                  children: [
+                    Glyph(x.icon, tone: x.tone, size: 42),
+                    gap(8),
+                    Text(
+                      x.label,
+                      textAlign: TextAlign.center,
+                      style: T.label.copyWith(
+                        fontSize: 14,
+                        color: context.c.ink,
+                      ),
+                    ),
+                  ],
+                )
+              : _ChoiceFace(x),
         ),
       ),
     ),
   );
+}
+
+/// The things most needed on a page, in one card of cells: all in a row on a
+/// desktop, two by two on a phone, or three in a row when there are three.
+class OneCard extends StatelessWidget {
+  const OneCard(this.list, {super.key});
+  final List<Choice> list;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final k = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return LayoutBuilder(
+      builder: (_, box) {
+        final wide = box.maxWidth >= 720;
+        final tall =
+            !wide && list.length == 3 && k <= 1.2 && box.maxWidth >= 300;
+        final n = wide
+            ? (list.length > 4 && box.maxWidth < 960 ? 3 : list.length)
+            : tall
+            ? 3
+            : (box.maxWidth / (k > 1.2 ? k : 1) < 300 ? 1 : 2);
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: lift(c),
+          ),
+          child: Material(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < list.length; i += n) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (j, x) in list.skip(i).take(n).indexed) ...[
+                          if (j > 0)
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: c.line,
+                            ),
+                          Expanded(child: ChoiceCell(x, tall: tall)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _ChoiceFace extends StatelessWidget {

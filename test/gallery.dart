@@ -45,6 +45,31 @@ void main() {
       ..paid = false;
   }
 
+  /// Records of several years, some with a photo.
+  void filled(Store s) {
+    kavya(s);
+    final photo = base64Encode(
+      File('assets/photos/play-baby.jpg').readAsBytesSync(),
+    );
+    s.records.addAll([
+      for (final (i, (title, type, ago)) in const [
+        ('Sugar test', RecordType.lab, 10),
+        ('Iron tablets', RecordType.prescription, 40),
+        ('Thyroid test', RecordType.lab, 420),
+        ('Blood group card', RecordType.other, 800),
+      ].indexed)
+        HealthRecord(
+          id: 'x${i + 1}',
+          memberId: 'm1',
+          type: type,
+          title: title,
+          date: addDays(s.now, -ago),
+          from: 'Unkal Diagnostics',
+          image: i.isEven ? photo : null,
+        ),
+    ]);
+  }
+
   /// Six months old, about to begin.
   void six(Store s) {
     s.enterFamily('f1');
@@ -278,6 +303,24 @@ void main() {
     ('fertility', '/f/fertility', nisha),
     ('semen', '/f/semen', nisha),
     ('visits', '/f/visits/{kid}', kid),
+    ('recordskid', '/f/records', kid),
+    ('recordsmany', '/f/records', filled),
+    ('recordphoto', '/f/record/x1', filled),
+    (
+      'ppatientphoto',
+      '/p/patient/m1',
+      (s) {
+        filled(s);
+        doc(s);
+      },
+    ),
+    ('searchrec', '/f/search', filled),
+    ('recordsnisha', '/f/records', nisha),
+    ('recordsdiya', '/f/records', diya),
+    ('lab', '/f/record/r2', kavya),
+    ('sharing', '/f/sharing', kavya),
+    ('sharingnisha', '/f/sharing', nisha),
+    ('summarykid', '/f/summary/{kid}', kid),
     ('visit', '/f/record/r5', kid),
     ('roadkid', '/f/journey', kid),
     ('diarytwins', '/f/diary/tw', twins),

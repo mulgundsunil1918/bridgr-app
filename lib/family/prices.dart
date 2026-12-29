@@ -70,7 +70,7 @@ class _PricesPageState extends State<PricesPage> {
           );
     return Screen(
       home: '/f/tools',
-      width: 960,
+      width: deskWidth,
       tone: ToneName.child,
       doodles: const [Dood.drops, Dood.star, Dood.rattle],
       title: 'Vaccine prices',

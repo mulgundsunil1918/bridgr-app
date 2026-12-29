@@ -45,6 +45,7 @@ class Screen extends StatelessWidget {
     this.doodles = const [],
     this.art,
     this.top,
+    this.seam,
   });
 
   final String? title, lead;
@@ -62,6 +63,10 @@ class Screen extends StatelessWidget {
 
   /// Sits under the title, still on the colour.
   final Widget? top;
+
+  /// Stands half on the colour and half on the page, so the two belong
+  /// together.
+  final Widget? seam;
 
   /// Where "back" goes when this page was opened from a link.
   final String home;
@@ -321,7 +326,8 @@ class Screen extends StatelessWidget {
                               ),
                             ),
                           ),
-                        if (!reverse) SheetEdge(tone),
+                        if (!reverse)
+                          seam == null ? SheetEdge(tone) : Seam(tone, seam!),
                         for (final w in children) inset(w),
                       ],
                     ),
@@ -439,6 +445,42 @@ class SheetEdge extends StatelessWidget {
             : const BorderRadius.vertical(top: _round),
       ),
     ),
+  );
+}
+
+/// Joins the coloured top of a page to the sheet under it, with [child] across
+/// the line between them.
+class Seam extends StatelessWidget {
+  const Seam(this.tone, this.child, {super.key});
+  final ToneName tone;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ColoredBox(
+                color: context.c.tone(tone).solid,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Expanded(child: SheetEdge(tone, height: null)),
+          ],
+        ),
+      ),
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: deskWidth),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: child,
+          ),
+        ),
+      ),
+    ],
   );
 }
 
@@ -774,9 +816,13 @@ class Item extends StatelessWidget {
     this.onTap,
     this.go = false,
     this.strike = false,
+    this.noteLines,
   });
   final String title;
   final String? sub, note;
+
+  /// Cuts a long note after this many lines.
+  final int? noteLines;
   final Widget? lead, trail;
   final VoidCallback? onTap;
 
@@ -815,6 +861,10 @@ class Item extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         note!,
+                        maxLines: noteLines,
+                        overflow: noteLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: T.small.copyWith(color: c.faint),
                       ),
                     ),

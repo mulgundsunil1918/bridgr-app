@@ -389,7 +389,7 @@ class _PeriodPageState extends State<PeriodPage> {
     final fresh = m.birthDate != null && daysBetween(m.birthDate!, now) <= 180;
     return Screen(
       home: '/f/tools',
-      width: 960,
+      width: deskWidth,
       tone: ToneName.cycle,
       title: 'Period tracker',
       doodles: const [Dood.flower, Dood.star],
@@ -449,7 +449,8 @@ class _PeriodPageState extends State<PeriodPage> {
               _Answer(y, now),
             ],
             right: [
-              gap(8),
+              // Level with the ring when they stand side by side.
+              if (!context.isWide) gap(8),
               _Month(m, y, shift, (v) => setState(() => shift = v)),
               gap(8),
               if (y.flags.isNotEmpty) ...[

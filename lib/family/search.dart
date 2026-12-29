@@ -10,6 +10,7 @@ import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import '../domain/vaccines.dart';
 import 'learn.dart';
+import 'records.dart';
 import 'vaccine.dart';
 
 /// Every page of the family side, by the words someone might use for it.
@@ -259,7 +260,17 @@ class _SearchPageState extends State<SearchPage> {
     ).take(3).toList();
     final (top, rest) = lessonHits(t, s, s.member);
     final read = [...top, ...rest].take(8).toList();
-    final none = pages.isEmpty && care.isEmpty && shots.isEmpty && read.isEmpty;
+    final papers = [
+      if (t.length > 1)
+        for (final r in s.records)
+          if (s.family.member(r.memberId) != null && holds(r, t)) r,
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    final none =
+        papers.isEmpty &&
+        pages.isEmpty &&
+        care.isEmpty &&
+        shots.isEmpty &&
+        read.isEmpty;
     return Screen(
       home: '/f/today',
       width: 640,
@@ -309,6 +320,16 @@ class _SearchPageState extends State<SearchPage> {
                       go: true,
                       onTap: () => context.push(to),
                     ),
+                ], indent: 78),
+              ],
+            ),
+          if (papers.isNotEmpty)
+            Section(
+              tr('Records'),
+              top: 14,
+              children: [
+                Rows([
+                  for (final r in papers.take(3)) RecordRow(r),
                 ], indent: 78),
               ],
             ),

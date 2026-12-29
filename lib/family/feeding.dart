@@ -1036,7 +1036,7 @@ class _RecipesPageState extends State<RecipesPage> {
       home: m == null ? '/f/learn' : '/f/meals/${m.id}',
       tone: _tone,
       doodles: const [Dood.leaf],
-      width: 960,
+      width: deskWidth,
       title: 'Recipes',
       lead: 'From 6 months to 2 years. No salt, sugar or honey in any of them.',
       children: [

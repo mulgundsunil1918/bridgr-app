@@ -757,6 +757,17 @@ extension RecordTypeText on RecordType {
     RecordType.other => 'Other',
     RecordType.hospital => 'Hospital visit',
   };
+
+  /// For a list that holds only these.
+  String get many => switch (this) {
+    RecordType.scan => 'Scans',
+    RecordType.lab => 'Lab reports',
+    RecordType.prescription => 'Prescriptions',
+    RecordType.visit => 'Visit notes',
+    RecordType.vaccine => 'Vaccines',
+    RecordType.other => 'Other',
+    RecordType.hospital => 'Hospital visits',
+  };
 }
 
 class HealthRecord {

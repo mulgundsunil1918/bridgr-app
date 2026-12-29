@@ -870,7 +870,7 @@ class HealthPage extends StatelessWidget {
       home: '/f/today',
       tone: toneOf(m, s.now),
       doodles: const [Dood.heart, Dood.star, Dood.flower],
-      width: 920,
+      width: deskWidth,
       title: tr('Your health'),
       lead: 'Readings you take at home, ready for your next visit.',
       children: [

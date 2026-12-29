@@ -529,7 +529,7 @@ class _Calc extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Screen(
     home: '/f/answers',
-    width: 960,
+    width: deskWidth,
     tone: tone,
     title: title,
     doodles: doodles,

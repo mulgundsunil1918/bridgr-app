@@ -79,7 +79,7 @@ class TodayPage extends StatelessWidget {
         ),
         children: [
           _Hero(m, _nextLine(s, next, upcoming.firstOrNull)),
-          _Seam(m, _Four(_choices(context, s, m))),
+          Seam(toneOf(m, now), OneCard(_choices(context, s, m))),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: deskWidth),
@@ -135,97 +135,6 @@ class TodayPage extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The four things most needed, standing half on the colour and half on the
-/// page, so the two belong together.
-class _Seam extends StatelessWidget {
-  const _Seam(this.m, this.child);
-  final Member m;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final tone = toneOf(m, context.store.now);
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: ColoredBox(
-                  color: context.c.tone(tone).solid,
-                  child: const SizedBox.expand(),
-                ),
-              ),
-              Expanded(child: SheetEdge(tone, height: null)),
-            ],
-          ),
-        ),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: deskWidth),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: child,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One card in cells: all in a row on a desktop, two by two on a phone.
-class _Four extends StatelessWidget {
-  const _Four(this.list);
-  final List<Choice> list;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final k = MediaQuery.textScalerOf(context).scale(16) / 16;
-    return LayoutBuilder(
-      builder: (_, box) {
-        final n = box.maxWidth >= 720
-            ? (list.length > 4 && box.maxWidth < 960 ? 3 : list.length)
-            : (box.maxWidth / (k > 1.2 ? k : 1) < 300 ? 1 : 2);
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: lift(c),
-          ),
-          child: Material(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < list.length; i += n) ...[
-                  if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (j, x) in list.skip(i).take(n).indexed) ...[
-                          if (j > 0)
-                            VerticalDivider(
-                              width: 1,
-                              thickness: 1,
-                              color: c.line,
-                            ),
-                          Expanded(child: ChoiceCell(x)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

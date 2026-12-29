@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -91,10 +95,24 @@ Future<void> saveSheets(
   String name,
   List<SheetOfPaper> pages, {
   bool print = false,
+  String? photo,
 }) async {
   say(context, 'Making the PDF');
   try {
     final doc = await _draw(context, name, pages);
+    if (photo != null) {
+      for (final x in await compute(paperPages, base64Decode(photo))) {
+        doc.addPage(
+          pw.Page(
+            pageFormat: PdfPageFormat.a4,
+            margin: const pw.EdgeInsets.all(24),
+            build: (_) => pw.Center(
+              child: pw.Image(pw.MemoryImage(x), fit: pw.BoxFit.contain),
+            ),
+          ),
+        );
+      }
+    }
     final bytes = await doc.save();
     await (print
         ? Printing.layoutPdf(name: name, onLayout: (_) => bytes)
@@ -103,6 +121,30 @@ Future<void> saveSheets(
     debugPrint('PDF failed: $e');
     if (context.mounted) say(context, 'The PDF could not be made. Try again.');
   }
+}
+
+/// A photo of one paper stays as it is. Several pages kept under each other are
+/// cut back into sheets, each repeating a little of the one before, so that no
+/// line is lost at a cut.
+List<Uint8List> paperPages(Uint8List photo) {
+  final x = img.decodeImage(photo);
+  if (x == null) return const [];
+  final sheet = (x.width * 1.42).round();
+  if (x.height <= sheet * 1.25) return [photo];
+  final step = (sheet * .94).round();
+  return [
+    for (var y = 0; y < x.height - (sheet - step); y += step)
+      img.encodeJpg(
+        img.copyCrop(
+          x,
+          x: 0,
+          y: y,
+          width: x.width,
+          height: math.min(sheet, x.height - y),
+        ),
+        quality: 80,
+      ),
+  ];
 }
 
 /// White paper with dark ink, whatever colours the app is wearing.

@@ -1,10 +1,10 @@
-import 'dart:convert';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/photo.dart';
+import '../app/portrait.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
@@ -14,10 +14,48 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'also.dart';
+import 'care.dart' show shareSheet;
 import 'keeps.dart';
 import 'paper.dart';
 import 'shared.dart';
 import 'visits.dart';
+
+/// Papers a doctor often asks for, that are not here yet.
+List<(String, RecordType)> worthKeeping(Store s, Member m) {
+  if (s.grieving(m) || s.picks[_hide(m)] != null) return const [];
+  final mine = s.records.where((r) => r.memberId == m.id);
+  bool has(RecordType t, String words) => mine.any(
+    (r) =>
+        r.type == t && t != RecordType.other ||
+        words
+            .split(' ')
+            .any((w) => '${r.title} ${r.note}'.toLowerCase().contains(w)),
+  );
+  final birth = m.birthDate != null;
+  return [
+    for (final (title, type, words) in [
+      if (m.isChild) ...[
+        ('Vaccine card', RecordType.vaccine, 'card'),
+        ('Discharge papers from birth', RecordType.other, 'discharge'),
+        ('Birth certificate', RecordType.other, 'certificate'),
+      ] else ...[
+        if (m.isPregnant)
+          ('Mother and child card (MCP)', RecordType.other, 'mcp card'),
+        ('Blood test reports', RecordType.lab, 'blood'),
+        ('Scan reports', RecordType.scan, 'scan'),
+        if (birth && !m.isPregnant)
+          ('Discharge papers from birth', RecordType.other, 'discharge'),
+        ('Latest prescription', RecordType.prescription, 'prescription'),
+      ],
+    ])
+      if (!has(type, words)) (title, type),
+  ].take(3).toList();
+}
+
+String _hide(Member m) => 'papers.hide.${m.id}';
+
+/// Records are looked through by hand until there are this many.
+const manyRecords = 5;
 
 class RecordsPage extends StatefulWidget {
   const RecordsPage({super.key});
@@ -27,133 +65,314 @@ class RecordsPage extends StatefulWidget {
 
 class _RecordsPageState extends State<RecordsPage> {
   RecordType? type;
+  final q = TextEditingController();
+  String? who;
+
+  @override
+  void dispose() {
+    q.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.store, m = s.member;
+    // Someone else’s records start from the top.
+    if (who != m.id) {
+      who = m.id;
+      type = null;
+      q.clear();
+    }
     final all = s.records.where((r) => r.memberId == m.id).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
-    final list = all.where((r) => type == null || r.type == type).toList();
+    final many = all.length >= manyRecords;
+    final list = [
+      for (final r in all)
+        if (!many || ((type == null || r.type == type) && holds(r, q.text))) r,
+    ];
+    final years = {for (final r in list) r.date.year};
+    final keep = worthKeeping(s, m);
     return Screen(
       back: false,
       tone: ToneName.plain,
       doodles: const [Dood.leaf, Dood.star, Dood.heart],
       title: tr('Records'),
       top: const Align(alignment: Alignment.centerLeft, child: WhoRow()),
+      seam: OneCard([
+        Choice(
+          Ph.hospital,
+          tr('Hospital visits'),
+          () => context.push('/f/visits/${m.id}'),
+          sub: _visits(s, m),
+        ),
+        Choice(
+          Ph.identificationCard,
+          tr('One-page summary'),
+          () => context.push('/f/summary/${m.id}'),
+          sub: 'Show it to any doctor',
+        ),
+        Choice(
+          Ph.shareNetwork,
+          tr('Who can see'),
+          () => context.push('/f/sharing'),
+          sub: _seen(s),
+        ),
+      ]),
       children: [
         gap(16),
         Cols([
           Side(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (canScan) ...[
-                  Pad(
-                    child: Btn('Scan a document', () async {
-                      final x = await scanPaper(context);
-                      if (x != null && context.mounted) {
-                        addRecord(context, m, scan: x);
-                      }
-                    }, icon: Ph.camera),
-                  ),
-                  gap(8),
-                ],
-                Pad(
-                  child: Btn(
-                    canScan ? 'Add without scanning' : 'Add a record',
-                    () => addRecord(context, m),
-                    icon: Ph.plus,
-                    second: canScan,
-                  ),
-                ),
-                gap(12),
-                Choices([
-                  Choice(
-                    Ph.hospital,
-                    tr('Hospital visits'),
-                    () => context.push('/f/visits/${m.id}'),
-                    sub: 'Add one, or look back',
-                  ),
-                  Choice(
-                    Ph.identificationCard,
-                    tr('One-page summary'),
-                    () => context.push('/f/summary/${m.id}'),
-                    sub: 'Show it to any doctor',
-                  ),
-                  Choice(
-                    Ph.shareNetwork,
-                    tr('Who can see'),
-                    () => context.push('/f/sharing'),
-                    sub: _seen(s),
-                  ),
-                ]),
-                gap(16),
-              ],
+            Pad(
+              bottom: 16,
+              child: Btn(
+                'Add a record',
+                () => addRecord(context, m),
+                icon: Ph.plus,
+              ),
             ),
           ),
-          if (all.isNotEmpty)
+          if (many) ...[
+            Pad(
+              bottom: 8,
+              child: Input(
+                q,
+                label: 'Search these records',
+                hint: 'Search by name, doctor or clinic',
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
             PickRow([
               Pick('All', type == null, () => setState(() => type = null)),
               for (final t in RecordType.values)
                 if (all.any((r) => r.type == t))
-                  Pick(t.label, type == t, () => setState(() => type = t)),
+                  Pick(t.many, type == t, () => setState(() => type = t)),
             ]),
-          gap(8),
-          if (list.isEmpty)
+            gap(8),
+          ],
+          if (all.isEmpty)
             const Blank(
               'No records yet',
-              'Add a report, a prescription or a vaccine card. Notes from Bridgr visits appear here by themselves.',
+              'Keep reports, prescriptions and vaccine cards here. Notes from Bridgr visits appear by themselves.',
+            )
+          else if (list.isEmpty)
+            Blank(
+              'Nothing found',
+              'Try one short word, or look at all the records.',
+              action: 'Show all',
+              onAction: () => setState(() {
+                type = null;
+                q.clear();
+              }),
             )
           else
-            Rows([
-              for (final r in list)
-                Item(
-                  lead: Glyph(recordIcon(r.type), tone: ToneName.plain),
-                  title: r.title,
-                  sub:
-                      '${When.full(r.date)}${r.from.isEmpty ? '' : ', ${r.from}'}',
-                  note: r.note.length > 80
-                      ? '${r.note.substring(0, 78)}…'
-                      : r.note,
-                  go: true,
-                  onTap: () => context.push('/f/record/${r.id}'),
+            for (final (i, y) in years.indexed) ...[
+              if (years.length > 1)
+                Pad(
+                  top: i == 0 ? 0 : 16,
+                  bottom: 8,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      '$y',
+                      style: T.head.copyWith(color: context.c.ink),
+                    ),
+                  ),
                 ),
-            ], indent: 78),
+              Rows([
+                for (final r in list)
+                  if (r.date.year == y) RecordRow(r),
+              ], indent: 78),
+            ],
+          if (keep.isNotEmpty)
+            Side(
+              Section(
+                'Worth keeping here',
+                action: 'Hide',
+                onAction: () {
+                  s.change(() => s.picks[_hide(m)] = '1');
+                  kept(context, s, () => s.picks.remove(_hide(m)), 'Hidden');
+                },
+                children: [
+                  Rows([
+                    for (final (title, type) in keep)
+                      Item(
+                        lead: Glyph(recordIcon(type)),
+                        title: title,
+                        trail: Icon(Ph.plus, size: 18, color: context.c.soft),
+                        onTap: () =>
+                            addRecord(context, m, title: title, type: type),
+                      ),
+                  ], indent: 78),
+                ],
+              ),
+            ),
         ]),
       ],
     );
   }
 
+  static String _visits(Store s, Member m) {
+    final n = visitsOf(s, m).length;
+    return n == 0 ? 'Add the first one' : '$n written down';
+  }
+
   static String _seen(Store s) {
     final n = s.grants
         .where((g) => g.familyId == s.familyId && !g.until.isBefore(day(s.now)))
+        .map((g) => g.providerId)
+        .toSet()
         .length;
     return n == 0 ? 'Only you' : 'You and ${count(n, 'provider')}';
   }
 }
 
-/// Adds a paper to someone’s records. From a visit, it already knows the day
-/// and the place.
+/// Every word that was typed is somewhere in the record.
+bool holds(HealthRecord r, String q) {
+  final all =
+      '${r.title} ${r.from} ${r.doctor} ${r.note} ${r.kind} ${r.type.label}'
+          .toLowerCase();
+  return q.toLowerCase().split(' ').every(all.contains);
+}
+
+/// One record in a list, with its own photo when it has one.
+class RecordRow extends StatelessWidget {
+  const RecordRow(this.r, {super.key, this.onTap});
+  final HealthRecord r;
+
+  /// Opens the record when nothing else is given.
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Item(
+    lead: r.image == null
+        ? Glyph(recordIcon(r.type), tone: ToneName.plain)
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              photoBytes(r.image!),
+              width: 36,
+              height: 48,
+              cacheWidth: 144,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+            ),
+          ),
+    title: r.title,
+    sub: [When.full(r.date), if (r.from.isNotEmpty) r.from].join(', '),
+    note: r.note,
+    noteLines: 2,
+    go: true,
+    onTap: onTap ?? () => context.push('/f/record/${r.id}'),
+  );
+}
+
+/// The paper itself, as large as the screen. Pinch or scroll to read it.
+Future<void> showPaper(BuildContext context, HealthRecord r) => showDialog(
+  context: context,
+  builder: (ctx) => Dialog.fullscreen(
+    backgroundColor: ctx.c.ground,
+    child: SafeArea(
+      child: Column(
+        children: [
+          Pad(
+            top: 8,
+            bottom: 8,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    r.title,
+                    style: T.head.copyWith(color: ctx.c.ink),
+                  ),
+                ),
+                IconAct(Ph.x, 'Close', () => Navigator.pop(ctx)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: InteractiveViewer(
+              maxScale: 6,
+              child: Center(
+                child: Image.memory(
+                  photoBytes(r.image!),
+                  semanticLabel: 'Photo of ${r.title}',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// Adds a paper to someone’s records, or changes one. From a visit, it already
+/// knows the day and the place.
 void addRecord(
   BuildContext context,
   Member m, {
-  String? scan,
   HealthRecord? visit,
+  HealthRecord? was,
+  String title = '',
+  RecordType? type,
 }) {
-  final title = TextEditingController(),
-      note = TextEditingController(),
-      from = TextEditingController(text: visit?.from);
-  var t = RecordType.lab;
+  final name = TextEditingController(text: was?.title ?? title),
+      note = TextEditingController(text: was?.note),
+      from = TextEditingController(text: was?.from ?? visit?.from);
+  var t = was?.type ?? type ?? RecordType.lab;
   final s = context.act;
-  var at = visit?.date ?? day(s.now);
-  String? img = scan, err;
+  var at = was?.date ?? visit?.date ?? day(s.now);
+  var img = was?.image;
   final also = <String>{};
   sheet(
     context,
-    title: 'Add a record for ${m.name}',
+    title: was == null ? 'Add a record for ${m.name}' : 'Change this record',
     body: (ctx, set) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (img != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.memory(
+              photoBytes(img!),
+              height: 160,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              semanticLabel: 'The photo of this record',
+            ),
+          ),
+          gap(8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Pick('Add another page', false, () async {
+                final x = await pickPhoto(ctx, paper: true);
+                if (x == null) return;
+                final both = await compute(joinPages, [
+                  photoBytes(img!),
+                  photoBytes(x),
+                ]);
+                if (!ctx.mounted) return;
+                both == null
+                    ? say(ctx, 'That is too many pages for one record.')
+                    : set(() => img = both);
+              }, icon: Ph.plus),
+              Pick('Remove the photo', false, () => set(() => img = null)),
+            ],
+          ),
+        ] else
+          Btn(
+            canScan ? 'Scan or add a photo' : 'Add a photo',
+            () async {
+              final x = await pickPhoto(ctx, paper: true);
+              if (x != null && ctx.mounted) set(() => img = x);
+            },
+            second: true,
+            icon: Ph.camera,
+          ),
+        gap(16),
         Labelled(
           'Type',
           Wrap(
@@ -162,18 +381,19 @@ void addRecord(
             children: [
               for (final x in RecordType.values)
                 if (x != RecordType.hospital)
-                  Pick(x.label, t == x, () => set(() => t = x)),
+                  Pick(x.label, t == x, () => set(() => t = x))
+                // A visit has questions of its own.
+                else if (was == null && visit == null)
+                  Pick(x.label, false, () {
+                    Navigator.pop(ctx);
+                    visitSheet(context, m);
+                  }),
             ],
           ),
         ),
         Labelled(
           'Title',
-          Input(
-            title,
-            label: 'Title',
-            hint: 'For example Thyroid test',
-            error: err,
-          ),
+          Input(name, label: 'Title', hint: 'For example, thyroid test'),
         ),
         Labelled(
           'Date',
@@ -190,63 +410,50 @@ void addRecord(
           Input(from, label: 'From', hint: 'Clinic, lab or doctor'),
         ),
         Labelled('Notes', Input(note, label: 'Notes', lines: 2)),
-        if (img != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(
-                base64Decode(img!),
-                height: 150,
-                fit: BoxFit.cover,
-                semanticLabel: 'Photo to attach',
-              ),
-            ),
-          ),
-        Btn(
-          img == null
-              ? (canScan ? 'Scan or add a photo' : 'Add a photo')
-              : 'Change the picture',
-          () async {
-            final x = await pickPhoto(ctx, paper: true);
-            if (x != null && ctx.mounted) set(() => img = x);
-          },
-          second: true,
-          icon: Ph.camera,
-        ),
-        gap(8),
-        AlsoFor(s.bornWith(m), also, () => set(() {}), top: 4),
+        if (was == null) AlsoFor(s.bornWith(m), also, () => set(() {}), top: 4),
         Btn(tr('Save'), () async {
-          if (title.text.trim().isEmpty) {
-            set(() => err = 'Give it a short title so you can find it later');
-            return;
-          }
           final fresh = [
             for (final x in [m.id, ...also])
               HealthRecord(
                 id: s.newId('r'),
                 memberId: x,
                 type: t,
-                title: title.text.trim(),
+                // Without a title it is found by what it is.
+                title: name.text.trim().isEmpty
+                    ? (t == RecordType.other ? 'Record' : t.label)
+                    : name.text.trim(),
                 date: at,
                 note: note.text.trim(),
                 from: from.text.trim(),
                 image: img,
               ),
           ];
-          s.change(() => s.records.addAll(fresh));
+          s.change(() {
+            // A saved record is never written over, only replaced.
+            if (was != null) s.records.removeWhere((r) => r.id == was.id);
+            s.records.addAll(fresh);
+          });
           await s.save();
           if (!ctx.mounted) return;
           Navigator.pop(ctx);
           if (s.lastSaveFailed) {
-            s.change(() => s.records.removeWhere(fresh.contains));
-            if (context.mounted)
+            s.change(() {
+              s.records.removeWhere(fresh.contains);
+              if (was != null) s.records.add(was);
+            });
+            if (context.mounted) {
               say(
                 context,
                 'There is no room left on this device for more photos. The record was not saved.',
               );
+            }
           } else if (context.mounted) {
-            kept(context, s, () => s.records.removeWhere(fresh.contains));
+            if (was != null) {
+              context.replace('/f/record/${fresh.first.id}');
+              say(context, 'Saved');
+            } else {
+              kept(context, s, () => s.records.removeWhere(fresh.contains));
+            }
           }
         }),
       ],
@@ -266,6 +473,8 @@ class RecordPage extends StatelessWidget {
     if (r == null) return const Missing(home: '/f/records');
     final m = s.family.member(r.memberId)!;
     final visit = r.type == RecordType.hospital;
+    // What a doctor wrote on Bridgr stays in their words.
+    final theirs = s.bookings.any((b) => 'r_${b.id}' == r.id);
     final same = [
       if (visit)
         for (final x in s.records)
@@ -275,91 +484,101 @@ class RecordPage extends StatelessWidget {
               daysBetween(x.date, r.date) == 0)
             x,
     ];
+    final facts = [
+      if (visit) ...[
+        ('Kind', r.kind),
+        if (r.until != null) ('Stay', stayText(r)),
+        if (r.from.isNotEmpty) ('Hospital', r.from),
+        if (r.doctor.isNotEmpty) ('Doctor', r.doctor),
+        if (r.again != null) ('Come back on', When.full(r.again!)),
+      ] else ...[
+        ('Type', r.type.label),
+        ('Date', When.full(r.date)),
+        if (r.from.isNotEmpty) ('From', r.from),
+      ],
+      if (r.note.isNotEmpty) (visit ? 'Advice' : 'Notes', r.note),
+    ];
     return Screen(
       home: '/f/records',
-      tone: ToneName.plain,
+      tone: toneOf(m, s.now),
       doodles: const [Dood.leaf, Dood.star, Dood.heart],
       title: r.title,
-      lead:
-          '${r.type.label} for ${s.family.member(r.memberId)!.name}, ${When.full(r.date)}',
+      lead: '${r.type.label} for ${m.name}, ${When.full(r.date)}',
       actions: [
-        if (visit)
+        if (!theirs)
           IconAct(
             Ph.note,
-            'Change this visit',
-            () => visitSheet(context, m, was: r),
+            visit ? 'Change this visit' : 'Change this record',
+            () => visit
+                ? visitSheet(context, m, was: r)
+                : addRecord(context, m, was: r),
           ),
         IconAct(Ph.trash, 'Delete this record', () async {
           if (await confirm(
                 context,
                 title: 'Delete this record?',
-                text:
-                    'It will be removed from ${s.family.member(r.memberId)!.name}’s records.',
+                text: 'It will be removed from ${m.name}’s records.',
                 yes: 'Delete',
                 danger: true,
               ) &&
               context.mounted) {
+            // The message outlives this page.
+            final app = Navigator.of(context, rootNavigator: true).context;
             context.canPop() ? context.pop() : context.go('/f/records');
             s.change(() => s.records.remove(r));
+            kept(app, s, () => s.records.add(r), 'Deleted');
           }
         }),
       ],
       children: [
-        if (visit)
-          FactTable([
-            ('Kind', r.kind),
-            if (r.until != null) ('Stay', stayText(r)),
-            if (r.from.isNotEmpty) ('Hospital', r.from),
-            if (r.doctor.isNotEmpty) ('Doctor', r.doctor),
-            if (r.again != null) ('Come back on', When.full(r.again!)),
-          ])
-        else if (r.from.isNotEmpty)
-          Pad(bottom: 16, child: FactRow(Ph.user, r.from)),
-        if (visit) gap(16),
-        if (r.note.isNotEmpty)
+        FactTable(facts),
+        if (r.image != null) ...[
           Pad(
-            bottom: 20,
-            child: SelectableText(r.note, style: T.body.copyWith(color: c.ink)),
-          ),
-        if (r.image != null)
-          Pad(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: InteractiveViewer(
-                child: Image.memory(
-                  base64Decode(r.image!),
-                  semanticLabel: 'Photo of ${r.title}',
+            top: 8,
+            child: Semantics(
+              button: true,
+              label: 'Open the photo of ${r.title}',
+              child: Material(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => showPaper(context, r),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 420),
+                    child: Image.memory(
+                      photoBytes(r.image!),
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
+          Center(child: Quiet('Open full size', () => showPaper(context, r))),
+        ],
+        if (same.isNotEmpty)
+          Section(
+            'Papers from that day',
+            children: [
+              Rows([for (final x in same) RecordRow(x)], indent: 78),
+            ],
+          ),
+        gap(16),
         if (visit) ...[
-          if (same.isNotEmpty)
-            Section(
-              'Papers from that day',
-              children: [
-                Rows([
-                  for (final x in same)
-                    Item(
-                      lead: Glyph(recordIcon(x.type), tone: ToneName.plain),
-                      title: x.title,
-                      sub: x.type.label,
-                      go: true,
-                      onTap: () => context.push('/f/record/${x.id}'),
-                    ),
-                ], indent: 78),
-              ],
-            ),
-          gap(16),
           Pad(
+            bottom: 8,
             child: Btn(
               'Add a report or prescription',
               () => addRecord(context, m, visit: r),
               icon: Ph.plus,
             ),
           ),
-          gap(8),
           Pad(
+            bottom: 8,
             child: Btn(
               'See it on the roadmap',
               () {
@@ -371,6 +590,19 @@ class RecordPage extends StatelessWidget {
             ),
           ),
         ],
+        Pad(
+          child: Btn(
+            'Send or save as PDF',
+            () => saveSheets(context, '${m.name}, ${r.title}', [
+              SheetOfPaper([
+                PaperHead(r.title, '${m.name}, ${When.full(r.date)}'),
+                PaperPart('Details', facts),
+              ]),
+            ], photo: r.image),
+            second: true,
+            icon: Ph.filePdf,
+          ),
+        ),
       ],
     );
   }
@@ -402,7 +634,7 @@ class SummaryPage extends StatelessWidget {
     return [
       if (m.dob != null)
         (
-          m.isChild ? 'Age' : 'Age',
+          'Age',
           '${ageInWords(m.dob!, s.now)}, born ${When.full(m.dob!)}${m.bornAt == null ? '' : ' at ${When.minutes(m.bornAt!)}'}',
         ),
       if (m.isPregnant)
@@ -460,7 +692,18 @@ class SummaryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c, m = s.family.member(id);
     if (m == null) return const Missing(home: '/f/records');
-    final f = facts(s, m);
+    // Only on what the family hands over itself. A doctor who is given the
+    // records on Bridgr does not see reminders.
+    final daily = [
+      for (final r in s.reminders)
+        if (r.memberId == m.id && r.on) r.title,
+    ];
+    final f = [
+      ...facts(s, m),
+      if (daily.isNotEmpty) ('Daily reminders', daily.join('; ')),
+      if (s.family.phone.isNotEmpty)
+        ('Emergency contact', '${s.family.name}, ${s.family.phone}'),
+    ];
     final asks = keepsOf(s, KeepKind.ask, m.id).where((x) => !x.done).toList();
     final recent =
         (s.records.where((r) => r.memberId == m.id).toList()
@@ -479,11 +722,7 @@ class SummaryPage extends StatelessWidget {
             m.name,
             'Health summary, made on ${When.full(s.now)} by the family',
           ),
-          PaperPart('Key details', [
-            ...f,
-            if (s.family.phone.isNotEmpty)
-              ('Emergency contact', '${s.family.name}, ${s.family.phone}'),
-          ]),
+          PaperPart('Key details', f),
           if (recent.isNotEmpty)
             PaperPart('Recent records', [
               for (final r in recent)
@@ -500,23 +739,18 @@ class SummaryPage extends StatelessWidget {
         icon: Ph.fileText,
       ),
       children: [
-        FactTable(f),
-        if (s.family.phone.isNotEmpty)
-          FactTable([
-            ('Emergency contact', '${s.family.name}, ${s.family.phone}'),
-          ]),
+        Section(
+          'Key details',
+          top: 4,
+          action: 'Edit',
+          onAction: () => context.push('/f/member/${m.id}'),
+          children: [FactTable(f)],
+        ),
         if (recent.isNotEmpty)
           Section(
             'Recent records',
             children: [
-              Rows([
-                for (final r in recent)
-                  Item(
-                    title: r.title,
-                    sub: '${When.full(r.date)}, ${r.from}',
-                    note: r.note,
-                  ),
-              ]),
+              Rows([for (final r in recent) RecordRow(r)], indent: 78),
             ],
           ),
         gap(16),
@@ -527,7 +761,7 @@ class SummaryPage extends StatelessWidget {
               await Clipboard.setData(
                 ClipboardData(
                   text:
-                      '${m.name}\n${f.map((e) => '${e.$1}: ${e.$2}').join('\n')}\nEmergency contact: ${s.family.name} ${s.family.phone}',
+                      '${m.name}\n${f.map((e) => '${e.$1}: ${e.$2}').join('\n')}',
                 ),
               );
               if (context.mounted) say(context, 'Copied');
@@ -536,13 +770,7 @@ class SummaryPage extends StatelessWidget {
             icon: Ph.copy,
           ),
         ),
-        gap(8),
-        Pad(
-          child: Quiet(
-            'Edit these details',
-            () => context.push('/f/member/${m.id}'),
-          ),
-        ),
+        gap(16),
         Pad(
           child: Text(
             'Made on ${When.full(s.now)}',
@@ -602,34 +830,40 @@ class SharingPage extends StatelessWidget {
   const SharingPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
+    final s = context.store, c = context.c, today = day(s.now);
     final list = s.grants
-        .where((g) => g.familyId == s.familyId && !g.until.isBefore(day(s.now)))
+        .where((g) => g.familyId == s.familyId && !g.until.isBefore(today))
         .toList();
+    final on = {for (final g in list) g.providerId};
+    // Doctors this family already knows. A shop or a nanny needs no records.
+    final known = {
+      for (final b in s.bookings)
+        if (b.familyId == s.familyId &&
+            b.status != BookingStatus.cancelled &&
+            !on.contains(b.providerId))
+          b.providerId,
+    }.map(s.provider).nonNulls.where((p) => !minds(p)).take(4);
     return Screen(
       home: '/f/records',
       title: 'Who can see records',
-      lead:
-          'A provider sees one person’s records, only after you share them, and only until the date below.',
+      lead: 'Only you, and the providers you choose, until the date shown.',
       children: [
         if (list.isEmpty)
           const Blank(
             'Nobody but you',
             'You can share when you book a visit, or from a provider’s page.',
+            doodle: Dood.heart,
           )
         else
           Rows([
             for (final g in list)
               Item(
-                lead: ArchPortrait(
-                  name: s.provider(g.providerId)!.name,
-                  tone: c.tone(
-                    needOf(s.provider(g.providerId)!.specialty).tone,
-                  ),
-                ),
+                lead: ProviderFace(s.provider(g.providerId)!, size: 52),
                 title: s.provider(g.providerId)!.name,
-                sub:
-                    '${s.family.member(g.memberId)?.name}’s records, until ${When.full(g.until)}',
+                sub: '${s.family.member(g.memberId)?.name}’s records',
+                note:
+                    'Until ${When.full(g.until)}, ${g.until.isAfter(today) ? count(daysBetween(today, g.until), 'more day') : 'the last day'}',
+                onTap: () => shareSheet(context, s.provider(g.providerId)!),
                 trail: Btn(
                   'Stop',
                   () {
@@ -645,7 +879,42 @@ class SharingPage extends StatelessWidget {
                   second: true,
                 ),
               ),
-          ], indent: 80),
+          ], indent: 94),
+        if (known.isNotEmpty)
+          Section(
+            'Share with someone you have booked',
+            children: [
+              Rows([
+                for (final p in known)
+                  Item(
+                    lead: ProviderFace(p, size: 52),
+                    title: p.name,
+                    sub: roleOf(p),
+                    go: true,
+                    onTap: () => shareSheet(context, p),
+                  ),
+              ], indent: 94),
+            ],
+          ),
+        Section(
+          'What they see',
+          children: [
+            Rows([
+              Item(
+                lead: Icon(Ph.check, color: c.soft),
+                title: 'They can see',
+                sub:
+                    'The summary, records and their photos, growth and vaccines of the person you share.',
+              ),
+              Item(
+                lead: Icon(Ph.lock, color: c.soft),
+                title: 'They never see',
+                sub:
+                    'Your periods, how you feel, the memory book, or anyone you did not share.',
+              ),
+            ], indent: 64),
+          ],
+        ),
       ],
     );
   }
