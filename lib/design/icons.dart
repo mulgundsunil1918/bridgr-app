@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 /// Listing them here lets the build drop the rest of the font.
 abstract final class Ph {
   static const arrowClockwise = IconData(0xe036, fontFamily: 'Ph');
+  static const arrowsClockwise = IconData(0xe094, fontFamily: 'Ph');
+  static const house = IconData(0xe2c2, fontFamily: 'Ph');
   static const arrowLeft = IconData(0xe058, fontFamily: 'Ph');
   static const arrowRight = IconData(0xe06c, fontFamily: 'Ph');
   static const arrowUp = IconData(0xe08e, fontFamily: 'Ph');
@@ -116,6 +118,7 @@ abstract final class Ph {
 }
 
 abstract final class PhFill {
+  static const house = IconData(0xe2c2, fontFamily: 'PhFill');
   static const bag = IconData(0xe0b0, fontFamily: 'PhFill');
   static const calendarBlank = IconData(0xe10a, fontFamily: 'PhFill');
   static const chartLineUp = IconData(0xe156, fontFamily: 'PhFill');

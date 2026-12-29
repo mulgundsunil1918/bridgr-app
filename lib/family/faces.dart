@@ -94,17 +94,15 @@ class MemberArt extends StatelessWidget {
     this.now, {
     super.key,
     this.width = 116,
-    this.ink,
     this.photo = true,
   });
   final Member m;
   final DateTime now;
   final double width;
-  final Color? ink;
   final bool photo;
   @override
   Widget build(BuildContext context) => !photo || m.photo == ''
-      ? Person(lookOf(m, now), width: width, ink: ink)
+      ? Person(lookOf(m, now), width: width, tone: toneOf(m, now))
       : Padding(
           padding: EdgeInsets.only(bottom: width * .12, right: width * .06),
           child: RoundPhoto(m.photo, size: width),
@@ -118,7 +116,6 @@ class MemberDot extends StatelessWidget {
     this.now, {
     super.key,
     required this.size,
-    this.ink,
     this.twins = const [],
   });
 
@@ -127,22 +124,24 @@ class MemberDot extends StatelessWidget {
   final Member m;
   final DateTime now;
   final double size;
-  final Color? ink;
   @override
-  Widget build(BuildContext context) => m.photo == '' && twins.isNotEmpty
-      ? Center(
-          child: Text(
-            _short(m, twins),
-            textScaler: TextScaler.noScaling,
-            style: T.head.copyWith(color: ink ?? context.c.ink),
-          ),
-        )
-      : m.photo == ''
-      ? Align(
-          alignment: Alignment.bottomCenter,
-          child: Person(lookOf(m, now), width: size * .84, ink: ink),
-        )
-      : RoundPhoto(m.photo, size: size);
+  Widget build(BuildContext context) {
+    if (m.photo != '') return RoundPhoto(m.photo, size: size);
+    final tone = toneOf(m, now), t = context.base.tone(tone);
+    return Container(
+      width: size,
+      height: size,
+      color: t.bold,
+      alignment: twins.isEmpty ? Alignment.bottomCenter : Alignment.center,
+      child: twins.isEmpty
+          ? Person(lookOf(m, now), width: size * .82, tone: tone)
+          : Text(
+              _short(m, twins),
+              textScaler: TextScaler.noScaling,
+              style: T.head.copyWith(color: t.deep),
+            ),
+    );
+  }
 }
 
 class ProviderFace extends StatelessWidget {
@@ -184,7 +183,8 @@ class ProviderFace extends StatelessWidget {
     final n = needOf(p.specialty);
     return ArchPortrait(
       name: p.name,
-      tone: context.c.tone(n.tone),
+      tone: context.base.tone(Wearing.or(context, n.tone)),
+      cloth: Wearing.or(context, n.tone),
       size: size,
       look: look(p),
       // A centre is a place, even when one person signed up for it.

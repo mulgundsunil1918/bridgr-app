@@ -74,6 +74,14 @@ class Client implements Cloud {
 
   @override
   Future<Map<String, Json>> find(Find q) async => _now(q);
+
+  /// News about this collection arrives only after [arrive].
+  String? late;
+  void arrive() {
+    late = null;
+    on._moved.add(null);
+  }
+
   @override
   Stream<Map<String, Json>> watch(Find q) {
     late final StreamController<Map<String, Json>> c;
@@ -81,7 +89,9 @@ class Client implements Cloud {
     var first = true;
     c = StreamController(
       onListen: () async {
-        s = on._moved.stream.listen((_) => first ? null : c.add(_now(q)));
+        s = on._moved.stream.listen(
+          (_) => first || q.path == late ? null : c.add(_now(q)),
+        );
         // A real server takes a moment, and not every answer comes together.
         await Future<void>.delayed(
           Duration(milliseconds: 5 + q.key.hashCode % 90),

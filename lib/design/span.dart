@@ -286,6 +286,7 @@ class ArchPortrait extends StatelessWidget {
     super.key,
     required this.name,
     required this.tone,
+    this.cloth,
     this.size = 52,
     this.icon,
     this.look,
@@ -297,6 +298,9 @@ class ArchPortrait extends StatelessWidget {
   final Uint8List? photo;
   final String name;
   final Tone tone;
+
+  /// The colour of the clothes.
+  final ToneName? cloth;
   final double size;
   final IconData? icon;
 
@@ -326,7 +330,7 @@ class ArchPortrait extends StatelessWidget {
               gaplessPlayback: true,
             )
           : look != null
-          ? Person(look!, width: size * .8, ink: tone.deep)
+          ? Person(look!, width: size * .8, tone: cloth)
           : Align(
               alignment: const Alignment(0, .3),
               child: icon != null

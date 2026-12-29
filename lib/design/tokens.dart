@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 /// Three colours: PediAid blue for babies and children, ObgAid teal for
 /// pregnancy and birth, magenta purple (#6C244C) for women’s health. Everything
@@ -25,6 +24,8 @@ class Palette extends ThemeExtension<Palette> {
     required this.plain,
     required this.danger,
     required this.dangerTint,
+    required this.late,
+    required this.lateTint,
   });
 
   final Color ground, surface, band, ink, soft, faint, line;
@@ -32,14 +33,17 @@ class Palette extends ThemeExtension<Palette> {
   final Tone child, mother, woman, plain;
   final Color danger, dangerTint;
 
+  /// Something whose day has passed: a quiet amber, never the red of danger.
+  final Color late, lateTint;
+
   static const day = Palette(
-    ground: Color(0xFFF3F6FB),
+    ground: Color(0xFFF7F9FC),
     surface: Color(0xFFFFFFFF),
-    band: Color(0xFFE6EBF5),
+    band: Color(0xFFEAEFF7),
     ink: Color(0xFF17254A),
     soft: Color(0xFF475577),
     faint: Color(0xFF5C6985),
-    line: Color(0xFFDCE2EE),
+    line: Color(0xFFE1E7F0),
     action: Color(0xFF17254A),
     onAction: Color(0xFFFFFFFF),
     night: Color(0xFF17254A),
@@ -47,22 +51,22 @@ class Palette extends ThemeExtension<Palette> {
     child: Tone(
       Color(0xFF1E88E5),
       Color(0xFF0F55A8),
-      Color(0xFFE3EFFF),
-      Color(0xFFC7DEFB),
+      Color(0xFFE6F1FC),
+      Color(0xFFD6E6FA),
       Color(0xFF1565C0),
     ),
     mother: Tone(
       Color(0xFF1A8078),
       Color(0xFF0D5C55),
-      Color(0xFFDFF1EE),
-      Color(0xFFBADFD9),
+      Color(0xFFE2EFEB),
+      Color(0xFFD0E6E0),
       Color(0xFF0D5C55),
     ),
     woman: Tone(
       Color(0xFF9A4273),
       Color(0xFF6C244C),
-      Color(0xFFF8E9F1),
-      Color(0xFFEDCDDD),
+      Color(0xFFF7EAF1),
+      Color(0xFFF0DCE7),
       Color(0xFF6C244C),
     ),
     plain: Tone(
@@ -73,7 +77,9 @@ class Palette extends ThemeExtension<Palette> {
       Color(0xFF17254A),
     ),
     danger: Color(0xFFC4261D),
-    dangerTint: Color(0xFFFFE3DF),
+    dangerTint: Color(0xFFFDEBE9),
+    late: Color(0xFF7A4B00),
+    lateTint: Color(0xFFFFEFD2),
   );
 
   /// Night theme. Built for the 3 am feed, so it is low-glare navy, not black.
@@ -119,37 +125,36 @@ class Palette extends ThemeExtension<Palette> {
     ),
     danger: Color(0xFFFF9A8F),
     dangerTint: Color(0xFF4A2226),
+    late: Color(0xFFF6CF8A),
+    lateTint: Color(0xFF443419),
   );
 
-  /// The same page pieces when they stand on a full-strength colour: writing
-  /// turns white, and white pills turn to frosted ones.
+  /// The same page pieces when they stand on the soft ground of [t]: spots and
+  /// chosen things turn white, so they still show.
   Palette on(Tone t) => Palette(
-    ground: t.solid,
-    surface: const Color(0x1FFFFFFF),
-    band: const Color(0x26FFFFFF),
-    ink: const Color(0xFFFFFFFF),
-    soft: const Color(0xF2FFFFFF),
-    faint: const Color(0xEBFFFFFF),
-    line: const Color(0x40FFFFFF),
-    action: const Color(0xFFFFFFFF),
-    onAction: t.solid,
+    ground: t.tint,
+    surface: surface,
+    band: t.bold,
+    ink: ink,
+    soft: soft,
+    faint: soft,
+    line: Color.lerp(t.tint, ink, .16)!,
+    action: action,
+    onAction: onAction,
     night: night,
     onNight: onNight,
-    child: _frost(child, t),
-    mother: _frost(mother, t),
-    woman: _frost(woman, t),
-    plain: _frost(plain, t),
-    danger: const Color(0xFFFFFFFF),
-    dangerTint: const Color(0x33FFFFFF),
+    child: _over(child),
+    mother: _over(mother),
+    woman: _over(woman),
+    plain: _over(plain),
+    danger: danger,
+    dangerTint: dangerTint,
+    late: late,
+    lateTint: lateTint,
   );
 
-  static Tone _frost(Tone own, Tone under) => Tone(
-    const Color(0xFFFFFFFF),
-    const Color(0xFFFFFFFF),
-    const Color(0x26FFFFFF),
-    const Color(0x26FFFFFF),
-    under.solid,
-  );
+  Tone _over(Tone own) =>
+      Tone(own.mark, own.deep, surface, own.bold, own.solid);
 
   @override
   Palette copyWith() => this;
@@ -160,7 +165,7 @@ class Palette extends ThemeExtension<Palette> {
 }
 
 /// A colour family: mark for shapes, deep for text, tint and bold for quiet
-/// grounds under dark writing, solid for the grounds that carry white.
+/// grounds under dark writing, solid for small strong marks.
 class Tone {
   const Tone(this.mark, this.deep, this.tint, this.bold, this.solid);
   final Color mark, deep, tint, bold, solid;
@@ -193,9 +198,9 @@ extension PaletteTones on Palette {
   };
 }
 
-final _solid = <(Color, Brightness), ThemeData>{};
+final _soft = <(Color, Brightness), ThemeData>{};
 
-/// Everything inside is written on the full-strength colour of [tone].
+/// Everything inside stands on the soft ground of [tone].
 class OnColour extends StatelessWidget {
   const OnColour(this.tone, {super.key, required this.child});
   final ToneName tone;
@@ -205,11 +210,41 @@ class OnColour extends StatelessWidget {
     final b = Theme.of(context).brightness;
     final p = b == Brightness.dark ? Palette.dusk : Palette.day;
     final t = p.tone(tone);
-    return Theme(
-      data: _solid[(t.solid, b)] ??= buildTheme(p.on(t), b),
-      child: child,
+    return Wearing(
+      tone,
+      child: Theme(
+        data: _soft[(t.tint, b)] ??= buildTheme(p.on(t), b),
+        child: child,
+      ),
     );
   }
+}
+
+/// The colour of the page or card around this: links, icons and drawings that
+/// have none of their own wear it, so one page has one colour.
+class Wearing extends InheritedWidget {
+  const Wearing(this.tone, {super.key, required super.child});
+  final ToneName tone;
+  static ToneName of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Wearing>()?.tone ??
+      ToneName.plain;
+
+  /// [own], unless it is nobody's in particular.
+  static ToneName or(BuildContext context, ToneName? own) =>
+      own == null || own == ToneName.plain || own == ToneName.care
+      ? of(context)
+      : own;
+  @override
+  bool updateShouldNotify(Wearing old) => old.tone != tone;
+}
+
+/// Says that the desktop menu stands beside this page.
+class InFrame extends InheritedWidget {
+  const InFrame({super.key, required super.child});
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<InFrame>() != null;
+  @override
+  bool updateShouldNotify(InFrame old) => false;
 }
 
 extension PaletteX on BuildContext {
@@ -412,19 +447,5 @@ ThemeData buildTheme(Palette p, Brightness b) {
         TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
       },
     ),
-  );
-}
-
-/// Wraps a coloured header that runs behind the phone's clock and battery, so
-/// the phone draws those in white while the header is under them.
-class WhiteClock extends StatelessWidget {
-  const WhiteClock({super.key, required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => AnnotatedRegion(
-    value: SystemUiOverlayStyle.light.copyWith(
-      statusBarColor: Colors.transparent,
-    ),
-    child: child,
   );
 }

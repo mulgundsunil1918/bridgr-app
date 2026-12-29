@@ -101,6 +101,92 @@ void main() {
     }
   }
 
+  testWidgets('a report is never lost when a visit’s details arrive late', (
+    t,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final m = server(), doc = phone(m), mum = phone(m);
+    await doc.cloud.signUp('doc@example.test', 'long-enough');
+    await wait(t);
+    final x = Provider(
+      id: doc.newId('d'),
+      name: 'Dr. Asha',
+      kind: ProviderKind.person,
+      specialty: 'paed',
+      city: 'Mysuru',
+      area: 'Gokulam',
+      qualification: 'MBBS, MD',
+      registration: 'KMC 1',
+      services: [Service(id: doc.newId('s'), name: 'Child check', price: 500)],
+      hours: {
+        for (var d = 1; d <= 7; d++) d: [600, 1200],
+      },
+    );
+    doc.providers.add(x);
+    doc.submit(x);
+    doc.enterProvider(x.id);
+    await wait(t);
+    m.docs['providers/${x.id}']!.addAll({'status': 'live', 'seen': true});
+    await mum.cloud.signUp('mum@example.test', 'long-enough');
+    await wait(t);
+    final f = Family(
+      id: mum.newId('f'),
+      name: 'Kavya Rao',
+      phone: '9000000000',
+      city: 'Mysuru',
+      members: [
+        Member(
+          id: mum.newId('m'),
+          name: 'Aarav',
+          role: MemberRole.child,
+          dob: addDays(noon, -500),
+        ),
+      ],
+    );
+    mum.families.add(f);
+    mum.enterFamily(f.id);
+    await wait(t);
+
+    // The booking reaches the doctor first, and what it is about later.
+    (doc.cloud as Client).late = 'visits';
+    final p = mum.provider(x.id)!;
+    final made = mum.book(
+      p: p,
+      services: [p.services.first],
+      start: mum.slots(p, addDays(noon, 1), p.services.first.minutes).first,
+      forMember: mum.family.members.first.id,
+    );
+    await wait(t);
+    final id = (await made)!.id;
+    void finish() {
+      final b = doc.booking(id);
+      if (b == null) return;
+      doc.accept(b);
+      doc.begin(b);
+      doc.complete(b, note: 'All normal');
+    }
+
+    finish();
+    await wait(t);
+    final report =
+        'families/${f.id}/members/${f.members.first.id}/records/r_$id';
+    // Finished without its report is the one thing that must not happen.
+    expect(
+      m.docs['bookings/$id']!['status'] == 'completed',
+      m.docs.containsKey(report),
+    );
+
+    (doc.cloud as Client).arrive();
+    await wait(t);
+    expect(doc.booking(id)!.memberId, f.members.first.id);
+    finish();
+    await wait(t);
+    expect(m.docs['bookings/$id']!['status'], 'completed');
+    expect(m.docs[report]?['note'], 'All normal');
+    expect(mum.records.map((r) => r.id), contains('r_$id'));
+    await end(t, [doc, mum]);
+  });
+
   testWidgets('news: offered while waiting, and a tap opens the page', (
     t,
   ) async {

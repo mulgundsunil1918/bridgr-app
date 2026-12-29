@@ -69,70 +69,65 @@ class _JourneyPageState extends State<JourneyPage> {
       road?.dispose();
       road = ScrollController(initialScrollOffset: to);
     }
-    final t = c.tone(toneOf(m, now));
     wearTone(context, toneOf(m, now));
     final safe = MediaQuery.paddingOf(context);
     return Scaffold(
       body: Column(
         children: [
-          WhiteClock(
-            child: Material(
-              color: t.solid,
-              child: OnColour(
-                toneOf(m, now),
-                child: Padding(
-                  padding: EdgeInsets.only(top: safe.top + 16),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 620),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 20, 12),
-                            child: Row(
-                              children: [
-                                IconAct(
-                                  Ph.arrowLeft,
-                                  'Back',
-                                  () => context.canPop()
-                                      ? context.pop()
-                                      : context.go('/f/today'),
-                                  round: true,
-                                ),
-                                gap(12),
-                                Expanded(
-                                  child: Semantics(
-                                    header: true,
-                                    child: Text(
-                                      '${m.name}’s roadmap',
-                                      style: T.title.copyWith(
-                                        color: Colors.white,
-                                      ),
-                                    ),
+          Material(
+            color: headOf(context, toneOf(m, now)),
+            child: OnColour(
+              toneOf(m, now),
+              child: Padding(
+                padding: EdgeInsets.only(top: safe.top + 16),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 20, 12),
+                          child: Row(
+                            children: [
+                              IconAct(
+                                Ph.arrowLeft,
+                                'Back',
+                                () => context.canPop()
+                                    ? context.pop()
+                                    : context.go('/f/today'),
+                                round: true,
+                              ),
+                              gap(12),
+                              Expanded(
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    '${m.name}’s roadmap',
+                                    style: T.title.copyWith(color: c.ink),
                                   ),
                                 ),
-                                Doodle(
-                                  cyclic(m, now) ? Dood.flower : Dood.kite,
-                                  size: 38,
-                                  turn: .15,
-                                ),
-                              ],
+                              ),
+                              Doodle(
+                                cyclic(m, now) ? Dood.flower : Dood.kite,
+                                size: 38,
+                                turn: .15,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const WhoRow(),
+                        if (!cyclic(m, now))
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                            child: Btn(
+                              'Add a hospital visit',
+                              () => visitSheet(context, m),
+                              icon: Ph.plus,
+                              small: true,
                             ),
                           ),
-                          const WhoRow(),
-                          if (!cyclic(m, now))
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                              child: Btn(
-                                'Add a hospital visit',
-                                () => visitSheet(context, m),
-                                icon: Ph.plus,
-                                small: true,
-                              ),
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
@@ -141,7 +136,7 @@ class _JourneyPageState extends State<JourneyPage> {
           ),
           Expanded(
             child: ColoredBox(
-              color: t.solid,
+              color: headOf(context, toneOf(m, now)),
               child: ClipRRect(
                 borderRadius: InFrame.of(context)
                     ? const BorderRadius.only(topLeft: Radius.circular(R.md))
@@ -468,7 +463,7 @@ class RoadCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
       child: Material(
-        color: t.solid,
+        color: t.tint,
         borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -519,8 +514,8 @@ class RoadCard extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: done / stops.length,
                               minHeight: 9,
-                              color: c.ink,
-                              backgroundColor: c.ink.withValues(alpha: .28),
+                              color: t.solid,
+                              backgroundColor: c.surface,
                             ),
                           ),
                         ),
@@ -588,7 +583,7 @@ class RoadStrip extends StatelessWidget {
         .where((x) => x.state == PlanState.done)
         .lastOrNull;
     final done = stops.where((x) => x.state == PlanState.done).length;
-    final solid = c.tone(toneOf(m, s.now)).solid;
+    final solid = c.tone(toneOf(m, s.now)).deep;
     return LayoutBuilder(
       builder: (context, box) {
         final roomy = box.maxWidth >= 860;
@@ -622,7 +617,7 @@ class RoadStrip extends StatelessWidget {
                         Expanded(
                           child: Container(
                             height: 3,
-                            color: c.ink.withValues(alpha: .45),
+                            color: solid.withValues(alpha: .3),
                           ),
                         ),
                     ],
@@ -651,13 +646,13 @@ class RoadStrip extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: i <= at ? c.ink : null,
-                    border: Border.all(color: c.ink, width: 2.5),
+                    color: i <= at ? solid : c.surface,
+                    border: Border.all(color: solid, width: 2.5),
                   ),
                   child: i == at
-                      ? Icon(Ph.mapPin, size: 18, color: solid)
+                      ? Icon(Ph.mapPin, size: 18, color: c.surface)
                       : i < at
-                      ? Icon(Ph.check, size: 14, color: solid)
+                      ? Icon(Ph.check, size: 14, color: c.surface)
                       : null,
                 ),
                 [
@@ -843,7 +838,8 @@ class _Road extends StatelessWidget {
                   ),
                 ),
               ),
-              for (var i = 0; i < stops.length - 1; i++)
+              // Now and then, so the road stays quiet.
+              for (var i = 1; i < stops.length - 1; i += 3)
                 Positioned(
                   left: (i.isEven ? x0 + 8 : x0 + w - 42),
                   top: py(i) + step * .5 - 17,

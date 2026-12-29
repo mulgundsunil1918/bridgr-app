@@ -133,14 +133,10 @@ class _Choice extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: on ? c.surface : c.tone(tone).bold,
-                      shape: BoxShape.circle,
+                      borderRadius: R.all,
                     ),
                     child: switch (icon) {
-                      final Dood d => Doodle(
-                        d,
-                        size: 38,
-                        color: c.ink.withValues(alpha: .7),
-                      ),
+                      final Dood d => Doodle(d, size: 38, tone: tone),
                       final Object i => Icon(
                         i as IconData,
                         size: 28,
@@ -238,9 +234,9 @@ class _Side extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: on ? c.surface : t.bold,
-        shape: BoxShape.circle,
+        borderRadius: R.all,
       ),
-      child: Icon(icon, size: 28, color: c.ink),
+      child: Icon(icon, size: 28, color: t.deep),
     );
     final mark = Icon(
       on ? PhFill.checkCircle : Ph.circle,

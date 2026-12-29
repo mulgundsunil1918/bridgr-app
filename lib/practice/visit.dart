@@ -169,8 +169,6 @@ class _VisitPageState extends State<VisitPage> {
           note.text.trim().isEmpty
               ? null
               : () {
-                  sent = true;
-                  _drafts.remove(widget.id);
                   context.act.complete(
                     b,
                     note: note.text.trim(),
@@ -179,6 +177,12 @@ class _VisitPageState extends State<VisitPage> {
                         ? null
                         : addDays(day(s.now), weeks! * 7),
                   );
+                  // Refused: keep what was written. The reason is on screen.
+                  if (s.booking(b.id)?.status != BookingStatus.completed) {
+                    return;
+                  }
+                  sent = true;
+                  _drafts.remove(widget.id);
                   say(
                     context,
                     childcare

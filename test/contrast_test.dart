@@ -29,6 +29,9 @@ void main() {
       words('button', p.onAction, p.action);
       words('ink on danger', p.ink, p.dangerTint);
       words('danger on its tint', p.danger, p.dangerTint);
+      words('overdue on its tint', p.late, p.lateTint);
+      words('danger on band', p.danger, p.surface);
+      words('soft on band', p.soft, p.band);
       for (final x in ToneName.values) {
         final t = p.tone(x);
         words('${x.name} deep on surface', t.deep, p.surface);

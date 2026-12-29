@@ -74,7 +74,7 @@ class _HomeState extends State<Home> {
         padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 16),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Wordmark(size: 26, color: Colors.white),
+          child: Wordmark(size: 26),
         ),
       ),
       tone: ToneName.mother,

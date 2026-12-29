@@ -433,10 +433,19 @@ class LiveStore extends Store {
       return v;
     }
 
+    // A booking and its visit arrive separately. Until the visit is here nobody
+    // knows who it is for, and a report written then would have no home.
+    final apart =
+        _going == Role.ops || _refused.any((k) => k.startsWith('visits'));
+    bool whole(Json d) =>
+        apart ||
+        !_open3.contains(d['status']) ||
+        visits.containsKey('visits/${d['id']}');
+
     bookings = _keep(
       bookings,
       _read(
-        _docsAt('bookings'),
+        _docsAt('bookings').where(whole),
         (d) =>
             Booking.of({'m': '', ...d, ...frozen(d['id'], d), 'id': d['id']}),
       ),
@@ -1298,7 +1307,16 @@ class LiveStore extends Store {
     required String note,
     DateTime? followUp,
     String? image,
-  }) => super.complete(_now(b), note: note, followUp: followUp, image: image);
+  }) {
+    final x = _now(b);
+    // Never finish a visit whose report could not be saved.
+    if (_home[x.memberId] == null) {
+      problem = 'This visit is still loading. Please try again in a moment.';
+      notifyListeners();
+      return;
+    }
+    super.complete(x, note: note, followUp: followUp, image: image);
+  }
 
   static const mostLines = 6;
 

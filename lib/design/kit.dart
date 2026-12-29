@@ -84,7 +84,7 @@ class Screen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tone = Hue.over(context, this.tone);
     wearTone(context, tone);
-    final c = context.c, t = c.tone(tone);
+    final c = context.c, head_ = headOf(context, tone);
     final side = MediaQuery.sizeOf(context).width;
     final safe = MediaQuery.paddingOf(context);
     // A main page other than the first has its way back beside the title.
@@ -93,162 +93,188 @@ class Screen extends StatelessWidget {
     final up = back ? (beside ? home : null) : _upFrom(context);
     // Without a back button the actions sit beside the title.
     final bar = !beside && (back || (actions.isNotEmpty && title == null));
-    return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, box) {
-          // On a desktop the colour runs into the menu beside it, and the page
-          // is one sheet in that frame. Every main page has the same edges.
-          final wide = context.isWide;
-          final room = !wide || !InFrame.of(context)
-              ? width
-              : math.max(width, back ? 760.0 : deskWidth);
-          final pad = ((box.maxWidth - room) / 2).clamp(0.0, side);
-          final edge = pad;
-          // The picture stands clear of buttons beside the title.
-          final shift = bar ? 0.0 : actions.length * 52.0;
-          Widget inset(Widget w) => Padding(
-            padding: EdgeInsets.symmetric(horizontal: pad),
-            child: w,
-          );
-          final head = <Widget>[
-            if (title != null || header != null || top != null)
-              Container(
-                clipBehavior: Clip.antiAlias,
-                padding: wide ? const EdgeInsets.only(bottom: 8) : null,
-                decoration: BoxDecoration(color: t.solid),
-                child: OnColour(
-                  tone,
-                  child: Stack(
-                    children: [
-                      if (doodles.isNotEmpty &&
-                          art == null &&
-                          (bar || actions.isEmpty))
-                        Positioned(
-                          top: bar ? 2 : 14,
-                          right: edge + 20,
-                          child: Doodle(doodles.first, size: 32),
-                        ),
-                      if (art != null)
-                        Positioned(
-                          right: edge + 14 + shift,
-                          bottom: 0,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 96),
-                            child: FittedBox(
-                              alignment: Alignment.bottomRight,
-                              child: art,
+    return Wearing(
+      tone,
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, box) {
+            // On a desktop the page stands beside the menu on one quiet ground. Every main page has the same edges.
+            final wide = context.isWide;
+            final open = wide && InFrame.of(context);
+            final room = !wide || !InFrame.of(context)
+                ? width
+                : math.max(width, back ? 760.0 : deskWidth);
+            final pad = ((box.maxWidth - room) / 2).clamp(0.0, side);
+            final card = open && art != null;
+            final edge = card ? 8.0 : pad;
+            // The picture stands clear of buttons beside the title.
+            final shift = bar ? 0.0 : actions.length * 52.0;
+            Widget inset(Widget w) => Padding(
+              padding: EdgeInsets.symmetric(horizontal: pad),
+              child: w,
+            );
+            final head = <Widget>[
+              if (title != null || header != null || top != null)
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  margin: card
+                      ? EdgeInsets.fromLTRB(pad + 12, 0, pad + 12, 4)
+                      : null,
+                  padding: card
+                      ? const EdgeInsets.only(top: 12)
+                      : (wide ? const EdgeInsets.only(bottom: 8) : null),
+                  decoration: card
+                      ? BoxDecoration(
+                          color: c.tone(tone).tint,
+                          borderRadius: R.all,
+                        )
+                      : BoxDecoration(color: head_),
+                  child: OnColour(
+                    tone,
+                    child: Stack(
+                      children: [
+                        if (doodles.isNotEmpty &&
+                            art == null &&
+                            (bar || actions.isEmpty))
+                          Positioned(
+                            top: bar ? 2 : 14,
+                            right: edge + 20,
+                            child: Doodle(doodles.first, size: open ? 56 : 44),
+                          ),
+                        if (art != null)
+                          Positioned(
+                            right: edge + 14 + shift,
+                            bottom: 0,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: card ? 124 : 96,
+                              ),
+                              child: FittedBox(
+                                alignment: Alignment.bottomRight,
+                                child: art,
+                              ),
                             ),
                           ),
-                        ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: edge),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: art == null ? 0 : 100,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ?header,
-                              if (title != null)
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    gutter,
-                                    bar ? (wide ? 8 : 0) : 16,
-                                    art == null ? 60 : 118 + shift,
-                                    lead == null ? 16 : 2,
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      if (up != null) ...[
-                                        IconAct(
-                                          Ph.arrowLeft,
-                                          'Back',
-                                          () => context.canPop()
-                                              ? context.pop()
-                                              : context.go(up),
-                                          round: true,
-                                        ),
-                                        gap(8),
-                                      ],
-                                      Flexible(
-                                        child: Padding(
-                                          padding: EdgeInsets.only(
-                                            top: up == null ? 0 : 8,
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: edge),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: art == null ? 0 : (card ? 128 : 100),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ?header,
+                                if (title != null)
+                                  Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      gutter,
+                                      bar ? (wide ? 8 : 0) : 16,
+                                      art == null ? 60 : 118 + shift,
+                                      lead == null ? 16 : 2,
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (up != null) ...[
+                                          IconAct(
+                                            Ph.arrowLeft,
+                                            'Back',
+                                            () => context.canPop()
+                                                ? context.pop()
+                                                : context.go(up),
+                                            round: true,
                                           ),
-                                          child: Semantics(
-                                            header: true,
-                                            child: Text(
-                                              title!,
-                                              style: T.title.copyWith(
-                                                color: Colors.white,
+                                          gap(8),
+                                        ],
+                                        Flexible(
+                                          child: Padding(
+                                            padding: EdgeInsets.only(
+                                              top: up == null ? 0 : 8,
+                                            ),
+                                            child: Semantics(
+                                              header: true,
+                                              child: Text(
+                                                title!,
+                                                style: open
+                                                    ? T.display.copyWith(
+                                                        fontSize: 32,
+                                                        height: 1.12,
+                                                        color: c.ink,
+                                                      )
+                                                    : T.title.copyWith(
+                                                        color: c.ink,
+                                                      ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              if (lead != null)
-                                Padding(
-                                  // Under the title, not the button.
-                                  padding: EdgeInsets.fromLTRB(
-                                    gutter + (up == null ? 0 : 56),
-                                    0,
-                                    art == null ? 60 : 118 + shift,
-                                    16,
-                                  ),
-                                  child: Text(
-                                    lead!,
-                                    style: T.small.copyWith(
-                                      color: Colors.white,
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ?top,
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (!bar && actions.isNotEmpty)
-                        Positioned(
-                          top: 12,
-                          right: edge + 12,
-                          child: Row(
-                            children: [
-                              for (final (i, a) in actions.indexed) ...[
-                                if (i > 0) gap(8),
-                                a,
+                                if (lead != null)
+                                  Padding(
+                                    // Under the title, not the button.
+                                    padding: EdgeInsets.fromLTRB(
+                                      gutter + (up == null ? 0 : 56),
+                                      0,
+                                      art == null ? 60 : 118 + shift,
+                                      16,
+                                    ),
+                                    child: Text(
+                                      lead!,
+                                      style: (open ? T.body : T.small).copyWith(
+                                        color: c.soft,
+                                      ),
+                                    ),
+                                  ),
+                                if (top != null)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      left: card && up != null ? 56 : 0,
+                                    ),
+                                    child: top,
+                                  ),
                               ],
-                            ],
+                            ),
                           ),
                         ),
-                    ],
+                        if (!bar && actions.isNotEmpty)
+                          Positioned(
+                            top: 12,
+                            right: edge + 12,
+                            child: Row(
+                              children: [
+                                for (final (i, a) in actions.indexed) ...[
+                                  if (i > 0) gap(8),
+                                  a,
+                                ],
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            seam == null ? SheetEdge(tone) : Seam(tone, seam!),
-          ];
-          return Stack(
-            children: [
-              // Behind the seam between the bar and the title.
-              if (!wide)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: safe.top + (bar ? 53 : 1),
-                  child: ColoredBox(color: t.solid),
-                ),
-              Column(
-                children: [
-                  WhiteClock(
-                    child: Container(
-                      color: t.solid,
+              seam == null ? SheetEdge(tone) : Seam(tone, seam!),
+            ];
+            return Stack(
+              children: [
+                // Behind the seam between the bar and the title.
+                if (!wide)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: safe.top + (bar ? 53 : 1),
+                    child: ColoredBox(color: head_),
+                  ),
+                Column(
+                  children: [
+                    Container(
+                      color: head_,
                       padding: EdgeInsets.only(
                         top: safe.top + (wide ? (bar ? 12 : 16) : 0),
                       ),
@@ -289,57 +315,57 @@ class Screen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: fill == null
-                        ? ListView(
-                            controller: controller,
-                            padding: EdgeInsets.only(
-                              bottom: 40 + (bottom == null ? safe.bottom : 0),
-                            ),
-                            children: [
-                              ...head,
-                              for (final w in children) inset(w),
-                            ],
-                          )
-                        : CustomScrollView(
-                            physics: const ClampingScrollPhysics(),
-                            slivers: [
-                              for (final w in head)
-                                SliverToBoxAdapter(child: w),
-                              SliverFillRemaining(child: inset(fill!)),
-                            ],
-                          ),
-                  ),
-                  if (bottom != null)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: wide
-                            ? null
-                            : const BorderRadius.vertical(
-                                top: Radius.circular(R.md),
+                    Expanded(
+                      child: fill == null
+                          ? ListView(
+                              controller: controller,
+                              padding: EdgeInsets.only(
+                                bottom: 40 + (bottom == null ? safe.bottom : 0),
                               ),
-                        boxShadow: lift(c),
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            gutter + edge,
-                            8,
-                            gutter + edge,
-                            8,
+                              children: [
+                                ...head,
+                                for (final w in children) inset(w),
+                              ],
+                            )
+                          : CustomScrollView(
+                              physics: const ClampingScrollPhysics(),
+                              slivers: [
+                                for (final w in head)
+                                  SliverToBoxAdapter(child: w),
+                                SliverFillRemaining(child: inset(fill!)),
+                              ],
+                            ),
+                    ),
+                    if (bottom != null)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          borderRadius: wide
+                              ? null
+                              : const BorderRadius.vertical(
+                                  top: Radius.circular(R.md),
+                                ),
+                          boxShadow: lift(c),
+                        ),
+                        child: SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              gutter + pad,
+                              8,
+                              gutter + pad,
+                              8,
+                            ),
+                            child: bottom,
                           ),
-                          child: bottom,
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -393,14 +419,12 @@ void wearTone(BuildContext context, ToneName tone) {
   });
 }
 
-/// Says that the desktop menu stands beside this page.
-class InFrame extends InheritedWidget {
-  const InFrame({super.key, required super.child});
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<InFrame>() != null;
-  @override
-  bool updateShouldNotify(InFrame old) => false;
-}
+/// The ground a title stands on: a soft shade of the page's colour on a phone,
+/// and the page itself beside the desktop menu.
+Color headOf(BuildContext context, ToneName tone) =>
+    context.isWide && InFrame.of(context)
+    ? context.base.ground
+    : context.base.tone(tone).tint;
 
 /// Where the coloured frame ends and the page begins: a sheet with round
 /// corners, one against the desktop menu and two on a phone.
@@ -414,8 +438,11 @@ class SheetEdge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    height: height,
-    color: context.c.tone(tone).solid,
+    // Beside the menu there is no edge to round off.
+    height: height != null && context.isWide && InFrame.of(context)
+        ? 4
+        : height,
+    color: headOf(context, tone),
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: context.c.ground,
@@ -442,7 +469,7 @@ class Seam extends StatelessWidget {
           children: [
             Expanded(
               child: ColoredBox(
-                color: context.c.tone(tone).solid,
+                color: headOf(context, tone),
                 child: const SizedBox.expand(),
               ),
             ),
@@ -506,9 +533,9 @@ class Cols extends StatelessWidget {
 /// The one shadow in the app, for things that float above the page.
 List<BoxShadow> lift(Palette c) => [
   BoxShadow(
-    color: Palette.day.ink.withValues(alpha: .10),
-    blurRadius: 24,
-    offset: const Offset(0, 6),
+    color: Palette.day.ink.withValues(alpha: .06),
+    blurRadius: 12,
+    offset: const Offset(0, 2),
   ),
 ];
 
@@ -760,31 +787,37 @@ class Tile extends StatelessWidget {
       button: onTap != null,
       label: label,
       excludeSemantics: label != null,
-      child: Material(
-        color: color ?? context.c.surface,
-        borderRadius: BorderRadius.circular(R.md),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Stack(
-            children: [
-              if (doodle != null)
-                Positioned(
-                  right: 12,
-                  bottom: 10,
-                  child: Doodle(doodle!, size: 32),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: R.all,
+          boxShadow: color == null ? lift(context.c) : null,
+        ),
+        child: Material(
+          color: color ?? context.c.surface,
+          borderRadius: BorderRadius.circular(R.md),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(
+              children: [
+                if (doodle != null)
+                  Positioned(
+                    right: 12,
+                    bottom: 10,
+                    child: Doodle(doodle!, size: 40),
+                  ),
+                // Words keep clear of the drawing in the corner.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad,
+                    pad,
+                    pad + (doodle == null ? 0 : 40),
+                    pad,
+                  ),
+                  child: child,
                 ),
-              // Words keep clear of the drawing in the corner.
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  pad,
-                  pad,
-                  pad + (doodle == null ? 0 : 40),
-                  pad,
-                ),
-                child: child,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -804,8 +837,12 @@ class Item extends StatelessWidget {
     this.go = false,
     this.strike = false,
     this.noteLines,
+    this.flag,
   });
   final String title;
+
+  /// A small amber label over the title, for what is overdue.
+  final String? flag;
   final String? sub, note;
 
   /// Cuts a long note after this many lines.
@@ -831,6 +868,22 @@ class Item extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (flag != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.lateTint,
+                        borderRadius: BorderRadius.circular(R.sm),
+                      ),
+                      child: Text(
+                        flag!,
+                        style: T.label.copyWith(color: c.late),
+                      ),
+                    ),
                   Text(
                     title,
                     style: T.strong.copyWith(
@@ -867,7 +920,7 @@ class Item extends StatelessWidget {
   }
 }
 
-/// Icon on a spot of colour.
+/// Icon on a soft square of its colour.
 class Glyph extends StatelessWidget {
   const Glyph(
     this.icon, {
@@ -879,15 +932,15 @@ class Glyph extends StatelessWidget {
   final ToneName tone;
   final double size;
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: context.c.tone(tone).bold,
-      shape: BoxShape.circle,
-    ),
-    child: Icon(icon, size: size * .52, color: context.c.ink),
-  );
+  Widget build(BuildContext context) {
+    final t = context.c.tone(Wearing.or(context, tone));
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: t.tint, borderRadius: R.all),
+      child: Icon(icon, size: size * .54, color: t.deep),
+    );
+  }
 }
 
 class Btn extends StatelessWidget {
@@ -949,7 +1002,9 @@ class Quiet extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
     onPressed: onTap,
     style: TextButton.styleFrom(
-      foregroundColor: danger ? context.c.danger : context.c.action,
+      foregroundColor: danger
+          ? context.c.danger
+          : context.c.tone(Wearing.of(context)).deep,
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       textStyle: T.label,
@@ -973,7 +1028,7 @@ class IconAct extends StatelessWidget {
   final VoidCallback? onTap;
   final int badge;
 
-  /// On a white spot, for use on colour.
+  /// On a small white square.
   final bool round;
   @override
   Widget build(BuildContext context) => IconButton(
@@ -987,6 +1042,10 @@ class IconAct extends StatelessWidget {
             maximumSize: const Size(38, 38),
             padding: EdgeInsets.zero,
             tapTargetSize: MaterialTapTargetSize.padded,
+            shape: RoundedRectangleBorder(
+              borderRadius: R.all,
+              side: BorderSide(color: context.c.line),
+            ),
           )
         : null,
     icon: Badge(
@@ -1163,10 +1222,10 @@ class Blank extends StatelessWidget {
           height: 80,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: context.c.plain.bold,
-            shape: BoxShape.circle,
+            color: context.c.tone(Wearing.of(context)).tint,
+            borderRadius: R.all,
           ),
-          child: Doodle(doodle, size: 56, turn: -.08),
+          child: Doodle(doodle, size: 52),
         ),
         gap(16),
         Text(

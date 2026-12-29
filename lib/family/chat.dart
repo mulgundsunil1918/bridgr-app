@@ -402,17 +402,13 @@ class _Who extends StatelessWidget {
                         o.name!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: T.strong.copyWith(
-                          color: card ? c.ink : Colors.white,
-                        ),
+                        style: T.strong.copyWith(color: c.ink),
                       ),
                       Text(
                         o.about,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: T.small.copyWith(
-                          color: card ? c.soft : Colors.white,
-                        ),
+                        style: T.small.copyWith(color: c.soft),
                       ),
                     ],
                   ),

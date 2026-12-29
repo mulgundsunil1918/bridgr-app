@@ -21,7 +21,7 @@ class _Tab {
 }
 
 const _family = [
-  _Tab('/f/today', 'Overview', Ph.sunHorizon, PhFill.sunHorizon),
+  _Tab('/f/today', 'Overview', Ph.house, PhFill.house),
   _Tab('/f/tools', 'Track', Ph.chartLineUp, PhFill.chartLineUp),
   _Tab('/f/learn', 'Learn', Ph.bookOpen, Ph.bookOpen),
   _Tab('/f/care', 'Services', Ph.stethoscope, PhFill.stethoscope),
@@ -129,70 +129,86 @@ class Shell extends StatelessWidget {
             children: [
               ValueListenableBuilder(
                 valueListenable: frameTone,
-                builder: (context, tone, menu) => AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  width: 244,
-                  color: c.tone(tone ?? own).solid,
-                  child: OnColour(tone ?? own, child: menu!),
-                ),
-                child: _Menu(
-                  side: side,
-                  at: at0,
-                  path: path,
-                  badge: (t) => t.path == '/f/care' ? 0 : badge(t),
+                builder: (context, tone, menu) =>
+                    Wearing(tone ?? own, child: menu!),
+                child: Container(
+                  width: 232,
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    border: Border(right: BorderSide(color: c.line)),
+                  ),
+                  child: _Menu(
+                    side: side,
+                    at: at0,
+                    path: path,
+                    badge: (t) => t.path == '/f/care' ? 0 : badge(t),
+                  ),
                 ),
               ),
-              Expanded(child: child),
+              Expanded(
+                child: s.role == Role.family
+                    ? Wearing(
+                        own,
+                        child: Column(
+                          children: [
+                            _TopLine(path),
+                            Expanded(child: child),
+                          ],
+                        ),
+                      )
+                    : child,
+              ),
             ],
           ),
         ),
       );
     }
 
-    return Scaffold(
-      extendBody: true,
-      body: child,
-      bottomNavigationBar: at < 0 && !inMore && path != '/f/family'
-          ? null
-          // Part of the page, from edge to edge, like the desktop menu.
-          : Container(
-              key: const ValueKey('tabs'),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(R.md),
+    return Wearing(
+      s.role == Role.family ? toneOf(s.member, s.now) : ToneName.plain,
+      child: Scaffold(
+        extendBody: true,
+        body: child,
+        bottomNavigationBar: at < 0 && !inMore && path != '/f/family'
+            ? null
+            // Part of the page, from edge to edge, like the desktop menu.
+            : Container(
+                key: const ValueKey('tabs'),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(R.md),
+                  ),
+                  boxShadow: lift(c),
                 ),
-                boxShadow: lift(c),
-              ),
-              child: SafeArea(
-                top: false,
-                minimum: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: Row(
-                    children: [
-                      for (final (i, t) in tabs.indexed)
-                        Expanded(
-                          child: _Bottom(
-                            t,
-                            i == at || (at < 0 && inMore && t == _more),
-                            badge(t),
-                            () => context.go(t.path),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Row(
+                      children: [
+                        for (final (i, t) in tabs.indexed)
+                          Expanded(
+                            child: _Bottom(
+                              t,
+                              i == at || (at < 0 && inMore && t == _more),
+                              badge(t),
+                              () => context.go(t.path),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 }
 
-/// The desktop menu: who this is about, where to go, and help. It is the side
-/// of the same coloured frame whose top is the head of the page.
+/// The desktop menu: who this is about, where to go, and help at the foot. It
+/// is white, and only the page in view wears a colour.
 class _Menu extends StatelessWidget {
   const _Menu({
     required this.side,
@@ -212,133 +228,96 @@ class _Menu extends StatelessWidget {
       type: MaterialType.transparency,
       child: SafeArea(
         right: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 8, bottom: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Semantics(
-                  button: true,
-                  label: 'Bridgr, first page',
-                  excludeSemantics: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(R.sm),
-                    onTap: () => context.go(side.first.path),
-                    child: SizedBox(
-                      height: 48,
-                      child: Wordmark(size: 24, color: c.ink),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (fam) ...[
-              const _Find(),
-              gap(12),
-              const _People(),
-              gap(12),
-            ] else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
-                child: Text(
-                  s.role == Role.provider
-                      ? s.me.name
-                      : '${s.self.name}, ${s.self.role.label}',
-                  style: T.small.copyWith(color: c.soft),
-                ),
-              ),
-            for (final t in side)
-              _Side(t, t.path == at, badge(t), () => context.go(t.path)),
-            if (s.role == Role.provider) ...[
-              _Side(
-                const _Tab(
-                  '/p/messages',
-                  'Messages',
-                  Ph.chatCircle,
-                  Ph.chatCircle,
-                ),
-                path == '/p/messages' || path.startsWith('/p/chat/'),
-                s.unread,
-                () => context.push('/p/messages'),
-              ),
-              _Side(
-                const _Tab('/p/settings', 'Settings', Ph.gear, Ph.gear),
-                path.startsWith('/p/settings'),
-                0,
-                () => context.push('/p/settings'),
-              ),
-            ],
-            if (fam) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    for (final (icon, name, to, n) in [
-                      (Ph.chatCircle, 'Messages', '/f/messages', s.unread),
-                      (
-                        Ph.bell,
-                        'Alerts',
-                        '/f/alerts',
-                        s.myAlerts.where((a) => !a.read).length,
-                      ),
-                      (Ph.gear, 'Settings', '/f/settings', 0),
-                    ])
-                      Expanded(
-                        child: _Small(
-                          icon,
-                          tr(name),
-                          n,
-                          path.startsWith(to) ||
-                              (to == '/f/messages' &&
-                                  path.startsWith('/f/chat/')),
-                          () => context.push(to),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+              sliver: SliverList.list(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8, bottom: 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
+                        button: true,
+                        label: 'Bridgr, first page',
+                        excludeSemantics: true,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(R.sm),
+                          onTap: () => context.go(side.first.path),
+                          child: SizedBox(
+                            height: 48,
+                            child: Wordmark(size: 24, color: c.ink),
+                          ),
                         ),
                       ),
+                    ),
+                  ),
+                  if (fam) ...[
+                    const _People(),
+                    gap(16),
+                  ] else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+                      child: Text(
+                        s.role == Role.provider
+                            ? s.me.name
+                            : '${s.self.name}, ${s.self.role.label}',
+                        style: T.small.copyWith(color: c.soft),
+                      ),
+                    ),
+                  for (final t in side)
+                    _Side(t, t.path == at, badge(t), () => context.go(t.path)),
+                  if (s.role == Role.provider) ...[
+                    _Side(
+                      const _Tab(
+                        '/p/messages',
+                        'Messages',
+                        Ph.chatCircle,
+                        Ph.chatCircle,
+                      ),
+                      path == '/p/messages' || path.startsWith('/p/chat/'),
+                      s.unread,
+                      () => context.push('/p/messages'),
+                    ),
+                    _Side(
+                      const _Tab('/p/settings', 'Settings', Ph.gear, Ph.gear),
+                      path.startsWith('/p/settings'),
+                      0,
+                      () => context.push('/p/settings'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (fam) const _HelpNow(),
+                    gap(8),
+                    if (!s.live)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'Preview with sample people and prices. Nothing is charged or sent.',
+                          style: T.small.copyWith(color: c.faint),
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Quiet('Back to the start page', () {
+                        context.act.leave();
+                        context.go('/');
+                      }),
+                    ),
                   ],
                 ),
               ),
-              Material(
-                color: context.base.dangerTint,
-                borderRadius: BorderRadius.circular(R.md),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => context.push('/f/help'),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Icon(Ph.firstAid, size: 22, color: context.base.danger),
-                        gap(12),
-                        Expanded(
-                          child: Text(
-                            tr('Get help now'),
-                            style: T.strong.copyWith(color: context.base.ink),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            gap(12),
-            if (!s.live)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'Preview with sample people and prices. Nothing is charged or sent.',
-                  style: T.small.copyWith(color: c.faint),
-                ),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Quiet('Back to the start page', () {
-                context.act.leave();
-                context.go('/');
-              }),
             ),
           ],
         ),
@@ -347,31 +326,39 @@ class _Menu extends StatelessWidget {
   }
 }
 
-/// One box that finds anything, from every page.
-class _Find extends StatelessWidget {
-  const _Find();
+/// Help in an emergency, always at the foot of the menu.
+class _HelpNow extends StatelessWidget {
+  const _HelpNow();
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Semantics(
       button: true,
       child: Material(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(R.md),
+        color: c.dangerTint,
+        borderRadius: R.all,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/f/search'),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
+          onTap: () => context.push('/f/help'),
+          child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Icon(Ph.magnifyingGlass, size: 22, color: c.ink),
+                Icon(Ph.phone, size: 22, color: c.danger),
                 gap(12),
                 Expanded(
-                  child: Text(
-                    tr('What do you need?'),
-                    style: T.body.copyWith(color: c.soft),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('Get help now'),
+                        style: T.strong.copyWith(color: c.danger),
+                      ),
+                      Text(
+                        'Emergency: 108',
+                        style: T.small.copyWith(color: c.ink),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -383,94 +370,189 @@ class _Find extends StatelessWidget {
   }
 }
 
-/// Everyone in the family. The one chosen gives the page its colour.
-class _People extends StatelessWidget {
-  const _People();
+/// Across the top of every family page on a desktop: search, and what may be
+/// waiting.
+class _TopLine extends StatelessWidget {
+  const _TopLine(this.path);
+  final String path;
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(R.md),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
-            for (final m in s.family.members)
-              () {
-                final on = m.id == s.member.id;
-                return Semantics(
-                  button: true,
-                  selected: on,
-                  label: m.name,
-                  excludeSemantics: true,
-                  child: InkWell(
-                    onTap: () =>
-                        context.act.change(() => context.act.memberId = m.id),
-                    child: Container(
-                      color: on ? c.band : null,
-                      padding: const EdgeInsets.all(8),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            clipBehavior: Clip.antiAlias,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: on ? c.ink : c.surface,
-                            ),
-                            foregroundDecoration: on && m.photo != ''
-                                ? BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: c.ink, width: 2),
-                                  )
-                                : null,
-                            child: MemberDot(
-                              m,
-                              s.now,
-                              size: 40,
-                              ink: on ? c.onAction : c.ink,
-                              twins: s.bornWith(m),
-                            ),
-                          ),
-                          gap(12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  m.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: T.strong.copyWith(color: c.ink),
-                                ),
-                                Text(
-                                  FamilyPage.about(m, s),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: T.small.copyWith(color: c.soft),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+    final s = context.store;
+    return SafeArea(
+      bottom: false,
+      left: false,
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: deskWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      // On Services it looks through doctors and tests.
+                      child: path == '/f/care'
+                          ? const _Find(
+                              '/f/find',
+                              'Doctor, test, service or area',
+                            )
+                          : const _Find(),
                     ),
                   ),
-                );
-              }(),
-          ],
+                ),
+                for (final (icon, name, to, n) in [
+                  (Ph.chatCircle, 'Messages', '/f/messages', s.unread),
+                  (
+                    Ph.bell,
+                    'Alerts',
+                    '/f/alerts',
+                    s.myAlerts.where((a) => !a.read).length,
+                  ),
+                  (Ph.gear, 'Settings', '/f/settings', 0),
+                ]) ...[
+                  gap(8),
+                  _Small(
+                    icon,
+                    tr(name),
+                    n,
+                    path.startsWith(to) ||
+                        (to == '/f/messages' && path.startsWith('/f/chat/')),
+                    () => context.push(to),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// A small button with its name under it.
+/// One box that finds anything, from every page.
+class _Find extends StatelessWidget {
+  const _Find([this.to = '/f/search', this.hint = 'What do you need?']);
+  final String to, hint;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: R.all,
+          side: BorderSide(color: c.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(to),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(Ph.magnifyingGlass, size: 22, color: c.ink),
+                gap(12),
+                Expanded(
+                  child: Text(tr(hint), style: T.body.copyWith(color: c.soft)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Everyone in the family, two beside each other. The one chosen gives the
+/// page its colour.
+class _People extends StatelessWidget {
+  const _People();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final all = s.family.members;
+    Widget one(Member m) {
+      final on = m.id == s.member.id;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: m.name,
+        excludeSemantics: true,
+        child: Material(
+          color: on ? c.surface : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: R.all,
+            side: BorderSide(
+              color: on
+                  ? c.tone(toneOf(m, s.now)).deep
+                  : c.line.withValues(alpha: 0),
+              width: 1.5,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.act.change(() => context.act.memberId = m.id),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+              child: Column(
+                children: [
+                  ClipOval(
+                    child: MemberDot(m, s.now, size: 44, twins: s.bornWith(m)),
+                  ),
+                  gap(4),
+                  Text(
+                    m.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.label.copyWith(color: on ? c.ink : c.soft),
+                  ),
+                  Text(
+                    FamilyPage.about(m, s),
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small.copyWith(
+                      fontSize: T.least,
+                      height: 1.25,
+                      color: on ? c.ink : c.soft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.band, borderRadius: R.all),
+      child: Column(
+        children: [
+          for (var i = 0; i < all.length; i += 2)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final m in all.skip(i).take(2)) Expanded(child: one(m)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A square button at the top of a desktop page.
 class _Small extends StatelessWidget {
   const _Small(this.icon, this.name, this.badge, this.on, this.onTap);
   final IconData icon;
@@ -481,37 +563,34 @@ class _Small extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Semantics(
-      button: true,
-      selected: on,
-      child: Material(
-        color: on ? c.band : Colors.transparent,
-        borderRadius: BorderRadius.circular(R.md),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              children: [
-                Badge(
+    return Tooltip(
+      message: name,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: badge > 0 ? '$name, $badge new' : name,
+        excludeSemantics: true,
+        child: Material(
+          color: on ? c.band : c.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: R.all,
+            side: BorderSide(color: c.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: Badge(
                   isLabelVisible: badge > 0,
                   backgroundColor: c.action,
                   textColor: c.onAction,
                   label: Text('$badge', textScaler: TextScaler.noScaling),
                   child: Icon(icon, size: 22, color: c.ink),
                 ),
-                gap(4),
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.15),
-                  style: T.small.copyWith(fontSize: T.least, color: c.ink),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -528,14 +607,15 @@ class _Side extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    final c = context.c, t = c.tone(Wearing.of(context));
+    final ink = on ? t.deep : c.soft;
     return Semantics(
       selected: on,
       button: true,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 2),
         child: Material(
-          color: on ? c.ink : Colors.transparent,
+          color: on ? t.tint : Colors.transparent,
           borderRadius: BorderRadius.circular(R.md),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -544,23 +624,16 @@ class _Side extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               child: Row(
                 children: [
-                  Icon(
-                    on ? tab.on : tab.icon,
-                    size: 22,
-                    color: on ? c.onAction : c.ink,
-                  ),
+                  Icon(tab.icon, size: 22, color: ink),
                   gap(12),
                   Expanded(
                     child: Text(
                       tr(tab.label),
-                      style: T.strong.copyWith(color: on ? c.onAction : c.ink),
+                      style: (on ? T.strong : T.body).copyWith(color: ink),
                     ),
                   ),
                   if (badge > 0)
-                    Text(
-                      '$badge',
-                      style: T.label.copyWith(color: on ? c.onAction : c.ink),
-                    ),
+                    Text('$badge', style: T.label.copyWith(color: ink)),
                 ],
               ),
             ),
@@ -579,7 +652,7 @@ class _Bottom extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    final c = context.c, t = c.tone(Wearing.of(context));
     return Semantics(
       selected: on,
       button: true,
@@ -603,16 +676,10 @@ class _Bottom extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: on
-                        ? c.plain.bold
-                        : c.plain.bold.withValues(alpha: 0),
+                    color: on ? t.tint : t.tint.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(R.md),
                   ),
-                  child: Icon(
-                    on ? tab.on : tab.icon,
-                    size: 22,
-                    color: on ? c.ink : c.faint,
-                  ),
+                  child: Icon(tab.icon, size: 22, color: on ? t.deep : c.faint),
                 ),
               ),
               gap(4),
@@ -625,7 +692,7 @@ class _Bottom extends StatelessWidget {
                 ).clamp(maxScaleFactor: 1.2),
                 style: T.label.copyWith(
                   fontSize: T.least,
-                  color: on ? c.ink : c.faint,
+                  color: on ? t.deep : c.faint,
                 ),
               ),
             ],

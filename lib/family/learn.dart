@@ -59,7 +59,11 @@ class PhotoArt extends StatelessWidget {
       width: width,
       color: c.tone(stageHue(stage ?? 'newborn')).tint,
       alignment: Alignment.center,
-      child: Doodle(_scene(stage), size: (height ?? 90) * .45),
+      child: Doodle(
+        _scene(stage),
+        size: (height ?? 90) * .5,
+        tone: stageHue(stage ?? 'newborn'),
+      ),
     );
     if (p == null) return empty;
     // A list needs only the small copy, a seventh of the size.

@@ -239,8 +239,8 @@ class _Hero extends StatelessWidget {
     }
 
     if (context.isWide) {
-      return ColoredBox(
-        color: t.solid,
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
         child: OnColour(
           toneOf(m, now),
           child: SafeArea(
@@ -248,16 +248,24 @@ class _Hero extends StatelessWidget {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: deskWidth),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    cyclic(m, now) ? CycleHero(m) : _Scene(m, line),
-                    if (!s.grieving(m))
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
-                        child: RoadStrip(m),
-                      ),
-                  ],
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(color: t.tint, borderRadius: R.all),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        cyclic(m, now) ? CycleHero(m) : _Scene(m, line),
+                        if (!s.grieving(m))
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(28, 16, 28, 20),
+                            child: RoadStrip(m),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -265,53 +273,49 @@ class _Hero extends StatelessWidget {
         ),
       );
     }
-    return WhiteClock(
-      child: Container(
-        color: t.solid,
-        child: OnColour(
-          toneOf(m, now),
-          child: SafeArea(
-            bottom: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: deskWidth),
-                child: Column(
-                  children: [
-                    _TopBar(m),
-                    const _Ask(),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragEnd: (d) {
-                        final v = d.primaryVelocity ?? 0;
-                        if (v.abs() > 200) turn(v < 0 ? 1 : -1);
-                      },
-                      child: AnimatedSwitcher(
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 320),
-                        switchInCurve: Curves.easeOutCubic,
-                        transitionBuilder: (w, a) => FadeTransition(
-                          opacity: a,
-                          child: SlideTransition(
-                            position: a.drive(
-                              Tween(
-                                begin: const Offset(.08, 0),
-                                end: Offset.zero,
-                              ),
+    return Container(
+      color: t.tint,
+      child: OnColour(
+        toneOf(m, now),
+        child: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: deskWidth),
+              child: Column(
+                children: [
+                  _TopBar(m),
+                  const _Ask(),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragEnd: (d) {
+                      final v = d.primaryVelocity ?? 0;
+                      if (v.abs() > 200) turn(v < 0 ? 1 : -1);
+                    },
+                    child: AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 320),
+                      switchInCurve: Curves.easeOutCubic,
+                      transitionBuilder: (w, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(
+                          position: a.drive(
+                            Tween(
+                              begin: const Offset(.08, 0),
+                              end: Offset.zero,
                             ),
-                            child: w,
                           ),
-                        ),
-                        child: KeyedSubtree(
-                          key: ValueKey(m.id),
-                          child: cyclic(m, now)
-                              ? CycleHero(m)
-                              : _Scene(m, line),
+                          child: w,
                         ),
                       ),
+                      child: KeyedSubtree(
+                        key: ValueKey(m.id),
+                        child: cyclic(m, now) ? CycleHero(m) : _Scene(m, line),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -366,14 +370,12 @@ class _TopBar extends StatelessWidget {
                               ),
                               child: ClipOval(
                                 child: Container(
-                                  color: x.id == m.id ? c.action : c.surface,
-                                  alignment: Alignment.bottomCenter,
+                                  color: c.surface,
                                   // Twins look alike, so they get a letter.
                                   child: MemberDot(
                                     x,
                                     s.now,
                                     size: 38,
-                                    ink: x.id == m.id ? c.onAction : c.ink,
                                     twins: s.bornWith(x),
                                   ),
                                 ),
@@ -506,7 +508,9 @@ class _Scene extends StatelessWidget {
           child: Stack(
             children: [
               Positioned(
-                right: context.isWide ? 40 : (m.isPregnant ? 4 : -6),
+                right: context.isWide
+                    ? 40
+                    : (m.isPregnant ? 4 : (art is Swaddle ? 12 : -6)),
                 bottom: m.isPregnant ? 10 : 0,
                 // Smaller on a small phone, clear of the words beside it.
                 child: Transform.scale(
@@ -772,7 +776,8 @@ class _Step extends StatelessWidget {
         Item(
           lead: Glyph(planIcon(i.kind), tone: toneOf(m, s.now), size: 42),
           title: i.title,
-          sub: '${late ? '${tr('Overdue')}. ' : ''}${window(i, s.now)}',
+          flag: late ? tr('Overdue') : null,
+          sub: window(i, s.now),
           go: true,
           onTap: open,
         ),

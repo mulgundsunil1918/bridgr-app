@@ -112,10 +112,10 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Meal planner'), findsWidgets);
     expect(find.text('Today’s meals'), findsOneWidget);
-    await t.tap(find.text('Eaten').first);
+    await t.tap(find.byTooltip('Eaten').first);
     await t.pumpAndSettle();
     expect(FeedPlan.of(s, 'tara').ate.length, 1);
-    await t.tap(find.text('Swap').first);
+    await t.tap(find.byTooltip('Swap').first);
     await t.pumpAndSettle();
     expect(find.textContaining('Something else for'), findsOneWidget);
     await t.tap(find.textContaining(' minutes').last);

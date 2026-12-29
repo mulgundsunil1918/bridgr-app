@@ -429,7 +429,7 @@ class Deck extends StatelessWidget {
   );
 }
 
-/// A round button with a word under it.
+/// A picture button with a word under it.
 class Bubble extends StatelessWidget {
   const Bubble(
     this.label,
@@ -467,16 +467,12 @@ class Bubble extends StatelessWidget {
                 height: size,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: c.tone(tone).bold,
-                  shape: BoxShape.circle,
+                  color: c.tone(tone).tint,
+                  borderRadius: R.all,
                 ),
                 child: doodle != null
-                    ? Doodle(
-                        doodle!,
-                        size: size * .56,
-                        color: c.ink.withValues(alpha: .7),
-                      )
-                    : Icon(icon, size: size * .46, color: c.ink),
+                    ? Doodle(doodle!, size: size * .64, tone: tone)
+                    : Icon(icon, size: size * .46, color: c.tone(tone).deep),
               ),
               gap(8),
               Text(

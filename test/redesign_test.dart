@@ -150,4 +150,38 @@ void main() {
     expect(find.byType(RoadCard), findsOneWidget);
     expect(find.text('You are here'), findsOneWidget);
   });
+
+  testWidgets('a desktop page is light, with one search and one colour', (
+    t,
+  ) async {
+    t.view
+      ..physicalSize = const Size(1440, 900)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    for (final at in ['/f/today', '/f/care', '/f/tools', '/f/records']) {
+      final s = fresh()..enterFamily('f1');
+      await t.pumpWidget(BridgrApp(s, at: at, key: UniqueKey()));
+      await t.pumpAndSettle();
+      final c = Palette.day;
+      expect(
+        headOf(t.element(find.text('Emergency: 108')), ToneName.mother),
+        c.ground,
+      );
+      expect(find.byIcon(Ph.magnifyingGlass), findsOneWidget, reason: at);
+      for (final x in ['Messages', 'Alerts', 'Settings']) {
+        expect(find.byTooltip(x), findsWidgets, reason: '$x on $at');
+      }
+      // Never more than one drawing at the top.
+      expect(
+        find.byType(Doodle).evaluate().where((e) {
+          final o = (e.renderObject! as RenderBox).localToGlobal(Offset.zero);
+          return o.dy < 260;
+        }).length,
+        lessThan(2),
+        reason: at,
+      );
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
+    }
+  });
 }

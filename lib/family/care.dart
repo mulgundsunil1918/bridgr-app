@@ -77,42 +77,43 @@ class CarePage extends StatelessWidget {
       width: 960,
       tone: ToneName.care,
       title: tr('Services'),
-      doodles: const [Dood.heart],
+      lead: 'Who would you like to see?',
       top: Builder(
         builder: (context) {
           final c = context.c;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Material(
-                  color: c.surface,
-                  shape: R.shape,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => to('/f/find'),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 16,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Ph.magnifyingGlass, color: c.ink),
-                          gap(12),
-                          Expanded(
-                            child: Text(
-                              'Doctor, test, service or area',
-                              style: T.body.copyWith(color: c.faint),
+              if (!InFrame.of(context))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Material(
+                    color: c.surface,
+                    shape: R.shape,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => to('/f/find'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 16,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Ph.magnifyingGlass, color: c.ink),
+                            gap(12),
+                            Expanded(
+                              child: Text(
+                                'Doctor, test, service or area',
+                                style: T.body.copyWith(color: c.faint),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               const WhoRow(),
             ],
           );
@@ -192,6 +193,9 @@ class CarePage extends StatelessWidget {
                     Item(
                       lead: Glyph(needOf(i.need!).icon, tone: toneOf(m, s.now)),
                       title: i.title,
+                      flag: i.stateAt(s.now) == PlanState.overdue
+                          ? tr('Overdue')
+                          : null,
                       sub: window(i, s.now),
                       go: true,
                       onTap: () => to('/f/find?need=${i.need}&plan=${i.id}'),
@@ -341,7 +345,7 @@ class _Doctor extends StatelessWidget {
   final Look look;
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    final c = context.c, deep = c.tone(tone).deep;
     return Semantics(
       button: true,
       child: Material(
@@ -350,38 +354,73 @@ class _Doctor extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/f/find?need=$need'),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
-                child: Column(
+          child: context.isWide
+              ? SizedBox(
+                  height: 176,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: 12,
+                        bottom: 0,
+                        child: Person(look, width: 124, tone: tone),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 120, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(label, style: T.head.copyWith(color: deep)),
+                            gap(4),
+                            Text(sub, style: T.small.copyWith(color: c.ink)),
+                            const Spacer(),
+                            Row(
+                              children: [
+                                Text(
+                                  'See doctors',
+                                  style: T.label.copyWith(color: deep),
+                                ),
+                                gap(4),
+                                Icon(Ph.arrowRight, size: 16, color: deep),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: T.strong.copyWith(
-                        fontSize: 14,
-                        height: 1.15,
-                        color: c.ink,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+                      child: Column(
+                        children: [
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: T.strong.copyWith(
+                              fontSize: 14,
+                              height: 1.15,
+                              color: deep,
+                            ),
+                          ),
+                          gap(4),
+                          Text(
+                            sub,
+                            textAlign: TextAlign.center,
+                            style: T.small.copyWith(
+                              fontSize: T.least,
+                              height: 1.2,
+                              color: c.ink,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    gap(4),
-                    Text(
-                      sub,
-                      textAlign: TextAlign.center,
-                      style: T.small.copyWith(
-                        fontSize: T.least,
-                        height: 1.2,
-                        color: c.ink,
-                      ),
-                    ),
+                    Person(look, width: 96, tone: tone),
                   ],
                 ),
-              ),
-              Person(look, width: 96, ink: c.tone(tone).deep),
-            ],
-          ),
         ),
       ),
     );

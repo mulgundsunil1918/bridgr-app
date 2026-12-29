@@ -686,7 +686,6 @@ class WhoRow extends StatelessWidget {
                                     s.now,
                                     size: 38,
                                     twins: s.bornWith(m),
-                                    ink: on ? c.onAction : c.ink,
                                   ),
                                 ),
                               ),
