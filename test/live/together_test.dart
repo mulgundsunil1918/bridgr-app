@@ -478,4 +478,29 @@ void main() {
     );
     await doc.until(() => doc.s.grants.isEmpty, 'sharing ended');
   });
+
+  live('cleared alerts stay away, and undo brings them back', () async {
+    final ops = await team(), doc = await provider('Asha');
+    final fam = await family('Kavya');
+    await approve(ops, doc);
+    await bookTomorrow(fam, doc);
+    await fam.fine();
+    await doc.until(
+      () => doc.s.myAlerts.any((a) => a.title == 'New request'),
+      'alert',
+    );
+    doc.s.clearAlerts(doc.s.myAlerts.toList());
+    expect(doc.s.myAlerts, isEmpty);
+    await doc.fine();
+    final again = await Person.open('Asha', isNew: false);
+    again.s.enterProvider(doc.s.pid);
+    await again.until(() => again.s.bookings.isNotEmpty, 'the visit');
+    expect(again.s.myAlerts, isEmpty, reason: 'gone from the server too');
+
+    doc.s.bringBack([
+      Alert('p:${doc.s.pid}', 'New request', 'x', '/p/today', doc.s.now),
+    ]);
+    await doc.fine();
+    await again.until(() => again.s.myAlerts.length == 1, 'back again');
+  });
 }

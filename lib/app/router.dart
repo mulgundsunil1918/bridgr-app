@@ -16,6 +16,7 @@ import '../family/fertility.dart';
 import '../family/keeps.dart';
 import '../family/learn.dart';
 import '../family/memory.dart';
+import '../family/alerts.dart';
 import '../family/chat.dart';
 import '../family/more.dart';
 import '../family/people.dart';

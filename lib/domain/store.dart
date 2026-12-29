@@ -1065,6 +1065,14 @@ class Store extends ChangeNotifier {
     (a) => a.to == who || (role == Role.ops && a.to == 's:$staffId'),
   );
 
+  void clearAlerts(List<Alert> list) =>
+      change(() => alerts.removeWhere(list.contains));
+
+  /// Undoes [clearAlerts]. They come back as new ones, because the old are
+  /// already being deleted.
+  void bringBack(List<Alert> list) =>
+      change(() => alerts.addAll([for (final a in list) Alert.of(a.toJson())]));
+
   void ask(String text, [String topic = '']) => change(() {
     final id = newId('t');
     tickets.insert(

@@ -227,7 +227,7 @@ class ChoiceCell extends StatelessWidget {
           child: tall
               ? Column(
                   children: [
-                    Glyph(x.icon, tone: x.tone, size: 42),
+                    _Spot(x),
                     gap(8),
                     Text(
                       x.label,
@@ -304,6 +304,20 @@ class OneCard extends StatelessWidget {
   }
 }
 
+/// The picture of a choice, with the number that waits behind it.
+class _Spot extends StatelessWidget {
+  const _Spot(this.x);
+  final Choice x;
+  @override
+  Widget build(BuildContext context) => Badge(
+    isLabelVisible: x.badge > 0,
+    backgroundColor: context.c.action,
+    textColor: context.c.onAction,
+    label: Text('${x.badge}', textScaler: TextScaler.noScaling),
+    child: Glyph(x.icon, tone: x.tone, size: 42),
+  );
+}
+
 class _ChoiceFace extends StatelessWidget {
   const _ChoiceFace(this.x);
   final Choice x;
@@ -312,13 +326,7 @@ class _ChoiceFace extends StatelessWidget {
     final c = context.c;
     return Row(
       children: [
-        Badge(
-          isLabelVisible: x.badge > 0,
-          backgroundColor: c.action,
-          textColor: c.onAction,
-          label: Text('${x.badge}', textScaler: TextScaler.noScaling),
-          child: Glyph(x.icon, tone: x.tone, size: 42),
-        ),
+        _Spot(x),
         gap(12),
         Expanded(
           child: Column(

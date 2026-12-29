@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app/news.dart';
 import '../app/nudges.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
@@ -413,73 +412,6 @@ class NudgeSwitches extends StatelessWidget {
               style: T.small.copyWith(color: c.faint),
             ),
           ),
-      ],
-    );
-  }
-}
-
-class AlertsPage extends StatefulWidget {
-  const AlertsPage({super.key});
-  @override
-  State<AlertsPage> createState() => _AlertsPageState();
-}
-
-class _AlertsPageState extends State<AlertsPage> {
-  late final Set<Alert> fresh;
-  @override
-  void initState() {
-    super.initState();
-    final s = context.act;
-    fresh = s.myAlerts.where((a) => !a.read).toSet();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (fresh.isEmpty) return;
-      s.change(() {
-        for (final a in fresh) {
-          a.read = true;
-        }
-      });
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    final list = s.myAlerts.toList();
-    return Screen(
-      home: switch (s.role) {
-        Role.family => '/f/today',
-        Role.ops => '/o/overview',
-        _ => '/p/today',
-      },
-      tone: ToneName.plain,
-      doodles: const [Dood.spark, Dood.star, Dood.cloud],
-      title: 'Alerts',
-      children: [
-        const NewsOffer(),
-        if (list.isEmpty)
-          Blank('All quiet', switch (s.role) {
-            Role.family =>
-              'Replies, reports and changes to bookings show up here.',
-            Role.ops => 'New requests, questions and refunds show up here.',
-            _ => 'New bookings, messages and changes show up here.',
-          })
-        else
-          Rows([
-            for (final a in list)
-              Item(
-                title: a.title,
-                sub: a.body,
-                note: When.ago(a.at, s.now),
-                trail: fresh.contains(a)
-                    ? const Tag('New', tone: ToneName.plain)
-                    : null,
-                go: true,
-                onTap: () =>
-                    a.route.endsWith('/f/journey') || a.route == '/p/practice'
-                    ? context.go(a.route)
-                    : context.push(a.route),
-              ),
-          ]),
       ],
     );
   }

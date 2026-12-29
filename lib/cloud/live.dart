@@ -1422,6 +1422,20 @@ class LiveStore extends Store {
   }
 
   // ── Family adults ────────────────────────────────────────────────────────
+  @override
+  void clearAlerts(List<Alert> list) {
+    super.clearAlerts(list);
+    final gone = [
+      for (final a in list)
+        if (a.id != '') Drop('alerts/${a.id}'),
+    ];
+    _try(() async {
+      for (var i = 0; i < gone.length; i += 200) {
+        await cloud.commit(gone.skip(i).take(200).toList());
+      }
+    });
+  }
+
   Future<bool> _try(Future<void> Function() f) async {
     try {
       await f();
