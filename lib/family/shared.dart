@@ -324,19 +324,21 @@ class BookingRow extends StatelessWidget {
     final s = context.store;
     final p = s.provider(b.providerId)!;
     final (label, tone) = bookingTag(b.status);
+    final usual =
+        b.status == BookingStatus.confirmed ||
+        b.status == BookingStatus.completed;
     return Item(
       lead: DateBlock(
         b.start,
-        tone: b.status.isOpen ? ToneName.care : ToneName.care,
+        tone: b.status.isOpen ? ToneName.care : ToneName.plain,
       ),
       title: b.what,
       sub: '${When.time(b.start)}, ${p.name}',
       note:
-          'For ${s.family.member(b.memberId)?.name ?? ''}, ${b.mode.label.toLowerCase()}',
-      trail: b.status == BookingStatus.confirmed
-          ? null
-          : Tag(label, tone: tone),
-      go: b.status == BookingStatus.confirmed,
+          'For ${s.family.member(b.memberId)?.name ?? ''}, ${b.visitNote.isEmpty ? b.mode.label.toLowerCase() : 'notes inside'}',
+      // Only what is out of the ordinary is worth a word.
+      trail: usual ? null : Tag(label, tone: tone),
+      go: usual,
       onTap: () => context.push('/f/booking/${b.id}'),
     );
   }

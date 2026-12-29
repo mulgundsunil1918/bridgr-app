@@ -45,6 +45,34 @@ void main() {
       ..paid = false;
   }
 
+  Booking visit(Store s) =>
+      s.bookings.lastWhere((b) => b.memberId == 'm1' && b.providerId == 'd1');
+  void waiting(Store s) {
+    kavya(s);
+    visit(s)
+      ..status = BookingStatus.requested
+      ..paid = false;
+  }
+
+  void finished(Store s) {
+    kavya(s);
+    visit(s)
+      ..status = BookingStatus.completed
+      ..followUp = addDays(s.now, 28)
+      ..visitNote =
+          'What I found:\nBaby is growing well.\n\nCome back sooner if:\nBleeding, or the belly gets hard often.';
+  }
+
+  void called(Store s) {
+    kavya(s);
+    visit(s).status = BookingStatus.cancelled;
+  }
+
+  void writing(Store s) {
+    s.enterProvider('d1');
+    visit(s).status = BookingStatus.started;
+  }
+
   /// Records of several years, some with a photo.
   void filled(Store s) {
     kavya(s);
@@ -364,6 +392,10 @@ void main() {
     ('teeth', '/f/teeth/{kid}', kid),
     ('breathe', '/f/breathe', kavya),
     ('pay', '/f/booking/{visit}', unpaid),
+    ('waiting', '/f/booking/{visit}', waiting),
+    ('finished', '/f/booking/{visit}', finished),
+    ('called', '/f/booking/{visit}', called),
+    ('writing', '/p/booking/{visit}', writing),
   ];
   for (final (name, at, enter) in shots) {
     if (only != null && !only.contains(name)) continue;

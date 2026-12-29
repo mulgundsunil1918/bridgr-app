@@ -43,53 +43,80 @@ class VisitsPage extends StatelessWidget {
     final s = context.store, m = s.family.member(id);
     if (m == null) return const Missing(home: '/f/tools');
     final all = visitsOf(s, m);
+    final today = day(s.now);
+    final next = followUps(s, m)..sort((a, b) => a.again!.compareTo(b.again!));
+    Widget row(HealthRecord r, {bool again = false}) => Item(
+      lead: DateBlock(
+        again ? r.again! : r.date,
+        tone: again ? toneOf(m, s.now) : ToneName.plain,
+      ),
+      title: r.title,
+      sub: again
+          ? [
+              r.again!.isBefore(today)
+                  ? 'This day has passed'
+                  : When.near(r.again!, s.now),
+              if (r.from.isNotEmpty) r.from,
+            ].join(', ')
+          : [stayText(r), if (r.from.isNotEmpty) r.from].join(', '),
+      note: again || r.note.isEmpty ? null : r.note,
+      noteLines: 1,
+      go: true,
+      onTap: () => context.push('/f/record/${r.id}'),
+    );
     return Screen(
       home: '/f/tools',
-      width: 640,
+      width: deskWidth,
       tone: toneOf(m, s.now),
       doodles: const [Dood.plane],
       title: 'Hospital visits',
-      lead:
-          'Any hospital or clinic, past or recent. Each one goes into ${m.name}’s records and onto the roadmap.',
-      bottom: Btn(
-        'Add a hospital visit',
-        () => visitSheet(context, m),
-        icon: Ph.plus,
-      ),
+      lead: 'Any hospital or clinic ${m.name} went to',
+      seam: OneCard([
+        Choice(
+          Ph.plus,
+          'Add a visit',
+          () => visitSheet(context, m),
+          sub: 'Past or recent',
+          tone: toneOf(m, s.now),
+        ),
+        Choice(Ph.path, 'Roadmap', () {
+          s.change(() => s.memberId = m.id);
+          context.push('/f/journey');
+        }, sub: 'Each visit is on it'),
+        Choice(Ph.folderOpen, tr('Records'), () {
+          s.change(() => s.memberId = m.id);
+          context.go('/f/records');
+        }, sub: 'Notes and papers'),
+      ]),
       children: [
+        gap(4),
         if (all.isEmpty)
-          const Blank(
+          Blank(
             'No visits yet',
             'Write down where you went, why, and what the doctor advised. Add a photo of the papers if you have them.',
+            action: 'Add a hospital visit',
+            onAction: () => visitSheet(context, m),
           )
         else
-          Rows([
-            for (final r in all)
-              Item(
-                lead: const Glyph(Ph.hospital, tone: ToneName.plain),
-                title: r.title,
-                sub: [stayText(r), if (r.from.isNotEmpty) r.from].join(', '),
-                note: r.again == null || r.again!.isBefore(day(s.now))
-                    ? null
-                    : 'Follow-up on ${When.full(r.again!)}',
-                go: true,
-                onTap: () => context.push('/f/record/${r.id}'),
+          Cols([
+            if (next.isNotEmpty)
+              Side(
+                Section(
+                  'Follow-ups',
+                  children: [
+                    Rows([
+                      for (final r in next) row(r, again: true),
+                    ], indent: 84),
+                  ],
+                ),
               ),
-          ], indent: 78),
-        if (all.isNotEmpty) ...[
-          gap(12),
-          Pad(
-            child: Btn(
-              'See the roadmap',
-              () {
-                s.change(() => s.memberId = m.id);
-                context.push('/f/journey');
-              },
-              second: true,
-              icon: Ph.path,
+            Section(
+              'All visits',
+              children: [
+                Rows([for (final r in all) row(r)], indent: 84),
+              ],
             ),
-          ),
-        ],
+          ]),
       ],
     );
   }

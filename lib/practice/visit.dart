@@ -11,6 +11,7 @@ import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import '../family/booking.dart';
+import '../family/more.dart';
 import '../family/records.dart';
 import '../family/shared.dart';
 import 'workday.dart';
@@ -41,8 +42,27 @@ class _VisitPageState extends State<VisitPage> {
   final link = GlobalKey();
   int? weeks;
   String? photo;
+  bool sent = false;
+
+  /// Notes not sent yet, kept while the app is open, so a look at another page
+  /// does not lose them. Told apart by the visit.
+  static final _drafts = <String, (String, int?, String?)>{};
+
+  @override
+  void initState() {
+    super.initState();
+    if (_drafts[widget.id] case (final words, final w, final x)) {
+      note.text = words;
+      weeks = w;
+      photo = x;
+    }
+  }
+
   @override
   void dispose() {
+    sent || (note.text.trim().isEmpty && photo == null)
+        ? _drafts.remove(widget.id)
+        : _drafts[widget.id] = (note.text, weeks, photo);
     note.dispose();
     super.dispose();
   }
@@ -58,8 +78,36 @@ class _VisitPageState extends State<VisitPage> {
     final (label, tone) = bookingTag(b.status);
     final lab = p.kind == ProviderKind.lab, childcare = minds(p);
     final writing = b.status == BookingStatus.started;
+    final refer =
+        !lab && !childcare && (b.status == BookingStatus.completed || writing);
+    final facts = Section(
+      'This visit',
+      children: [
+        Tile(
+          child: Column(
+            children: [
+              if (b.reason.isNotEmpty) FactRow(Ph.note, b.reason),
+              FactRow(
+                b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
+                b.mode != Mode.home
+                    ? b.mode.label
+                    : (b.address.isEmpty
+                          ? 'At home. Ask the family for the address'
+                          : b.address),
+              ),
+              FactRow(
+                Ph.wallet,
+                '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : (b.told ? 'they say it is paid' : 'collect at the visit'))}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final shared = m != null && f != null && !childcare;
     return Screen(
       home: '/p/today',
+      width: deskWidth,
       tone: m == null ? ToneName.plain : toneOf(m, s.now),
       art: m == null
           ? null
@@ -73,6 +121,35 @@ class _VisitPageState extends State<VisitPage> {
           child: Tag(label, tone: tone),
         ),
       ),
+      seam: OneCard([
+        Choice(
+          Ph.chatCircle,
+          'Message',
+          () => context.push('/p/chat/${b.familyId}'),
+          sub: f == null ? 'The family' : 'Family of ${f.name}',
+        ),
+        if (f != null && f.phone.isNotEmpty)
+          Choice(
+            Ph.phone,
+            'Call',
+            () => dial(context, f.phone),
+            sub: phoneText(f.phone),
+          ),
+        if (b.status == BookingStatus.confirmed)
+          Choice(
+            Ph.clockClockwise,
+            'Change the time',
+            () => moveSheet(context, b, byFamily: false),
+            sub: 'The family is told',
+          ),
+        if (refer)
+          Choice(
+            Ph.shareFat,
+            'Refer',
+            () => _refer(context, b),
+            sub: 'To someone else',
+          ),
+      ]),
       bottom: switch (b.status) {
         BookingStatus.requested => Row(
           children: [
@@ -92,6 +169,8 @@ class _VisitPageState extends State<VisitPage> {
           note.text.trim().isEmpty
               ? null
               : () {
+                  sent = true;
+                  _drafts.remove(widget.id);
                   context.act.complete(
                     b,
                     note: note.text.trim(),
@@ -113,268 +192,240 @@ class _VisitPageState extends State<VisitPage> {
         _ => null,
       },
       children: [
-        if (writing) ...[
-          Tile(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        Cols([
+          if (writing)
+            Section(
+              lab ? 'Write the report' : 'Write the visit',
               children: [
-                Labelled(
-                  lab ? 'Results' : 'Notes for the family',
-                  Input(
-                    note,
-                    label: 'Notes',
-                    lines: 5,
-                    onChanged: (_) => setState(() {}),
-                    hint: childcare
-                        ? 'Meals, naps, play, and anything to tell the parents'
-                        : lab
-                        ? 'Values, ranges and a plain summary'
-                        : 'What you found, what to do, and when to come back sooner',
-                  ),
-                  help: childcare
-                      ? 'The family reads this on the booking.'
-                      : 'The family reads this, and it is saved to their records.',
-                ),
-                if (!lab && !childcare && note.text.trim().isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final (name, words) in _shapes)
-                          Pick(
-                            name,
-                            false,
-                            () => setState(() => note.text = words),
-                            icon: Ph.note,
-                          ),
-                      ],
-                    ),
-                  ),
-                if (photo != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(R.md),
-                      child: Image.memory(
-                        base64Decode(photo!),
-                        height: 150,
-                        fit: BoxFit.cover,
-                        semanticLabel: 'Photo to send',
+                Tile(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Labelled(
+                        lab ? 'Results' : 'Notes for the family',
+                        Input(
+                          note,
+                          label: 'Notes',
+                          lines: 5,
+                          onChanged: (_) => setState(() {}),
+                          hint: childcare
+                              ? 'Meals, naps, play, and anything to tell the parents'
+                              : lab
+                              ? 'Values, ranges and a plain summary'
+                              : 'What you found, what to do, and when to come back sooner',
+                        ),
+                        help: childcare
+                            ? 'The family reads this on the booking.'
+                            : 'The family reads this, and it is saved to their records.',
                       ),
-                    ),
+                      if (!lab && !childcare && note.text.trim().isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final (name, words) in _shapes)
+                                Pick(
+                                  name,
+                                  false,
+                                  () => setState(() => note.text = words),
+                                  icon: Ph.note,
+                                ),
+                            ],
+                          ),
+                        ),
+                      if (photo != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(R.md),
+                            child: Image.memory(
+                              base64Decode(photo!),
+                              height: 150,
+                              fit: BoxFit.cover,
+                              semanticLabel: 'Photo to send',
+                            ),
+                          ),
+                        ),
+                      if (!childcare)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Btn(
+                            photo != null
+                                ? 'Change the photo'
+                                : (lab
+                                      ? 'Add a photo of the report'
+                                      : 'Add a photo of the prescription'),
+                            () async {
+                              final x = await pickPhoto(context, paper: true);
+                              if (x != null && mounted)
+                                setState(() => photo = x);
+                            },
+                            second: true,
+                            small: true,
+                            icon: Ph.camera,
+                          ),
+                        ),
+                      if (!lab && !childcare)
+                        Labelled(
+                          'Follow-up',
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              Pick(
+                                'None',
+                                weeks == null,
+                                () => setState(() => weeks = null),
+                              ),
+                              for (final (w, t) in [
+                                (1, '1 week'),
+                                (2, '2 weeks'),
+                                (4, '4 weeks'),
+                                (12, '3 months'),
+                              ])
+                                Pick(
+                                  t,
+                                  weeks == w,
+                                  () => setState(() => weeks = w),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                if (!childcare)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Btn(
-                      photo != null
-                          ? 'Change the photo'
-                          : (lab
-                                ? 'Add a photo of the report'
-                                : 'Add a photo of the prescription'),
-                      () async {
-                        final x = await pickPhoto(context, paper: true);
-                        if (x != null && mounted) setState(() => photo = x);
-                      },
-                      second: true,
-                      small: true,
-                      icon: Ph.camera,
-                    ),
+                ),
+              ],
+            ),
+          if (b.visitNote.isNotEmpty)
+            Section(
+              'Notes sent to the family',
+              children: [
+                Tile(
+                  pad: 0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Pad(
+                        top: 16,
+                        child: SelectableText(
+                          b.visitNote,
+                          style: T.body.copyWith(color: c.ink),
+                        ),
+                      ),
+                      if (b.followUp != null)
+                        Pad(
+                          top: 8,
+                          child: Text(
+                            'Follow-up around ${When.nearIn(b.followUp!, s.now)}',
+                            style: T.small.copyWith(color: c.soft),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Quiet('Save as PDF', () => visitPdf(context, b)),
+                      ),
+                    ],
                   ),
-                if (!lab && !childcare)
-                  Labelled(
-                    'Follow-up',
+                ),
+              ],
+            ),
+          if ((b.told && !b.paid && b.status.isOpen) || b.owed)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Panel(
+                tone: ToneName.care,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      b.owed
+                          ? 'Please send ${money(b.refund)} back'
+                          : 'Did ${money(b.total)} reach you?',
+                      style: T.strong.copyWith(color: c.ink),
+                    ),
+                    gap(4),
+                    Text(
+                      b.owed
+                          ? b.status == BookingStatus.completed
+                                ? 'Bridgr agreed this refund with the family. Return it from your own UPI app or in cash.'
+                                : 'This visit was cancelled after the family paid you. Return it from your own UPI app or in cash.'
+                          : 'The family says they paid by UPI. Look in your own UPI or bank app, not at a screenshot.',
+                      style: T.small.copyWith(color: c.ink),
+                    ),
+                    gap(12),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: [
-                        Pick(
-                          'None',
-                          weeks == null,
-                          () => setState(() => weeks = null),
-                        ),
-                        for (final (w, t) in [
-                          (1, '1 week'),
-                          (2, '2 weeks'),
-                          (4, '4 weeks'),
-                          (12, '3 months'),
-                        ])
-                          Pick(t, weeks == w, () => setState(() => weeks = w)),
-                      ],
+                      children: b.owed
+                          ? [
+                              Btn(
+                                'I have sent it back',
+                                () => context.act.sentBack(b),
+                                small: true,
+                              ),
+                            ]
+                          : [
+                              Btn(
+                                'Money received',
+                                () => context.act.gotMoney(b),
+                                small: true,
+                              ),
+                              Btn(
+                                'It has not arrived',
+                                () => context.act.noMoney(b),
+                                small: true,
+                                second: true,
+                              ),
+                            ],
                     ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        if (b.visitNote.isNotEmpty) ...[
-          Panel(
-            tone: ToneName.care,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Notes sent to the family',
-                  style: T.label.copyWith(color: c.plain.deep),
+                  ],
                 ),
-                gap(4),
-                SelectableText(
-                  b.visitNote,
-                  style: T.body.copyWith(color: c.ink),
-                ),
-                if (b.followUp != null)
-                  Text(
-                    'Follow-up around ${When.nearIn(b.followUp!, s.now)}',
-                    style: T.small.copyWith(color: c.soft),
-                  ),
-                Transform.translate(
-                  offset: const Offset(-8, 6),
-                  child: Quiet('Save as PDF', () => visitPdf(context, b)),
-                ),
-              ],
-            ),
-          ),
-          gap(12),
-        ],
-        if (b.mode == Mode.video && b.status.isOpen) VideoLink(b, key: link),
-        gap(12),
-        Tile(
-          child: Column(
-            children: [
-              if (b.reason.isNotEmpty) FactRow(Ph.note, b.reason),
-              FactRow(
-                b.mode == Mode.video ? Ph.videoCamera : Ph.mapPin,
-                b.mode != Mode.home
-                    ? b.mode.label
-                    : (b.address.isEmpty
-                          ? 'At home. Ask the family for the address'
-                          : b.address),
               ),
-              FactRow(
-                Ph.wallet,
-                '${money(b.total)}, ${b.refunded ? 'refunded' : (b.paid ? 'paid' : (b.told ? 'they say it is paid' : 'collect at the visit'))}. You receive ${money(b.net)} after ${b.commissionPct}% to Bridgr.',
-              ),
-              if (f != null && f.phone.isNotEmpty)
-                FactRow(Ph.phone, phoneText(f.phone)),
-            ],
-          ),
-        ),
-        if ((b.told && !b.paid && b.status.isOpen) || b.owed)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Panel(
-              tone: ToneName.care,
+            ),
+          if (b.mode == Mode.video && b.status.isOpen) ...[
+            gap(16),
+            VideoLink(b, key: link),
+          ],
+          facts,
+          if (shared) Side(SharedRecords(f, m)),
+          if (b.status == BookingStatus.confirmed)
+            Pad(
+              top: 20,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    b.owed
-                        ? 'Please send ${money(b.refund)} back'
-                        : 'Did ${money(b.total)} reach you?',
-                    style: T.strong.copyWith(color: c.ink),
-                  ),
-                  gap(4),
-                  Text(
-                    b.owed
-                        ? b.status == BookingStatus.completed
-                              ? 'Bridgr agreed this refund with the family. Return it from your own UPI app or in cash.'
-                              : 'This visit was cancelled after the family paid you. Return it from your own UPI app or in cash.'
-                        : 'The family says they paid by UPI. Look in your own UPI or bank app, not at a screenshot.',
-                    style: T.small.copyWith(color: c.ink),
-                  ),
-                  gap(12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: b.owed
-                        ? [
-                            Btn(
-                              'I have sent it back',
-                              () => context.act.sentBack(b),
-                              small: true,
-                            ),
-                          ]
-                        : [
-                            Btn(
-                              'Money received',
-                              () => context.act.gotMoney(b),
-                              small: true,
-                            ),
-                            Btn(
-                              'It has not arrived',
-                              () => context.act.noMoney(b),
-                              small: true,
-                              second: true,
-                            ),
-                          ],
+                  if (b.start.isBefore(s.now)) ...[
+                    Btn(
+                      'They did not come',
+                      () => context.act.missed(b),
+                      second: true,
+                      icon: Ph.userMinus,
+                    ),
+                    gap(8),
+                  ],
+                  Btn(
+                    'Cancel this visit',
+                    () async {
+                      if (await confirm(
+                        context,
+                        title: 'Cancel this visit?',
+                        text:
+                            'The family is told straight away.${b.paid || b.told ? ' They get their money back in full.' : ''}',
+                        yes: 'Cancel visit',
+                        no: 'Keep it',
+                        danger: true,
+                      ))
+                        s.cancel(b, byFamily: false);
+                    },
+                    second: true,
+                    danger: true,
                   ),
                 ],
               ),
             ),
-          ),
-        if (m != null && f != null && !childcare) SharedRecords(f, m),
-        gap(20),
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Btn(
-                'Message the family',
-                () => context.push('/p/chat/${b.familyId}'),
-                second: true,
-                icon: Ph.chatCircle,
-              ),
-              if (!lab &&
-                  !childcare &&
-                  (b.status == BookingStatus.completed || writing)) ...[
-                gap(8),
-                Btn(
-                  'Refer to someone else',
-                  () => _refer(context, b),
-                  second: true,
-                  icon: Ph.shareFat,
-                ),
-              ],
-              if (b.status == BookingStatus.confirmed) ...[
-                gap(8),
-                Btn(
-                  'Change the time',
-                  () => moveSheet(context, b, byFamily: false),
-                  second: true,
-                  icon: Ph.clockClockwise,
-                ),
-                gap(8),
-                if (b.start.isBefore(s.now))
-                  Btn(
-                    'They did not come',
-                    () => context.act.missed(b),
-                    second: true,
-                    icon: Ph.userMinus,
-                  ),
-                if (b.start.isBefore(s.now)) gap(8),
-                Btn(
-                  'Cancel this visit',
-                  () async {
-                    if (await confirm(
-                      context,
-                      title: 'Cancel this visit?',
-                      text:
-                          'The family is told straight away.${b.paid || b.told ? ' They get their money back in full.' : ''}',
-                      yes: 'Cancel visit',
-                      no: 'Keep it',
-                      danger: true,
-                    ))
-                      s.cancel(b, byFamily: false);
-                  },
-                  second: true,
-                  danger: true,
-                ),
-              ],
-            ],
-          ),
-        ),
+        ]),
       ],
     );
   }
@@ -600,26 +651,40 @@ class PatientPage extends StatelessWidget {
     if (f == null || m == null) return const Missing(home: '/p/patients');
     return Screen(
       home: '/p/patients',
+      width: deskWidth,
       tone: toneOf(m, s.now),
       art: MemberArt(m, s.now, width: 116, photo: s.canSee(s.me.id, m.id)),
       title: m.name,
       lead: 'Family of ${f.name}, ${f.city}',
-      children: [
-        Pad(
-          child: Btn(
-            'Message the family',
-            () => context.push('/p/chat/${f.id}'),
-            second: true,
-            icon: Ph.chatCircle,
+      seam: OneCard([
+        Choice(
+          Ph.chatCircle,
+          'Message',
+          () => context.push('/p/chat/${f.id}'),
+          sub: 'The family',
+        ),
+        if (f.phone.isNotEmpty)
+          Choice(
+            Ph.phone,
+            'Call',
+            () => dial(context, f.phone),
+            sub: phoneText(f.phone),
           ),
-        ),
-        SharedRecords(f, m),
-        Section(
-          'Visits with you',
-          children: [
-            Rows([for (final b in mine) AgendaRow(b, date: true)], indent: 104),
-          ],
-        ),
+      ]),
+      children: [
+        Cols([
+          SharedRecords(f, m),
+          Side(
+            Section(
+              'Visits with you',
+              children: [
+                Rows([
+                  for (final b in mine) AgendaRow(b, date: true),
+                ], indent: 104),
+              ],
+            ),
+          ),
+        ]),
       ],
     );
   }
