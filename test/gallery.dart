@@ -233,6 +233,22 @@ void main() {
         BookingStatus.confirmed;
   }
 
+  /// The day is over with two visits never closed.
+  void evening(Store s) {
+    doc(s);
+    final today = [
+      for (final b in s.bookings)
+        if (b.providerId == 'd1' &&
+            daysBetween(s.now, b.start) == 0 &&
+            b.status == BookingStatus.confirmed)
+          b,
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    for (final (i, b) in today.indexed) {
+      b.start = day(s.now).add(Duration(hours: 5 + i));
+      if (i < 2) b.status = BookingStatus.completed;
+    }
+  }
+
   /// Nobody at all today.
   void quiet(Store s) {
     doc(s);
@@ -349,6 +365,7 @@ void main() {
     ('ptoday', '/p/today', doc),
     ('pmidday', '/p/today', midday),
     ('pquiet', '/p/today', quiet),
+    ('pevening', '/p/today', evening),
     ('pclinic', '/p/today', clinic),
     ('plab', '/p/today', lab),
     ('pcal', '/p/calendar', doc),

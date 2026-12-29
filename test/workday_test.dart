@@ -110,6 +110,30 @@ void main() {
     await end(t);
   });
 
+  testWidgets('the day is not over while a visit is still open', (t) async {
+    final s = fresh()..enterProvider('d1');
+    final day = todays(s);
+    // Everyone's time has gone by, and only the first two were closed.
+    for (final (i, b) in day.indexed) {
+      b.start = s.now.subtract(Duration(minutes: 60 * (day.length - i) + 30));
+      if (i < 2) b.status = BookingStatus.completed;
+    }
+    final left = day.length - 2;
+    await show(t, s, phone);
+    expect(find.text('That was everyone for today'), findsNothing);
+    expect(find.text('$left visits still to finish'), findsOneWidget);
+    expect(find.text('Notes still to write'), findsOneWidget);
+    await end(t);
+
+    for (final b in day) {
+      b.status = BookingStatus.completed;
+    }
+    await show(t, s, phone);
+    expect(find.text('That was everyone for today'), findsOneWidget);
+    expect(find.text('Notes still to write'), findsNothing);
+    await end(t);
+  });
+
   testWidgets('a long name never runs under the buttons', (t) async {
     final s = fresh();
     s.enterProvider(

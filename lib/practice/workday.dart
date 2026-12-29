@@ -50,11 +50,16 @@ class WorkdayPage extends StatelessWidget {
     final loose = mine
         .where(
           (b) =>
-              (b.status == BookingStatus.confirmed ||
-                  b.status == BookingStatus.started) &&
-              daysBetween(b.start, s.now) > 0,
+              daysBetween(b.start, s.now) > 0 &&
+                  (b.status == BookingStatus.confirmed ||
+                      b.status == BookingStatus.started) ||
+              // Its time is over today, and nobody closed it.
+              daysBetween(b.start, s.now) == 0 &&
+                  b.status == BookingStatus.confirmed &&
+                  !b.end.isAfter(s.now),
         )
         .toList();
+    final left = loose.where((b) => daysBetween(b.start, s.now) == 0).toList();
     final next =
         today.where((b) => b.status == BookingStatus.started).firstOrNull ??
         today
@@ -104,7 +109,7 @@ class WorkdayPage extends StatelessWidget {
       top: Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: next == null
-            ? _Free(today.isEmpty, coming.firstOrNull)
+            ? _Free(today.isEmpty, coming.firstOrNull, left, lab: lab)
             : _Next(next, tone, who: clinic),
       ),
       seam: OneCard([
@@ -202,7 +207,9 @@ class WorkdayPage extends StatelessWidget {
                     for (final b in loose.reversed.take(5))
                       Item(
                         lead: BookedFace(b, size: 48),
-                        flag: When.date(b.start),
+                        flag: daysBetween(b.start, s.now) == 0
+                            ? When.both(b.start, s.now)
+                            : When.date(b.start),
                         title: patient(s, b),
                         sub: b.what,
                         go: true,
@@ -364,19 +371,20 @@ class _Next extends StatelessWidget {
   }
 }
 
-/// Nobody is waiting: says so, and when the next person comes.
+/// Nobody is waiting: says so, what of today is still to finish, and when the
+/// next person comes.
 class _Free extends StatelessWidget {
-  const _Free(this.empty, this.later);
-  final bool empty;
+  const _Free(this.empty, this.later, this.left, {required this.lab});
+  final bool empty, lab;
   final Booking? later;
+  final List<Booking> left;
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
+    final go = left.firstOrNull ?? later;
     return Tile(
       pad: 16,
-      onTap: later == null
-          ? null
-          : () => context.push('/p/booking/${later!.id}'),
+      onTap: go == null ? null : () => context.push('/p/booking/${go.id}'),
       child: Row(
         children: [
           const Doodle(Dood.sun, size: 48),
@@ -386,13 +394,17 @@ class _Free extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  empty
+                  left.isNotEmpty
+                      ? '${count(left.length, 'visit')} still to finish'
+                      : empty
                       ? 'Nothing booked today'
                       : 'That was everyone for today',
                   style: T.head.copyWith(color: c.ink),
                 ),
                 Text(
-                  later == null
+                  left.isNotEmpty
+                      ? '${left.map((b) => patient(s, b)).join(', ')}. ${lab ? 'Send the reports' : 'Add the notes'}, or say they did not come.'
+                      : later == null
                       ? 'New bookings show up here on their own.'
                       : 'Next: ${patient(s, later!)}, ${When.bothIn(later!.start, s.now)}',
                   style: T.small.copyWith(color: c.soft),
