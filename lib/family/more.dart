@@ -17,6 +17,17 @@ import 'guard.dart';
 import 'shared.dart';
 import 'today.dart';
 
+/// Opens the phone's dialler, or says the number where there is none.
+Future<void> dial(BuildContext context, String n) async {
+  bool ok;
+  try {
+    ok = await launchUrl(Uri(scheme: 'tel', path: n));
+  } catch (_) {
+    ok = false;
+  }
+  if (!ok && context.mounted) say(context, 'Dial $n from any phone.');
+}
+
 class HelpPage extends StatefulWidget {
   const HelpPage({super.key});
   @override
@@ -34,16 +45,6 @@ class _HelpPageState extends State<HelpPage> {
     return m.dob != null && daysBetween(m.dob!, s.now) < 92
         ? 'Baby under 3 months'
         : 'Older child';
-  }
-
-  static Future<void> call(BuildContext context, String n) async {
-    bool ok;
-    try {
-      ok = await launchUrl(Uri(scheme: 'tel', path: n));
-    } catch (_) {
-      ok = false;
-    }
-    if (!ok && context.mounted) say(context, 'Dial $n from any phone.');
   }
 
   @override
@@ -127,7 +128,7 @@ class _HelpPageState extends State<HelpPage> {
                     h.number,
                     style: T.head.copyWith(color: c.action),
                   ),
-                  onTap: () => call(context, h.number),
+                  onTap: () => dial(context, h.number),
                 ),
             ]),
           ],
@@ -175,7 +176,7 @@ class _Dial extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _HelpPageState.call(context, h.number),
+          onTap: () => dial(context, h.number),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -198,78 +199,95 @@ class RemindersPage extends StatelessWidget {
   const RemindersPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
+    final s = context.store;
     final list = s.reminders.where((r) => r.familyId == s.familyId).toList()
       ..sort((a, b) => a.minutes.compareTo(b.minutes));
+    final done = list.where((r) => r.taken.contains(dayKey(s.now))).length;
+    final add = Btn('Add a reminder', () => _edit(context), icon: Ph.plus);
     return Screen(
       home: '/f/family',
       tone: ToneName.plain,
       doodles: const [Dood.star, Dood.spark, Dood.heart],
       title: tr('Reminders'),
       lead: 'A daily list to tick off, and what your phone should ring for.',
-      bottom: Btn('Add a reminder', () => _add(context), icon: Ph.plus),
+      width: deskWidth,
+      bottom: context.isWide ? null : add,
       children: [
-        if (list.isEmpty)
-          const Blank(
-            'None yet',
-            'Good for iron, calcium or vitamin D drops. Take only what your doctor has advised.',
-          )
-        else
-          Rows([
-            for (final r in list)
-              ReminderRow(
-                r,
-                trail: IconAct(Ph.trash, 'Remove', () {
-                  s.change(() => s.reminders.remove(r));
-                  say(
-                    context,
-                    'Removed',
-                    undo: 'Undo',
-                    onUndo: () => s.change(() => s.reminders.add(r)),
-                  );
-                }),
-              ),
-          ], indent: 64),
-        if (list.isNotEmpty)
-          Pad(
-            top: 16,
-            child: Text(
-              '${list.where((r) => r.taken.contains(dayKey(s.now))).length} of ${list.length} done today',
-              style: T.small.copyWith(color: c.soft),
+        gap(8),
+        Cols([
+          if (list.isEmpty)
+            const Blank(
+              'None yet',
+              'Good for iron, calcium or vitamin D drops. Take only what your doctor has advised.',
+            )
+          else
+            Section(
+              done == list.length
+                  ? 'All done today'
+                  : '$done of ${list.length} done today',
+              top: 0,
+              children: [
+                Rows([
+                  for (final r in list)
+                    ReminderRow(
+                      r,
+                      trail: IconAct(
+                        Ph.pencil,
+                        'Change ${r.title}',
+                        () => _edit(context, r),
+                      ),
+                    ),
+                ], indent: 70),
+                gap(12),
+              ],
+            ),
+          Side(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (context.isWide) Pad(child: add),
+                NudgeSwitches([
+                  (
+                    Nudging.daily,
+                    'My daily list',
+                    'At the time you set, even without internet',
+                  ),
+                  (
+                    Nudging.visits,
+                    'Visits',
+                    'The evening before, and one hour before',
+                  ),
+                  (
+                    Nudging.plan,
+                    'Vaccines, scans and checks',
+                    'When one is due, and once more before it is late',
+                  ),
+                  if (s.family.members.any((m) => !m.isChild))
+                    (
+                      Nudging.period,
+                      'Period',
+                      'Two days before. It never says why on the lock screen',
+                    ),
+                ], top: context.isWide ? 16 : 22),
+              ],
             ),
           ),
-        NudgeSwitches([
-          (
-            Nudging.daily,
-            'My daily list',
-            'At the time you set, even without internet',
-          ),
-          (Nudging.visits, 'Visits', 'The evening before, and one hour before'),
-          (
-            Nudging.plan,
-            'Vaccines, scans and checks',
-            'When one is due, and once more before it is late',
-          ),
-          if (s.family.members.any((m) => !m.isChild))
-            (
-              Nudging.period,
-              'Period',
-              'Two days before. It never says why on the lock screen',
-            ),
         ]),
       ],
     );
   }
 
-  void _add(BuildContext context) {
-    final t = TextEditingController();
+  void _edit(BuildContext context, [Reminder? was]) {
+    final t = TextEditingController(text: was?.title);
     final s = context.act;
-    var at = const TimeOfDay(hour: 9, minute: 0);
-    var who = s.member.id;
+    var at = was == null
+        ? const TimeOfDay(hour: 9, minute: 0)
+        : TimeOfDay(hour: was.minutes ~/ 60, minute: was.minutes % 60);
+    var who = was?.memberId ?? s.member.id;
     String? err;
     sheet(
       context,
-      title: 'Add a reminder',
+      title: was == null ? 'Add a reminder' : 'Change this reminder',
       body: (ctx, set) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -314,19 +332,40 @@ class RemindersPage extends StatelessWidget {
               set(() => err = 'Write what to remember');
               return;
             }
-            s.change(
-              () => s.reminders.add(
-                Reminder(
-                  s.newId('q'),
-                  s.familyId,
-                  who,
-                  t.text.trim(),
-                  at.hour * 60 + at.minute,
-                ),
-              ),
+            final now = Reminder(
+              was?.id ?? s.newId('q'),
+              s.familyId,
+              who,
+              t.text.trim(),
+              at.hour * 60 + at.minute,
+              on: was?.on ?? true,
+              taken: was?.taken,
             );
+            s.change(() {
+              // Looked up, because news from another phone replaces it.
+              final i = s.reminders.indexWhere((r) => r.id == now.id);
+              i < 0 ? s.reminders.add(now) : s.reminders[i] = now;
+            });
             Navigator.pop(ctx);
           }),
+          if (was != null) ...[
+            gap(8),
+            Btn(
+              'Remove',
+              () {
+                Navigator.pop(ctx);
+                s.change(() => s.reminders.removeWhere((r) => r.id == was.id));
+                say(
+                  context,
+                  'Removed',
+                  undo: 'Undo',
+                  onUndo: () => s.change(() => s.reminders.add(was)),
+                );
+              },
+              second: true,
+              danger: true,
+            ),
+          ],
         ],
       ),
     );
@@ -335,14 +374,15 @@ class RemindersPage extends StatelessWidget {
 
 /// What the phone rings for. Off until someone switches it on.
 class NudgeSwitches extends StatelessWidget {
-  const NudgeSwitches(this.list, {super.key});
+  const NudgeSwitches(this.list, {super.key, this.top = 22});
   final List<(Nudging, String, String)> list;
+  final double top;
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     return Section(
       'Ring on this phone',
-      top: 22,
+      top: top,
       children: [
         Rows([
           for (final (n, title, sub) in list)

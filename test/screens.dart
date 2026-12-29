@@ -72,7 +72,6 @@ List<Stop> tour() {
       '/f/add?who=twins',
       '/f/add?who=child',
       '/f/add?who=woman',
-      '/f/profiles',
       '/f/records',
       '/f/sharing',
       '/f/health',

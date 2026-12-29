@@ -19,7 +19,6 @@ import '../family/memory.dart';
 import '../family/more.dart';
 import '../family/people.dart';
 import '../family/prices.dart';
-import '../family/profiles.dart';
 import '../family/records.dart';
 import '../family/search.dart';
 import '../family/shared.dart';
@@ -150,7 +149,7 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/bookings', (_) => const BookingsPage()),
           page('/f/booking/:id', (s) => BookingPage(id(s))),
           page('/f/week/:id', (s) => WeekPage(int.tryParse(id(s)) ?? 8)),
-          page('/f/profiles', (_) => const ProfilesPage()),
+          GoRoute(path: '/f/profiles', redirect: (_, _) => '/f/family'),
           page('/f/arrived', (_) => const ArrivedPage()),
           page('/f/member/:id', (s) => MemberPage(id(s))),
           page('/f/add', (s) => AddMemberPage(who: q(s, 'who') ?? 'child')),

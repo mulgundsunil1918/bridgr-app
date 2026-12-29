@@ -70,6 +70,7 @@ abstract final class Ph {
   static const path = IconData(0xe39c, fontFamily: 'Ph');
   static const percent = IconData(0xe3b6, fontFamily: 'Ph');
   static const personArmsSpread = IconData(0xecfe, fontFamily: 'Ph');
+  static const pencil = IconData(0xe3b4, fontFamily: 'Ph');
   static const phone = IconData(0xe3b8, fontFamily: 'Ph');
   static const pill = IconData(0xe700, fontFamily: 'Ph');
   static const plus = IconData(0xe3d4, fontFamily: 'Ph');

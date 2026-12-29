@@ -586,9 +586,13 @@ class Section extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  style: T.head.copyWith(color: context.c.ink),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 24),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    style: T.head.copyWith(color: context.c.ink),
+                  ),
                 ),
               ),
             ),

@@ -33,35 +33,7 @@ class TodayPage extends StatelessWidget {
     final s = context.store, now = s.now;
     final m = s.member;
     wearTone(context, toneOf(m, now));
-    final plan = s.planFor(m);
-    final booked = {
-      for (final b in s.bookings)
-        if (b.familyId == s.familyId && b.status.isOpen && b.memberId == m.id)
-          b.planItem,
-    };
-    final due = CarePlan.due(
-      plan,
-      now,
-    ).where((i) => !booked.contains(i.id)).toList();
-    final next =
-        due.firstOrNull ??
-        plan
-            .where(
-              (i) =>
-                  i.stateAt(now) == PlanState.later && !booked.contains(i.id),
-            )
-            .firstOrNull;
-    final upcoming =
-        s.bookings
-            .where(
-              (b) =>
-                  b.familyId == s.familyId &&
-                  b.memberId == m.id &&
-                  b.status.isOpen &&
-                  !b.end.isBefore(now),
-            )
-            .toList()
-          ..sort((a, b) => a.start.compareTo(b.start));
+    final (:next, :due, :upcoming) = ahead(s, m);
     final review = s.bookings
         .where(
           (b) =>
@@ -196,6 +168,44 @@ class _Head extends StatelessWidget {
 }
 
 // ---- The picture at the top -------------------------------------------------
+
+/// The next step of the plan, everything due, and the visits already booked.
+({PlanItem? next, List<PlanItem> due, List<Booking> upcoming}) ahead(
+  Store s,
+  Member m,
+) {
+  final now = s.now, plan = s.planFor(m);
+  final open = [
+    for (final b in s.bookings)
+      if (b.familyId == s.familyId && b.status.isOpen && b.memberId == m.id) b,
+  ];
+  final booked = {for (final b in open) b.planItem};
+  final due = CarePlan.due(
+    plan,
+    now,
+  ).where((i) => !booked.contains(i.id)).toList();
+  return (
+    next:
+        due.firstOrNull ??
+        plan
+            .where(
+              (i) =>
+                  i.stateAt(now) == PlanState.later && !booked.contains(i.id),
+            )
+            .firstOrNull,
+    due: due,
+    upcoming: open.where((b) => !b.end.isBefore(now)).toList()
+      ..sort((a, b) => a.start.compareTo(b.start)),
+  );
+}
+
+/// What comes next for somebody, in one line. Empty when there is nothing.
+String comingUp(Store s, Member m) {
+  final x = ahead(s, m);
+  return x.next == null && x.upcoming.isEmpty
+      ? ''
+      : _nextLine(s, x.next, x.upcoming.firstOrNull);
+}
 
 /// The same next thing the list below starts with, so the two never disagree.
 String _nextLine(Store s, PlanItem? i, Booking? visit) {

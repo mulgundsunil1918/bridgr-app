@@ -495,89 +495,102 @@ class HelpersPage extends StatelessWidget {
     void add(String t) =>
         s.change(() => s.keeps.add(newKeep(s, KeepKind.task, t)));
     final ideas = _jobs.where((j) => !open.any((x) => x.text == j)).toList();
+    final ask = Btn(
+      'Ask for help with something',
+      () => writeLine(
+        context,
+        title: 'What would help?',
+        hint: 'For example, pick up the scan report',
+        onSave: add,
+      ),
+      icon: Ph.plus,
+    );
     return Screen(
-      home: '/f/tools',
+      home: '/f/family',
+      width: deskWidth,
       tone: ToneName.plain,
       doodles: const [Dood.heart],
       title: 'Helping hands',
       lead: 'For fathers, grandparents and friends who ask what they can do.',
-      bottom: Btn(
-        'Ask for help with something',
-        () => writeLine(
-          context,
-          title: 'What would help?',
-          hint: 'For example, pick up the scan report',
-          onSave: add,
-        ),
-        icon: Ph.plus,
-      ),
+      bottom: context.isWide ? null : ask,
       children: [
         gap(8),
-        if (list.isEmpty)
-          const Blank(
-            'Nothing on the list',
-            'People want to help but do not know how. One small, clear job is easiest to say yes to.',
-          )
-        else
-          Rows([
-            for (final x in [...open, ...list.where((x) => x.done)])
-              TickRow(
-                x.text,
-                x.done,
-                () => s.change(() => x.done = !x.done),
-                sub: x.who.isEmpty ? 'No one yet' : x.who,
-                trail: IconAct(
-                  Ph.user,
-                  'Who will do ${x.text}?',
-                  () => _who(context, x, people),
-                ),
-              ),
-          ], indent: 58),
-        if (open.isNotEmpty)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 0, 0),
-              child: Quiet('Copy the list to send', () async {
-                await Clipboard.setData(
-                  ClipboardData(
-                    text:
-                        'You asked how to help. Any one of these would mean a lot:\n${open.map((x) => '- ${x.text}${x.who.isEmpty ? '' : ' (${x.who})'}').join('\n')}',
+        Cols([
+          if (list.isEmpty)
+            const Blank(
+              'Nothing on the list',
+              'People want to help but do not know how. One small, clear job is easiest to say yes to.',
+            )
+          else
+            Rows([
+              for (final x in [...open, ...list.where((x) => x.done)])
+                TickRow(
+                  x.text,
+                  x.done,
+                  () => s.change(() => x.done = !x.done),
+                  sub: x.who.isEmpty ? 'No one yet' : x.who,
+                  trail: IconAct(
+                    Ph.user,
+                    'Who will do ${x.text}?',
+                    () => _who(context, x, people),
                   ),
-                );
-                if (context.mounted) say(context, 'Copied. Paste it in a chat');
-              }),
+                ),
+            ], indent: 58),
+          if (open.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 0, 0),
+                child: Quiet('Copy the list to send', () async {
+                  await Clipboard.setData(
+                    ClipboardData(
+                      text:
+                          'You asked how to help. Any one of these would mean a lot:\n${open.map((x) => '- ${x.text}${x.who.isEmpty ? '' : ' (${x.who})'}').join('\n')}',
+                    ),
+                  );
+                  if (context.mounted)
+                    say(context, 'Copied. Paste it in a chat');
+                }),
+              ),
             ),
-          ),
-        if (ideas.isNotEmpty)
-          Section(
-            'Ideas',
-            top: 16,
-            children: [
-              Pad(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+          Side(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (context.isWide) Pad(child: ask),
+                if (ideas.isNotEmpty)
+                  Section(
+                    'Ideas',
+                    top: 16,
+                    children: [
+                      Pad(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final j in ideas)
+                              Pick(j, false, () => add(j), icon: Ph.plus),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                Section(
+                  'Good to know',
+                  top: 20,
                   children: [
-                    for (final j in ideas)
-                      Pick(j, false, () => add(j), icon: Ph.plus),
+                    Pad(
+                      child: Text(
+                        'Bring food, not advice. Hold the baby so the mother can sleep. Wash your hands first, and stay away if you have a cough or fever.',
+                        style: T.body.copyWith(color: c.soft),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        Section(
-          'Good to know',
-          top: 20,
-          children: [
-            Pad(
-              child: Text(
-                'Bring food, not advice. Hold the baby so the mother can sleep. Wash your hands first, and stay away if you have a cough or fever.',
-                style: T.body.copyWith(color: c.soft),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ]),
       ],
     );
   }

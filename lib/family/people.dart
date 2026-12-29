@@ -11,7 +11,11 @@ import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'babies.dart';
+import 'keeps.dart';
+import 'more.dart';
+import 'profiles.dart';
 import 'shared.dart';
+import 'today.dart';
 
 class FamilyPage extends StatelessWidget {
   const FamilyPage({super.key});
@@ -26,250 +30,417 @@ class FamilyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c, f = s.family;
-    final orders = s.orders.where((o) => o.familyId == f.id).length;
+    final s = context.store, f = s.family, today = dayKey(s.now);
     void to(String x) => context.push(x);
+    final orders = s.orders.where((o) => o.familyId == f.id).length;
+    final daily = s.reminders.where((r) => r.familyId == f.id);
+    final done = daily.where((r) => r.taken.contains(today)).length;
+    final jobs = keepsOf(s, KeepKind.task).where((x) => !x.done).length;
+    final women = f.members.where((m) => !m.isChild).toList(),
+        kids = f.members.where((m) => m.isChild).toList();
     return Screen(
       back: false,
       tone: ToneName.plain,
       title: tr('Family'),
+      lead: 'Everyone has a plan, records and reminders of their own.',
       doodles: const [Dood.heart, Dood.star],
-      top: Builder(
-        builder: (context) {
-          final c = context.c;
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      seam: OneCard([
+        Choice(
+          Ph.bellRinging,
+          tr('Reminders'),
+          () => to('/f/reminders'),
+          sub: daily.isEmpty
+              ? 'Tablets, visits, vaccines'
+              : '$done of ${daily.length} done today',
+        ),
+        Choice(
+          Ph.heart,
+          'Helping hands',
+          () => to('/f/helpers'),
+          sub: jobs == 0
+              ? 'Small jobs to share out'
+              : '${count(jobs, 'job')} open',
+        ),
+        Choice(
+          Ph.package,
+          tr('Orders'),
+          () => to('/f/orders'),
+          sub: orders == 0 ? 'Nothing ordered yet' : count(orders, 'order'),
+        ),
+      ]),
+      children: [
+        gap(4),
+        Cols([
+          for (final (i, (title, group)) in [
+            (
+              women.length > 1
+                  ? 'Women'
+                  // Never "mother" over somebody still hoping to be one.
+                  : kids.isNotEmpty ||
+                        women.any((m) => m.isPregnant || m.birthDate != null)
+                  ? 'Mother'
+                  : 'Women’s health',
+              women,
+            ),
+            (kids.length == 1 ? 'Child' : 'Children', kids),
+          ].where((x) => x.$2.isNotEmpty).indexed)
+            Section(
+              title,
+              top: i == 0 ? 12 : 18,
               children: [
-                for (final m in f.members)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => to('/f/member/${m.id}'),
-                      child: SizedBox(
-                        width: 112,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Arch(
-                              color: c.surface,
-                              width: 112,
-                              height: 128,
-                              flat: 22,
-                              child: m.photo == ''
-                                  ? Person(lookOf(m, s.now), width: 102)
-                                  : SquarePhoto(m.photo),
-                            ),
-                            gap(8),
-                            Text(
-                              m.name,
-                              style: T.strong.copyWith(color: c.ink),
-                            ),
-                            Text(
-                              about(m, s),
-                              style: T.small.copyWith(
-                                height: 1.25,
-                                color: c.ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                Semantics(
-                  button: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => to('/f/add'),
-                    child: SizedBox(
-                      width: 112,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Arch(
-                            color: c.surface,
-                            width: 112,
-                            height: 128,
-                            flat: 22,
-                            child: Center(
-                              child: Icon(Ph.plus, size: 34, color: c.ink),
-                            ),
-                          ),
-                          gap(8),
-                          Text(
-                            'Add someone',
-                            style: T.strong.copyWith(color: c.ink),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                Rows([
+                  for (final m in group) _Someone(m, above: _before(group, m)),
+                ], indent: 83),
               ],
             ),
-          );
-        },
-      ),
-      children: [
-        gap(12),
-        Cols([
+          gap(12),
           Rows([
             Item(
-              lead: const Glyph(Ph.usersThree),
-              title: 'Manage profiles',
-              sub:
-                  '${count(f.members.length, 'profile')}. Add, change, move or remove',
-              go: true,
-              onTap: () => to('/f/profiles'),
-            ),
-            Item(
-              lead: const Glyph(Ph.bellRinging),
-              title: tr('Reminders'),
-              sub: 'Tablets, visits, vaccines and periods',
-              go: true,
-              onTap: () => to('/f/reminders'),
-            ),
-            Item(
-              lead: const Glyph(Ph.heart),
-              title: 'Helping hands',
-              sub: 'Small jobs to share out',
-              go: true,
-              onTap: () => to('/f/helpers'),
-            ),
-            Item(
-              lead: const Glyph(Ph.package),
-              title: tr('Orders'),
-              sub: orders == 0 ? 'Nothing ordered yet' : count(orders, 'order'),
-              go: true,
-              onTap: () => to('/f/orders'),
-            ),
-          ], indent: 78),
-          if (s.live)
-            const Side(Adults())
-          else
-            Side(
-              Section(
-                'People who help',
-                top: context.isWide ? 0 : 20,
-                action: 'Add',
-                onAction: () => _invite(context),
-                children: [
-                  if (f.caregivers.isEmpty)
-                    Pad(
-                      child: Text(
-                        'Add a partner or grandparent, so providers know who may call or book.',
-                        style: T.body.copyWith(color: c.soft),
-                      ),
-                    ),
-                  Rows([
-                    for (final g in f.caregivers)
-                      Item(
-                        lead: ArchPortrait(
-                          name: g.name,
-                          tone: c.tone(ToneName.plain),
-                          size: 48,
-                        ),
-                        title: g.name,
-                        sub:
-                            '${g.relation}, ${g.canBook ? 'can book and cancel' : 'can view only'}',
-                        trail: IconAct(Ph.trash, 'Remove ${g.name}', () {
-                          s.change(() => f.caregivers.remove(g));
-                          say(
-                            context,
-                            'Removed',
-                            undo: 'Undo',
-                            onUndo: () => s.change(() => f.caregivers.add(g)),
-                          );
-                        }),
-                      ),
-                  ], indent: 76),
-                ],
+              lead: const SizedBox(
+                width: 64 * .86,
+                child: Center(child: Glyph(Ph.plus, size: 48)),
               ),
-            ),
-          gap(16),
-          Rows([
-            Item(
-              lead: const Glyph(Ph.gear, tone: ToneName.plain),
-              title: tr('Settings'),
-              sub: 'Text size, colours, language, privacy',
+              title: 'Add someone',
+              sub: 'A child, twins, a pregnancy or a woman',
               go: true,
-              onTap: () => to('/f/settings'),
+              onTap: () => _add(context),
             ),
-            Item(
-              lead: const Glyph(Ph.question, tone: ToneName.plain),
-              title: 'Ask Bridgr',
-              sub: 'Questions about the app or a booking',
-              go: true,
-              onTap: () => to('/f/support'),
+          ]),
+          Side(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (s.live)
+                  Adults(top: context.isWide ? 12 : 18)
+                else
+                  _Helpers(top: context.isWide ? 12 : 18),
+                gap(16),
+                Rows([
+                  Item(
+                    lead: const Glyph(Ph.gear),
+                    title: tr('Settings'),
+                    sub: 'Text size, colours, language, privacy',
+                    go: true,
+                    onTap: () => to('/f/settings'),
+                  ),
+                  Item(
+                    lead: const Glyph(Ph.question),
+                    title: 'Ask Bridgr',
+                    sub: 'Questions about the app or a booking',
+                    go: true,
+                    onTap: () => to('/f/support'),
+                  ),
+                ], indent: 64),
+              ],
             ),
-          ], indent: 78),
+          ),
         ]),
       ],
     );
   }
 
-  void _invite(BuildContext context) {
-    final n = TextEditingController(), p = TextEditingController();
-    var rel = 'Partner', book = true;
-    String? err;
-    final s = context.act;
+  static Member? _before(List<Member> group, Member m) {
+    final i = group.indexOf(m);
+    return i < 1 ? null : group[i - 1];
+  }
+
+  void _add(BuildContext context) => sheet(
+    context,
+    title: 'Add someone',
+    body: (ctx, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (icon, tone, title, sub, who) in const [
+          (Ph.baby, ToneName.child, 'A child', 'Any age up to 18', 'child'),
+          (
+            Ph.usersThree,
+            ToneName.child,
+            'Twins, triplets or more',
+            'A profile for each, in one step',
+            'twins',
+          ),
+          (
+            Ph.babyCarriage,
+            ToneName.mother,
+            'A pregnancy',
+            'With one baby or more',
+            'pregnancy',
+          ),
+          (
+            Ph.flower,
+            ToneName.cycle,
+            'A woman',
+            'Periods and women’s health',
+            'woman',
+          ),
+        ])
+          Item(
+            lead: Glyph(icon, tone: tone, size: 42),
+            title: title,
+            sub: sub,
+            go: true,
+            onTap: () {
+              Navigator.pop(ctx);
+              context.push('/f/add?who=$who');
+            },
+          ),
+      ],
+    ),
+  );
+}
+
+/// One person: who they are, how they are related to the page now open, and
+/// what comes next for them.
+class _Someone extends StatelessWidget {
+  const _Someone(this.m, {this.above});
+  final Member m;
+
+  /// Who stands before them in the list.
+  final Member? above;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, born = s.bornWith(m).length;
+    return Item(
+      lead: MemberFace(m, s.now, size: 64),
+      title: m.name,
+      sub: [
+        FamilyPage.about(m, s),
+        if (m.babies > 1) 'expecting ${together(m.babies)}',
+        if (born > 0) 'one of ${born + 1} born together',
+      ].where((x) => x.isNotEmpty).join(', '),
+      note: s.grieving(m) ? null : comingUp(s, m),
+      noteLines: 2,
+      trail: s.member.id == m.id ? const Tag('Shown now') : null,
+      go: true,
+      onTap: () => _open(context),
+    );
+  }
+
+  void _open(BuildContext context) {
+    final s = context.act, only = s.family.members.length < 2;
+    void to(BuildContext ctx, String at) {
+      Navigator.pop(ctx);
+      s.change(() => s.memberId = m.id);
+      context.push(at);
+    }
+
     sheet(
       context,
-      title: 'Add someone who helps',
-      body: (ctx, set) => Column(
+      title: m.name,
+      body: (ctx, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Labelled('Name', Input(n, label: 'Name', error: err)),
-          Labelled(
-            'Relation',
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final r in [
-                  'Partner',
-                  'Grandparent',
-                  'Sister or brother',
-                  'Other',
-                ])
-                  Pick(r, rel == r, () => set(() => rel = r)),
-              ],
-            ),
-          ),
-          Labelled(
-            'Phone',
-            Input(p, label: 'Phone', prefix: '+91 ', type: TextInputType.phone),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: book,
-            onChanged: (v) => set(() => book = v),
-            title: Text(
-              'Can book and cancel visits',
-              style: T.body.copyWith(color: ctx.c.ink),
-            ),
-          ),
-          gap(8),
-          Btn(tr('Save'), () {
-            if (n.text.trim().isEmpty) {
-              set(() => err = 'Enter a name');
-              return;
-            }
-            s.change(
-              () => s.family.caregivers.add(
-                Caregiver(n.text.trim(), rel, p.text.trim(), book),
-              ),
-            );
+          Btn('Show ${m.name} now', () {
             Navigator.pop(ctx);
+            s.change(() => s.memberId = m.id);
+            context.go('/f/today');
           }),
+          gap(8),
+          Item(
+            lead: const Glyph(Ph.pencil),
+            title: 'Change details',
+            sub: 'Name, dates, blood group, allergies',
+            go: true,
+            onTap: () {
+              Navigator.pop(ctx);
+              context.push('/f/member/${m.id}');
+            },
+          ),
+          Item(
+            lead: const Glyph(Ph.camera),
+            title: m.photo == '' ? 'Add a photo' : 'Change the photo',
+            go: true,
+            onTap: () {
+              Navigator.pop(ctx);
+              photoSheet(context, m);
+            },
+          ),
+          Item(
+            lead: const Glyph(Ph.folderOpen),
+            title: tr('Records'),
+            sub: 'Reports, prescriptions and visits',
+            go: true,
+            onTap: () => to(ctx, '/f/records'),
+          ),
+          Item(
+            lead: const Glyph(Ph.identificationCard),
+            title: 'One-page summary',
+            sub: 'To show any doctor',
+            go: true,
+            onTap: () => to(ctx, '/f/summary/${m.id}'),
+          ),
+          if (above case final Member x)
+            Item(
+              lead: const Glyph(Ph.arrowUp),
+              title: 'Move above ${x.name}',
+              onTap: () {
+                Navigator.pop(ctx);
+                s.change(() {
+                  final list = s.family.members;
+                  final a = list.indexWhere((y) => y.id == m.id),
+                      b = list.indexWhere((y) => y.id == x.id);
+                  if (a > b && b >= 0) list.insert(b, list.removeAt(a));
+                });
+              },
+            ),
+          gap(8),
+          Btn(
+            'Remove ${m.name}',
+            only
+                ? null
+                : () {
+                    Navigator.pop(ctx);
+                    removeMember(context, m);
+                  },
+            second: true,
+            danger: true,
+          ),
+          if (only)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'The last profile cannot be removed. To begin again, use Start fresh in Settings.',
+                style: T.small.copyWith(color: ctx.c.soft),
+              ),
+            ),
         ],
       ),
     );
   }
+}
+
+/// Partner, grandparents and others, with what each may do.
+class _Helpers extends StatelessWidget {
+  const _Helpers({required this.top});
+  final double top;
+  @override
+  Widget build(BuildContext context) {
+    final list = context.store.family.caregivers;
+    return Section(
+      'People who help',
+      top: top,
+      action: list.isEmpty ? null : 'Add',
+      onAction: () => helperSheet(context),
+      children: [
+        Rows([
+          if (list.isEmpty)
+            Item(
+              lead: const Glyph(Ph.plus),
+              title: 'Add a partner or grandparent',
+              sub: 'So providers know who may call or book',
+              go: true,
+              onTap: () => helperSheet(context),
+            ),
+          for (final g in list)
+            Item(
+              lead: ArchPortrait(
+                name: g.name,
+                tone: context.c.tone(ToneName.plain),
+                size: 48,
+              ),
+              title: g.name,
+              sub:
+                  '${g.relation}, ${g.canBook ? 'can book and cancel' : 'can view only'}',
+              go: true,
+              onTap: () => helperSheet(context, g),
+            ),
+        ], indent: 76),
+      ],
+    );
+  }
+}
+
+/// Adds somebody who helps, or changes, calls or removes [was].
+void helperSheet(BuildContext context, [Caregiver? was]) {
+  final n = TextEditingController(text: was?.name),
+      p = TextEditingController(text: was?.phone);
+  const usual = ['Partner', 'Grandparent', 'Sister or brother', 'Other'];
+  var rel = was?.relation ?? 'Partner', book = was?.canBook ?? true;
+  String? err;
+  final s = context.act;
+  sheet(
+    context,
+    title: was?.name ?? 'Add someone who helps',
+    body: (ctx, set) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (was != null && was.phone != '') ...[
+          Btn(
+            'Call ${was.name}',
+            () => dial(
+              ctx,
+              was.phone.startsWith('+') ? was.phone : '+91${was.phone}',
+            ),
+            icon: Ph.phone,
+            second: true,
+          ),
+          gap(16),
+        ],
+        Labelled('Name', Input(n, label: 'Name', error: err)),
+        Labelled(
+          'Relation',
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final r in {...usual, if (was != null) was.relation})
+                Pick(r, rel == r, () => set(() => rel = r)),
+            ],
+          ),
+        ),
+        Labelled(
+          'Phone',
+          Input(p, label: 'Phone', prefix: '+91 ', type: TextInputType.phone),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: book,
+          onChanged: (v) => set(() => book = v),
+          title: Text(
+            'Can book and cancel visits',
+            style: T.body.copyWith(color: ctx.c.ink),
+          ),
+        ),
+        gap(8),
+        Btn(tr('Save'), () {
+          if (n.text.trim().isEmpty) {
+            set(() => err = 'Enter a name');
+            return;
+          }
+          final now = Caregiver(n.text.trim(), rel, p.text.trim(), book);
+          s.change(() {
+            final list = s.family.caregivers;
+            final i = was == null ? -1 : list.indexOf(was);
+            i < 0 ? list.add(now) : list[i] = now;
+          });
+          Navigator.pop(ctx);
+        }),
+        if (was != null) ...[
+          gap(8),
+          Btn(
+            'Remove ${was.name}',
+            () {
+              Navigator.pop(ctx);
+              final i = s.family.caregivers.indexOf(was);
+              if (i < 0) return;
+              s.change(() => s.family.caregivers.removeAt(i));
+              say(
+                context,
+                '${was.name} removed',
+                undo: 'Undo',
+                onUndo: () => s.change(() {
+                  final list = s.family.caregivers;
+                  list.insert(i.clamp(0, list.length), was);
+                }),
+              );
+            },
+            second: true,
+            danger: true,
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class MemberPage extends StatefulWidget {
@@ -308,7 +479,7 @@ class _MemberPageState extends State<MemberPage> {
     if (m == null) return const Missing(home: '/f/family');
     return Screen(
       home: '/f/family',
-      width: 560,
+      width: deskWidth,
       tone: toneOf(m, s.now),
       art: photo == ''
           ? Person(lookOf(m, s.now), width: 118)
@@ -317,157 +488,225 @@ class _MemberPageState extends State<MemberPage> {
               child: RoundPhoto(photo, size: 104),
             ),
       title: '${m.name}’s details',
-      bottom: Btn(
-        tr('Save'),
-        name.text.trim().isEmpty
-            ? null
-            : () {
-                s.change(() {
-                  m
-                    ..name = name.text.trim()
-                    ..allergies = allergies.text.trim()
-                    ..conditions = conditions.text.trim()
-                    ..dob = dob
-                    ..edd = edd
-                    ..sex = sex
-                    ..blood = blood
-                    ..pretermWeeks = early
-                    ..pretermDays = earlyDays
-                    ..bornAt = bornAt
-                    ..babies = babies
-                    ..photo = photo;
-                });
-                say(context, 'Saved');
-                context.canPop() ? context.pop() : context.go('/f/family');
-              },
+      bottom: _Save(
+        Btn(
+          tr('Save'),
+          name.text.trim().isEmpty
+              ? null
+              : () {
+                  s.change(() {
+                    m
+                      ..name = name.text.trim()
+                      ..allergies = allergies.text.trim()
+                      ..conditions = conditions.text.trim()
+                      ..dob = dob
+                      ..edd = edd
+                      ..sex = sex
+                      ..blood = blood
+                      ..pretermWeeks = early
+                      ..pretermDays = earlyDays
+                      ..bornAt = bornAt
+                      ..babies = babies
+                      ..photo = photo;
+                  });
+                  say(context, 'Saved');
+                  context.canPop() ? context.pop() : context.go('/f/family');
+                },
+        ),
       ),
       children: [
-        Tile(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        gap(8),
+        Cols([
+          Section(
+            'About',
+            top: 0,
             children: [
-              Labelled(
-                'Name',
-                Input(name, label: 'Name', onChanged: (_) => setState(() {})),
-              ),
-              PhotoField(
-                photo,
-                (x) => setState(() => photo = x),
-                tone: toneOf(m, s.now),
-              ),
-              Labelled(
-                'Date of birth',
-                DateField(
-                  dob,
-                  (d) => setState(() => dob = d),
-                  first: DateTime(m.isChild ? today.year - 18 : 1960),
-                  last: today,
-                  show: When.full,
-                ),
-              ),
-              if (m.isChild)
-                BirthTime(bornAt, (x) => setState(() => bornAt = x)),
-              if (m.isPregnant)
-                Labelled(
-                  'Due date',
-                  DateField(
-                    edd,
-                    (d) => setState(() => edd = d),
-                    first: addDays(today, -21),
-                    last: addDays(today, 280),
-                    show: When.full,
-                  ),
-                  help: 'Change this if your early scan gave a different date.',
-                ),
-              if (m.isPregnant)
-                HowMany(babies, (n) => setState(() => babies = n)),
-              if (m.isChild)
-                Labelled(
-                  'Girl or boy',
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      Pick(
-                        'Girl',
-                        sex == Sex.girl,
-                        () => setState(() => sex = Sex.girl),
-                      ),
-                      Pick(
-                        'Boy',
-                        sex == Sex.boy,
-                        () => setState(() => sex = Sex.boy),
-                      ),
-                    ],
-                  ),
-                  help: 'Growth charts are different for girls and boys.',
-                ),
-              if (m.isChild)
-                EarlyField(
-                  early,
-                  earlyDays,
-                  (w, d) => setState(() => (early = w, earlyDays = d)),
-                ),
-              Labelled(
-                'Blood group',
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+              Tile(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final b in [
-                      'A+',
-                      'A-',
-                      'B+',
-                      'B-',
-                      'AB+',
-                      'AB-',
-                      'O+',
-                      'O-',
-                    ])
-                      Pick(
-                        b,
-                        blood == b,
-                        () => setState(() => blood = blood == b ? '' : b),
+                    Labelled(
+                      'Name',
+                      Input(
+                        name,
+                        label: 'Name',
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                    PhotoField(
+                      photo,
+                      (x) => setState(() => photo = x),
+                      tone: toneOf(m, s.now),
+                    ),
+                    Labelled(
+                      'Date of birth',
+                      DateField(
+                        dob,
+                        (d) => setState(() => dob = d),
+                        first: DateTime(m.isChild ? today.year - 18 : 1960),
+                        last: today,
+                        show: When.full,
+                      ),
+                    ),
+                    if (m.isChild)
+                      BirthTime(bornAt, (x) => setState(() => bornAt = x)),
+                    if (m.isPregnant)
+                      Labelled(
+                        'Due date',
+                        DateField(
+                          edd,
+                          (d) => setState(() => edd = d),
+                          first: addDays(today, -21),
+                          last: addDays(today, 280),
+                          show: When.full,
+                        ),
+                        help:
+                            'Change this if your early scan gave a different date.',
+                      ),
+                    if (m.isPregnant)
+                      HowMany(babies, (n) => setState(() => babies = n)),
+                    if (m.isChild)
+                      Labelled(
+                        'Girl or boy',
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            Pick(
+                              'Girl',
+                              sex == Sex.girl,
+                              () => setState(() => sex = Sex.girl),
+                            ),
+                            Pick(
+                              'Boy',
+                              sex == Sex.boy,
+                              () => setState(() => sex = Sex.boy),
+                            ),
+                          ],
+                        ),
+                        help: 'Growth charts are different for girls and boys.',
+                      ),
+                    if (m.isChild)
+                      EarlyField(
+                        early,
+                        earlyDays,
+                        (w, d) => setState(() => (early = w, earlyDays = d)),
                       ),
                   ],
                 ),
               ),
-              Labelled(
-                'Allergies',
-                Input(
-                  allergies,
-                  label: 'Allergies',
-                  hint: 'Medicines, food, anything else',
-                ),
-              ),
-              Labelled(
-                'Health conditions',
-                Input(conditions, label: 'Health conditions', lines: 2),
-              ),
-              gap(4),
-              Btn(
-                'Remove ${m.name}',
-                s.family.members.length > 1
-                    ? () => removeMember(context, m)
-                    : null,
-                second: true,
-                danger: true,
-              ),
-              if (m.isPregnant)
-                Quiet('This pregnancy has ended', () => lossSheet(context, m)),
-              if (s.bookings.any((b) => b.memberId == m.id && b.status.isOpen))
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Open bookings for ${m.name} stay in place. Cancel them first if you no longer need them.',
-                    style: T.small.copyWith(color: context.c.faint),
-                  ),
-                ),
             ],
           ),
-        ),
+          Side(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Section(
+                  'Health',
+                  top: context.isWide ? 0 : 8,
+                  children: [
+                    Tile(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Labelled(
+                            'Blood group',
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final b in [
+                                  'A+',
+                                  'A-',
+                                  'B+',
+                                  'B-',
+                                  'AB+',
+                                  'AB-',
+                                  'O+',
+                                  'O-',
+                                ])
+                                  Pick(
+                                    b,
+                                    blood == b,
+                                    () => setState(
+                                      () => blood = blood == b ? '' : b,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Labelled(
+                            'Allergies',
+                            Input(
+                              allergies,
+                              label: 'Allergies',
+                              hint: 'Medicines, food, anything else',
+                            ),
+                          ),
+                          Labelled(
+                            'Health conditions',
+                            Input(
+                              conditions,
+                              label: 'Health conditions',
+                              lines: 2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                Pad(
+                  top: 8,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Btn(
+                        'Remove ${m.name}',
+                        s.family.members.length > 1
+                            ? () => removeMember(context, m)
+                            : null,
+                        second: true,
+                        danger: true,
+                      ),
+                      if (m.isPregnant)
+                        Quiet(
+                          'This pregnancy has ended',
+                          () => lossSheet(context, m),
+                        ),
+                      if (s.bookings.any(
+                        (b) => b.memberId == m.id && b.status.isOpen,
+                      ))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Open bookings for ${m.name} stay in place. Cancel them first if you no longer need them.',
+                            style: T.small.copyWith(color: context.c.faint),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ]),
       ],
     );
   }
+}
+
+/// The save button of a wide form, no wider than one column of it.
+class _Save extends StatelessWidget {
+  const _Save(this.child);
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => !context.isWide
+      ? child
+      : Align(
+          alignment: Alignment.centerRight,
+          heightFactor: 1,
+          child: SizedBox(width: 360, child: child),
+        );
 }
 
 /// Takes a person out of the family, with everything kept about them.
@@ -632,7 +871,7 @@ class _AddMemberPageState extends State<AddMemberPage> {
         (woman || date != null) &&
         (child ? babies.named : (!fresh || name.text.trim().isNotEmpty));
     return Screen(
-      home: '/f/profiles',
+      home: '/f/family',
       width: 560,
       tone: child
           ? ToneName.child

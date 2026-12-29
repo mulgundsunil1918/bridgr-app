@@ -525,12 +525,14 @@ void eraseSheet(BuildContext context) {
 
 /// Adults who can open this family. Only for real accounts.
 class Adults extends StatelessWidget {
-  const Adults({super.key});
+  const Adults({super.key, this.top = 18});
+  final double top;
   @override
   Widget build(BuildContext context) {
     final s = context.store as LiveStore, c = context.c;
     return Section(
       'Adults',
+      top: top,
       action: 'Invite',
       onAction: () => _invite(context, s),
       children: [

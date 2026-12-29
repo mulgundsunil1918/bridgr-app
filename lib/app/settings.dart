@@ -197,9 +197,9 @@ class SettingsPage extends StatelessWidget {
           if (fam) ...[
             row(
               Ph.usersThree,
-              'Mother and children',
-              '${count(s.family.members.length, 'profile')}. Add, change, move or remove',
-              '/f/profiles',
+              'Family',
+              '${count(s.family.members.length, 'profile')}, and ${s.live ? 'who shares this family' : 'who may call or book for you'}',
+              '/f/family',
             ),
             Item(
               lead: const Glyph(Ph.camera),
@@ -213,14 +213,6 @@ class SettingsPage extends StatelessWidget {
               },
               go: true,
               onTap: () => photosSheet(context),
-            ),
-            row(
-              Ph.heart,
-              'Partner and grandparents',
-              s.live
-                  ? 'Invite someone to share this family'
-                  : 'Who may call or book for you',
-              '/f/family',
             ),
           ],
         ], indent: 78),
