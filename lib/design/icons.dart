@@ -61,6 +61,7 @@ abstract final class Ph {
   static const leaf = IconData(0xe2da, fontFamily: 'Ph');
   static const listBullets = IconData(0xe2f2, fontFamily: 'Ph');
   static const listChecks = IconData(0xeadc, fontFamily: 'Ph');
+  static const printer = IconData(0xe3dc, fontFamily: 'Ph');
   static const lock = IconData(0xe2fa, fontFamily: 'Ph');
   static const magnifyingGlass = IconData(0xe30c, fontFamily: 'Ph');
   static const mapPin = IconData(0xe316, fontFamily: 'Ph');

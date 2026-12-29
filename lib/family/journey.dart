@@ -756,9 +756,9 @@ class _Milestone extends StatelessWidget {
                     border: Border.all(color: c.ink, width: 2.5),
                   ),
                   child: here
-                      ? Icon(Ph.mapPin, size: 17, color: _solid(context))
+                      ? Icon(Ph.mapPin, size: 17, color: c.surface)
                       : (done
-                            ? Icon(Ph.check, size: 13, color: _solid(context))
+                            ? Icon(Ph.check, size: 13, color: c.surface)
                             : null),
                 ),
                 rail(!last),
@@ -790,8 +790,6 @@ class _Milestone extends StatelessWidget {
       ),
     );
   }
-
-  Color _solid(BuildContext context) => context.c.tone(tone).solid;
 }
 
 class _Road extends StatelessWidget {

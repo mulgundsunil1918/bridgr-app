@@ -643,7 +643,7 @@ class WhoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final list = s.family.members.where(only ?? (_) => true).toList();
+    final list = s.family.inOrder.where(only ?? (_) => true).toList();
     // The desktop menu already shows everyone.
     if ((list.length < 2 && !add) || InFrame.of(context)) {
       return const SizedBox.shrink();

@@ -231,6 +231,12 @@ class Family {
 
   Iterable<Member> get children => members.where((m) => m.isChild);
 
+  /// Grown-ups first and then the children, so twins stand together.
+  List<Member> get inOrder => [
+    ...members.where((m) => !m.isChild),
+    ...children,
+  ];
+
   Json toJson() => {
     'id': id,
     'name': name,

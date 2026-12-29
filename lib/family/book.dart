@@ -120,6 +120,9 @@ class BookPlan {
   });
 }
 
+/// The plan this device keeps for somebody's book.
+BookPlan planOf(Store s, Member m) => BookPlan.of(s.picks['book.${m.id}']);
+
 /// A cover is a shade of the book's own colour, or navy, or white.
 typedef Cover = ({String name, Color back, Color ink});
 List<Cover> coversOf(ToneName tone) {
@@ -300,7 +303,7 @@ class _Cover extends StatelessWidget {
             ),
           )
         else if (kind == 'drawing')
-          Doodle(m.isChild ? Dood.feet : Dood.heart, size: 220, color: c.ink),
+          Doodle(m.isChild ? Dood.feet : Dood.heart, size: 340, color: c.ink),
         SizedBox(height: kind == 'plain' ? 0 : 56),
         Text(
           name,
@@ -715,7 +718,10 @@ class MemoryBookPage extends StatefulWidget {
   State<MemoryBookPage> createState() => _BookPageState();
 }
 
+enum _Part { cover, pages, memories }
+
 class _BookPageState extends State<MemoryBookPage> {
+  _Part part = _Part.cover;
   late final String key = 'book.${widget.id}';
   late final BookPlan b = BookPlan.of(context.act.picks[key]);
   late final title = TextEditingController(text: b.title);
@@ -885,10 +891,260 @@ class _BookPageState extends State<MemoryBookPage> {
     }
 
     final options = <Widget>[
-      if (ideas.isNotEmpty) ...[
-        const _Head('Make it more beautiful'),
+      Pad(
+        bottom: 12,
+        child: chips([
+          for (final (x, name) in [
+            (_Part.cover, 'Cover'),
+            (_Part.pages, 'Pages'),
+            if (all.isNotEmpty) (_Part.memories, 'Memories'),
+          ])
+            (name, part == x, () => setState(() => part = x)),
+        ]),
+      ),
+      if (part == _Part.cover)
+        Tile(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Labelled(
+                'Name on the cover',
+                Input(
+                  title,
+                  label: 'Name on the cover',
+                  hint: m.isChild ? m.name : 'Dear baby',
+                  max: 40,
+                  onChanged: (v) => set(() => b.title = v),
+                ),
+              ),
+              Labelled(
+                'Picture',
+                chips([
+                  for (final (k, label) in [
+                    ('drawing', 'A drawing'),
+                    if (photos.isNotEmpty) ('photo', 'A photo'),
+                    ('plain', 'Words only'),
+                  ])
+                    (
+                      label,
+                      b.cover == k,
+                      () => set(() {
+                        b.cover = k;
+                        if (k == 'photo' && b.photo == '') {
+                          b.photo = photos.first.id;
+                        }
+                      }),
+                    ),
+                ]),
+              ),
+              if (b.cover == 'photo' && photos.length > 1)
+                Labelled(
+                  'Which photo',
+                  SizedBox(
+                    height: 72,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: photos.length,
+                      separatorBuilder: (_, _) => gap(8),
+                      itemBuilder: (_, i) {
+                        final x = photos[i], on = b.photo == x.id;
+                        return Semantics(
+                          button: true,
+                          selected: on,
+                          label: x.text,
+                          excludeSemantics: true,
+                          child: InkWell(
+                            onTap: () => set(() => b.photo = x.id),
+                            child: Container(
+                              width: 72,
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(R.md),
+                                border: Border.all(
+                                  color: on ? c.tone(tone).solid : c.line,
+                                  width: on ? 3 : 1,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(R.md),
+                                child: MemoryFace(x, tone: tone),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              Labelled(
+                'Colour',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (i, x) in covers.indexed)
+                      Semantics(
+                        button: true,
+                        selected: b.shade == i,
+                        label: x.name,
+                        excludeSemantics: true,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(R.md),
+                          onTap: () => set(() => b.shade = i),
+                          child: SizedBox(
+                            width: 56,
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: x.back,
+                                    borderRadius: BorderRadius.circular(R.md),
+                                    border: Border.all(
+                                      color: b.shade == i ? c.ink : c.line,
+                                      width: b.shade == i ? 3 : 1,
+                                    ),
+                                  ),
+                                  child: b.shade == i
+                                      ? Icon(Ph.check, size: 20, color: x.ink)
+                                      : null,
+                                ),
+                                gap(4),
+                                Text(
+                                  x.name,
+                                  style: T.small.copyWith(color: c.ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Labelled(
+                'Words on the first page',
+                Input(
+                  words,
+                  label: 'Words on the first page',
+                  hint: 'Leave it empty for no such page',
+                  lines: 2,
+                  max: 300,
+                  onChanged: (v) => set(() => b.words = v),
+                ),
+              ),
+            ],
+          ),
+        ),
+      if (part == _Part.pages) ...[
+        Tile(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Labelled(
+                'Memories on a page',
+                chips([
+                  for (final n in [1, 2, 3, 4])
+                    ('$n', b.each == n, () => set(() => b.each = n)),
+                ]),
+              ),
+              Labelled(
+                'Order',
+                chips([
+                  (
+                    'Oldest first',
+                    !b.newest,
+                    () => set(() => b.newest = false),
+                  ),
+                  ('Newest first', b.newest, () => set(() => b.newest = true)),
+                ]),
+              ),
+            ],
+          ),
+        ),
+        gap(12),
+        More(
+          'Extra pages',
+          '${BookPart.values.where((x) => x.suits(m) && b.parts.contains(x.name)).length} chosen',
+          icon: Ph.plus,
+          tone: tone,
+          child: Column(
+            children: [
+              for (final x in BookPart.values)
+                if (x.suits(m))
+                  toggle(
+                    x.title,
+                    x.sub,
+                    b.parts.contains(x.name),
+                    (v) => set(
+                      () => v ? b.parts.add(x.name) : b.parts.remove(x.name),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+        More(
+          'Small details',
+          'Dates, drawings and page numbers',
+          icon: Ph.gear,
+          tone: tone,
+          child: Column(
+            children: [
+              toggle(
+                'Show dates and ages',
+                null,
+                b.dates,
+                (v) => set(() => b.dates = v),
+              ),
+              toggle(
+                'Show small drawings',
+                'Also where a memory has no photo',
+                b.drawings,
+                (v) => set(() => b.drawings = v),
+              ),
+              toggle(
+                'Show page numbers',
+                null,
+                b.numbers,
+                (v) => set(() => b.numbers = v),
+              ),
+            ],
+          ),
+        ),
+      ],
+      if (part == _Part.memories)
         Rows([
-          for (final (x, tap) in ideas.take(3))
+          for (final x in all)
+            SwitchListTile(
+              contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+              value: !b.out.contains(x.id),
+              onChanged: (v) =>
+                  set(() => v ? b.out.remove(x.id) : b.out.add(x.id)),
+              secondary: ClipRRect(
+                borderRadius: BorderRadius.circular(R.md),
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: MemoryFace(x, tone: tone, size: 30),
+                ),
+              ),
+              title: Text(
+                x.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: T.strong.copyWith(color: c.ink),
+              ),
+              subtitle: Text(
+                When.full(x.at),
+                style: T.small.copyWith(color: c.soft),
+              ),
+            ),
+        ], indent: 80),
+      if (ideas.isNotEmpty) ...[
+        const _Head('Ideas for your book'),
+        Rows([
+          for (final (x, tap) in ideas.take(2))
             Item(
               lead: Glyph(x.icon, tone: tone),
               title: x.title,
@@ -901,232 +1157,6 @@ class _BookPageState extends State<MemoryBookPage> {
             ),
         ], indent: 78),
       ],
-      const _Head('Cover'),
-      Tile(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Labelled(
-              'Name on the cover',
-              Input(
-                title,
-                label: 'Name on the cover',
-                hint: m.isChild ? m.name : 'Dear baby',
-                max: 40,
-                onChanged: (v) => set(() => b.title = v),
-              ),
-            ),
-            Labelled(
-              'Picture',
-              chips([
-                for (final (k, label) in [
-                  ('drawing', 'A drawing'),
-                  if (photos.isNotEmpty) ('photo', 'A photo'),
-                  ('plain', 'Words only'),
-                ])
-                  (
-                    label,
-                    b.cover == k,
-                    () => set(() {
-                      b.cover = k;
-                      if (k == 'photo' && b.photo == '') {
-                        b.photo = photos.first.id;
-                      }
-                    }),
-                  ),
-              ]),
-            ),
-            if (b.cover == 'photo' && photos.length > 1)
-              Labelled(
-                'Which photo',
-                SizedBox(
-                  height: 72,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: photos.length,
-                    separatorBuilder: (_, _) => gap(8),
-                    itemBuilder: (_, i) {
-                      final x = photos[i], on = b.photo == x.id;
-                      return Semantics(
-                        button: true,
-                        selected: on,
-                        label: x.text,
-                        excludeSemantics: true,
-                        child: InkWell(
-                          onTap: () => set(() => b.photo = x.id),
-                          child: Container(
-                            width: 72,
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(R.md),
-                              border: Border.all(
-                                color: on ? c.tone(tone).solid : c.line,
-                                width: on ? 3 : 1,
-                              ),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(R.md),
-                              child: MemoryFace(x, tone: tone),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            Labelled(
-              'Colour',
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (i, x) in covers.indexed)
-                    Semantics(
-                      button: true,
-                      selected: b.shade == i,
-                      label: x.name,
-                      excludeSemantics: true,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(R.md),
-                        onTap: () => set(() => b.shade = i),
-                        child: SizedBox(
-                          width: 56,
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: x.back,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: b.shade == i ? c.ink : c.line,
-                                    width: b.shade == i ? 3 : 1,
-                                  ),
-                                ),
-                                child: b.shade == i
-                                    ? Icon(Ph.check, size: 20, color: x.ink)
-                                    : null,
-                              ),
-                              gap(4),
-                              Text(
-                                x.name,
-                                style: T.small.copyWith(color: c.ink),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Labelled(
-              'Words on the first page',
-              Input(
-                words,
-                label: 'Words on the first page',
-                hint: 'Leave it empty for no such page',
-                lines: 2,
-                max: 300,
-                onChanged: (v) => set(() => b.words = v),
-              ),
-            ),
-          ],
-        ),
-      ),
-      const _Head('Pages'),
-      Tile(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Labelled(
-              'Memories on a page',
-              chips([
-                for (final n in [1, 2, 3, 4])
-                  ('$n', b.each == n, () => set(() => b.each = n)),
-              ]),
-            ),
-            Labelled(
-              'Order',
-              chips([
-                ('Oldest first', !b.newest, () => set(() => b.newest = false)),
-                ('Newest first', b.newest, () => set(() => b.newest = true)),
-              ]),
-            ),
-          ],
-        ),
-      ),
-      gap(12),
-      More(
-        'Extra pages',
-        '${BookPart.values.where((x) => x.suits(m) && b.parts.contains(x.name)).length} chosen',
-        icon: Ph.plus,
-        tone: tone,
-        child: Column(
-          children: [
-            for (final x in BookPart.values)
-              if (x.suits(m))
-                toggle(
-                  x.title,
-                  x.sub,
-                  b.parts.contains(x.name),
-                  (v) => set(
-                    () => v ? b.parts.add(x.name) : b.parts.remove(x.name),
-                  ),
-                ),
-          ],
-        ),
-      ),
-      More(
-        'Small details',
-        'Dates, drawings and page numbers',
-        icon: Ph.gear,
-        tone: tone,
-        child: Column(
-          children: [
-            toggle(
-              'Show dates and ages',
-              null,
-              b.dates,
-              (v) => set(() => b.dates = v),
-            ),
-            toggle(
-              'Show small drawings',
-              'Also where a memory has no photo',
-              b.drawings,
-              (v) => set(() => b.drawings = v),
-            ),
-            toggle(
-              'Show page numbers',
-              null,
-              b.numbers,
-              (v) => set(() => b.numbers = v),
-            ),
-          ],
-        ),
-      ),
-      if (all.isNotEmpty)
-        More(
-          'Which memories',
-          b.out.isEmpty
-              ? 'All ${all.length}'
-              : '${inBook(b, all).length} of ${all.length}',
-          icon: Ph.check,
-          tone: tone,
-          child: Column(
-            children: [
-              for (final x in all)
-                toggle(
-                  x.text,
-                  When.full(x.at),
-                  !b.out.contains(x.id),
-                  (v) => set(() => v ? b.out.remove(x.id) : b.out.add(x.id)),
-                ),
-            ],
-          ),
-        ),
       gap(12),
     ];
 
@@ -1135,7 +1165,7 @@ class _BookPageState extends State<MemoryBookPage> {
       width: deskWidth,
       tone: tone,
       art: Doodle(m.isChild ? Dood.feet : Dood.heart, size: 72, turn: .08),
-      title: 'Your book',
+      title: m.isChild ? '${m.name}’s book' : 'Your baby’s book',
       lead: '${count(sheets.length, 'page')}, ready to print on A4 paper.',
       bottom: Row(
         children: [
@@ -1154,7 +1184,7 @@ class _BookPageState extends State<MemoryBookPage> {
               'Print',
               busy ? null : () => make(print: true),
               second: true,
-              icon: Ph.filePdf,
+              icon: Ph.printer,
             ),
           ),
         ],
@@ -1188,52 +1218,99 @@ class _Head extends StatelessWidget {
   );
 }
 
-/// The real pages, small, to look through before printing.
-class _Preview extends StatelessWidget {
+/// One real page of the book, made small.
+class MiniPage extends StatelessWidget {
+  const MiniPage(this.sheet, this.label, {super.key});
+  final SheetOfPaper sheet;
+  final String label;
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: _wide / _tall,
+    child: Semantics(
+      image: true,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        foregroundDecoration: BoxDecoration(
+          border: Border.all(color: context.c.line),
+          borderRadius: BorderRadius.circular(R.sm),
+        ),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.sm)),
+        child: FittedBox(
+          alignment: Alignment.topCenter,
+          fit: BoxFit.cover,
+          clipBehavior: Clip.hardEdge,
+          child: SizedBox(width: _wide, height: _tall, child: sheet),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The real pages, to look through before printing: side by side on a phone,
+/// one large page at a time on a desktop.
+class _Preview extends StatefulWidget {
   const _Preview(this.sheets);
   final List<SheetOfPaper> sheets;
   @override
+  State<_Preview> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<_Preview> {
+  int at = 0;
+  @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    final c = context.c, all = widget.sheets, n = all.length;
+    String name(int i) => 'Page ${i + 1} of $n';
+    if (context.isWide) {
+      final i = at.clamp(0, n - 1);
+      return Tile(
+        pad: 16,
+        child: Column(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: MiniPage(all[i], name(i)),
+            ),
+            gap(8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconAct(
+                  Ph.caretLeft,
+                  'Page before',
+                  i == 0 ? null : () => setState(() => at = i - 1),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    i == 0 ? 'Cover' : name(i),
+                    textAlign: TextAlign.center,
+                    style: T.body.copyWith(color: c.ink),
+                  ),
+                ),
+                IconAct(
+                  Ph.caretRight,
+                  'Next page',
+                  i == n - 1 ? null : () => setState(() => at = i + 1),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
     return SizedBox(
-      height: 340,
+      height: 300,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: gutter),
-        itemCount: sheets.length,
+        itemCount: n,
         separatorBuilder: (_, _) => gap(12),
         itemBuilder: (_, i) => Column(
           children: [
-            Expanded(
-              child: AspectRatio(
-                aspectRatio: _wide / _tall,
-                child: Semantics(
-                  image: true,
-                  label: 'Page ${i + 1} of ${sheets.length}',
-                  excludeSemantics: true,
-                  child: Container(
-                    foregroundDecoration: BoxDecoration(
-                      border: Border.all(color: c.line),
-                      borderRadius: BorderRadius.circular(R.sm),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(R.sm),
-                    ),
-                    child: FittedBox(
-                      alignment: Alignment.topCenter,
-                      fit: BoxFit.cover,
-                      clipBehavior: Clip.hardEdge,
-                      child: SizedBox(
-                        width: _wide,
-                        height: _tall,
-                        child: sheets[i],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            Expanded(child: MiniPage(all[i], name(i))),
             gap(8),
             Text(
               i == 0 ? 'Cover' : '${i + 1}',

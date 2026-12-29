@@ -116,6 +116,32 @@ void main() {
     ]);
   }
 
+  /// An album with photos.
+  void album(Store s) {
+    kid(s);
+    const files = ['family-complete', 'active-play', 'play-baby', 'bath'];
+    final mine = s.keeps
+        .where((k) => k.memberId == 'm2' && k.kind == KeepKind.moment)
+        .toList();
+    for (final (i, file) in files.indexed) {
+      final x = mine[i];
+      s.keeps.remove(x);
+      s.keeps.add(
+        Keep(
+          x.id,
+          x.familyId,
+          x.memberId,
+          x.kind,
+          x.text,
+          x.at,
+          image: base64Encode(
+            File('assets/photos/$file.jpg').readAsBytesSync(),
+          ),
+        ),
+      );
+    }
+  }
+
   /// Six months old, about to begin.
   void six(Store s) {
     s.enterFamily('f1');
@@ -393,6 +419,9 @@ void main() {
     ('wishes', '/f/wishes', kavya),
     ('helpers', '/f/helpers', kavya),
     ('memories', '/f/memories/{kid}', kid),
+    ('album', '/f/memories/{kid}', album),
+    ('bookfull', '/f/memorybook/{kid}', album),
+    ('todayalbum', '/f/today', album),
     ('book', '/f/memorybook/{kid}', kid),
     ('names', '/f/names', kavya),
     ('letters', '/f/letters/m1', kavya),

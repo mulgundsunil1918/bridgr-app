@@ -229,7 +229,7 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, now = s.now, c = context.c;
     final t = c.tone(toneOf(m, now));
-    final all = s.family.members;
+    final all = s.family.inOrder;
     final at = all.indexWhere((x) => x.id == m.id);
     void turn(int by) {
       final to = at + by;
@@ -284,8 +284,16 @@ class _Hero extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: deskWidth),
               child: Column(
                 children: [
-                  _TopBar(m),
+                  const _TopBar(),
                   const _Ask(),
+                  if (all.length > 1)
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: WhoRow(),
+                      ),
+                    ),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onHorizontalDragEnd: (d) {
@@ -325,98 +333,43 @@ class _Hero extends StatelessWidget {
   }
 }
 
+/// Pages only. The people have a row of their own, right above what it changes.
 class _TopBar extends StatelessWidget {
-  const _TopBar(this.m);
-  final Member m;
+  const _TopBar();
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
+    Widget go(IconData icon, String name, VoidCallback to, [int badge = 0]) =>
+        _Named(
+          tr(name),
+          IconAct(icon, tr(name), to, badge: badge, round: true),
+        );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
+      padding: const EdgeInsets.fromLTRB(gutter, 4, 8, 0),
       child: Row(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final x in s.family.members)
-                    _Named(
-                      x.name,
-                      on: x.id == m.id,
-                      Semantics(
-                        button: true,
-                        selected: x.id == m.id,
-                        label: x.name,
-                        excludeSemantics: true,
-                        child: Tooltip(
-                          message: x.name,
-                          child: InkResponse(
-                            onTap: () => context.act.change(
-                              () => context.act.memberId = x.id,
-                            ),
-                            child: Container(
-                              width: 48,
-                              height: 48,
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  width: 2.5,
-                                  color: x.id == m.id
-                                      ? c.ink
-                                      : c.ink.withValues(alpha: 0),
-                                ),
-                              ),
-                              child: ClipOval(
-                                child: Container(
-                                  color: c.surface,
-                                  // Twins look alike, so they get a letter.
-                                  child: MemberDot(
-                                    x,
-                                    s.now,
-                                    size: 38,
-                                    twins: s.bornWith(x),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  _Named(
-                    tr('Family'),
-                    IconAct(
-                      Ph.usersThree,
-                      tr('Family'),
-                      () => context.go('/f/family'),
-                      round: true,
-                    ),
-                  ),
-                ],
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Wordmark(size: 24, color: c.ink),
               ),
             ),
           ),
-          _Named(
-            tr('Messages'),
-            IconAct(
-              Ph.chatCircle,
-              tr('Messages'),
-              () => context.push('/f/messages'),
-              badge: s.unread,
-              round: true,
-            ),
+          gap(8),
+          go(Ph.usersThree, 'Family', () => context.go('/f/family')),
+          go(
+            Ph.chatCircle,
+            'Messages',
+            () => context.push('/f/messages'),
+            s.unread,
           ),
-          _Named(
-            tr('Alerts'),
-            IconAct(
-              Ph.bell,
-              tr('Alerts'),
-              () => context.push('/f/alerts'),
-              badge: s.myAlerts.where((a) => !a.read).length,
-              round: true,
-            ),
+          go(
+            Ph.bell,
+            'Alerts',
+            () => context.push('/f/alerts'),
+            s.myAlerts.where((a) => !a.read).length,
           ),
         ],
       ),
@@ -426,10 +379,9 @@ class _TopBar extends StatelessWidget {
 
 /// A picture button with its name under it, so nobody has to guess.
 class _Named extends StatelessWidget {
-  const _Named(this.name, this.child, {this.on = false});
+  const _Named(this.name, this.child);
   final String name;
   final Widget child;
-  final bool on;
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 60,
@@ -448,7 +400,6 @@ class _Named extends StatelessWidget {
             style: T.small.copyWith(
               fontSize: T.least,
               height: 1.2,
-              fontWeight: on ? FontWeight.w600 : FontWeight.w400,
               color: context.c.ink,
             ),
           ),

@@ -1330,6 +1330,13 @@ void seed(Store s) {
       who: 'Rohan',
     ),
     keep('k4', 'f1', 'm1', KeepKind.task, 'Take Aarav to the park', 0),
+    for (final (i, x, ago) in const [
+      ('k51', 'Second birthday at Ajji’s house', 89),
+      ('k52', 'First day in the sea', 190),
+      ('k53', 'First tooth', 610),
+      ('k54', 'First smile', 770),
+    ])
+      keep(i, 'f1', 'm2', KeepKind.moment, x, ago),
     keep('k5', 'f1', 'm2', KeepKind.moment, 'First steps', 380),
     keep('k6', 'f1', 'm2', KeepKind.moment, 'First word: amma', 420),
     for (final (i, t) in const [

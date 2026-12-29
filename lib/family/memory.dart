@@ -135,23 +135,7 @@ class MemoryCard extends StatelessWidget {
       ],
     );
     final look = list.isEmpty
-        ? frame(
-            Container(
-              height: 92,
-              color: c.tone(tone).bold,
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (final d in _drawn.take(4))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Doodle(d, size: 46, color: c.tone(tone).deep),
-                    ),
-                ],
-              ),
-            ),
-          )
+        ? const SizedBox.shrink()
         : SizedBox(
             height: 132,
             child: Row(
@@ -256,45 +240,52 @@ class MemoryCard extends StatelessWidget {
                       children: [head, gap(16), add],
                     ),
                   ),
-                  gap(24),
-                  Expanded(flex: 3, child: look),
+                  if (list.isNotEmpty) ...[
+                    gap(24),
+                    Expanded(flex: 3, child: look),
+                  ],
                 ],
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [head, gap(16), look, gap(16), add],
+                children: [
+                  head,
+                  gap(16),
+                  if (list.isNotEmpty) ...[look, gap(16)],
+                  add,
+                ],
               ),
       ),
     );
   }
 }
 
-enum _View { story, firsts, photos }
+const _years = [
+  'first', 'second', 'third', 'fourth', 'fifth', 'sixth', //
+  'seventh', 'eighth', 'ninth', 'tenth',
+];
 
-class MemoryPage extends StatefulWidget {
-  const MemoryPage(this.id, {super.key});
-  final String id;
-  @override
-  State<MemoryPage> createState() => _MemoryPageState();
+/// The part of the story a memory belongs to.
+String chapterOf(Member m, Keep x) {
+  if (!m.isChild || m.dob == null) return 'Before you were born';
+  if (x.at.isBefore(m.dob!)) return 'Before the birth';
+  final b = m.dob!, at = x.at;
+  var n = at.year - b.year;
+  if (at.month < b.month || (at.month == b.month && at.day < b.day)) n--;
+  return n < _years.length ? 'The ${_years[n]} year' : 'At $n years';
 }
 
-class _MemoryPageState extends State<MemoryPage> {
-  _View view = _View.story;
+class MemoryPage extends StatelessWidget {
+  const MemoryPage(this.id, {super.key});
+  final String id;
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c, m = s.family.member(widget.id);
+    final s = context.store, c = context.c, m = s.family.member(id);
     if (m == null) return const Missing(home: '/f/today');
     final tone = toneOf(m, s.now);
     final kind = m.isChild ? KeepKind.moment : KeepKind.letter;
     final list = memoriesOf(s, m);
-    final photos = list.where((x) => x.image != null).toList();
-    final ideas = m.isChild ? firstsList : letterIdeas;
-    // “First word: amma” is a first word too.
-    final had = {
-      for (final f in ideas)
-        f: ?list.where((x) => x.text.startsWith(f)).lastOrNull,
-    };
     // The same day in an earlier year, or a month ago for a small baby.
     final again = list
         .where(
@@ -304,91 +295,31 @@ class _MemoryPageState extends State<MemoryPage> {
               (x.at.month == s.now.month || daysBetween(x.at, s.now) < 32),
         )
         .firstOrNull;
+    final chapters = <String, List<Keep>>{};
+    for (final x in list) {
+      (chapters[chapterOf(m, x)] ??= []).add(x);
+    }
     return Screen(
       home: '/f/today',
+      width: deskWidth,
       tone: tone,
       art: Doodle(m.isChild ? Dood.feet : Dood.heart, size: 72, turn: .08),
       title: 'Memory book',
       lead: m.isChild
           ? '${m.name}’s story, in your words and photos.'
           : 'A line or a photo each week, for your baby to read one day.',
-      actions: [
-        if (list.isNotEmpty)
-          IconAct(
-            Ph.filePdf,
-            'Make a book to print',
-            () => context.push('/f/memorybook/${m.id}'),
-            round: true,
-          ),
-      ],
       bottom: Btn(
         m.isChild ? 'Add a memory' : 'Write to your baby',
         () => addMoment(context, m, kind: kind),
         icon: Ph.plus,
       ),
       children: [
-        Figures([
-          Figure('${list.length}', list.length == 1 ? 'memory' : 'memories'),
-          Figure('${photos.length}', photos.length == 1 ? 'photo' : 'photos'),
-          Figure(
-            '${ideas.where(had.containsKey).length} of ${ideas.length}',
-            m.isChild ? 'firsts kept' : 'ideas used',
-          ),
-        ]),
-        gap(12),
-        PickRow([
-          Pick(
-            'Story',
-            view == _View.story,
-            () => setState(() => view = _View.story),
-          ),
-          Pick(
-            m.isChild ? 'Firsts' : 'Ideas',
-            view == _View.firsts,
-            () => setState(() => view = _View.firsts),
-          ),
-          Pick(
-            'Photos',
-            view == _View.photos,
-            () => setState(() => view = _View.photos),
-          ),
-        ]),
-        gap(12),
-        if (view == _View.story) ...[
+        Cols(flex: 5, [
+          if (list.isNotEmpty) Side(_BookCard(m, list)),
+          Side(_Firsts(m, list)),
           if (again != null) ...[
-            Panel(
-              tone: tone,
-              onTap: () => editMemory(context, m, again),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(R.md),
-                    child: SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: MemoryFace(again, tone: tone, size: 36),
-                    ),
-                  ),
-                  gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'On this day, ${When.full(again.at)}',
-                          style: T.small.copyWith(color: c.ink),
-                        ),
-                        Text(
-                          again.text,
-                          style: T.strong.copyWith(color: c.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            gap(12),
+            const _Head('On this day'),
+            _Entry(m, again, tone),
           ],
           if (list.isEmpty)
             Blank(
@@ -398,105 +329,198 @@ class _MemoryPageState extends State<MemoryPage> {
                   : 'Your bump, a scan picture, or just how today felt.',
               doodle: m.isChild ? Dood.feet : Dood.heart,
             ),
-          for (final (i, x) in list.indexed) ...[
-            if (i == 0 || list[i - 1].at.year != x.at.year)
-              Pad(
-                top: i == 0 ? 0 : 10,
-                bottom: 6,
-                child: Text(
-                  '${x.at.year}',
-                  style: T.head.copyWith(color: c.ink),
-                ),
-              ),
-            _Entry(m, x, tone),
+          for (final e in chapters.entries) ...[
+            _Head(e.key),
+            for (final x in e.value) _Entry(m, x, tone),
           ],
-        ] else if (view == _View.firsts)
-          Rows([
-            for (final f in ideas)
-              Item(
-                lead: had[f] == null
-                    ? Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(R.md),
-                          border: Border.all(color: c.line, width: 2),
-                        ),
-                        child: Icon(Ph.plus, color: c.faint),
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(R.md),
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: MemoryFace(had[f]!, tone: tone, size: 32),
-                        ),
-                      ),
-                title: f,
-                sub: had[f] == null ? 'Not yet' : whenOf(m, had[f]!),
-                go: true,
-                onTap: () => had[f] == null
-                    ? addMoment(context, m, text: f, kind: kind)
-                    : editMemory(context, m, had[f]!),
+          Side(
+            Pad(
+              top: 8,
+              bottom: 8,
+              child: Row(
+                children: [
+                  Icon(Ph.lock, size: 18, color: c.soft),
+                  gap(8),
+                  Expanded(
+                    child: Text(
+                      'Only your family can see this. Doctors never do.',
+                      style: T.small.copyWith(color: c.soft),
+                    ),
+                  ),
+                ],
               ),
-          ], indent: 78)
-        else if (photos.isEmpty)
-          const Blank(
-            'No photos yet',
-            'Add one to any memory. It stays with your family.',
-            doodle: Dood.star,
-          )
-        else
+            ),
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+class _Head extends StatelessWidget {
+  const _Head(this.text, {this.after = ''});
+  final String text, after;
+  @override
+  Widget build(BuildContext context) => Pad(
+    top: 16,
+    bottom: 8,
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(text, style: T.head.copyWith(color: context.c.ink)),
+          ),
+        ),
+        if (after != '')
+          Text(after, style: T.small.copyWith(color: context.c.soft)),
+      ],
+    ),
+  );
+}
+
+/// The printed book as it looks now, and the way to it.
+class _BookCard extends StatelessWidget {
+  const _BookCard(this.m, this.list);
+  final Member m;
+  final List<Keep> list;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final sheets = bookPages(s, m, planOf(s, m), list);
+    final photos = list.where((x) => x.image != null).length;
+    void open() => context.push('/f/memorybook/${m.id}');
+    return Tile(
+      onTap: open,
+      pad: 16,
+      child: Row(
+        children: [
+          SizedBox(width: 104, child: MiniPage(sheets.first, 'The cover')),
+          gap(16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  m.isChild ? '${m.name}’s book' : 'Your baby’s book',
+                  style: T.title.copyWith(color: c.ink),
+                ),
+                gap(4),
+                Text(
+                  [
+                    count(list.length, 'memory', 'memories'),
+                    if (photos > 0) count(photos, 'photo'),
+                    '${count(sheets.length, 'page')} to print',
+                  ].join(', '),
+                  style: T.small.copyWith(color: c.soft),
+                ),
+                gap(12),
+                Btn('Design and print', open, small: true, second: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What may be worth keeping next. What is kept is in the story.
+class _Firsts extends StatelessWidget {
+  const _Firsts(this.m, this.list);
+  final Member m;
+  final List<Keep> list;
+  @override
+  Widget build(BuildContext context) {
+    final wide = context.isWide;
+    final kind = m.isChild ? KeepKind.moment : KeepKind.letter;
+    final ideas = m.isChild ? firstsList : letterIdeas;
+    // “First word: amma” is a first word too.
+    final all = [
+      for (final f in ideas)
+        if (!list.any((x) => x.text.startsWith(f))) f,
+    ];
+    if (all.isEmpty) return const SizedBox.shrink();
+    Widget one(String f) =>
+        _First(f, () => addMoment(context, m, text: f, kind: kind));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Head(
+          m.isChild ? 'Firsts to keep' : 'Ideas to write about',
+          after: '${ideas.length - all.length} of ${ideas.length} kept',
+        ),
+        if (wide)
           Pad(
             child: LayoutBuilder(
               builder: (_, box) {
-                final n = (box.maxWidth / 130).floor().clamp(2, 6);
+                final n = (box.maxWidth / 112).floor().clamp(2, 5);
                 final w = (box.maxWidth - 8 * (n - 1)) / n;
                 return Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final x in photos)
-                      Semantics(
-                        button: true,
-                        label: x.text,
-                        excludeSemantics: true,
-                        child: InkWell(
-                          onTap: () => editMemory(context, m, x),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(R.md),
-                            child: SizedBox(
-                              width: w,
-                              height: w,
-                              child: MemoryFace(x, tone: tone),
-                            ),
-                          ),
-                        ),
-                      ),
+                    for (final f in all) SizedBox(width: w, child: one(f)),
                   ],
                 );
               },
             ),
-          ),
-        gap(16),
-        if (list.isNotEmpty)
-          Rows([
-            Item(
-              lead: Glyph(Ph.filePdf, tone: tone),
-              title: 'Make a book to print',
-              sub: 'Choose the cover, colours and pages',
-              go: true,
-              onTap: () => context.push('/f/memorybook/${m.id}'),
+          )
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, f) in all.indexed) ...[
+                    if (i > 0) gap(8),
+                    SizedBox(width: 112, child: one(f)),
+                  ],
+                ],
+              ),
             ),
-          ]),
-        Pad(
-          top: 12,
-          child: Text(
-            'Only your family can see this. Doctors never do.',
-            style: T.small.copyWith(color: c.faint),
           ),
-        ),
       ],
+    );
+  }
+}
+
+class _First extends StatelessWidget {
+  const _First(this.name, this.tap);
+  final String name;
+  final VoidCallback tap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      child: Tile(
+        margin: EdgeInsets.zero,
+        pad: 8,
+        onTap: tap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 56,
+              decoration: BoxDecoration(color: c.band, borderRadius: R.all),
+              child: Icon(Ph.plus, color: c.tone(Wearing.of(context)).deep),
+            ),
+            gap(8),
+            Text(
+              name,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: T.small.copyWith(
+                color: c.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -509,6 +533,23 @@ class _Entry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final letter = x.kind == KeepKind.letter && x.text.length > 60;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          x.text,
+          maxLines: letter ? 5 : null,
+          overflow: letter ? TextOverflow.ellipsis : null,
+          style: (letter ? T.body : T.head).copyWith(color: c.ink),
+        ),
+        gap(4),
+        Text(
+          '${When.full(x.at)}. ${whenOf(m, x)}',
+          style: T.small.copyWith(color: c.soft),
+        ),
+      ],
+    );
     return Tile(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       pad: 0,
@@ -517,38 +558,37 @@ class _Entry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (x.image != null)
-            SizedBox(height: 220, child: MemoryFace(x, tone: tone)),
+            SizedBox(
+              height: context.isWide ? 280 : 208,
+              child: MemoryFace(x, tone: tone),
+            ),
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                if (x.image == null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(R.md),
-                    child: SizedBox(
-                      width: 52,
-                      height: 52,
-                      child: MemoryFace(x, tone: tone, size: 34),
-                    ),
-                  ),
-                  gap(12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: x.image != null
+                ? words
+                : Row(
                     children: [
-                      Text(x.text, style: T.head.copyWith(color: c.ink)),
-                      Text(
-                        '${When.full(x.at)}. ${whenOf(m, x)}',
-                        style: T.small.copyWith(color: c.soft),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(R.md),
+                        child: SizedBox(
+                          width: 56,
+                          height: 56,
+                          child: MemoryFace(x, tone: tone, size: 34),
+                        ),
+                      ),
+                      gap(12),
+                      Expanded(child: words),
+                      gap(8),
+                      Tooltip(
+                        message: 'Add a photo',
+                        child: Icon(
+                          Ph.camera,
+                          size: 22,
+                          color: c.tone(tone).deep,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                gap(8),
-                Icon(Ph.caretRight, size: 18, color: c.faint),
-              ],
-            ),
           ),
         ],
       ),

@@ -477,7 +477,7 @@ class _People extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
-    final all = s.family.members;
+    final all = s.family.inOrder;
     Widget one(Member m) {
       final on = m.id == s.member.id;
       return Semantics(
