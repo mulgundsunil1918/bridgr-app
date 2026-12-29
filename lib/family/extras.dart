@@ -186,6 +186,49 @@ const _went = {
   'reaction': 'Had a reaction',
 };
 
+/// Asks how a food went, and keeps the answer.
+void askFood(BuildContext context, Member m, String food) {
+  final s = context.act, id = m.id, also = <String>{};
+  final had = {for (final k in keepsOf(s, KeepKind.food, id)) k.text: k};
+  sheet(
+    context,
+    title: food,
+    body: (ctx, set) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AlsoFor(s.bornWith(m), also, () => set(() {})),
+        Text('How did it go?', style: T.body.copyWith(color: ctx.c.soft)),
+        gap(12),
+        for (final e in _went.entries) ...[
+          Btn(e.value, () {
+            s.change(() {
+              for (final x in {id, ...also}) {
+                s.keeps.removeWhere(
+                  (k) =>
+                      k.kind == KeepKind.food &&
+                      k.memberId == x &&
+                      k.text == food,
+                );
+                // One child’s reaction says nothing about the other.
+                final went = e.key == 'reaction' && x != id ? 'unsure' : e.key;
+                s.keeps.add(newKeep(s, KeepKind.food, food, of: x)..who = went);
+              }
+            });
+            Navigator.pop(ctx);
+            if (e.key == 'reaction') FoodsPage._reacted(context, food);
+          }, second: had[food]?.who != e.key),
+          gap(8),
+        ],
+        if (had[food] != null)
+          Quiet('Remove', () {
+            Navigator.pop(ctx);
+            dropKeep(context, had[food]!);
+          }, danger: true),
+      ],
+    ),
+  );
+}
+
 class FoodsPage extends StatelessWidget {
   const FoodsPage(this.id, {super.key});
   final String id;
@@ -200,48 +243,7 @@ class FoodsPage extends StatelessWidget {
     final bad = had.values.where((k) => k.who == 'reaction').toList();
     final months = m.dob == null ? 12 : daysBetween(m.dob!, s.now) ~/ 30;
 
-    final also = <String>{};
-    void open(String food) => sheet(
-      context,
-      title: food,
-      body: (ctx, set) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AlsoFor(s.bornWith(m), also, () => set(() {})),
-          Text('How did it go?', style: T.body.copyWith(color: ctx.c.soft)),
-          gap(12),
-          for (final e in _went.entries) ...[
-            Btn(e.value, () {
-              s.change(() {
-                for (final x in {id, ...also}) {
-                  s.keeps.removeWhere(
-                    (k) =>
-                        k.kind == KeepKind.food &&
-                        k.memberId == x &&
-                        k.text == food,
-                  );
-                  // One child’s reaction says nothing about the other.
-                  final went = e.key == 'reaction' && x != id
-                      ? 'unsure'
-                      : e.key;
-                  s.keeps.add(
-                    newKeep(s, KeepKind.food, food, of: x)..who = went,
-                  );
-                }
-              });
-              Navigator.pop(ctx);
-              if (e.key == 'reaction') _reacted(context, food);
-            }, second: had[food]?.who != e.key),
-            gap(8),
-          ],
-          if (had[food] != null)
-            Quiet('Remove', () {
-              Navigator.pop(ctx);
-              dropKeep(context, had[food]!);
-            }, danger: true),
-        ],
-      ),
-    );
+    void open(String food) => askFood(context, m, food);
 
     Widget chip(String food) {
       final k = had[food];
@@ -335,6 +337,15 @@ class FoodsPage extends StatelessWidget {
             icon: Ph.plus,
           ),
         ),
+        Rows([
+          Item(
+            lead: const Glyph(Ph.bowlFood, tone: ToneName.child),
+            title: 'Meal planner',
+            sub: 'What to cook, how much and how thick',
+            go: true,
+            onTap: () => context.push('/f/meals/${m.id}'),
+          ),
+        ]),
         const LearnMore(['solids', 'how-much', 'fussy']),
       ],
     );

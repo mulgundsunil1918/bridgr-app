@@ -62,8 +62,8 @@ void main() {
         expect(t.length, lessThan(196), reason: '${l.id}: $h');
       }
     }
-    expect(lessons.length, greaterThan(220));
-    expect(myths.length, greaterThan(140));
+    expect(lessons.length, greaterThan(300));
+    expect(myths.length, greaterThan(160));
   });
 
   test('a boy gets the lesson for boys, and a girl does not', () {

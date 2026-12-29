@@ -16,6 +16,7 @@ import 'babies.dart';
 import 'cycle.dart';
 import 'journey.dart';
 import 'memory.dart';
+import 'feeding.dart';
 import 'learn.dart';
 import 'prices.dart';
 import 'guard.dart';
@@ -130,6 +131,7 @@ class TodayPage extends StatelessWidget {
                       ),
                     ),
                     if (!s.grieving(m)) Side(RoadCard(m)),
+                    if (m.isChild) Side(MealsCard(m)),
                     if (!s.grieving(m) && (m.isChild || m.isPregnant))
                       Side(PriceAhead(m)),
                     if (m.isChild || m.isPregnant) Side(MemoryCard(m)),

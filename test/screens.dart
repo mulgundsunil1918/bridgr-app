@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:bridgr/domain/vaccines.dart';
+import 'package:bridgr/domain/feeding.dart';
 import 'package:bridgr/domain/lessons.dart';
 import 'package:bridgr/design/kit.dart';
 import 'package:bridgr/family/learn.dart';
@@ -128,6 +129,8 @@ List<Stop> tour() {
         '/f/memorybook/$k',
         '/f/teeth/$k',
         '/f/foods/$k',
+        '/f/meals/$k',
+        '/f/recipes?m=$k',
         '/f/medicines/$k',
       ],
       for (final b in s.bookings.where((b) => b.familyId == f))
@@ -152,6 +155,9 @@ List<Stop> tour() {
     for (final p in s.products.where((p) => !p.id.startsWith('z')))
       '/f/product/${p.id}',
     for (final a in lessons) '/f/learn/${a.id}',
+    for (final d in dishes) '/f/dish/${d.id}',
+    '/f/recipes',
+    '/f/dish/none',
     for (final v in vaccineInfo) '/f/vaccine/${v.id}',
     '/f/vaccine',
     '/f/calc/fever',

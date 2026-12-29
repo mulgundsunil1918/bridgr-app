@@ -1,3 +1,4 @@
+import 'feeding.dart';
 import 'fertility.dart';
 import 'myths_extra.dart';
 import 'myths_more.dart';
@@ -421,4 +422,5 @@ const myths = <Myth>[
   ...moreMyths,
   ...extraMyths,
   ...fertilityMyths,
+  ...feedingMyths,
 ];

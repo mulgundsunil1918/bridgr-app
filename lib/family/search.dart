@@ -43,6 +43,18 @@ const appPages = <(IconData, String, String, String)>[
     '/f/diary/{kid}',
   ),
   (
+    Ph.carrot,
+    'Meal planner',
+    'baby food menu solids weaning complementary feeding khichdi what to cook',
+    '/f/meals/{kid}',
+  ),
+  (
+    Ph.bowlFood,
+    'Baby food recipes',
+    'puree porridge ragi khichdi mash cook annaprashan',
+    '/f/recipes',
+  ),
+  (
     Ph.bowlFood,
     'First foods',
     'solids weaning allergy eating',

@@ -126,6 +126,15 @@ class TrackPage extends StatelessWidget {
         visits,
         if (food)
           row(
+            Ph.carrot,
+            'Meal planner',
+            age < 183
+                ? 'Food starts at 6 months. Look ahead'
+                : 'What to cook, how much, how thick',
+            '/f/meals/${m.id}',
+          ),
+        if (food)
+          row(
             Ph.bowlFood,
             'First foods',
             foods == 0

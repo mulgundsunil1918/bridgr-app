@@ -11,6 +11,7 @@ import '../family/cycle.dart';
 import '../family/diary.dart';
 import '../family/journey.dart';
 import '../family/extras.dart';
+import '../family/feeding.dart';
 import '../family/fertility.dart';
 import '../family/keeps.dart';
 import '../family/learn.dart';
@@ -205,6 +206,9 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/letters/:id', (s) => MemoryPage(id(s))),
           page('/f/names', (_) => const NamesPage()),
           page('/f/foods/:id', (s) => FoodsPage(id(s))),
+          page('/f/meals/:id', (s) => MealsPage(id(s))),
+          page('/f/recipes', (s) => RecipesPage(who: q(s, 'm'))),
+          page('/f/dish/:id', (s) => DishPage(id(s))),
           page('/f/medicines/:id', (s) => MedicinesPage(id(s))),
           page('/f/body', (_) => const BodyPage()),
           page('/f/money', (_) => const MoneyPage()),

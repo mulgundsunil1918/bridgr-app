@@ -1,6 +1,8 @@
 import 'cycle.dart';
+import 'feeding.dart';
 import 'fertility.dart';
 import 'lessons_extra.dart';
+import 'lessons_iap.dart';
 import 'lessons_more.dart';
 import 'pregnancy.dart';
 import 'models.dart';
@@ -342,10 +344,15 @@ const refs = <String, Ref>{
   ...moreRefs,
   ...extraRefs,
   ...fertilityRefs,
+  ...feedingRefs,
+  ...iapRefs,
 };
 
 /// Things about a person that bring a lesson forward.
-enum Cond { early, highBp, trying, avoiding, loss, many }
+///
+/// `known` is for a condition only some children have. It is never put in front
+/// of a family. They find it in the full list or by searching.
+enum Cond { early, highBp, trying, avoiding, loss, many, known }
 
 class Lesson {
   const Lesson(
@@ -1105,7 +1112,7 @@ const lessons = <Lesson>[
       ('Rest and drink', 'Loose clothes and sleep help as much as anything.'),
     ],
     'See a doctor the same day for a red, hot, painful area with fever or shivering.',
-    ['maa', 'iapFeed'],
+    ['maa', 'iapFeed', 'iap039'],
     'lactation',
     from: 0,
     to: 60,
@@ -1219,7 +1226,7 @@ const lessons = <Lesson>[
       ),
     ],
     'See a breastfeeding helper if it still hurts after the first few seconds, or your nipples are cracked or bleeding.',
-    ['maa', 'iapFeed'],
+    ['maa', 'iapFeed', 'iap039'],
     'lactation',
     from: 0,
     to: 30,
@@ -1248,7 +1255,7 @@ const lessons = <Lesson>[
       ),
     ],
     'See a doctor if wet nappies are few, urine is dark, your baby is hard to wake, or is not back to birth weight by 2 weeks.',
-    ['whoBf', 'iapFeed'],
+    ['whoBf', 'iapFeed', 'iap039'],
     'lactation',
     from: 3,
     to: 120,
@@ -1265,7 +1272,7 @@ const lessons = <Lesson>[
       ),
       (
         'Keep it cool and clean',
-        'A clean, covered steel or glass container. Up to 4 hours in a cool room, sooner in a hot one. Up to 4 days at the back of the fridge.',
+        'A clean, covered steel or glass container. Up to 4 hours in a cool room, sooner in a hot one. In the fridge, use it within 24 hours, or 4 days at most if the power never goes.',
       ),
       (
         'Warm it gently',
@@ -1277,7 +1284,7 @@ const lessons = <Lesson>[
       ),
     ],
     'Ask your doctor before storing milk for a baby who was born early or is unwell. The times are shorter.',
-    ['maa', 'cdcMilk', 'iapFeed'],
+    ['maa', 'cdcMilk', 'iapFeed', 'iap039'],
     'lactation',
     from: 14,
     to: 270,
@@ -1435,7 +1442,7 @@ const lessons = <Lesson>[
     [
       (
         'Kangaroo care, many hours a day',
-        'Skin to skin on your chest keeps the baby warm, helps weight gain and lowers infections. Go on with it at home.',
+        'Skin to skin on your chest keeps the baby warm, helps weight gain and lowers infections. Go on with it at home. Wipe, do not bathe, until your baby is 2.5 kg.',
       ),
       (
         'Your milk matters even more',
@@ -1455,7 +1462,7 @@ const lessons = <Lesson>[
       ),
     ],
     'Go now if your baby stops breathing for a moment, turns blue, feeds less, feels cold or is very sleepy.',
-    ['rop', 'kmc', 'iapFeed'],
+    ['rop', 'kmc', 'iapFeed', 'iap051'],
     'neonatologist',
     from: 0,
     to: 120,
@@ -1482,7 +1489,7 @@ const lessons = <Lesson>[
       ('Keep feeding', 'Often, day and night. It helps the yellow leave.'),
     ],
     'Go today if your baby is yellow in the first 24 hours, has yellow palms or soles, pale stools or dark urine, feeds poorly or is very sleepy.',
-    ['icmrJaundice', 'jaundiceBaby'],
+    ['icmrJaundice', 'jaundiceBaby', 'iap053'],
     'paediatrician',
     from: 0,
     to: 21,
@@ -1621,7 +1628,7 @@ const lessons = <Lesson>[
       ),
     ],
     'Go in for trouble breathing, swelling of the face, a fit, crying for more than 3 hours, or fever beyond 2 days.',
-    ['nhmFever', 'uip', 'iapParents'],
+    ['nhmFever', 'uip', 'iapParents', 'iap012'],
     'paediatrician',
     from: 0,
     to: 2 * _y,
@@ -1722,7 +1729,7 @@ const lessons = <Lesson>[
       ),
       (
         'Food first, too',
-        'Dal, greens, ragi, egg, meat, with something sour. Too much cow’s milk crowds iron out.',
+        'Dal, greens, ragi, egg, meat, with something sour. More than 2 cups (500 mL) of milk a day crowds iron out.',
       ),
       (
         'Worm tablets from 1 year',
@@ -1734,7 +1741,7 @@ const lessons = <Lesson>[
       ),
     ],
     'See a doctor if your child looks pale, tires easily, or eats mud or chalk.',
-    ['amb', 'hbyc'],
+    ['amb', 'hbyc', 'iap069'],
     'paediatrician',
     from: 6 * _m,
     to: 5 * _y,
@@ -1763,7 +1770,7 @@ const lessons = <Lesson>[
       ),
     ],
     'Go now for blood in the stool, sunken eyes, no urine for 6 to 8 hours, vomiting everything, or a very sleepy child.',
-    ['diarrhoea', 'hbyc'],
+    ['diarrhoea', 'hbyc', 'iap062'],
     'paediatrician',
     from: 2 * _m,
     to: 5 * _y,
@@ -1788,7 +1795,7 @@ const lessons = <Lesson>[
       ),
     ],
     'See a doctor today for any fever under 3 months (37.5 °C or more under the arm), fever beyond 3 days, or a child who is drowsy, breathing fast or not drinking.',
-    ['iapParents', 'niceFever'],
+    ['iapParents', 'niceFever', 'iap030'],
     'paediatrician',
     from: 0,
     to: 12 * _y,
@@ -1881,7 +1888,7 @@ const lessons = <Lesson>[
       ),
     ],
     'Ask for help if your child cannot stop, sleeps badly, or talks and plays less than before.',
-    ['iapScreen'],
+    ['iapScreen', 'iap005'],
     'development',
     from: 6 * _m,
     to: 10 * _y,
@@ -2042,7 +2049,7 @@ const lessons = <Lesson>[
       ),
     ],
     'Get help for lasting low mood, self-harm, weight changes or skipping school. Tele-MANAS is 14416.',
-    ['iapParents', 'iapScreen'],
+    ['iapParents', 'iapScreen', 'iap026'],
     'counsellor',
     from: 10 * _y,
     to: 19 * _y,
@@ -2050,6 +2057,8 @@ const lessons = <Lesson>[
   ...moreLessons,
   ...extraLessons,
   ...fertilityLessons,
+  ...feedingLessons,
+  ...iapLessons,
 ];
 
 Lesson? lesson(String id) => lessons.where((l) => l.id == id).firstOrNull;
@@ -2089,6 +2098,7 @@ List<Lesson> lessonsFor(Store s, Member m) {
   }
   bool fits(Lesson l) {
     if (!stages.contains(l.stage)) return false;
+    if (l.cond == Cond.known) return false;
     if (l.cond == Cond.early && !on.contains(Cond.early)) return false;
     if (l.cond == Cond.loss && !on.contains(Cond.loss)) return false;
     if (l.cond == Cond.many && !on.contains(Cond.many)) return false;

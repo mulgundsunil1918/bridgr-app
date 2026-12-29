@@ -41,7 +41,18 @@ String signName(int i) => signs.firstWhere((x) => x.$1 == i).$2;
 const firstFoods = <(String, List<String>)>[
   (
     'Grains and dal',
-    ['Rice', 'Ragi', 'Moong dal', 'Suji', 'Oats', 'Khichdi', 'Idli', 'Poha'],
+    [
+      'Rice',
+      'Ragi',
+      'Moong dal',
+      'Suji',
+      'Oats',
+      'Khichdi',
+      'Idli',
+      'Poha',
+      'Dalia',
+      'Chana',
+    ],
   ),
   (
     'Vegetables',
@@ -54,6 +65,7 @@ const firstFoods = <(String, List<String>)>[
       'Bottle gourd',
       'Beetroot',
       'Peas',
+      'Tomato',
     ],
   ),
   ('Fruit', ['Banana', 'Papaya', 'Mango', 'Apple, cooked', 'Chikoo', 'Orange']),
@@ -68,6 +80,8 @@ const firstFoods = <(String, List<String>)>[
       'Sesame',
       'Paneer',
       'Soya',
+      'Chicken',
+      'Almond',
     ],
   ),
 ];

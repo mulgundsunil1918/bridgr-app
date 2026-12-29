@@ -7,7 +7,9 @@ import 'dart:io';
 import 'package:bridgr/app/l10n.dart';
 import 'package:bridgr/domain/care_plan.dart';
 import 'package:bridgr/domain/content.dart';
+import 'package:bridgr/domain/feeding.dart';
 import 'package:bridgr/domain/lessons.dart';
+import 'package:bridgr/domain/lessons_iap.dart';
 import 'package:bridgr/domain/myths.dart';
 import 'package:bridgr/domain/photos.dart';
 import 'package:bridgr/domain/pregnancy.dart';
@@ -39,6 +41,7 @@ const read = {
   'priceB',
   'priceC',
   'priceD',
+  'iapCf',
 };
 
 /// What the check against published guidelines changed, December 2026.
@@ -119,6 +122,26 @@ const checked = [
     'Paracetamol for fever after a vaccine',
     'New, and the only dose in the app. 15 mg for each kg, rounded down, at most 500 mg, 4 to 6 hours apart, no more than 4 in 24 hours, only once fever comes. The Health Ministry says 10 to 15 mg for each kg. Under 6 weeks no dose is shown; under 3 months it says to call a doctor first.',
   ),
+  (
+    'Meal planner and recipes',
+    'New. Ages, amounts, thickness and number of meals are from the Academy’s two feeding guides. The 33 recipes are ordinary home cooking written to fit them, and need your eye. Where the guides differ for 9 to 11 months, the planner says 3 or 4 meals with 1 or 2 snacks.',
+  ),
+  (
+    'Sugar and jaggery before 2 years',
+    'The Academy’s feeding guides allow a little sugar or jaggery for energy. WHO’s 2023 guideline advises none before 2 years. The app follows WHO: recipes use ghee, fruit and dates instead, and the lesson on rich food says that the two differ.',
+  ),
+  (
+    '50 lessons from the Academy’s guidelines for parents',
+    'New. Topics the app did not have, among them long illnesses, fits, cancer care, disability and child rights. Lessons on an illness a child already has are only in the list and in search, never suggested to a family. Give fits, low sugar, bleeding and fever during cancer treatment your eye first.',
+  ),
+  (
+    'Work and the law',
+    'The Academy’s chapter on child labour is looser than the law. The lesson follows the Act: no hiring under 14, and no dangerous work from 14 to 18.',
+  ),
+  (
+    'Three small corrections from the same guidelines',
+    'Expressed milk: within 24 hours in the fridge, 4 days at most if the power never goes. Small babies: wipe, do not bathe, until 2.5 kg. Milk after 1 year: not more than 500 mL a day.',
+  ),
 ];
 
 void main() {
@@ -126,7 +149,7 @@ void main() {
     String src(List<String> k) => k
         .map(
           (x) =>
-              '${refs[x]!.line}${read.contains(x) ? '' : ' (not opened, check it)'}',
+              '${refs[x]!.line}${read.contains(x) || iapRefs.containsKey(x) && x != 'childAct' ? '' : ' (not opened, check it)'}',
         )
         .join('; ');
     final unknown = read.where((k) => !refs.containsKey(k)).toList();
@@ -173,6 +196,19 @@ void main() {
       add('Myth or fact', 'm:${m.id}', m.said, [
         '${m.fact ? 'Fact' : 'Myth'}. ${m.why}',
       ], src(m.sources));
+    }
+    for (final d in dishes) {
+      add('Recipes, 6 months to 2 years', 'r:${d.id}', d.name, [
+        'From ${d.from} months. Makes ${d.makes}, ${d.minutes} minutes.',
+        'Needs: ${[for (final (a, b) in d.needs) '$a, $b'].join('; ')}',
+        for (final (i, x) in d.steps.indexed) '${i + 1}. $x',
+        'Ready when: ${d.right}',
+        if (d.later != '') 'Older: ${d.later}',
+        if (d.care != '') 'Take care: ${d.care}',
+      ], src(['iapCf']));
+    }
+    for (final (what, why) in notYet) {
+      add('Foods to leave out', 'n:$what', what, [why], src(['iapCf']));
     }
     for (final (set, title, why, s) in planWording) {
       add('Care plan: $set', 'p:$set:$title', title, [why], s);

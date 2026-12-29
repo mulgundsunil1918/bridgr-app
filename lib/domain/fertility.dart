@@ -669,7 +669,7 @@ const fertilityLessons = <Lesson>[
       ),
     ],
     'Start at cara.wcd.gov.in, or ask your District Child Protection Unit.',
-    ['cara'],
+    ['cara', 'iap099'],
     'counsellor',
   ),
 ];

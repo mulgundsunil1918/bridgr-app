@@ -132,6 +132,13 @@ Future<void> _planSheet(
           ),
           gap(8),
         ],
+        if (i.id == 'c.6m' || i.id.endsWith('.food')) ...[
+          Btn('Open the meal planner', () {
+            Navigator.pop(ctx);
+            context.push('/f/meals/${m.id}');
+          }, icon: Ph.bowlFood),
+          gap(8),
+        ],
         if (lesson(lessonForPlan(i) ?? '') case final l?)
           Align(
             alignment: Alignment.centerLeft,

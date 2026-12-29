@@ -1,4 +1,5 @@
 import 'package:bridgr/domain/care_plan.dart';
+import 'package:bridgr/domain/feeding.dart';
 import 'package:bridgr/domain/lessons.dart';
 import 'package:bridgr/domain/models.dart';
 import 'package:bridgr/domain/myths.dart';
@@ -52,6 +53,24 @@ void main() {
     }
   });
 
+  test('a condition few children have is never put in front of a family', () {
+    final s = fresh()..enterFamily('f1');
+    for (final m in s.family.members) {
+      expect(lessonsFor(s, m).where((l) => l.cond == Cond.known), isEmpty);
+    }
+    expect(lessons.where((l) => l.cond == Cond.known).length, greaterThan(25));
+  });
+
+  test('every chapter of the IAP guidelines for parents is used', () {
+    final used = {
+      for (final l in lessons)
+        for (final k in l.sources) refs[k]!.url,
+    };
+    for (final e in refs.entries.where((e) => e.key.startsWith('iap'))) {
+      expect(used, contains(e.value.url), reason: e.key);
+    }
+  });
+
   test('the twins lesson is only for twins', () {
     final s = fresh()..enterFamily('f1');
     final m = s.family.members.firstWhere((m) => m.isPregnant);
@@ -63,7 +82,11 @@ void main() {
 
   test('every photo has a file, an author, a licence and a lesson', () async {
     for (final e in photos.entries) {
-      expect(lesson(e.key), isNotNull, reason: e.key);
+      expect(
+        e.key.startsWith('dish-') ? dish(e.key.substring(5)) : lesson(e.key),
+        isNotNull,
+        reason: e.key,
+      );
       final b = await rootBundle.load('assets/photos/${e.key}.jpg');
       expect(b.lengthInBytes, inInclusiveRange(8000, 260000), reason: e.key);
       expect(e.value.by, isNotEmpty);

@@ -44,6 +44,20 @@ void main() {
       ..paid = false;
   }
 
+  /// Six months old, about to begin.
+  void six(Store s) {
+    s.enterFamily('f1');
+    s.family.members.add(
+      Member(
+        id: 'six',
+        name: 'Tara',
+        role: MemberRole.child,
+        dob: addDays(s.now, -190),
+      ),
+    );
+    s.memberId = 'six';
+  }
+
   void nisha(Store s) => s.enterFamily('f3');
   void meera(Store s) {
     s.enterFamily('f2');
@@ -206,6 +220,13 @@ void main() {
     ('bodynisha', '/f/body', nisha),
     ('money', '/f/money', kavya),
     ('foods', '/f/foods/{kid}', kid),
+    ('meals', '/f/meals/{kid}', kid),
+    ('mealssix', '/f/meals/six', six),
+    ('todaysix', '/f/today', six),
+    ('recipes', '/f/recipes', kid),
+    ('dish', '/f/dish/khichdi', kid),
+    ('puree', '/f/learn/puree', kid),
+    ('topicchild', '/f/topic/childhood', kid),
     ('medicines', '/f/medicines/{kid}', kid),
     ('diary', '/f/diary/m4', meera),
     ('teeth', '/f/teeth/{kid}', kid),
