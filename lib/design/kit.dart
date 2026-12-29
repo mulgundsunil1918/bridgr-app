@@ -339,7 +339,7 @@ class Screen extends StatelessWidget {
                         borderRadius: wide
                             ? null
                             : const BorderRadius.vertical(
-                                top: Radius.circular(26),
+                                top: Radius.circular(R.md),
                               ),
                         boxShadow: lift(c),
                       ),
@@ -431,7 +431,7 @@ class SheetEdge extends StatelessWidget {
 
   /// Null fills the room there is.
   final double? height;
-  static const _round = Radius.circular(24);
+  static const _round = Radius.circular(R.md);
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
@@ -779,7 +779,7 @@ class Tile extends StatelessWidget {
       excludeSemantics: label != null,
       child: Material(
         color: color ?? context.c.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -941,7 +941,7 @@ class Btn extends StatelessWidget {
         minimumSize: Size(small ? 0 : 64, small ? 40 : 46),
         tapTargetSize: MaterialTapTargetSize.padded,
         padding: EdgeInsets.symmetric(horizontal: small ? 16 : 20, vertical: 8),
-        shape: const StadiumBorder(),
+        shape: R.shape,
         textStyle: small ? T.label : T.strong,
       ),
       child: Row(
@@ -970,7 +970,7 @@ class Quiet extends StatelessWidget {
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       textStyle: T.label,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.sm)),
     ),
     child: Text(label),
   );
@@ -1031,7 +1031,7 @@ class Pick extends StatelessWidget {
       child: Material(
         color: on ? c.ink : c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(R.md),
           side: BorderSide(color: on ? c.ink : c.line, width: 1.2),
         ),
         clipBehavior: Clip.antiAlias,
@@ -1097,7 +1097,7 @@ class Tag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: t.tint,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(R.md),
       ),
       child: Text(label, style: T.label.copyWith(color: t.deep)),
     );
@@ -1122,7 +1122,7 @@ class Panel extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12),
     child: Material(
       color: context.c.tone(tone).tint,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(R.md),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1305,7 +1305,7 @@ class DateField extends StatelessWidget {
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(R.md),
         side: BorderSide(color: c.line, width: 1.4),
       ),
       clipBehavior: Clip.antiAlias,

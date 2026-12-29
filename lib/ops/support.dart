@@ -237,7 +237,7 @@ class TalkLine extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: mine ? c.plain.tint : c.surface,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(R.md),
                 ),
                 child: SelectableText(
                   x.text,

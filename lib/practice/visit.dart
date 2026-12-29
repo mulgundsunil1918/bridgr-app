@@ -156,7 +156,7 @@ class _VisitPageState extends State<VisitPage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(R.md),
                       child: Image.memory(
                         base64Decode(photo!),
                         height: 150,

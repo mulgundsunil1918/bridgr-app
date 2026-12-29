@@ -267,12 +267,12 @@ class OneCard extends StatelessWidget {
             : (box.maxWidth / (k > 1.2 ? k : 1) < 300 ? 1 : 2);
         return DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(R.md),
             boxShadow: lift(c),
           ),
           child: Material(
             color: c.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(R.md),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
@@ -404,7 +404,7 @@ class Bubble extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(R.md),
         child: SizedBox(
           width: width,
           child: Column(
@@ -581,7 +581,7 @@ class OfflineBar extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: c.band,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(R.md),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -636,7 +636,7 @@ class Bones extends StatelessWidget {
             height: 120,
             decoration: BoxDecoration(
               color: c.band,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(R.md),
             ),
           ),
           for (var i = 0; i < 3; i++)

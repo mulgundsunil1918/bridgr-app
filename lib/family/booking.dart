@@ -483,12 +483,12 @@ class _Who extends StatelessWidget {
       selected: on,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(R.md),
         child: Container(
           margin: const EdgeInsets.only(right: 8),
           padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(R.md),
             border: Border.all(
               color: on ? c.ink : c.line,
               width: on ? 2.5 : 1.4,
@@ -522,7 +522,7 @@ class _Service extends StatelessWidget {
         button: true,
         child: Material(
           color: on ? c.plain.bold : c.ground,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(R.md),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,

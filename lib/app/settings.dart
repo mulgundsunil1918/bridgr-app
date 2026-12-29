@@ -68,7 +68,7 @@ class TextSizePick extends StatelessWidget {
                   child: Material(
                     color: s.textSize == i ? c.ink : c.surface,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(R.md),
                       side: BorderSide(
                         color: s.textSize == i ? c.ink : c.line,
                         width: 1.2,
@@ -111,6 +111,11 @@ class TextSizePick extends StatelessWidget {
 
 class ShadePick extends StatelessWidget {
   const ShadePick({super.key});
+  static const names = {
+    'light': 'Light',
+    'dark': 'Dark',
+    'auto': 'Same as phone',
+  };
   @override
   Widget build(BuildContext context) {
     final s = context.store;
@@ -118,13 +123,13 @@ class ShadePick extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final (id, name, icon) in [
-          ('light', 'Light', Ph.sun),
-          ('dark', 'Dark', Ph.moon),
-          ('auto', 'Same as phone', null),
+        for (final (id, icon) in [
+          ('light', Ph.sun),
+          ('dark', Ph.moon),
+          ('auto', null),
         ])
           Pick(
-            name,
+            names[id]!,
             s.shade == id,
             () => context.act.change(() => context.act.shade = id),
             icon: icon,
@@ -134,420 +139,629 @@ class ShadePick extends StatelessWidget {
   }
 }
 
+/// Where Settings stands for the side that is open.
+String settingsOf(Store s) =>
+    s.role == Role.ops ? '/o/me' : '${_side(s)}/settings';
+
+Item _row(
+  BuildContext context,
+  IconData i,
+  String title,
+  String sub,
+  String at, {
+  ToneName tone = ToneName.plain,
+}) => Item(
+  lead: Glyph(i, tone: tone),
+  title: title,
+  sub: sub,
+  go: true,
+  onTap: () => context.push(at),
+);
+
+/// A switch kept on this device.
+Widget _toggle(BuildContext context, String key, String title, String sub) =>
+    SwitchListTile(
+      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      value: context.store.picks[key] != null,
+      onChanged: (v) => context.act.pickFor(key, v ? '1' : null),
+      title: Text(title, style: T.strong.copyWith(color: context.c.ink)),
+      subtitle: Text(sub, style: T.small.copyWith(color: context.c.soft)),
+    );
+
+/// What is changed most often in one card, then you, your work or family, help,
+/// and the way out. Longer choices have a page each: [SettingsPart].
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c, lock = context.watch<AppLock>();
+    final s = context.store, lock = context.watch<AppLock>();
     final fam = s.role == Role.family, team = s.role == Role.ops;
     final pro = s.role == Role.provider ? s.me : null;
-    final at = _side(s);
+    final at = _side(s), here = settingsOf(s);
     void to(String x) => context.push(x);
-    Item row(IconData i, String title, String sub, String at) => Item(
-      lead: Glyph(i),
-      title: title,
-      sub: sub,
-      go: true,
-      onTap: () => to(at),
-    );
-    Widget toggle(String key, String title, String sub) => SwitchListTile(
-      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      value: s.picks[key] != null,
-      onChanged: (v) => context.act.pickFor(key, v ? '1' : null),
-      title: Text(title, style: T.strong.copyWith(color: c.ink)),
-      subtitle: Text(sub, style: T.small.copyWith(color: c.soft)),
-    );
-    final blocked = fam || pro != null ? blockedList(s).length : 0;
+    final people = fam ? s.family.members : const <Member>[];
+    final photos = people.where((m) => m.photo != '').length;
+    final top = context.isWide ? 12.0 : 18.0;
     return Screen(
       home: homeOf(s, '/f/family', '/p/practice'),
+      width: deskWidth,
       tone: ToneName.plain,
       doodles: const [Dood.star, Dood.moon, Dood.sun],
       title: tr('Settings'),
+      seam: OneCard([
+        Choice(
+          Ph.translate,
+          'Look and language',
+          () => to('$here/look'),
+          sub:
+              '${TextSizePick.names[s.textSize]} text, ${ShadePick.names[s.shade]?.toLowerCase() ?? 'light'}',
+        ),
+        Choice(
+          Ph.bellRinging,
+          'Alerts',
+          () => to('$here/alerts'),
+          sub: team
+              ? 'What this device tells you'
+              : s.nudging.isEmpty
+              ? 'Nothing rings yet'
+              : '${count(s.nudging.length, 'kind')} switched on',
+        ),
+        Choice(
+          Ph.lock,
+          'Privacy',
+          () => to('$here/privacy'),
+          sub: lock.on
+              ? 'Locked with a PIN'
+              : fam
+              ? 'Lock, sharing, your data'
+              : team
+              ? 'PIN lock and policies'
+              : 'PIN lock, blocked families',
+        ),
+      ]),
       children: [
-        Rows([
+        gap(4),
+        Cols([
+          Section(
+            fam ? 'You and your family' : 'You',
+            top: 12,
+            children: [
+              Rows([
+                if (fam) ...[
+                  Item(
+                    lead: const Glyph(Ph.identificationCard),
+                    title: s.family.name,
+                    sub: [
+                      if (s.family.phone.isNotEmpty) '+91 ${s.family.phone}',
+                      s.family.city,
+                    ].where((x) => x.isNotEmpty).join(', '),
+                    note: 'Name, phone, address and city',
+                    go: true,
+                    onTap: () => to('/f/contact'),
+                  ),
+                  _row(
+                    context,
+                    Ph.usersThree,
+                    'Family',
+                    '${count(people.length, 'profile')}, and ${s.live ? 'who shares this family' : 'who may call or book for you'}',
+                    '/f/family',
+                  ),
+                  Item(
+                    lead: const Glyph(Ph.camera),
+                    title: 'Profile photos',
+                    sub: photos == 0
+                        ? 'Add a photo of each person'
+                        : '$photos of ${people.length} added. Tap to change',
+                    go: true,
+                    onTap: () => photosSheet(context),
+                  ),
+                ] else if (pro != null)
+                  Item(
+                    lead: ProviderFace(pro, size: 48),
+                    title: pro.name,
+                    sub: 'Your listing, papers and payment details',
+                    go: true,
+                    onTap: () => to('/p/profile'),
+                  )
+                else
+                  Item(
+                    lead: const Glyph(Ph.identificationCard),
+                    title: s.self.name,
+                    sub: s.self.role.label,
+                    note: 'Your role and teams',
+                    go: true,
+                    onTap: () => to('/o/staff/${s.staffId}'),
+                  ),
+              ], indent: pro != null ? 73 : 64),
+            ],
+          ),
           if (fam)
-            Item(
-              lead: const Glyph(Ph.usersThree),
-              title: s.family.name,
-              sub: [
-                if (s.family.phone.isNotEmpty) '+91 ${s.family.phone}',
-                s.family.city,
-              ].where((x) => x.isNotEmpty).join(', '),
-              note: 'Name, phone, address and city',
-              go: true,
-              onTap: () => to('/f/contact'),
-            )
-          else if (pro != null)
-            Item(
-              lead: ProviderFace(pro, size: 48),
-              title: pro.name,
-              sub: 'Your listing, papers and payment details',
-              go: true,
-              onTap: () => to('/p/profile'),
-            )
-          else
-            Item(
-              lead: const Glyph(Ph.identificationCard),
-              title: s.self.name,
-              sub: s.self.role.label,
-              note: 'Your role and teams',
-              go: true,
-              onTap: () => to('/o/staff/${s.staffId}'),
+            Section(
+              'Vaccines, visits and money',
+              children: [
+                Rows([
+                  if (people.any((m) => m.isChild || m.isPregnant)) ...[
+                    Item(
+                      lead: const Glyph(Ph.syringe, tone: ToneName.child),
+                      title: 'Vaccine schedule',
+                      sub: s.family.governmentSchedule
+                          ? 'Government (NIS)'
+                          : 'IAP, 2025',
+                      go: true,
+                      onTap: () => _schedule(context),
+                    ),
+                    _row(
+                      context,
+                      Ph.wallet,
+                      'Vaccine prices',
+                      'Your brands, and the clinic’s fee',
+                      '/f/prices',
+                      tone: ToneName.child,
+                    ),
+                  ],
+                  _row(
+                    context,
+                    Ph.calendarCheck,
+                    'Bookings',
+                    'Change, cancel or book again',
+                    '/f/bookings',
+                  ),
+                  _row(
+                    context,
+                    Ph.package,
+                    'Orders',
+                    'What you bought',
+                    '/f/orders',
+                  ),
+                  if (people.any((m) => m.isPregnant))
+                    _row(
+                      context,
+                      Ph.wallet,
+                      'Money for the birth',
+                      'What to keep ready',
+                      '/f/money',
+                      tone: ToneName.mother,
+                    ),
+                ], indent: 64),
+              ],
             ),
-          if (fam) ...[
-            row(
-              Ph.usersThree,
-              'Family',
-              '${count(s.family.members.length, 'profile')}, and ${s.live ? 'who shares this family' : 'who may call or book for you'}',
-              '/f/family',
+          if (pro != null)
+            Section(
+              'Your work',
+              children: [
+                Rows([
+                  if (pro.kind != ProviderKind.shop &&
+                      pro.kind != ProviderKind.clinic) ...[
+                    _row(
+                      context,
+                      Ph.listBullets,
+                      pro.kind == ProviderKind.lab
+                          ? 'Tests and prices'
+                          : 'Services and prices',
+                      count(pro.services.length, 'service'),
+                      '/p/services',
+                    ),
+                    _row(
+                      context,
+                      Ph.clock,
+                      'Working hours and leave',
+                      'When families can book you',
+                      '/p/hours',
+                    ),
+                  ],
+                  if (pro.kind == ProviderKind.clinic)
+                    _row(
+                      context,
+                      Ph.usersThree,
+                      'Team',
+                      'Who works here',
+                      '/p/team',
+                    ),
+                  _row(
+                    context,
+                    Ph.identificationCard,
+                    'Papers',
+                    'Certificates for ${pro.name}',
+                    '/p/papers',
+                  ),
+                  if (pro.kind != ProviderKind.shop)
+                    _row(
+                      context,
+                      Ph.star,
+                      'Reviews',
+                      'What families say, and your replies',
+                      '/p/reviews',
+                    ),
+                  Item(
+                    lead: const Glyph(Ph.wallet),
+                    title: 'Earnings and bills',
+                    sub: 'What came in, and Bridgr’s share',
+                    go: true,
+                    onTap: () => context.go('/p/earnings'),
+                  ),
+                ], indent: 64),
+              ],
             ),
-            Item(
-              lead: const Glyph(Ph.camera),
-              title: 'Profile photos',
-              sub: switch (s.family.members
-                  .where((m) => m.photo != '')
-                  .length) {
-                0 => 'Add a photo of each person',
-                final n =>
-                  '$n of ${s.family.members.length} added. Tap to change',
-              },
-              go: true,
-              onTap: () => photosSheet(context),
+          Side(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Section(
+                  'Help and about',
+                  top: top,
+                  children: [
+                    Rows([
+                      if (!team)
+                        _row(
+                          context,
+                          Ph.question,
+                          'Ask Bridgr',
+                          'Common questions, or write to us',
+                          '$at/support',
+                        ),
+                      if (fam)
+                        _row(
+                          context,
+                          Ph.firstAid,
+                          'Emergency numbers',
+                          '108, and what to do first',
+                          '/f/help',
+                          tone: ToneName.alert,
+                        ),
+                      Item(
+                        lead: const Glyph(Ph.shareNetwork),
+                        title: 'Share Bridgr',
+                        sub: 'Copy a link for a friend or a colleague',
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: appLink));
+                          say(
+                            context,
+                            'Link copied. Paste it into any message.',
+                          );
+                        },
+                      ),
+                      _row(
+                        context,
+                        Ph.info,
+                        'About this app',
+                        'Version $appVersion, terms, sources and licences',
+                        '/about',
+                      ),
+                    ], indent: 64),
+                  ],
+                ),
+                if (s is LiveStore) _Account(s),
+                Section(
+                  s.live ? 'Sign out or delete' : 'Start again',
+                  children: [Rows(_out(context, s, fam), indent: 64)],
+                ),
+              ],
             ),
-          ],
-        ], indent: 78),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  /// The ways out, the mildest first.
+  List<Widget> _out(BuildContext context, Store s, bool fam) => [
+    Item(
+      lead: const Glyph(Ph.arrowUUpLeft),
+      title: 'Back to the start page',
+      sub: 'Everything here is kept',
+      onTap: () {
+        context.act.leave();
+        context.go('/');
+      },
+    ),
+    if (s is LiveStore) ...[
+      Item(
+        lead: const Glyph(Ph.arrowRight),
+        title: 'Sign out',
+        sub: 'Your data stays in your account',
+        onTap: () async {
+          if (await s.signOut() && context.mounted) context.go('/');
+        },
+      ),
+      Item(
+        lead: const Glyph(Ph.trash, tone: ToneName.alert),
+        title: 'Delete my account',
+        sub: 'Asks for your password first',
+        onTap: () => eraseSheet(context),
+      ),
+    ] else
+      Item(
+        lead: const Glyph(Ph.arrowClockwise),
+        title: 'Reset and start fresh',
+        sub: 'Deletes everything you added on this device',
+        onTap: () => startFresh(context),
+      ),
+    if (fam && !s.live)
+      Item(
+        lead: const Glyph(Ph.trash, tone: ToneName.alert),
+        title: 'Erase my family',
+        sub: 'People, records, bookings and orders',
+        onTap: () async {
+          if (await confirm(
+                context,
+                title: 'Erase everything about your family?',
+                text:
+                    'People, records, bookings, messages and orders are deleted from this device. This cannot be undone.',
+                yes: 'Erase everything',
+                danger: true,
+              ) &&
+              context.mounted) {
+            final s = context.act;
+            context.go('/');
+            s.eraseFamily(s.familyId);
+          }
+        },
+      ),
+  ];
+
+  void _schedule(BuildContext context) => sheet(
+    context,
+    title: 'Vaccine schedule',
+    body: (ctx, set) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (gov, name, sub) in const [
+          (false, 'IAP, 2025', 'What most private doctors use'),
+          (
+            true,
+            'Government (NIS)',
+            'The national list, given at government centres',
+          ),
+        ])
+          Item(
+            title: name,
+            sub: sub,
+            trail: Icon(
+              context.act.family.governmentSchedule == gov
+                  ? PhFill.checkCircle
+                  : Ph.circle,
+              size: 24,
+              color: ctx.c.ink,
+            ),
+            onTap: () {
+              context.act.change(
+                () => context.act.family.governmentSchedule = gov,
+              );
+              Navigator.pop(ctx);
+              say(context, 'The plan now follows $name');
+            },
+          ),
+      ],
+    ),
+  );
+}
+
+/// One of the three longer parts of Settings: look, alerts or privacy.
+class SettingsPart extends StatelessWidget {
+  const SettingsPart(this.part, {super.key});
+  final String part;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, home = settingsOf(s);
+    final page = switch (part) {
+      'look' => ('Look and language', _look(context, s)),
+      'alerts' => ('Alerts and reminders', _alerts(context, s)),
+      'privacy' => ('Privacy and safety', _privacy(context, s)),
+      _ => null,
+    };
+    if (page == null) return Missing(home: home);
+    return Screen(
+      home: home,
+      width: deskWidth,
+      tone: ToneName.plain,
+      doodles: switch (part) {
+        'look' => const [Dood.sun, Dood.moon],
+        'alerts' => const [Dood.star, Dood.spark],
+        _ => const [Dood.heart, Dood.star],
+      },
+      title: page.$1,
+      children: [gap(8), Cols(page.$2)],
+    );
+  }
+
+  List<Widget> _look(BuildContext context, Store s) => [
+    Tile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Labelled('Text size', TextSizePick()),
+          Labelled(
+            'Light or dark',
+            const ShadePick(),
+            help: s.role == Role.family
+                ? 'Dark is easier on the eyes for night feeds.'
+                : null,
+          ),
+          const Labelled(
+            'Language',
+            LangPick(),
+            help:
+                'Menus and headings change. Medical wording stays in English until it has been checked by clinicians in each language.',
+          ),
+        ],
+      ),
+    ),
+    gap(12),
+    Rows([
+      _toggle(context, 'bold', 'Thicker words', 'Easier to read in poor light'),
+      _toggle(context, 'calm', 'Less movement', 'Pages change without sliding'),
+    ], indent: 16),
+    gap(12),
+    const Side(ColourGuide(margin: EdgeInsets.symmetric(horizontal: 12))),
+  ];
+
+  List<Widget> _alerts(BuildContext context, Store s) {
+    final fam = s.role == Role.family;
+    final pro = s.role == Role.provider ? s.me : null;
+    final daily = s.reminders.where((r) => r.familyId == s.familyId).length;
+    return [
+      if (fam) NudgeSwitches(familyNudges(s), top: 0),
+      if (pro != null && pro.kind != ProviderKind.shop)
+        NudgeSwitches([
+          (
+            Nudging.visits,
+            pro.kind == ProviderKind.lab
+                ? 'Before each collection'
+                : 'Before each visit',
+            '30 minutes before. It never names the patient',
+          ),
+        ], top: 0),
+      const NewsSwitch(),
+      if (Nudges.possible)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Rows([
+            _toggle(
+              context,
+              'quiet',
+              'Hide details in reminders',
+              'A locked phone shows only that Bridgr has a reminder',
+            ),
+          ]),
+        ),
+      Side(
         Section(
-          'Alerts and reminders',
+          'See also',
+          top: context.isWide ? 0 : 18,
           children: [
             Rows([
               if (fam)
-                row(
+                _row(
+                  context,
                   Ph.bellRinging,
                   'Reminders',
-                  s.nudging.isEmpty
-                      ? 'Nothing rings on this phone yet'
-                      : '${count(s.nudging.length, 'kind')} switched on',
+                  daily == 0
+                      ? 'Tablets, drops and anything daily'
+                      : '$daily on the daily list',
                   '/f/reminders',
                 ),
-              row(
+              _row(
+                context,
                 Ph.bell,
                 'Alerts',
                 'Everything Bridgr told you',
-                '$at/alerts',
+                '${_side(s)}/alerts',
               ),
-            ], indent: 78),
-            const NewsSwitch(),
+            ], indent: 64),
           ],
         ),
-        if (fam)
-          Section(
-            'Your child’s vaccines',
-            children: [
-              Pad(
-                child: Labelled(
-                  'Which schedule?',
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (gov, name) in const [
-                        (false, 'IAP, 2025'),
-                        (true, 'Government (NIS)'),
-                      ])
-                        Pick(
-                          name,
-                          s.family.governmentSchedule == gov,
-                          () => context.act.change(
-                            () => context.act.family.governmentSchedule = gov,
-                          ),
-                        ),
-                    ],
-                  ),
-                  help: 'The IAP list is what most private doctors use.',
-                ),
+      ),
+    ];
+  }
+
+  List<Widget> _privacy(BuildContext context, Store s) {
+    final c = context.c, lock = context.watch<AppLock>();
+    final fam = s.role == Role.family, team = s.role == Role.ops;
+    final blocked = team ? 0 : blockedList(s).length;
+    return [
+      Section(
+        'On this phone',
+        top: 0,
+        children: [
+          Rows([
+            SwitchListTile(
+              contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              value: lock.on,
+              onChanged: (v) => v
+                  ? pinSheet(context, context.read<AppLock>())
+                  : _unlock(context),
+              title: Text(
+                'Lock Bridgr with a PIN',
+                style: T.strong.copyWith(color: c.ink),
               ),
-              Rows([
-                row(
-                  Ph.wallet,
-                  'Vaccine prices',
-                  'Your brands, and the clinic’s fee',
-                  '/f/prices',
-                ),
-              ], indent: 78),
-            ],
-          ),
-        if (fam)
-          Section(
-            'Visits, orders and money',
-            children: [
-              Rows([
-                row(
-                  Ph.calendarCheck,
-                  'Bookings',
-                  'Change, cancel or book again',
-                  '/f/bookings',
-                ),
-                row(Ph.package, 'Orders', 'What you bought', '/f/orders'),
-                row(
-                  Ph.wallet,
-                  'Money for the birth',
-                  'What to keep ready',
-                  '/f/money',
-                ),
-              ], indent: 78),
-            ],
-          ),
-        if (pro != null)
-          Section(
-            'Your work',
-            children: [
-              Rows([
-                if (pro.kind != ProviderKind.shop &&
-                    pro.kind != ProviderKind.clinic) ...[
-                  row(
-                    Ph.listBullets,
-                    pro.kind == ProviderKind.lab
-                        ? 'Tests and prices'
-                        : 'Services and prices',
-                    count(pro.services.length, 'service'),
-                    '/p/services',
-                  ),
-                  row(
-                    Ph.clock,
-                    'Working hours and leave',
-                    'When families can book you',
-                    '/p/hours',
-                  ),
-                ],
-                if (pro.kind == ProviderKind.clinic)
-                  row(Ph.usersThree, 'Team', 'Who works here', '/p/team'),
-                row(
-                  Ph.identificationCard,
-                  'Papers',
-                  'Certificates for ${pro.name}',
-                  '/p/papers',
-                ),
-                if (pro.kind != ProviderKind.shop)
-                  row(
-                    Ph.star,
-                    'Reviews',
-                    'What families say, and your replies',
-                    '/p/reviews',
-                  ),
-                Item(
-                  lead: const Glyph(Ph.wallet),
-                  title: 'Earnings and bills',
-                  sub: 'What came in, and Bridgr’s share',
-                  go: true,
-                  onTap: () => context.go('/p/earnings'),
-                ),
-              ], indent: 78),
-            ],
-          ),
-        Section(
-          'Look and language',
-          children: [
-            Pad(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Labelled(
-                    'Language',
-                    LangPick(),
-                    help:
-                        'Menus and headings change. Medical wording stays in English until it has been checked by clinicians in each language.',
-                  ),
-                  const Labelled('Text size', TextSizePick()),
-                  Labelled(
-                    'Light or dark',
-                    const ShadePick(),
-                    help: fam
-                        ? 'Dark is easier on the eyes for night feeds.'
-                        : null,
-                  ),
-                ],
+              subtitle: Text(
+                'Asked for when the app opens on this phone',
+                style: T.small.copyWith(color: c.soft),
               ),
             ),
-            Rows([
-              toggle('bold', 'Thicker words', 'Easier to read in poor light'),
-              toggle('calm', 'Less movement', 'Pages change without sliding'),
-            ], indent: 18),
-            gap(12),
-            const ColourGuide(margin: EdgeInsets.symmetric(horizontal: 12)),
-          ],
-        ),
-        if (pro != null && pro.kind != ProviderKind.shop)
-          NudgeSwitches([
-            (
-              Nudging.visits,
-              pro.kind == ProviderKind.lab
-                  ? 'Before each collection'
-                  : 'Before each visit',
-              '30 minutes before. It never names the patient',
-            ),
+            if (lock.on) const _ByBody(),
+            if (lock.on)
+              Item(
+                title: 'Change the PIN',
+                go: true,
+                onTap: () => pinSheet(context, context.read<AppLock>()),
+              ),
+            if (Nudges.possible)
+              _toggle(
+                context,
+                'quiet',
+                'Hide details in reminders',
+                'A locked phone shows only that Bridgr has a reminder',
+              ),
           ]),
+        ],
+      ),
+      if (!team)
         Section(
-          'Privacy and safety',
+          fam ? 'Sharing and blocking' : 'Blocking',
           children: [
             Rows([
-              SwitchListTile(
-                contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                value: lock.on,
-                onChanged: (v) => v
-                    ? pinSheet(context, context.read<AppLock>())
-                    : _unlock(context),
-                title: Text(
-                  'Lock Bridgr with a PIN',
-                  style: T.strong.copyWith(color: c.ink),
-                ),
-                subtitle: Text(
-                  'Asked for when the app opens on this phone',
-                  style: T.small.copyWith(color: c.soft),
-                ),
-              ),
-              if (lock.on) const _ByBody(),
-              if (lock.on)
-                Item(
-                  title: 'Change the PIN',
-                  go: true,
-                  onTap: () => pinSheet(context, context.read<AppLock>()),
-                ),
-              if (Nudges.possible)
-                toggle(
-                  'quiet',
-                  'Hide details in reminders',
-                  'A locked phone shows only that Bridgr has a reminder',
-                ),
               if (fam)
-                Item(
-                  title: 'Who can see records',
-                  sub: 'Share with a provider, or stop',
-                  go: true,
-                  onTap: () => to('/f/sharing'),
+                _row(
+                  context,
+                  Ph.shareNetwork,
+                  'Who can see records',
+                  'Share with a provider, or stop',
+                  '/f/sharing',
                 ),
-              if (!team)
-                Item(
-                  title: 'Blocked',
-                  sub: blocked == 0
-                      ? 'No one. Block someone from a conversation'
-                      : count(blocked, 'person', 'people'),
-                  go: true,
-                  onTap: () => to('$at/blocked'),
-                ),
+              _row(
+                context,
+                Ph.user,
+                'Blocked',
+                blocked == 0
+                    ? 'No one. Block someone from a conversation'
+                    : count(blocked, 'person', 'people'),
+                '${_side(s)}/blocked',
+              ),
+            ], indent: 64),
+          ],
+        ),
+      Side(
+        Section(
+          'Your data',
+          top: context.isWide ? 0 : 18,
+          children: [
+            Rows([
               if (fam) ...[
                 Item(
-                  title: 'Emergency numbers',
-                  sub: '108, and what to do first',
-                  go: true,
-                  onTap: () => to('/f/help'),
-                ),
-                Item(
-                  title: 'Get a copy of my data',
-                  sub: 'Everything about your family, as text',
-                  go: true,
-                  onTap: () => copyMyData(context),
-                ),
-                Item(
+                  lead: const Glyph(Ph.info),
                   title: 'Where your data is',
                   sub: s.live
                       ? 'In your account on Bridgr’s server. A provider sees a person only while you share them. The Bridgr team cannot open health details.'
                       : 'On this device only. Nothing is sent to a server in this preview.',
                 ),
-              ],
-            ]),
-          ],
-        ),
-        Section(
-          'Help and about',
-          children: [
-            Rows([
-              if (!team)
                 Item(
-                  title: 'Ask Bridgr',
-                  sub: 'Common questions, or write to us',
+                  lead: const Glyph(Ph.copy),
+                  title: 'Get a copy of my data',
+                  sub: 'Everything about your family, as text',
                   go: true,
-                  onTap: () => to('$at/support'),
-                ),
-              Item(
-                title: 'Share Bridgr',
-                sub: 'Copy a link for a friend or a colleague',
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: appLink));
-                  say(context, 'Link copied. Paste it into any message.');
-                },
-              ),
-              Item(title: 'Terms of use', go: true, onTap: () => to('/terms')),
-              Item(
-                title: 'Privacy policy',
-                sub: 'What is kept, who sees it, your rights',
-                go: true,
-                onTap: () => to('/privacy'),
-              ),
-              Item(
-                title: 'About this app',
-                sub: 'Version $appVersion, sources and licences',
-                go: true,
-                onTap: () => to('/about'),
-              ),
-            ]),
-          ],
-        ),
-        if (s is LiveStore) _Account(s),
-        gap(20),
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Btn('Back to the start page', () {
-                context.act.leave();
-                context.go('/');
-              }, second: true),
-              gap(8),
-              if (s is LiveStore) ...[
-                Btn('Sign out', () async {
-                  if (await s.signOut() && context.mounted) context.go('/');
-                }, second: true),
-                gap(8),
-                Btn(
-                  'Delete my account',
-                  () => eraseSheet(context),
-                  second: true,
-                  danger: true,
-                ),
-              ] else
-                Btn(
-                  'Reset and start fresh',
-                  () => startFresh(context),
-                  second: true,
-                ),
-              if (fam && !s.live) ...[
-                gap(8),
-                Btn(
-                  'Erase my family',
-                  () async {
-                    if (await confirm(
-                          context,
-                          title: 'Erase everything about your family?',
-                          text:
-                              'People, records, bookings, messages and orders are deleted from this device. This cannot be undone.',
-                          yes: 'Erase everything',
-                          danger: true,
-                        ) &&
-                        context.mounted) {
-                      final s = context.act;
-                      context.go('/');
-                      s.eraseFamily(s.familyId);
-                    }
-                  },
-                  second: true,
-                  danger: true,
+                  onTap: () => copyMyData(context),
                 ),
               ],
-            ],
-          ),
+              _row(
+                context,
+                Ph.lock,
+                'Privacy policy',
+                'What is kept, who sees it, your rights',
+                '/privacy',
+              ),
+              _row(
+                context,
+                Ph.fileText,
+                'Terms of use',
+                'What you and Bridgr agree to',
+                '/terms',
+              ),
+            ], indent: 64),
+          ],
         ),
-      ],
-    );
+      ),
+    ];
   }
 
   /// Someone who picked up an open phone should not be able to take the lock
@@ -778,7 +992,7 @@ class _ContactPageState extends State<ContactPage> {
               },
       ),
       children: [
-        Pad(
+        Tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -845,7 +1059,7 @@ class BlockedPage extends StatelessWidget {
     final s = context.store, fam = s.role == Role.family;
     final list = blockedList(s);
     return Screen(
-      home: '${_side(s)}/settings',
+      home: '${settingsOf(s)}/privacy',
       tone: ToneName.plain,
       doodles: const [Dood.cloud],
       title: 'Blocked',
@@ -972,7 +1186,7 @@ const _familyFaq = [
   ),
   (
     'I have twins, or more than one child',
-    'Under Family, choose Manage profiles, then add each child. Every child has their own plan, growth chart and vaccines.',
+    'Under Family, choose Add someone. Twins and triplets are added in one step. Every child has their own plan, growth chart and vaccines.',
   ),
   (
     'Why does the vaccine date differ from my card?',
@@ -980,7 +1194,7 @@ const _familyFaq = [
   ),
   (
     'How do I delete everything?',
-    'Settings has a delete button at the bottom. It removes your family’s records for good.',
+    'Open Settings. The last row removes your family’s records for good.',
   ),
 ];
 const _providerFaq = [
@@ -1036,6 +1250,7 @@ class _SupportPageState extends State<SupportPage> {
     final told = s.reports.where((x) => x.from == s.who).toList();
     return Screen(
       home: homeOf(s, '/f/family', '/p/practice'),
+      width: deskWidth,
       tone: ToneName.plain,
       doodles: const [Dood.plane, Dood.heart, Dood.star],
       title: 'Ask Bridgr',
@@ -1043,130 +1258,147 @@ class _SupportPageState extends State<SupportPage> {
           ? 'About a booking, a payment, an order or the app. For health questions, message your provider.'
           : 'About bookings, payments, your listing or the app.',
       children: [
-        if (mine.isNotEmpty)
+        gap(8),
+        Cols([
+          if (mine.isNotEmpty)
+            Section(
+              'Your questions',
+              top: 0,
+              children: [
+                Rows([
+                  for (final x in mine)
+                    Item(
+                      title: x.text.length > 80
+                          ? '${x.text.substring(0, 78)}…'
+                          : x.text,
+                      sub: x.open
+                          ? (x.turns.isNotEmpty && x.turns.last.byTeam
+                                ? 'Bridgr replied'
+                                : 'Waiting for a reply')
+                          : 'Answered',
+                      note: When.ago(x.at, s.now),
+                      go: true,
+                      onTap: () => context.push('${_side(s)}/question/${x.id}'),
+                    ),
+                ]),
+              ],
+            ),
           Section(
-            'Your questions',
-            top: 4,
+            'Common questions',
+            top: mine.isEmpty ? 0 : 20,
             children: [
               Rows([
-                for (final x in mine)
-                  Item(
-                    title: x.text.length > 80
-                        ? '${x.text.substring(0, 78)}…'
-                        : x.text,
-                    sub: x.open
-                        ? (x.turns.isNotEmpty && x.turns.last.byTeam
-                              ? 'Bridgr replied'
-                              : 'Waiting for a reply')
-                        : 'Answered',
-                    note: When.ago(x.at, s.now),
-                    go: true,
-                    onTap: () => context.push('${_side(s)}/question/${x.id}'),
-                  ),
-              ]),
-            ],
-          ),
-        Section(
-          'Common questions',
-          top: mine.isEmpty ? 4 : 20,
-          children: [
-            Rows([
-              for (final (q, a) in fam ? _familyFaq : _providerFaq)
-                Fold(
-                  q,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                    child: Text(a, style: T.body.copyWith(color: c.soft)),
-                  ),
-                ),
-            ]),
-          ],
-        ),
-        Section(
-          'Write to us',
-          children: [
-            Pad(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Labelled(
-                    'About',
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final x in Ticket.topics)
-                          Pick(
-                            x,
-                            topic == x,
-                            () => setState(() => topic = topic == x ? '' : x),
-                          ),
-                      ],
+                for (final (q, a) in fam ? _familyFaq : _providerFaq)
+                  Fold(
+                    q,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                      child: Text(a, style: T.body.copyWith(color: c.soft)),
                     ),
                   ),
-                  Input(
-                    t,
-                    label: 'Your question',
-                    lines: 3,
-                    max: 1500,
-                    hint: 'What happened?',
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  gap(12),
-                  Btn(
-                    'Send',
-                    t.text.trim().length < 5
-                        ? null
-                        : () {
-                            context.act.ask(t.text, topic);
-                            setState(() {
-                              t.clear();
-                              topic = '';
-                            });
-                            say(context, 'Sent. The answer will appear here.');
-                          },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        if (told.isNotEmpty)
-          Section(
-            'What you reported',
-            children: [
-              Rows([
-                for (final x in told)
-                  Item(
-                    title: x.aboutName,
-                    sub: x.why,
-                    note: x.open
-                        ? 'Being looked at, ${When.ago(x.at, s.now)}'
-                        : x.answer,
-                  ),
               ]),
             ],
           ),
-        if ('${k.email}${k.phone}${k.hours}${k.officer}'.isNotEmpty)
-          Section(
-            'Other ways to reach us',
-            children: [
-              Tile(
-                child: Column(
+          Side(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Section(
+                  'Write to us',
+                  top: context.isWide ? 0 : 18,
                   children: [
-                    if (k.email.isNotEmpty) FactRow(Ph.chatText, k.email),
-                    if (k.phone.isNotEmpty) FactRow(Ph.phone, k.phone),
-                    if (k.hours.isNotEmpty) FactRow(Ph.clock, k.hours),
-                    if (k.officer.isNotEmpty)
-                      FactRow(
-                        Ph.identificationCard,
-                        '${k.officer}, grievance officer',
+                    Tile(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Labelled(
+                            'About',
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final x in Ticket.topics)
+                                  Pick(
+                                    x,
+                                    topic == x,
+                                    () => setState(
+                                      () => topic = topic == x ? '' : x,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Input(
+                            t,
+                            label: 'Your question',
+                            lines: 3,
+                            max: 1500,
+                            hint: 'What happened?',
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          gap(12),
+                          Btn(
+                            'Send',
+                            t.text.trim().length < 5
+                                ? null
+                                : () {
+                                    context.act.ask(t.text, topic);
+                                    setState(() {
+                                      t.clear();
+                                      topic = '';
+                                    });
+                                    say(
+                                      context,
+                                      'Sent. The answer will appear here.',
+                                    );
+                                  },
+                          ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
-              ),
-            ],
+                if (told.isNotEmpty)
+                  Section(
+                    'What you reported',
+                    children: [
+                      Rows([
+                        for (final x in told)
+                          Item(
+                            title: x.aboutName,
+                            sub: x.why,
+                            note: x.open
+                                ? 'Being looked at, ${When.ago(x.at, s.now)}'
+                                : x.answer,
+                          ),
+                      ]),
+                    ],
+                  ),
+                if ('${k.email}${k.phone}${k.hours}${k.officer}'.isNotEmpty)
+                  Section(
+                    'Other ways to reach us',
+                    children: [
+                      Tile(
+                        child: Column(
+                          children: [
+                            if (k.email.isNotEmpty)
+                              FactRow(Ph.chatText, k.email),
+                            if (k.phone.isNotEmpty) FactRow(Ph.phone, k.phone),
+                            if (k.hours.isNotEmpty) FactRow(Ph.clock, k.hours),
+                            if (k.officer.isNotEmpty)
+                              FactRow(
+                                Ph.identificationCard,
+                                '${k.officer}, grievance officer',
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
           ),
+        ]),
       ],
     );
   }

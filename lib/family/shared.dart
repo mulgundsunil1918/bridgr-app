@@ -357,7 +357,7 @@ class DateBlock extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
           decoration: BoxDecoration(
             color: t.bold,
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(R.md),
           ),
           child: Column(
             children: [
@@ -483,7 +483,7 @@ class StarTag extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: context.c.band,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(R.md),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -524,7 +524,7 @@ class ProductTile extends StatelessWidget {
     final c = context.c, t = c.tone(tone(p));
     return Material(
       color: c.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(R.md),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/f/product/${p.id}'),
@@ -538,7 +538,7 @@ class ProductTile extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: t.bold,
-                borderRadius: BorderRadius.circular(21),
+                borderRadius: BorderRadius.circular(R.md),
               ),
               child: ProductArt(p.icon, size: 112),
             ),
@@ -588,7 +588,7 @@ class ProductDot extends StatelessWidget {
       color: context.c
           .tone(p == null ? ToneName.plain : ProductTile.tone(p!))
           .bold,
-      borderRadius: BorderRadius.circular(size * .32),
+      borderRadius: BorderRadius.circular(R.md),
     ),
     child: ProductArt(p?.icon ?? 'gift', size: size * .8),
   );
@@ -649,7 +649,7 @@ class WhoRow extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 8),
                     child: Material(
                       color: on ? c.action : c.surface,
-                      shape: const StadiumBorder(),
+                      shape: R.shape,
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: () => context.act.change(

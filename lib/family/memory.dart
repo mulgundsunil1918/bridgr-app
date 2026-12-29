@@ -97,7 +97,7 @@ class MemoryCard extends StatelessWidget {
     final photos = list.where((x) => x.image != null).length;
     void open() => context.push('/f/memories/${m.id}');
     Widget frame(Widget w) =>
-        ClipRRect(borderRadius: BorderRadius.circular(16), child: w);
+        ClipRRect(borderRadius: BorderRadius.circular(R.md), child: w);
     final head = Row(
       children: [
         Expanded(
@@ -362,7 +362,7 @@ class _MemoryPageState extends State<MemoryPage> {
               child: Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(R.md),
                     child: SizedBox(
                       width: 56,
                       height: 56,
@@ -419,13 +419,13 @@ class _MemoryPageState extends State<MemoryPage> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(R.md),
                           border: Border.all(color: c.line, width: 2),
                         ),
                         child: Icon(Ph.plus, color: c.faint),
                       )
                     : ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(R.md),
                         child: SizedBox(
                           width: 48,
                           height: 48,
@@ -464,7 +464,7 @@ class _MemoryPageState extends State<MemoryPage> {
                         child: InkWell(
                           onTap: () => editMemory(context, m, x),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(R.md),
                             child: SizedBox(
                               width: w,
                               height: w,
@@ -524,7 +524,7 @@ class _Entry extends StatelessWidget {
               children: [
                 if (x.image == null) ...[
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(R.md),
                     child: SizedBox(
                       width: 52,
                       height: 52,

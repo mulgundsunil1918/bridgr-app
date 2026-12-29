@@ -579,7 +579,7 @@ class _Chip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
       color: context.c.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(R.md),
     ),
     child: Text(text, style: T.label.copyWith(color: context.c.ink)),
   );
@@ -1059,7 +1059,7 @@ class _Ask extends StatelessWidget {
       button: true,
       child: Material(
         color: color,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push(to),

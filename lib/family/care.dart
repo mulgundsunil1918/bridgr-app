@@ -88,7 +88,7 @@ class CarePage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: Material(
                   color: c.surface,
-                  shape: const StadiumBorder(),
+                  shape: R.shape,
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => to('/f/find'),
@@ -276,7 +276,7 @@ class CarePage extends StatelessWidget {
                 Semantics(
                   button: true,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(R.md),
                     onTap: () => to('/f/provider/${p.id}'),
                     child: SizedBox(
                       width: 104,
@@ -346,7 +346,7 @@ class _Doctor extends StatelessWidget {
       button: true,
       child: Material(
         color: c.tone(tone).bold,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/f/find?need=$need'),

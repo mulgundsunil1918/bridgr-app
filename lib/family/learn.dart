@@ -150,7 +150,7 @@ class LessonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Item(
     lead: ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(R.md),
       child: ExcludeSemantics(
         child: PhotoArt(l.id, height: 58, width: 58, stage: l.stage),
       ),
@@ -1131,7 +1131,7 @@ class LessonPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(R.md),
               child: PhotoArt(
                 id,
                 height: context.isWide ? 320 : 236,
@@ -1329,7 +1329,7 @@ class CreditsPage extends StatelessWidget {
                 for (final e in photos.entries)
                   Item(
                     lead: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(R.md),
                       child: ExcludeSemantics(
                         child: PhotoArt(e.key, height: 58, width: 58),
                       ),

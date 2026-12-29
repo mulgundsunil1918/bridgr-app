@@ -983,7 +983,7 @@ class _Past extends StatelessWidget {
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             color: c.woman.bold,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(R.md),
                           ),
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(

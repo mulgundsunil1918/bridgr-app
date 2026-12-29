@@ -734,7 +734,7 @@ void addMoment(
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(R.md),
               child: Image.memory(
                 base64Decode(img!),
                 height: 170,

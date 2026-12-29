@@ -106,7 +106,7 @@ class QrPicture extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(R.md),
           border: Border.all(color: context.c.line),
         ),
         child: Stack(

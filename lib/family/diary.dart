@@ -401,7 +401,7 @@ class _Track extends StatelessWidget {
                 Expanded(
                   child: Material(
                     color: live ? c.ink : c.surface,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(R.md),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: go,

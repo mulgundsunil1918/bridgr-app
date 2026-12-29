@@ -212,7 +212,7 @@ void main() {
 
   testWidgets('text size and dark mode change at once and are kept', (t) async {
     final s = fresh()..enterFamily('f1');
-    await t.pumpWidget(BridgrApp(s, at: '/f/settings'));
+    await t.pumpWidget(BridgrApp(s, at: '/f/settings/look'));
     await t.pump(const Duration(seconds: 1));
     await reach(t, find.byKey(const ValueKey('text-5')));
     double tall() => t.getSize(find.text('Text size').first).height;

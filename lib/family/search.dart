@@ -174,11 +174,18 @@ const appPages = <(IconData, String, String, String)>[
     'child baby twins profile',
     '/f/add',
   ),
+  (Ph.gear, 'Settings', 'password account phone address', '/f/settings'),
   (
-    Ph.gear,
-    'Settings',
-    'language text size dark pin lock password',
-    '/f/settings',
+    Ph.translate,
+    'Text size, dark mode and language',
+    'bigger letters night kannada hindi colours',
+    '/f/settings/look',
+  ),
+  (
+    Ph.lock,
+    'PIN lock and privacy',
+    'block data copy fingerprint hide',
+    '/f/settings/privacy',
   ),
 ];
 

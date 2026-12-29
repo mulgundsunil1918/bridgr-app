@@ -58,7 +58,7 @@ class DayLine extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             decoration: BoxDecoration(
               color: c.plain.bold,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(R.md),
             ),
             child: Text(
               When.time(s.now),
@@ -118,7 +118,7 @@ class _Slot extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
                   color: c.ground,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(R.md),
                 ),
                 child: Text(
                   When.time(b.start),

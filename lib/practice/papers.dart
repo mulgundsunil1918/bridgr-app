@@ -84,7 +84,7 @@ class PapersPage extends StatelessWidget {
                     else ...[
                       gap(8),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(R.md),
                         child: Image.memory(
                           base64Decode(x.image),
                           height: 170,

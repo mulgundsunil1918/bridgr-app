@@ -283,6 +283,19 @@ abstract final class T {
   );
 }
 
+/// How round a corner is. Everything square-ish uses one of these two, so a
+/// card, a button, a field and a sheet all match. Circles (icons, faces,
+/// switches, counts) stay circles.
+abstract final class R {
+  /// Small things inside a card: tags, thumbnails, bars.
+  static const sm = 4.0;
+
+  /// Cards, buttons, fields, sheets and the edge of the page.
+  static const md = 8.0;
+  static const all = BorderRadius.all(Radius.circular(md));
+  static const shape = RoundedRectangleBorder(borderRadius: all);
+}
+
 ThemeData buildTheme(Palette p, Brightness b) {
   final scheme = ColorScheme.fromSeed(seedColor: p.child.solid, brightness: b)
       .copyWith(
@@ -295,7 +308,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
         surfaceTint: Colors.transparent,
       );
   OutlineInputBorder border(Color c, [double w = 1.4]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(R.md),
     borderSide: BorderSide(color: c, width: w),
   );
   return ThemeData(
@@ -341,7 +354,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
       backgroundColor: b == Brightness.light ? Palette.day.ink : p.band,
       contentTextStyle: T.small.copyWith(color: Colors.white),
       actionTextColor: const Color(0xFF9CC8FF),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
       width: 420,
     ),
     bottomSheetTheme: BottomSheetThemeData(
@@ -349,7 +362,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
       surfaceTintColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 560),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(R.md)),
       ),
     ),
     switchTheme: SwitchThemeData(
@@ -363,7 +376,15 @@ ThemeData buildTheme(Palette p, Brightness b) {
         (s) => s.contains(WidgetState.selected) ? p.action : p.faint,
       ),
     ),
+    dialogTheme: const DialogThemeData(shape: R.shape),
+    popupMenuTheme: const PopupMenuThemeData(shape: R.shape),
+    textButtonTheme: const TextButtonThemeData(
+      style: ButtonStyle(shape: WidgetStatePropertyAll(R.shape)),
+    ),
     timePickerTheme: TimePickerThemeData(
+      shape: R.shape,
+      hourMinuteShape: R.shape,
+      dayPeriodShape: R.shape,
       backgroundColor: p.surface,
       dialBackgroundColor: p.ground,
       hourMinuteColor: WidgetStateColor.resolveWith(
@@ -376,6 +397,7 @@ ThemeData buildTheme(Palette p, Brightness b) {
       dayPeriodTextColor: p.ink,
     ),
     datePickerTheme: DatePickerThemeData(
+      shape: R.shape,
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       headerBackgroundColor: p.plain.tint,

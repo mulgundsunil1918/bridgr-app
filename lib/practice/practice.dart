@@ -144,7 +144,7 @@ class PracticePage extends StatelessWidget {
                               color: (me.hours[d] ?? const []).isEmpty
                                   ? c.surface.withValues(alpha: .5)
                                   : c.ink,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(R.sm),
                             ),
                           ),
                           gap(4),

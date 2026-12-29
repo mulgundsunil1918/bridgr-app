@@ -376,7 +376,7 @@ class Welcome extends StatelessWidget {
           ),
           for (final (name, what, look, icon, tone, go) in list)
             InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(R.md),
               onTap: () {
                 Navigator.pop(ctx);
                 go();

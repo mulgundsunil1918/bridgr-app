@@ -121,7 +121,7 @@ class _EarningsPageState extends State<EarningsPage> {
                                 decoration: BoxDecoration(
                                   color: c.plain.mark,
                                   borderRadius: const BorderRadius.horizontal(
-                                    left: Radius.circular(8),
+                                    left: Radius.circular(R.sm),
                                     right: Radius.circular(3),
                                   ),
                                 ),
@@ -137,7 +137,7 @@ class _EarningsPageState extends State<EarningsPage> {
                                     color: c.plain.bold,
                                     borderRadius: const BorderRadius.horizontal(
                                       left: Radius.circular(3),
-                                      right: Radius.circular(8),
+                                      right: Radius.circular(R.sm),
                                     ),
                                   ),
                                 ),
@@ -305,7 +305,7 @@ class WeekBars extends StatelessWidget {
                                       ? c.surface.withValues(alpha: .75)
                                       : c.plain.mark.withValues(alpha: .4)),
                             borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(8),
+                              top: Radius.circular(R.sm),
                             ),
                           ),
                         ),

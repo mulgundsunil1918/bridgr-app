@@ -345,7 +345,7 @@ void _person(_Sketch s, Look l) {
   }
 }
 
-/// A portrait standing in an arch: the bridge, as a frame for people.
+/// The frame a portrait stands in, with the same corners as every card.
 class Arch extends StatelessWidget {
   const Arch({
     super.key,
@@ -353,11 +353,10 @@ class Arch extends StatelessWidget {
     required this.child,
     this.width = 52,
     this.height,
-    this.flat = 14,
   });
   final Color color;
   final Widget child;
-  final double width, flat;
+  final double width;
   final double? height;
   @override
   Widget build(BuildContext context) => Container(
@@ -365,13 +364,7 @@ class Arch extends StatelessWidget {
     height: height ?? width * 1.16,
     clipBehavior: Clip.antiAlias,
     alignment: Alignment.bottomCenter,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(width / 2),
-        bottom: Radius.circular(math.min(flat, width * .24)),
-      ),
-    ),
+    decoration: BoxDecoration(color: color, borderRadius: R.all),
     child: child,
   );
 }

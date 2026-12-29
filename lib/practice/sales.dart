@@ -261,7 +261,7 @@ class ProductsPage extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: c.tone(ProductTile.tone(p)).bold,
-                      borderRadius: BorderRadius.circular(21),
+                      borderRadius: BorderRadius.circular(R.md),
                     ),
                     child: Opacity(
                       opacity: p.listed ? 1 : .4,

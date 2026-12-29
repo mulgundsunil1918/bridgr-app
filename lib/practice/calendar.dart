@@ -96,7 +96,7 @@ class _CalendarPageState extends State<CalendarPage> {
                               excludeSemantics: true,
                               child: InkWell(
                                 onTap: () => setState(() => on = d),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(R.md),
                                 child: Container(
                                   margin: const EdgeInsets.symmetric(
                                     horizontal: 2,
@@ -107,8 +107,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                   decoration: BoxDecoration(
                                     color: sel ? c.ink : c.surface,
                                     borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(24),
-                                      bottom: Radius.circular(8),
+                                      top: Radius.circular(R.md),
+                                      bottom: Radius.circular(R.sm),
                                     ),
                                   ),
                                   child: Column(

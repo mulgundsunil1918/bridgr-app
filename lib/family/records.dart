@@ -246,7 +246,7 @@ class RecordRow extends StatelessWidget {
     lead: r.image == null
         ? Glyph(recordIcon(r.type), tone: ToneName.plain)
         : ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(R.sm),
             child: Image.memory(
               photoBytes(r.image!),
               width: 36,
@@ -333,7 +333,7 @@ void addRecord(
       children: [
         if (img != null) ...[
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(R.md),
             child: Image.memory(
               photoBytes(img!),
               height: 160,
@@ -540,7 +540,7 @@ class RecordPage extends StatelessWidget {
               label: 'Open the photo of ${r.title}',
               child: Material(
                 color: c.surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(R.md),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => showPaper(context, r),

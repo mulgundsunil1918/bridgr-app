@@ -207,7 +207,7 @@ void visitSheet(
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(R.md),
               child: Image.memory(
                 base64Decode(img!),
                 height: 150,

@@ -119,7 +119,7 @@ class Shell extends StatelessWidget {
     if (context.isWide) {
       // A page opened from a tab keeps that tab lit.
       if (side.any((t) => t.path == path)) _last = path;
-      final at0 = path.endsWith('/settings') ? '' : _last;
+      final at0 = path.contains('/settings') ? '' : _last;
       final own = s.role == Role.family
           ? toneOf(s.member, s.now)
           : ToneName.plain;
@@ -162,7 +162,7 @@ class Shell extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.surface,
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
+                  top: Radius.circular(R.md),
                 ),
                 boxShadow: lift(c),
               ),
@@ -224,7 +224,7 @@ class _Menu extends StatelessWidget {
                   label: 'Bridgr, first page',
                   excludeSemantics: true,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(R.sm),
                     onTap: () => context.go(side.first.path),
                     child: SizedBox(
                       height: 48,
@@ -254,7 +254,7 @@ class _Menu extends StatelessWidget {
             if (s.role == Role.provider)
               _Side(
                 const _Tab('/p/settings', 'Settings', Ph.gear, Ph.gear),
-                path == '/p/settings',
+                path.startsWith('/p/settings'),
                 0,
                 () => context.push('/p/settings'),
               ),
@@ -278,7 +278,7 @@ class _Menu extends StatelessWidget {
                           icon,
                           tr(name),
                           n,
-                          path == to,
+                          path.startsWith(to),
                           () => context.push(to),
                         ),
                       ),
@@ -287,7 +287,7 @@ class _Menu extends StatelessWidget {
               ),
               Material(
                 color: context.base.dangerTint,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(R.md),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => context.push('/f/help'),
@@ -343,7 +343,7 @@ class _Find extends StatelessWidget {
       button: true,
       child: Material(
         color: c.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/f/search'),
@@ -379,7 +379,7 @@ class _People extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(R.md),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -472,7 +472,7 @@ class _Small extends StatelessWidget {
       selected: on,
       child: Material(
         color: on ? c.band : Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -522,7 +522,7 @@ class _Side extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 2),
         child: Material(
           color: on ? c.ink : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(R.md),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -571,7 +571,7 @@ class _Bottom extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(R.md),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
           child: Column(
@@ -592,7 +592,7 @@ class _Bottom extends StatelessWidget {
                     color: on
                         ? c.plain.bold
                         : c.plain.bold.withValues(alpha: 0),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(R.md),
                   ),
                   child: Icon(
                     on ? tab.on : tab.icon,

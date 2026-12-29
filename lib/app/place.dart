@@ -54,7 +54,7 @@ class _Field extends StatelessWidget {
       child: Material(
         color: c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(R.md),
           side: BorderSide(color: c.line, width: 1.4),
         ),
         clipBehavior: Clip.antiAlias,

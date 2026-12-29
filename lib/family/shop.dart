@@ -93,7 +93,7 @@ class _ShopPageState extends State<ShopPage> {
                   button: true,
                   selected: shelf == x,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(R.md),
                     onTap: () => setState(() => shelf = x),
                     child: SizedBox(
                       width: 88,
@@ -207,7 +207,7 @@ class _Set extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: c.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(R.md),
             ),
             child: Text(money(p.price), style: T.strong.copyWith(color: c.ink)),
           ),
@@ -328,7 +328,7 @@ class Qty extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: context.c.band,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(R.md),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

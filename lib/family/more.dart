@@ -173,7 +173,7 @@ class _Dial extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: strong ? c.danger : c.dangerTint,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => dial(context, h.number),
@@ -194,6 +194,27 @@ class _Dial extends StatelessWidget {
     );
   }
 }
+
+/// What a family's phone can ring for.
+List<(Nudging, String, String)> familyNudges(Store s) => [
+  (
+    Nudging.daily,
+    'My daily list',
+    'At the time you set, even without internet',
+  ),
+  (Nudging.visits, 'Visits', 'The evening before, and one hour before'),
+  (
+    Nudging.plan,
+    'Vaccines, scans and checks',
+    'When one is due, and once more before it is late',
+  ),
+  if (s.family.members.any((m) => !m.isChild))
+    (
+      Nudging.period,
+      'Period',
+      'Two days before. It never says why on the lock screen',
+    ),
+];
 
 class RemindersPage extends StatelessWidget {
   const RemindersPage({super.key});
@@ -246,29 +267,7 @@ class RemindersPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (context.isWide) Pad(child: add),
-                NudgeSwitches([
-                  (
-                    Nudging.daily,
-                    'My daily list',
-                    'At the time you set, even without internet',
-                  ),
-                  (
-                    Nudging.visits,
-                    'Visits',
-                    'The evening before, and one hour before',
-                  ),
-                  (
-                    Nudging.plan,
-                    'Vaccines, scans and checks',
-                    'When one is due, and once more before it is late',
-                  ),
-                  if (s.family.members.any((m) => !m.isChild))
-                    (
-                      Nudging.period,
-                      'Period',
-                      'Two days before. It never says why on the lock screen',
-                    ),
-                ], top: context.isWide ? 16 : 22),
+                NudgeSwitches(familyNudges(s), top: context.isWide ? 16 : 22),
               ],
             ),
           ),
@@ -609,10 +608,10 @@ class _ChatPageState extends State<ChatPage> {
               decoration: BoxDecoration(
                 color: m.fromFamily == fam ? c.plain.bold : c.surface,
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
-                  bottomLeft: Radius.circular(m.fromFamily == fam ? 16 : 3),
-                  bottomRight: Radius.circular(m.fromFamily == fam ? 3 : 16),
+                  topLeft: const Radius.circular(R.md),
+                  topRight: const Radius.circular(R.md),
+                  bottomLeft: Radius.circular(m.fromFamily == fam ? R.md : 2),
+                  bottomRight: Radius.circular(m.fromFamily == fam ? 2 : R.md),
                 ),
               ),
               child: Column(

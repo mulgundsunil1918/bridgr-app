@@ -597,7 +597,7 @@ class _Thumb extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: BorderRadius.circular(R.md),
     child: ExcludeSemantics(
       child: PhotoArt(
         'dish-$id',
@@ -1135,7 +1135,7 @@ class DishPage extends StatelessWidget {
         if (photo != null) ...[
           Pad(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(R.md),
               child: PhotoArt(
                 'dish-$id',
                 height: 236,

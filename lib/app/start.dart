@@ -117,7 +117,7 @@ class _Choice extends StatelessWidget {
         child: Material(
           color: on ? c.tone(tone).bold : c.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(R.md),
             side: on ? BorderSide(color: c.ink, width: 2.5) : BorderSide.none,
           ),
           clipBehavior: Clip.antiAlias,
@@ -263,7 +263,7 @@ class _Side extends StatelessWidget {
       child: Material(
         color: on ? t.bold : c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(R.md),
           side: on ? BorderSide(color: c.ink, width: 2.5) : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
@@ -751,7 +751,7 @@ class _Work extends StatelessWidget {
           ),
           Material(
             color: c.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(R.md),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [

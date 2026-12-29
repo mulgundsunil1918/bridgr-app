@@ -333,7 +333,7 @@ class _Cover extends StatelessWidget {
 Widget? _picture(Keep x, BookPlan b, ToneName tone, double drawing) =>
     x.image != null || b.drawings
     ? ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(R.md),
         child: MemoryFace(x, tone: tone, size: drawing),
       )
     : null;
@@ -652,7 +652,7 @@ List<Widget> _prints(Member m, Tone t) => [
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             border: Border.all(color: t.mark, width: 2),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(R.md),
           ),
           child: Text(
             '$x, on the date',
@@ -958,14 +958,14 @@ class _BookPageState extends State<MemoryBookPage> {
                             width: 72,
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(R.md),
                               border: Border.all(
                                 color: on ? c.tone(tone).solid : c.line,
                                 width: on ? 3 : 1,
                               ),
                             ),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(R.md),
                               child: MemoryFace(x, tone: tone),
                             ),
                           ),
@@ -988,7 +988,7 @@ class _BookPageState extends State<MemoryBookPage> {
                       label: x.name,
                       excludeSemantics: true,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(R.md),
                         onTap: () => set(() => b.shade = i),
                         child: SizedBox(
                           width: 56,
@@ -1214,11 +1214,11 @@ class _Preview extends StatelessWidget {
                   child: Container(
                     foregroundDecoration: BoxDecoration(
                       border: Border.all(color: c.line),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(R.sm),
                     ),
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(R.sm),
                     ),
                     child: FittedBox(
                       alignment: Alignment.topCenter,

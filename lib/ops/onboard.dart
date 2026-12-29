@@ -591,7 +591,7 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
                   for (final x in papers)
                     Item(
                       lead: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(R.md),
                         child: Image.memory(
                           base64Decode(x.image),
                           width: 52,

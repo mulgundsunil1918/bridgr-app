@@ -144,8 +144,8 @@ class _JourneyPageState extends State<JourneyPage> {
               color: t.solid,
               child: ClipRRect(
                 borderRadius: InFrame.of(context)
-                    ? const BorderRadius.only(topLeft: Radius.circular(24))
-                    : const BorderRadius.vertical(top: Radius.circular(24)),
+                    ? const BorderRadius.only(topLeft: Radius.circular(R.md))
+                    : const BorderRadius.vertical(top: Radius.circular(R.md)),
                 child: ColoredBox(
                   color: c.ground,
                   child: stops.isEmpty
@@ -193,7 +193,7 @@ class _JourneyPageState extends State<JourneyPage> {
                                 },
                                 child: Material(
                                   color: c.ink,
-                                  shape: const StadiumBorder(),
+                                  shape: R.shape,
                                   elevation: 3,
                                   clipBehavior: Clip.antiAlias,
                                   child: InkWell(
@@ -469,7 +469,7 @@ class RoadCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
       child: Material(
         color: t.solid,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: open,
@@ -539,7 +539,7 @@ class RoadCard extends StatelessWidget {
                       gap(8),
                       Material(
                         color: c.surface,
-                        shape: const StadiumBorder(),
+                        shape: R.shape,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -610,7 +610,7 @@ class RoadStrip extends StatelessWidget {
           child: Semantics(
             button: tap != null,
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(R.md),
               onTap: tap,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -866,7 +866,7 @@ class _Road extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: c.tone(tone).bold,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(R.md),
                       ),
                       child: Text(name, style: T.label.copyWith(color: c.ink)),
                     ),
@@ -945,7 +945,7 @@ class _StopRow extends StatelessWidget {
           color: here
               ? c.ink
               : c.surface.withValues(alpha: done || skipped ? .72 : 1),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(R.md),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: x.tap,
