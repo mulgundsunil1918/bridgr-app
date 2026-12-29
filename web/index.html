@@ -19,6 +19,10 @@
     #wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; font: 500 17px/1.4 system-ui, sans-serif; color: #17254A; }
     #wait path { stroke-dasharray: 100; animation: span 1.6s ease-in-out infinite alternate; }
     @keyframes span { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+    #slow { position: absolute; top: calc(50% + 72px); left: 24px; right: 24px; text-align: center; font-size: 16px; font-weight: 400; }
+    #slow p { margin: 0 auto 16px; max-width: 320px; }
+    #slow button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 24px; background: #17254A; color: #fff; font: 600 16px/1.4 system-ui, sans-serif; cursor: pointer; }
+    #slow button:focus-visible { outline: 3px solid #1565C0; outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) { #wait path { animation: none; } }
   </style>
 </head>
@@ -29,12 +33,38 @@
       <circle cx="48" cy="46" r="10" fill="#1565C0"/>
     </svg>
     <span>Opening Bridgr</span>
+    <div id="slow" hidden>
+      <p id="why"></p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </div>
   </div>
   <noscript>Bridgr needs JavaScript to run.</noscript>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var w = document.getElementById('wait'); if (w) w.remove();
-    });
+    // A download can stall without an error, so the way out also comes by time.
+    // It never reloads by itself: a slow phone may be nearly there.
+    (function () {
+      var open = false;
+      function help(failed) {
+        if (open) return;
+        document.getElementById('why').textContent = !navigator.onLine
+          ? 'You seem to be offline. Check your internet, then try again.'
+          : failed
+          ? 'Bridgr could not open. Check your internet, then try again.'
+          : 'This is taking longer than usual. Slow internet can need a minute.';
+        document.getElementById('slow').hidden = false;
+      }
+      var late = setTimeout(help, 12000);
+      function failed() { help(true); }
+      window.addEventListener('error', failed, true);
+      window.addEventListener('unhandledrejection', failed);
+      window.addEventListener('flutter-first-frame', function () {
+        open = true;
+        clearTimeout(late);
+        window.removeEventListener('error', failed, true);
+        window.removeEventListener('unhandledrejection', failed);
+        var w = document.getElementById('wait'); if (w) w.remove();
+      });
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
