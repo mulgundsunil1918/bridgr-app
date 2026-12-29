@@ -246,6 +246,22 @@ void main() {
     }
   }
 
+  /// Some times closed, and two days off this week.
+  void shut(Store s) {
+    doc(s);
+    final d = day(s.now);
+    s.me.blocked.addAll([
+      for (final m in [630, 645]) slotKey(d.add(Duration(minutes: m))),
+      dayKey(addDays(d, 2)),
+    ]);
+  }
+
+  /// Today is off, though visits were already booked.
+  void away(Store s) {
+    quiet(s);
+    s.me.blocked.add(dayKey(s.now));
+  }
+
   void place(Store s, ProviderKind k) =>
       s.enterProvider(s.providers.firstWhere((p) => p.kind == k).id);
   void clinic(Store s) => place(s, ProviderKind.clinic);
@@ -336,6 +352,9 @@ void main() {
     ('pclinic', '/p/today', clinic),
     ('plab', '/p/today', lab),
     ('pcal', '/p/calendar', doc),
+    ('pcalshut', '/p/calendar', shut),
+    ('pcaloff', '/p/calendar', away),
+    ('pcalclinic', '/p/calendar', clinic),
     ('ppat', '/p/patients', doc),
     ('pearn', '/p/earnings', doc),
     ('pprac', '/p/practice', doc),
