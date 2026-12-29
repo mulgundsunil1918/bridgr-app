@@ -5,7 +5,6 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/find.dart';
-import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
@@ -241,7 +240,7 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c, t = q.text.trim();
+    final s = context.store, t = q.text.trim();
     final pages = [
       for (final p in found(t, appPages, (p) => p.$2, (p) => p.$3))
         if (pathFor(p.$4, s) case final to?) (p, to),
@@ -258,12 +257,8 @@ class _SearchPageState extends State<SearchPage> {
       (v) => '${v.name} vaccine',
       (v) => v.brands.map((b) => b.name).join(' '),
     ).take(3).toList();
-    final read = found(
-      t,
-      lessons,
-      (l) => l.title,
-      (l) => '${l.points} ${l.when}',
-    ).take(8).toList();
+    final (top, rest) = lessonHits(t, s, s.member);
+    final read = [...top, ...rest].take(8).toList();
     final none = pages.isEmpty && care.isEmpty && shots.isEmpty && read.isEmpty;
     return Screen(
       home: '/f/today',
@@ -295,20 +290,7 @@ class _SearchPageState extends State<SearchPage> {
           )
         else ...[
           gap(16),
-          if (urgent(t)) ...[
-            Tile(
-              color: c.tone(ToneName.alert).bold,
-              pad: 0,
-              child: Item(
-                lead: const Glyph(Ph.firstAid, tone: ToneName.alert, size: 42),
-                title: tr('Get help now'),
-                sub: 'Danger signs, and who to call',
-                go: true,
-                onTap: () => context.push('/f/help'),
-              ),
-            ),
-            gap(8),
-          ],
+          if (urgent(t)) ...[const HelpNow(), gap(8)],
           if (none)
             const Blank(
               'Nothing found',

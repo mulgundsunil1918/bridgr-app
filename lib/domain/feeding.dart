@@ -1046,7 +1046,6 @@ const feedingLessons = <Lesson>[
     'feed-ready',
     'Is my baby ready for food?',
     'childhood',
-    2,
     [
       (
         'After 6 full months',
@@ -1075,7 +1074,6 @@ const feedingLessons = <Lesson>[
     'puree',
     'How to make a purée',
     'childhood',
-    3,
     [
       (
         'Wash, peel and cook until very soft',
@@ -1108,7 +1106,6 @@ const feedingLessons = <Lesson>[
     'feed-thick',
     'Is it thick enough?',
     'childhood',
-    1,
     [
       (
         'A baby’s stomach is small',
@@ -1133,7 +1130,6 @@ const feedingLessons = <Lesson>[
     'feed-rich',
     'More goodness in every spoon',
     'childhood',
-    2,
     [
       (
         'Two parts grain, one part dal',
@@ -1166,7 +1162,6 @@ const feedingLessons = <Lesson>[
     'feed-malt',
     'Sprouted flour, step by step',
     'childhood',
-    2,
     [
       (
         'Why sprout?',
@@ -1195,7 +1190,6 @@ const feedingLessons = <Lesson>[
     'feed-clean',
     'Clean hands, safe food',
     'childhood',
-    2,
     [
       (
         'Soap, every time',
@@ -1224,7 +1218,6 @@ const feedingLessons = <Lesson>[
     'feed-groups',
     'Seven food groups, four a day',
     'childhood',
-    2,
     [
       (
         'The seven',
@@ -1253,7 +1246,6 @@ const feedingLessons = <Lesson>[
     'feed-own',
     'Letting your baby feed themselves',
     'childhood',
-    2,
     [
       (
         'Food to hold from about 8 months',
@@ -1286,7 +1278,6 @@ const feedingLessons = <Lesson>[
     'feed-ill',
     'Eating when unwell',
     'childhood',
-    1,
     [
       (
         'Keep feeding',
@@ -1311,7 +1302,6 @@ const feedingLessons = <Lesson>[
     'feed-bought',
     'Packets, juices and health drinks',
     'childhood',
-    2,
     [
       (
         'Home food is enough',

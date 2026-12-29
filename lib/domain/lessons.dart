@@ -318,7 +318,12 @@ const refs = <String, Ref>{
   'whoBirth': Ref('WHO', 'Care during childbirth', '2018', ''),
   'whoPnc': Ref('WHO', 'Care after birth', '2022', ''),
   'whoFood': Ref('WHO', 'Complementary feeding', '2023', ''),
-  'aapSleep': Ref('American Academy of Pediatrics', 'Safe sleep', '2022', ''),
+  'aapSleep': Ref(
+    'American Academy of Pediatrics',
+    'A parent’s guide to safe sleep',
+    '2022',
+    'https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/a-parents-guide-to-safe-sleep.aspx',
+  ),
   'niceFever': Ref('NICE, United Kingdom', 'Fever in under fives', '', ''),
   'screening': Ref(
     'Ministry of Health',
@@ -350,7 +355,7 @@ const refs = <String, Ref>{
 
 /// Things about a person that bring a lesson forward.
 ///
-/// `known` is for a condition only some children have. It is never put in front
+/// `known` is for a condition only some children or pregnancies have. It is never put in front
 /// of a family. They find it in the full list or by searching.
 enum Cond { early, highBp, trying, avoiding, loss, many, known }
 
@@ -359,7 +364,6 @@ class Lesson {
     this.id,
     this.title,
     this.stage,
-    this.minutes,
     this.points,
     this.when,
     this.sources,
@@ -371,7 +375,6 @@ class Lesson {
 
   /// `stage` is women, pregnancy, birth, newborn, childhood or development.
   final String id, title, stage, when, need;
-  final int minutes;
   final List<(String, String)> points;
 
   /// Keys of [refs].
@@ -389,7 +392,6 @@ const lessons = <Lesson>[
     'after-loss',
     'After losing a pregnancy',
     'women',
-    3,
     [
       (
         'It was not your fault',
@@ -422,7 +424,6 @@ const lessons = <Lesson>[
     'normal-period',
     'What is a normal period?',
     'women',
-    2,
     [
       (
         '24 to 38 days apart',
@@ -445,7 +446,6 @@ const lessons = <Lesson>[
     'pads',
     'Pads, cups and cloth',
     'women',
-    2,
     [
       (
         'Use what suits you',
@@ -472,7 +472,6 @@ const lessons = <Lesson>[
     'irregular',
     'Periods that come and go',
     'women',
-    2,
     [
       (
         'Common, and worth checking',
@@ -499,7 +498,6 @@ const lessons = <Lesson>[
     'protection',
     'Ways to avoid pregnancy',
     'women',
-    3,
     [
       (
         'Fit and forget',
@@ -527,7 +525,6 @@ const lessons = <Lesson>[
     'planning',
     'Getting ready for a baby',
     'women',
-    2,
     [
       (
         'Folic acid first',
@@ -551,7 +548,6 @@ const lessons = <Lesson>[
     'checks',
     'Checks worth having',
     'women',
-    2,
     [
       (
         'A cervical screen from 30',
@@ -578,7 +574,6 @@ const lessons = <Lesson>[
     'low-blood',
     'Tired all the time? Check your blood',
     'women',
-    2,
     [
       (
         'Very common',
@@ -605,7 +600,6 @@ const lessons = <Lesson>[
     'menopause',
     'When periods are ending',
     'women',
-    2,
     [
       (
         'Usually between 45 and 55',
@@ -634,7 +628,6 @@ const lessons = <Lesson>[
     'visits',
     'Your check-ups, one by one',
     'pregnancy',
-    3,
     [
       (
         'First visit, as early as you can',
@@ -663,7 +656,6 @@ const lessons = <Lesson>[
     'schemes',
     'Money help from the government',
     'pregnancy',
-    2,
     [
       (
         'Free care in a government hospital',
@@ -692,7 +684,6 @@ const lessons = <Lesson>[
     'nausea',
     'Feeling sick in early pregnancy',
     'pregnancy',
-    2,
     [
       (
         'It usually settles',
@@ -721,7 +712,6 @@ const lessons = <Lesson>[
     'iron',
     'Iron, folic acid and calcium',
     'pregnancy',
-    2,
     [
       (
         'Folic acid now, iron from the fourth month',
@@ -750,7 +740,6 @@ const lessons = <Lesson>[
     'eating',
     'Eating in pregnancy',
     'pregnancy',
-    3,
     [
       (
         'One extra meal is enough',
@@ -779,7 +768,6 @@ const lessons = <Lesson>[
     'exercise',
     'Moving in pregnancy',
     'pregnancy',
-    2,
     [
       (
         'It is good for both of you',
@@ -808,7 +796,6 @@ const lessons = <Lesson>[
     'mother-vaccines',
     'Vaccines for you, for two',
     'pregnancy',
-    2,
     [
       (
         'Tetanus and diphtheria (Td)',
@@ -837,7 +824,6 @@ const lessons = <Lesson>[
     'scans',
     'Your scans, and what they look for',
     'pregnancy',
-    2,
     [
       (
         'Early scan',
@@ -863,7 +849,6 @@ const lessons = <Lesson>[
     'sugar',
     'Sugar in pregnancy',
     'pregnancy',
-    2,
     [
       (
         'Anyone can get it',
@@ -892,7 +877,6 @@ const lessons = <Lesson>[
     'pressure',
     'High blood pressure in pregnancy',
     'pregnancy',
-    2,
     [
       (
         'Know your number',
@@ -918,7 +902,6 @@ const lessons = <Lesson>[
     'movements',
     'Your baby’s movements',
     'pregnancy',
-    2,
     [
       (
         'Learn the pattern',
@@ -943,7 +926,6 @@ const lessons = <Lesson>[
     'sleep-side',
     'Sleeping well, on your side',
     'pregnancy',
-    2,
     [
       (
         'From 28 weeks, go to sleep on your side',
@@ -968,7 +950,6 @@ const lessons = <Lesson>[
     'ready',
     'Getting ready for the day',
     'pregnancy',
-    2,
     [
       (
         'Where, and how you will get there',
@@ -994,7 +975,6 @@ const lessons = <Lesson>[
     'labour',
     'How to tell labour has started',
     'pregnancy',
-    2,
     [
       (
         'Tightenings that build',
@@ -1019,7 +999,6 @@ const lessons = <Lesson>[
     'warning',
     'Signs that cannot wait',
     'pregnancy',
-    1,
     [
       ('Bleeding or leaking water', 'Any amount, at any week.'),
       (
@@ -1045,7 +1024,6 @@ const lessons = <Lesson>[
     'recovery',
     'Recovering from birth',
     'birth',
-    2,
     [
       (
         'Bleeding fades over weeks',
@@ -1070,7 +1048,6 @@ const lessons = <Lesson>[
     'caesarean',
     'After a caesarean',
     'birth',
-    2,
     [
       (
         'Up and walking within a day',
@@ -1099,7 +1076,6 @@ const lessons = <Lesson>[
     'breasts',
     'Full or blocked breasts',
     'birth',
-    2,
     [
       (
         'Full and hard',
@@ -1121,7 +1097,6 @@ const lessons = <Lesson>[
     'mood',
     'Feeling low after birth',
     'birth',
-    2,
     [
       (
         'Tears in the first two weeks are common',
@@ -1146,7 +1121,6 @@ const lessons = <Lesson>[
     'after-protection',
     'Avoiding pregnancy after a baby',
     'birth',
-    2,
     [
       (
         'You can get pregnant before a period',
@@ -1177,7 +1151,6 @@ const lessons = <Lesson>[
     'first-feed',
     'The first days of breastfeeding',
     'newborn',
-    3,
     [
       (
         'Start in the first hour',
@@ -1206,7 +1179,6 @@ const lessons = <Lesson>[
     'latch',
     'Holding and latching, step by step',
     'newborn',
-    3,
     [
       (
         'Bring the baby to you',
@@ -1235,7 +1207,6 @@ const lessons = <Lesson>[
     'enough-milk',
     'Is my baby getting enough milk?',
     'newborn',
-    2,
     [
       (
         'Count wet nappies',
@@ -1264,7 +1235,6 @@ const lessons = <Lesson>[
     'express',
     'Expressing and storing milk',
     'newborn',
-    2,
     [
       (
         'By hand is enough',
@@ -1293,7 +1263,6 @@ const lessons = <Lesson>[
     'vitamin-d',
     'Vitamin D drops',
     'newborn',
-    2,
     [
       (
         'Every baby, from the first days',
@@ -1326,7 +1295,6 @@ const lessons = <Lesson>[
     'nappies',
     'Nappies: changing, and avoiding a rash',
     'newborn',
-    2,
     [
       (
         'Change often',
@@ -1359,7 +1327,6 @@ const lessons = <Lesson>[
     'bath',
     'Bathing your baby',
     'newborn',
-    2,
     [
       (
         'Sponge first, tub later',
@@ -1388,7 +1355,6 @@ const lessons = <Lesson>[
     'cord',
     'Looking after the cord',
     'newborn',
-    1,
     [
       (
         'Clean, dry and nothing on it',
@@ -1413,7 +1379,6 @@ const lessons = <Lesson>[
     'warmth',
     'Keeping warm, skin to skin',
     'newborn',
-    2,
     [
       (
         'The warmest place is your chest',
@@ -1438,7 +1403,6 @@ const lessons = <Lesson>[
     'early-baby',
     'Babies born early or small',
     'newborn',
-    3,
     [
       (
         'Kangaroo care, many hours a day',
@@ -1472,7 +1436,6 @@ const lessons = <Lesson>[
     'jaundice',
     'Yellow skin in newborns',
     'newborn',
-    2,
     [
       (
         'It is common',
@@ -1498,7 +1461,6 @@ const lessons = <Lesson>[
     'safe-sleep',
     'Safe sleep',
     'newborn',
-    2,
     [
       (
         'On the back, every time',
@@ -1512,6 +1474,14 @@ const lessons = <Lesson>[
         'Same room, own space',
         'Close enough to reach. Never share a sofa, and never share a bed after alcohol, smoking or sleeping tablets.',
       ),
+      (
+        'Warm, not hot',
+        'One layer more than you are wearing is enough. Sweating, flushed skin or a hot chest means too warm. Keep the face uncovered.',
+      ),
+      (
+        'Asleep in a car seat, swing or sling?',
+        'Move your baby to a flat, firm bed, on the back, as soon as you can.',
+      ),
     ],
     'Call 108 if your baby is blue, limp or not breathing normally.',
     ['aapSleep', 'iapParents'],
@@ -1523,7 +1493,6 @@ const lessons = <Lesson>[
     'crying',
     'When the crying will not stop',
     'newborn',
-    2,
     [
       (
         'It peaks at 6 weeks',
@@ -1548,7 +1517,6 @@ const lessons = <Lesson>[
     'first-tests',
     'Tests worth asking for in the first weeks',
     'newborn',
-    2,
     [
       (
         'Hearing',
@@ -1577,7 +1545,6 @@ const lessons = <Lesson>[
     'massage',
     'Oil massage',
     'newborn',
-    1,
     [
       (
         'Gentle is the point',
@@ -1608,7 +1575,6 @@ const lessons = <Lesson>[
     'after-vaccine',
     'After a vaccine',
     'childhood',
-    2,
     [
       (
         'Wait 30 minutes at the clinic',
@@ -1637,7 +1603,6 @@ const lessons = <Lesson>[
     'play-baby',
     'Playing with your baby',
     'childhood',
-    2,
     [
       (
         'You are the best toy',
@@ -1663,7 +1628,6 @@ const lessons = <Lesson>[
     'solids',
     'Starting solid food',
     'childhood',
-    3,
     [
       (
         'At 6 months',
@@ -1692,7 +1656,6 @@ const lessons = <Lesson>[
     'how-much',
     'How much, how often?',
     'childhood',
-    2,
     [
       (
         '6 to 8 months',
@@ -1721,7 +1684,6 @@ const lessons = <Lesson>[
     'iron-child',
     'Iron syrup and worm tablets',
     'childhood',
-    2,
     [
       (
         'Iron from 6 months',
@@ -1750,7 +1712,6 @@ const lessons = <Lesson>[
     'loose-stools',
     'Loose motions: ORS and zinc',
     'childhood',
-    2,
     [
       (
         'Start ORS at once',
@@ -1779,22 +1740,29 @@ const lessons = <Lesson>[
     'fever',
     'Fever in children',
     'childhood',
-    2,
     [
       (
         'How the child looks matters more than the number',
-        'A child who drinks, plays and responds is usually coping.',
+        'A child who drinks, plays between bouts and passes urine as usual is most likely coping.',
       ),
       (
-        'Fluids and light clothes',
-        'Offer drinks often. Do not use ice, cold water or alcohol on the skin.',
+        'Measure it, do not guess',
+        'A warm forehead can mislead you. Hold a digital thermometer in the armpit. 38 °C (100.4 °F) or more is a fever, and the armpit reads a little low.',
       ),
       (
-        'Ask before giving medicine',
-        'The right amount depends on weight. Check with your paediatrician.',
+        'Small sips and light clothes',
+        'Offer drinks, breast milk or light food often. Do not wrap the child up. No ice, cold water or alcohol on the skin.',
+      ),
+      (
+        'Medicine is for comfort',
+        'It need not bring the number down to normal. The right amount depends on weight, so ask your doctor. Do not use what was given to a brother or sister.',
+      ),
+      (
+        'Most fevers need no antibiotic',
+        'Viruses cause most of them, and antibiotics do not work on viruses. Your doctor will say if this one is different.',
       ),
     ],
-    'See a doctor today for any fever under 3 months (37.5 °C or more under the arm), fever beyond 3 days, or a child who is drowsy, breathing fast or not drinking.',
+    'See a doctor today for any fever under 3 months (37.5 °C or more under the arm), above 40 °C (104 °F), or beyond 3 days. Go now if the child is drowsy, breathing fast, stiff in the neck, vomiting everything or not drinking.',
     ['iapParents', 'niceFever', 'iap030'],
     'paediatrician',
     from: 0,
@@ -1804,7 +1772,6 @@ const lessons = <Lesson>[
     'cough',
     'Coughs and colds',
     'childhood',
-    2,
     [
       (
         'Most are viruses',
@@ -1829,7 +1796,6 @@ const lessons = <Lesson>[
     'teeth',
     'Looking after milk teeth',
     'childhood',
-    2,
     [
       (
         'From the first tooth',
@@ -1852,7 +1818,6 @@ const lessons = <Lesson>[
     'talking',
     'Helping your child talk',
     'childhood',
-    2,
     [
       (
         'Talk through the day',
@@ -1877,7 +1842,6 @@ const lessons = <Lesson>[
     'screens',
     'Screens',
     'childhood',
-    2,
     [
       ('Under 2', 'None, except a video call with family.'),
       ('2 to 5', 'Up to an hour a day, sitting with you. Less is better.'),
@@ -1897,7 +1861,6 @@ const lessons = <Lesson>[
     'home-safe',
     'A safer home',
     'childhood',
-    2,
     [
       (
         'Kitchen and hot things',
@@ -1926,7 +1889,6 @@ const lessons = <Lesson>[
     'fussy',
     'The fussy eater',
     'childhood',
-    2,
     [
       (
         'Growth slows after one',
@@ -1955,7 +1917,6 @@ const lessons = <Lesson>[
     'potty',
     'Leaving nappies behind',
     'childhood',
-    2,
     [
       (
         'Watch the child, not the calendar',
@@ -1982,7 +1943,6 @@ const lessons = <Lesson>[
     'first-period',
     'Before the first period',
     'development',
-    2,
     [
       (
         'Talk early',
@@ -2008,7 +1968,6 @@ const lessons = <Lesson>[
     'hpv',
     'The HPV vaccine',
     'development',
-    2,
     [
       (
         'It prevents cancer',
@@ -2033,7 +1992,6 @@ const lessons = <Lesson>[
     'teen',
     'Staying close through the teens',
     'development',
-    2,
     [
       (
         'Sleep comes first',

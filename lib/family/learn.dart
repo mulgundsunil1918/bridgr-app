@@ -11,6 +11,7 @@ import '../domain/lessons.dart';
 import '../domain/models.dart';
 import '../domain/myths.dart';
 import '../domain/photos.dart';
+import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import '../domain/vaccines.dart';
 import 'booking.dart';
@@ -102,6 +103,47 @@ class Credit extends StatelessWidget {
 
 // ---- Pieces -----------------------------------------------------------------
 
+/// What a search finds: lessons about it, then lessons that only mention it.
+/// Those that fit [m] now come first in each.
+(List<Lesson>, List<Lesson>) lessonHits(String t, Store s, Member m) {
+  final near = lessonsFor(s, m), ids = {for (final l in near) l.id};
+  final hits = found(
+    t,
+    [...near, ...lessons.where((l) => !ids.contains(l.id))],
+    (l) => l.title,
+    (l) => '${l.points} ${l.when}',
+  );
+  bool about(Lesson l) => fits(t, l.title) > 0;
+  bool part(Lesson l) =>
+      fits(t, l.title, l.points.map((p) => p.$1).join(' ')) > 0;
+  final top = hits.where(about).toList();
+  final rest = [
+    ...hits.where((l) => !about(l) && part(l)),
+    ...hits.where((l) => !about(l) && !part(l)),
+  ];
+  // With no lesson of that name, the closest ones are the answer.
+  return top.isEmpty
+      ? (rest.take(5).toList(), rest.skip(5).toList())
+      : (top, rest);
+}
+
+/// Leads to the emergency page, above the results of a worrying search.
+class HelpNow extends StatelessWidget {
+  const HelpNow({super.key});
+  @override
+  Widget build(BuildContext context) => Tile(
+    color: context.c.tone(ToneName.alert).bold,
+    pad: 0,
+    child: Item(
+      lead: const Glyph(Ph.firstAid, tone: ToneName.alert, size: 42),
+      title: tr('Get help now'),
+      sub: 'Danger signs, and who to call',
+      go: true,
+      onTap: () => context.push('/f/help'),
+    ),
+  );
+}
+
 class LessonRow extends StatelessWidget {
   const LessonRow(this.l, {super.key});
   final Lesson l;
@@ -114,7 +156,6 @@ class LessonRow extends StatelessWidget {
       ),
     ),
     title: l.title,
-    sub: '${l.minutes} min read',
     go: true,
     onTap: () => context.push('/f/learn/${l.id}'),
   );
@@ -167,8 +208,11 @@ String? lessonForPlan(PlanItem i) => switch (i.id) {
 
 /// One saying. She guesses first; the answer and its source open after.
 class MythCard extends StatefulWidget {
-  const MythCard(this.m, {super.key, this.margin});
+  const MythCard(this.m, {super.key, this.margin, this.another});
   final Myth m;
+
+  /// Shows the next saying, once this one is answered.
+  final VoidCallback? another;
   final EdgeInsets? margin;
   @override
   State<MythCard> createState() => _MythCardState();
@@ -213,14 +257,18 @@ class _MythCardState extends State<MythCard> {
                   : 'Source: ${m.sources.map((k) => refs[k]!.body).toSet().join(', ')}',
               style: T.small.copyWith(color: c.faint),
             ),
-            if (m.lesson != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Quiet(
-                  'Read more',
-                  () => context.push('/f/learn/${m.lesson}'),
-                ),
-              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (m.lesson != null)
+                  Quiet(
+                    'Read more',
+                    () => context.push('/f/learn/${m.lesson}'),
+                  ),
+                if (widget.another != null)
+                  Quiet('Another one', widget.another),
+              ],
+            ),
           ],
         ],
       ),
@@ -238,6 +286,8 @@ class LearnPage extends StatefulWidget {
 
 class _LearnPageState extends State<LearnPage> {
   final q = TextEditingController();
+  bool all = false;
+  int skip = 0;
   @override
   void dispose() {
     q.dispose();
@@ -248,12 +298,8 @@ class _LearnPageState extends State<LearnPage> {
   Widget build(BuildContext context) {
     final s = context.store, m = s.member, c = context.c;
     final t = q.text.toLowerCase().trim();
-    final hit = found(
-      t,
-      lessons,
-      (l) => l.title,
-      (l) => '${l.points} ${l.when}',
-    );
+    final (hit, also) = lessonHits(t, s, m);
+    final said = found(t, myths, (x) => x.said, (x) => x.why);
     final shots = found(
       t,
       vaccineInfo,
@@ -261,6 +307,10 @@ class _LearnPageState extends State<LearnPage> {
       (v) => v.brands.map((b) => b.name).join(' '),
     );
     final now = lessonsFor(s, m), odd = mythsFor(s, m);
+    final kept = [
+      for (final l in lessons)
+        if (s.picks[_keep(l.id)] != null) l,
+    ];
     final near = _near(s, m);
     final far = [
       for (final k in [...topics.keys, 'vaccine'])
@@ -278,7 +328,7 @@ class _LearnPageState extends State<LearnPage> {
             child: Input(
               q,
               label: 'Search',
-              hint: 'Search, for example fever',
+              hint: 'Search, for example ${_example(s, m)}',
               onChanged: (_) => setState(() {}),
             ),
           ),
@@ -287,56 +337,95 @@ class _LearnPageState extends State<LearnPage> {
       ),
       children: [
         if (t.isNotEmpty) ...[
-          if (shots.isNotEmpty)
+          gap(16),
+          if (urgent(t)) ...[const HelpNow(), gap(8)],
+          if (shots.isNotEmpty) ...[
             Rows([for (final v in shots) VaccineRow(v)], indent: 78),
-          if (hit.isEmpty && shots.isEmpty)
+            gap(8),
+          ],
+          if (hit.isEmpty && shots.isEmpty && said.isEmpty)
             const Blank(
               'Nothing on that yet',
               'Your doctor or the 104 health helpline can answer it.',
             )
           else
             Rows([for (final l in hit) LessonRow(l)], indent: 92),
+          if (also.isNotEmpty)
+            Fold(
+              'Also mentioned in',
+              key: ValueKey('also $t'),
+              count: also.length,
+              child: Rows([for (final l in also) LessonRow(l)], indent: 92),
+            ),
+          if (said.isNotEmpty)
+            Fold(
+              'Myth or fact?',
+              key: ValueKey('said $t'),
+              count: said.length,
+              child: Column(
+                children: [
+                  for (final x in said) MythCard(x, key: ValueKey(x.id)),
+                ],
+              ),
+            ),
         ] else ...[
           Cols([
             if (now.isNotEmpty)
               Section(
-                'For ${m.name}, now',
-                top: 18,
+                _forNow(s, m),
+                action: now.length <= 3
+                    ? null
+                    : all
+                    ? 'Show less'
+                    : 'Show more',
+                onAction: () => setState(() => all = !all),
                 children: [
-                  Rows([for (final l in now.take(3)) LessonRow(l)], indent: 92),
+                  Rows([
+                    for (final l in now.take(all ? 9 : 3)) LessonRow(l),
+                  ], indent: 92),
+                ],
+              ),
+            if (kept.isNotEmpty)
+              Section(
+                'Saved',
+                children: [
+                  Rows([for (final l in kept) LessonRow(l)], indent: 92),
                 ],
               ),
             if (odd.isNotEmpty)
-              Side(
-                Section(
-                  'Myth or fact?',
-                  top: 20,
-                  action: 'All of them',
-                  onAction: () => context.push('/f/myths'),
-                  children: [
+              Section(
+                'Myth or fact?',
+                action: 'All of them',
+                onAction: () => context.push('/f/myths'),
+                children: [
+                  if (odd[(s.now.day + skip) % odd.length] case final x)
                     MythCard(
-                      odd[s.now.day % odd.length],
-                      key: ValueKey(odd[s.now.day % odd.length].id),
+                      x,
+                      key: ValueKey(x.id),
+                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                      another: odd.length < 2
+                          ? null
+                          : () => setState(() => skip++),
                     ),
-                  ],
-                ),
+                ],
               ),
-            Section(
-              'All lessons',
-              top: 14,
-              children: [
-                Rows([for (final k in near) _topic(context, k)], indent: 78),
-                gap(8),
-                More(
-                  tr('More topics'),
-                  [for (final k in far) _named(k)].join(', '),
-                  icon: Ph.bookOpen,
-                  roomy: true,
-                  child: Column(
-                    children: [for (final k in far) _topic(context, k)],
+            Side(
+              Section(
+                'All lessons',
+                children: [
+                  Rows([for (final k in near) _topic(context, k)], indent: 78),
+                  gap(8),
+                  More(
+                    tr('More topics'),
+                    [for (final k in far) _named(k)].join(', '),
+                    icon: Ph.bookOpen,
+                    roomy: true,
+                    child: Column(
+                      children: [for (final k in far) _topic(context, k)],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             Pad(
               top: 16,
@@ -360,6 +449,25 @@ class _LearnPageState extends State<LearnPage> {
       ],
     );
   }
+
+  /// Says why these came up, in place of just “now”.
+  static String _forNow(Store s, Member m) {
+    if (m.isPregnant) {
+      return 'For ${m.name}, at ${Pregnancy.weeksAt(m.edd!, s.now)} weeks';
+    }
+    if (m.isChild && m.dob != null) {
+      return 'For ${m.name}, at ${ageInWords(m.dob!, s.now)}';
+    }
+    return 'For ${m.name}, now';
+  }
+
+  static String _example(Store s, Member m) => m.isPregnant
+      ? 'back pain'
+      : m.isChild
+      ? 'fever'
+      : cyclic(m, s.now)
+      ? 'cramps'
+      : 'stitches';
 
   /// The topics that fit this person come first. The others open below.
   static List<String> _near(Store s, Member m) {
@@ -844,44 +952,149 @@ const groups = <String, List<(String, List<String>)>>{
   ],
 };
 
-class TopicPage extends StatelessWidget {
+class TopicPage extends StatefulWidget {
   const TopicPage(this.id, {super.key});
   final String id;
   @override
+  State<TopicPage> createState() => _TopicPageState();
+}
+
+class _TopicPageState extends State<TopicPage> {
+  int? at;
+  @override
   Widget build(BuildContext context) {
-    final t = topics[id];
+    final id = widget.id, t = topics[id];
     if (t == null) return const Missing(home: '/f/learn');
     final odd = myths.where((m) => m.stage == id).toList();
+    final shelves = <(String, int, Widget)>[
+      for (final (name, ids) in groups[id]!)
+        (
+          name,
+          ids.length,
+          Rows([for (final l in ids) LessonRow(lesson(l)!)], indent: 92),
+        ),
+      if (odd.isNotEmpty)
+        (
+          'Myth or fact?',
+          odd.length,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final m in odd)
+                MythCard(
+                  m,
+                  key: ValueKey(m.id),
+                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                ),
+            ],
+          ),
+        ),
+    ];
     return Screen(
       home: '/f/learn',
-      width: 760,
+      width: deskWidth,
       tone: stageHue(id),
       doodles: const [Dood.leaf],
       title: tr(t.$1),
       lead: t.$2,
       children: [
         gap(8),
-        for (final (i, g) in groups[id]!.indexed)
-          Fold(
-            g.$1,
-            count: g.$2.length,
-            open: i == 0,
-            child: Rows([
-              for (final l in g.$2) LessonRow(lesson(l)!),
-            ], indent: 92),
+        LayoutBuilder(
+          builder: (context, box) => box.maxWidth < 860
+              // Closed, so the whole shelf can be seen at once.
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (name, n, list) in shelves)
+                      Fold(name, count: n, child: list),
+                  ],
+                )
+              : _beside(context, shelves, at ?? _first(context)),
+        ),
+      ],
+    );
+  }
+
+  /// The shelf with what this person needs soonest.
+  int _first(BuildContext context) {
+    final s = context.store;
+    for (final l in lessonsFor(s, s.member).take(3)) {
+      final i = groups[widget.id]!.indexWhere((g) => g.$2.contains(l.id));
+      if (i >= 0) return i;
+    }
+    return 0;
+  }
+
+  Widget _beside(
+    BuildContext context,
+    List<(String, int, Widget)> shelves,
+    int on,
+  ) {
+    final c = context.c;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 4,
+          child: Section(
+            'Pick a part',
+            children: [
+              Rows([
+                for (final (i, (name, n, _)) in shelves.indexed)
+                  Semantics(
+                    selected: i == on,
+                    child: Material(
+                      color: i == on
+                          ? c.tone(stageHue(widget.id)).tint
+                          : c.surface,
+                      child: Item(
+                        title: name,
+                        trail: Text(
+                          '$n',
+                          style: T.label.copyWith(color: c.faint),
+                        ),
+                        go: true,
+                        onTap: () => setState(() => at = i),
+                      ),
+                    ),
+                  ),
+              ]),
+            ],
           ),
-        if (odd.isNotEmpty)
-          Fold(
-            'Myth or fact?',
-            count: odd.length,
-            child: Column(
-              children: [for (final m in odd) MythCard(m, key: ValueKey(m.id))],
-            ),
-          ),
+        ),
+        Expanded(
+          flex: 5,
+          child: Section(shelves[on].$1, children: [shelves[on].$3]),
+        ),
       ],
     );
   }
 }
+
+/// What to read after [id]: the next ones on the same shelf. Lessons about a
+/// loss or an ending are never put in front of someone who did not ask.
+List<Lesson> readNext(String id) {
+  const quiet = {'after-loss', 'abortion', 'family-complete', 'comfort-care'};
+  if (quiet.contains(id)) return const [];
+  for (final shelves in groups.values) {
+    for (final (_, ids) in shelves) {
+      final at = ids.indexOf(id);
+      if (at < 0) continue;
+      return [...ids.skip(at + 1), ...ids.take(at)]
+          .where((x) => !quiet.contains(x))
+          .take(3)
+          .map((x) => lesson(x)!)
+          .toList();
+    }
+  }
+  return const [];
+}
+
+/// Keeps a temperature on one line.
+String _whole(String t) => t.replaceAll(' °', '\u00a0°');
+
+/// Lessons kept to read again, on this device only.
+String _keep(String id) => 'keep.$id';
 
 class LessonPage extends StatelessWidget {
   const LessonPage(this.id, {super.key});
@@ -892,12 +1105,27 @@ class LessonPage extends StatelessWidget {
     if (a == null) return const Missing(home: '/f/learn');
     final photo = photos[id];
     final odd = myths.where((m) => m.lesson == id).toList();
+    final kept = context.store.picks[_keep(id)] != null, next = readNext(id);
     return Screen(
       home: '/f/learn',
       width: 640,
       tone: stageHue(a.stage),
       doodles: const [Dood.leaf],
       title: a.title,
+      actions: [
+        IconAct(
+          kept ? PhFill.heart : Ph.heart,
+          kept ? 'Remove from saved' : 'Save',
+          () {
+            context.act.pickFor(_keep(id), kept ? null : '1');
+            say(
+              context,
+              kept ? 'Removed from saved' : 'Saved. You will find it in Learn.',
+            );
+          },
+          round: true,
+        ),
+      ],
       children: [
         if (photo != null) ...[
           Padding(
@@ -906,7 +1134,7 @@ class LessonPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               child: PhotoArt(
                 id,
-                height: 236,
+                height: context.isWide ? 320 : 236,
                 width: double.infinity,
                 stage: a.stage,
               ),
@@ -946,7 +1174,10 @@ class LessonPage extends StatelessWidget {
                           children: [
                             Text(h, style: T.strong.copyWith(color: c.ink)),
                             gap(4),
-                            Text(t, style: T.body.copyWith(color: c.soft)),
+                            Text(
+                              _whole(t),
+                              style: T.body.copyWith(color: c.soft),
+                            ),
                           ],
                         ),
                       ),
@@ -966,7 +1197,7 @@ class LessonPage extends StatelessWidget {
             children: [
               Text('When to get help', style: T.head.copyWith(color: c.danger)),
               gap(4),
-              Text(a.when, style: T.body.copyWith(color: c.ink)),
+              Text(_whole(a.when), style: T.body.copyWith(color: c.ink)),
             ],
           ),
         ),
@@ -983,6 +1214,13 @@ class LessonPage extends StatelessWidget {
           Section(
             'Myth or fact?',
             children: [for (final m in odd) MythCard(m, key: ValueKey(m.id))],
+          ),
+        if (next.isNotEmpty)
+          Section(
+            'Read next',
+            children: [
+              Rows([for (final l in next) LessonRow(l)], indent: 92),
+            ],
           ),
         Section(
           'Where this comes from',
@@ -1067,40 +1305,43 @@ class CreditsPage extends StatelessWidget {
     tone: ToneName.plain,
     title: 'Sources and photo credits',
     children: [
-      Section(
+      gap(8),
+      Fold(
         'Guidelines used',
-        top: 6,
-        children: [
-          Rows([for (final r in refs.values) RefRow(r)]),
-        ],
+        count: refs.length,
+        child: Rows([for (final r in refs.values) RefRow(r)]),
       ),
       if (photos.isNotEmpty)
-        Section(
+        Fold(
           'Photographs',
-          children: [
-            Pad(
-              child: Text(
-                'From Wikimedia Commons, cropped to fit. Each keeps its own licence. The people in them do not endorse Bridgr.',
-                style: T.small.copyWith(color: context.c.soft),
-              ),
-            ),
-            gap(8),
-            Rows([
-              for (final e in photos.entries)
-                Item(
-                  lead: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: ExcludeSemantics(
-                      child: PhotoArt(e.key, height: 58, width: 58),
-                    ),
-                  ),
-                  title: e.value.title,
-                  sub: '${e.value.by}. ${e.value.licence}',
-                  go: true,
-                  onTap: () => openLink(context, e.value.page),
+          count: photos.length,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Pad(
+                child: Text(
+                  'From Wikimedia Commons, cropped to fit. Each keeps its own licence. The people in them do not endorse Bridgr.',
+                  style: T.small.copyWith(color: context.c.soft),
                 ),
-            ], indent: 92),
-          ],
+              ),
+              gap(8),
+              Rows([
+                for (final e in photos.entries)
+                  Item(
+                    lead: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: ExcludeSemantics(
+                        child: PhotoArt(e.key, height: 58, width: 58),
+                      ),
+                    ),
+                    title: e.value.title,
+                    sub: '${e.value.by}. ${e.value.licence}',
+                    go: true,
+                    onTap: () => openLink(context, e.value.page),
+                  ),
+              ], indent: 92),
+            ],
+          ),
         ),
     ],
   );

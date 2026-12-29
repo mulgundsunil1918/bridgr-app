@@ -208,7 +208,26 @@ void main() {
     ('healthmeera', '/f/health', meera),
     ('answers', '/f/answers', kavya),
     ('learnkid', '/f/learn', kid),
+    ('learnq', '/f/learn', kid),
+    (
+      'learnkept',
+      '/f/learn',
+      (s) {
+        kid(s);
+        s.picks['keep.fever'] = '1';
+      },
+    ),
+    ('learnnisha', '/f/learn', nisha),
+    ('learnmeera', '/f/learn', meera),
+    ('learndiya', '/f/learn', diya),
+    ('learnsix', '/f/learn', six),
+    ('mythskid', '/f/myths', kid),
     ('topic', '/f/topic/newborn', kavya),
+    for (final x in ['women', 'pregnancy', 'birth', 'development'])
+      ('topic$x', '/f/topic/$x', kavya),
+    ('topicsix', '/f/topic/childhood', six),
+    ('about', '/f/vaccine', kid),
+    ('fever', '/f/learn/fever', kid),
     ('lesson', '/f/learn/nappies', kid),
     ('myths', '/f/myths', kavya),
     ('fertility', '/f/fertility', nisha),
@@ -273,6 +292,10 @@ void main() {
       );
       await t.pump(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 2));
+      if (name == 'learnq') {
+        await t.enterText(find.byType(TextField).first, 'burn');
+        await t.pump(const Duration(seconds: 1));
+      }
       if (name == 'pay') {
         await t.tap(find.textContaining('by UPI').first);
         await t.pump(const Duration(seconds: 1));

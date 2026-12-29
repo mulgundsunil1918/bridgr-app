@@ -597,7 +597,6 @@ const extraLessons = <Lesson>[
     'late-period',
     'When a period is late',
     'women',
-    2,
     [
       (
         'Take a test first',
@@ -620,7 +619,6 @@ const extraLessons = <Lesson>[
     'spotting',
     'Bleeding between periods or after sex',
     'women',
-    2,
     [
       (
         'The cause is often small',
@@ -643,7 +641,6 @@ const extraLessons = <Lesson>[
     'fishy-smell',
     'Discharge with a fishy smell',
     'women',
-    2,
     [
       (
         'What it is',
@@ -666,7 +663,6 @@ const extraLessons = <Lesson>[
     'pelvic-infection',
     'Low tummy pain from an infection',
     'women',
-    2,
     [
       (
         'What it is',
@@ -689,7 +685,6 @@ const extraLessons = <Lesson>[
     'painful-sex',
     'When sex hurts',
     'women',
-    2,
     [
       (
         'It is common, and it has causes',
@@ -712,7 +707,6 @@ const extraLessons = <Lesson>[
     'ovary-cyst',
     'A cyst on the ovary',
     'women',
-    2,
     [
       (
         'Very common',
@@ -735,7 +729,6 @@ const extraLessons = <Lesson>[
     'prolapse',
     'A feeling of something coming down',
     'women',
-    2,
     [
       (
         'What it is',
@@ -758,7 +751,6 @@ const extraLessons = <Lesson>[
     'thyroid',
     'Thyroid trouble',
     'women',
-    2,
     [
       (
         'What it does',
@@ -781,7 +773,6 @@ const extraLessons = <Lesson>[
     'facial-hair',
     'Thick hair on the face or body',
     'women',
-    2,
     [
       (
         'Why it happens',
@@ -804,7 +795,6 @@ const extraLessons = <Lesson>[
     'bones',
     'Strong bones',
     'women',
-    2,
     [
       (
         'Bones thin quietly',
@@ -827,7 +817,6 @@ const extraLessons = <Lesson>[
     'copper-t',
     'Living with a copper-T',
     'women',
-    2,
     [
       (
         'What to expect',
@@ -854,7 +843,6 @@ const extraLessons = <Lesson>[
     'family-complete',
     'When your family is complete',
     'women',
-    2,
     [
       (
         'For men: vasectomy',
@@ -881,7 +869,6 @@ const extraLessons = <Lesson>[
     'abortion',
     'Ending a pregnancy safely',
     'women',
-    3,
     [
       (
         'It is legal in India',
@@ -905,7 +892,6 @@ const extraLessons = <Lesson>[
     'thalassaemia',
     'One blood test before you plan a baby',
     'women',
-    2,
     [
       (
         'What thalassaemia is',
@@ -928,7 +914,6 @@ const extraLessons = <Lesson>[
     'safe-home',
     'If someone at home hurts you',
     'women',
-    2,
     [
       (
         'It is not your fault',
@@ -955,7 +940,6 @@ const extraLessons = <Lesson>[
     'just-found',
     'You have just found out',
     'pregnancy',
-    2,
     [
       (
         'Common first signs',
@@ -981,7 +965,6 @@ const extraLessons = <Lesson>[
     'early-bleeding',
     'Bleeding in the first months',
     'pregnancy',
-    2,
     [
       (
         'It is common',
@@ -1007,7 +990,6 @@ const extraLessons = <Lesson>[
     'mood-preg',
     'Worry and low mood in pregnancy',
     'pregnancy',
-    2,
     [
       (
         'It can begin now',
@@ -1032,7 +1014,6 @@ const extraLessons = <Lesson>[
     'illness-before',
     'If you already have an illness',
     'pregnancy',
-    2,
     [
       (
         'Tell them at the first visit',
@@ -1061,7 +1042,6 @@ const extraLessons = <Lesson>[
     'hepb-mother',
     'If a blood test finds an infection',
     'pregnancy',
-    2,
     [
       (
         'Why everyone is tested',
@@ -1087,7 +1067,6 @@ const extraLessons = <Lesson>[
     'small-baby',
     'If your baby is measuring small',
     'pregnancy',
-    2,
     [
       (
         'Many small babies are healthy',
@@ -1107,12 +1086,12 @@ const extraLessons = <Lesson>[
     'obgyn',
     from: 24,
     to: 41,
+    cond: Cond.known,
   ),
   Lesson(
     'early-labour',
     'Labour that starts too soon',
     'pregnancy',
-    2,
     [
       (
         'Before 37 weeks is early',
@@ -1137,7 +1116,6 @@ const extraLessons = <Lesson>[
     'csection',
     'If you need a caesarean',
     'pregnancy',
-    3,
     [
       (
         'Why it may be needed',
@@ -1166,7 +1144,6 @@ const extraLessons = <Lesson>[
     'vbac',
     'After an earlier caesarean',
     'pregnancy',
-    2,
     [
       (
         'You may have a choice',
@@ -1191,7 +1168,6 @@ const extraLessons = <Lesson>[
     'birth-room',
     'What happens in the labour room',
     'pregnancy',
-    3,
     [
       (
         'Opening up',
@@ -1220,7 +1196,6 @@ const extraLessons = <Lesson>[
     'assisted',
     'When a birth needs a little help',
     'pregnancy',
-    2,
     [
       (
         'Why',
@@ -1245,7 +1220,6 @@ const extraLessons = <Lesson>[
     'prepare-body',
     'Getting your body ready for birth',
     'pregnancy',
-    2,
     [
       (
         'Massage from 35 weeks',
@@ -1270,7 +1244,6 @@ const extraLessons = <Lesson>[
     'work-leave',
     'Work and maternity leave',
     'pregnancy',
-    2,
     [
       (
         'Up to 26 weeks with pay',
@@ -1299,7 +1272,6 @@ const extraLessons = <Lesson>[
     'six-weeks',
     'Your own check at six weeks',
     'birth',
-    2,
     [
       (
         'It is about you',
@@ -1324,7 +1296,6 @@ const extraLessons = <Lesson>[
     'hair-fall',
     'Hair fall after a baby',
     'birth',
-    2,
     [
       (
         'It is normal',
@@ -1349,7 +1320,6 @@ const extraLessons = <Lesson>[
     'tummy-gap',
     'A gap in the tummy muscles',
     'birth',
-    2,
     [
       (
         'What it is',
@@ -1374,7 +1344,6 @@ const extraLessons = <Lesson>[
     'moving-again',
     'Getting moving again',
     'birth',
-    2,
     [
       (
         'Start small',
@@ -1399,7 +1368,6 @@ const extraLessons = <Lesson>[
     'broken-nights',
     'Getting through broken nights',
     'birth',
-    2,
     [
       (
         'Sleep when the baby sleeps',
@@ -1424,7 +1392,6 @@ const extraLessons = <Lesson>[
     'partner',
     'For fathers and partners',
     'birth',
-    2,
     [
       (
         'Skin to skin is for you too',
@@ -1450,7 +1417,6 @@ const extraLessons = <Lesson>[
     'stopping-feeds',
     'When you stop breastfeeding',
     'birth',
-    2,
     [
       (
         'There is no fixed day',
@@ -1479,7 +1445,6 @@ const extraLessons = <Lesson>[
     'first-days-home',
     'The first days at home',
     'newborn',
-    2,
     [
       (
         'A calm, warm room',
@@ -1508,7 +1473,6 @@ const extraLessons = <Lesson>[
     'stool-colours',
     'What the nappy tells you',
     'newborn',
-    2,
     [
       (
         'The first days',
@@ -1533,7 +1497,6 @@ const extraLessons = <Lesson>[
     'healthy-hips',
     'Healthy hips',
     'newborn',
-    2,
     [
       (
         'Every baby’s hips are checked',
@@ -1558,7 +1521,6 @@ const extraLessons = <Lesson>[
     'boys-care',
     'Looking after a baby boy',
     'newborn',
-    2,
     [
       (
         'Do not pull the skin back',
@@ -1580,7 +1542,6 @@ const extraLessons = <Lesson>[
     'night-day',
     'Learning night from day',
     'newborn',
-    2,
     [
       (
         'Newborns do not know night',
@@ -1609,7 +1570,6 @@ const extraLessons = <Lesson>[
     'blocked-nose',
     'A blocked nose',
     'newborn',
-    2,
     [
       (
         'Babies breathe through the nose',
@@ -1631,7 +1591,6 @@ const extraLessons = <Lesson>[
     'baby-heart',
     'Signs of a heart problem',
     'newborn',
-    2,
     [
       (
         'What to notice at feeds',
@@ -1660,7 +1619,6 @@ const extraLessons = <Lesson>[
     'not-breathing',
     'If a child is not breathing',
     'childhood',
-    3,
     [
       (
         'Tap and shout',
@@ -1690,7 +1648,6 @@ const extraLessons = <Lesson>[
     'snake-bite',
     'A snake bite',
     'childhood',
-    2,
     [
       (
         'Keep the child still',
@@ -1716,7 +1673,6 @@ const extraLessons = <Lesson>[
     'cuts',
     'Cuts and scrapes',
     'childhood',
-    2,
     [
       (
         'Press first',
@@ -1738,7 +1694,6 @@ const extraLessons = <Lesson>[
     'broken-bone',
     'It may be broken',
     'childhood',
-    2,
     [
       (
         'Signs',
@@ -1761,7 +1716,6 @@ const extraLessons = <Lesson>[
     'allergy-food',
     'Food allergy',
     'childhood',
-    2,
     [
       (
         'How it shows',
@@ -1787,7 +1741,6 @@ const extraLessons = <Lesson>[
     'bronchiolitis',
     'A wheezy chest cold in a baby',
     'childhood',
-    2,
     [
       (
         'What it is',
@@ -1813,7 +1766,6 @@ const extraLessons = <Lesson>[
     'count-breaths',
     'Count the breaths',
     'childhood',
-    2,
     [
       (
         'How to count',
@@ -1842,7 +1794,6 @@ const extraLessons = <Lesson>[
     'croup',
     'A barking cough',
     'childhood',
-    2,
     [
       (
         'What it is',
@@ -1867,7 +1818,6 @@ const extraLessons = <Lesson>[
     'sore-throat',
     'A sore throat',
     'childhood',
-    2,
     [
       (
         'Most get better in a week',
@@ -1892,7 +1842,6 @@ const extraLessons = <Lesson>[
     'vomiting',
     'Vomiting',
     'childhood',
-    2,
     [
       (
         'Little and often',
@@ -1912,7 +1861,6 @@ const extraLessons = <Lesson>[
     'tummy-ache',
     'Tummy ache',
     'childhood',
-    2,
     [
       (
         'Most have a simple cause',
@@ -1938,7 +1886,6 @@ const extraLessons = <Lesson>[
     'fever-rash',
     'Fever with a rash',
     'childhood',
-    2,
     [
       (
         'Most are viruses',
@@ -1964,7 +1911,6 @@ const extraLessons = <Lesson>[
     'typhoid',
     'Typhoid',
     'childhood',
-    2,
     [
       (
         'How it shows',
@@ -1993,7 +1939,6 @@ const extraLessons = <Lesson>[
     'yellow-eyes',
     'Yellow eyes in an older child',
     'childhood',
-    2,
     [
       (
         'Usually hepatitis A',
@@ -2022,7 +1967,6 @@ const extraLessons = <Lesson>[
     'tb-child',
     'TB in children',
     'childhood',
-    2,
     [
       (
         'When to think of it',
@@ -2051,7 +1995,6 @@ const extraLessons = <Lesson>[
     'red-eyes',
     'Red, sticky eyes',
     'childhood',
-    2,
     [
       (
         'Usually harmless',
@@ -2074,7 +2017,6 @@ const extraLessons = <Lesson>[
     'ringworm',
     'A ring-shaped itchy rash',
     'childhood',
-    2,
     [
       (
         'It is not a worm',
@@ -2103,7 +2045,6 @@ const extraLessons = <Lesson>[
     'crusty-sores',
     'Crusty sores on the skin',
     'childhood',
-    2,
     [
       (
         'What you see',
@@ -2125,7 +2066,6 @@ const extraLessons = <Lesson>[
     'prickly-heat',
     'Prickly heat',
     'childhood',
-    2,
     [
       (
         'What it is',
@@ -2147,7 +2087,6 @@ const extraLessons = <Lesson>[
     'growing-pains',
     'Leg pains at night',
     'childhood',
-    2,
     [
       (
         'How they feel',
@@ -2169,7 +2108,6 @@ const extraLessons = <Lesson>[
     'allergic-nose',
     'Sneezing every morning',
     'childhood',
-    2,
     [
       (
         'Cold or allergy?',
@@ -2198,7 +2136,6 @@ const extraLessons = <Lesson>[
     'antibiotics',
     'Antibiotics: when they help',
     'childhood',
-    2,
     [
       (
         'They kill bacteria, not viruses',
@@ -2227,7 +2164,6 @@ const extraLessons = <Lesson>[
     'short-child',
     'Is my child too short?',
     'childhood',
-    2,
     [
       (
         'Height mostly comes from the parents',
@@ -2252,7 +2188,6 @@ const extraLessons = <Lesson>[
     'glue-ear',
     'Not hearing well after a cold',
     'childhood',
-    2,
     [
       (
         'What it is',
@@ -2277,7 +2212,6 @@ const extraLessons = <Lesson>[
     'stammer',
     'Stammering',
     'childhood',
-    2,
     [
       (
         'Common while speech is growing',
@@ -2302,7 +2236,6 @@ const extraLessons = <Lesson>[
     'restless',
     'Very restless, or far away',
     'childhood',
-    2,
     [
       (
         'All children are lively',
@@ -2331,7 +2264,6 @@ const extraLessons = <Lesson>[
     'learning-hard',
     'When reading or maths stay hard',
     'childhood',
-    2,
     [
       (
         'A bright child who struggles',
@@ -2360,7 +2292,6 @@ const extraLessons = <Lesson>[
     'active-play',
     'Toys and active play',
     'childhood',
-    2,
     [
       (
         'The best toys are simple',
@@ -2383,7 +2314,6 @@ const extraLessons = <Lesson>[
     'after-first',
     'Milk after the first birthday',
     'childhood',
-    2,
     [
       ('Go on with breast milk', 'Up to 2 years or longer.'),
       (
@@ -2406,7 +2336,6 @@ const extraLessons = <Lesson>[
     'online-safe',
     'Safe on the internet',
     'childhood',
-    2,
     [
       (
         'Agree on rules together',
@@ -2432,7 +2361,6 @@ const extraLessons = <Lesson>[
     'road-safe',
     'Safe on the road',
     'childhood',
-    2,
     [
       (
         'In a car',
@@ -2461,7 +2389,6 @@ const extraLessons = <Lesson>[
     'eating-disorder',
     'When food becomes a worry',
     'development',
-    2,
     [
       (
         'What to notice',
@@ -2487,7 +2414,6 @@ const extraLessons = <Lesson>[
     'gym',
     'Gym, sports and supplements',
     'development',
-    2,
     [
       (
         'Start light',
@@ -2513,7 +2439,6 @@ const extraLessons = <Lesson>[
     'teen-vaccines',
     'Vaccines in the teens',
     'development',
-    2,
     [
       (
         'Tetanus and diphtheria',

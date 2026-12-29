@@ -113,7 +113,6 @@ const fertilityLessons = <Lesson>[
     'fert-her',
     'Why it happens: her side',
     'fertility',
-    2,
     [
       (
         'No egg is released',
@@ -140,7 +139,6 @@ const fertilityLessons = <Lesson>[
     'fert-him',
     'Why it happens: his side',
     'fertility',
-    2,
     [
       (
         'Few sperm, or slow ones',
@@ -167,7 +165,6 @@ const fertilityLessons = <Lesson>[
     'fert-first-visit',
     'The first visit, together',
     'fertility',
-    2,
     [
       (
         'Go as a couple',
@@ -194,7 +191,6 @@ const fertilityLessons = <Lesson>[
     'fert-tests-her',
     'Tests for her',
     'fertility',
-    3,
     [
       (
         'Is an egg released?',
@@ -225,7 +221,6 @@ const fertilityLessons = <Lesson>[
     'fert-semen',
     'The semen test',
     'fertility',
-    2,
     [
       (
         'Do it early',
@@ -249,7 +244,6 @@ const fertilityLessons = <Lesson>[
     'fert-tubes',
     'Checking the tubes',
     'fertility',
-    2,
     [
       (
         'The test',
@@ -276,7 +270,6 @@ const fertilityLessons = <Lesson>[
     'fert-reserve',
     'The egg count test (AMH)',
     'fertility',
-    2,
     [
       (
         'What it tells',
@@ -299,7 +292,6 @@ const fertilityLessons = <Lesson>[
     'fert-change',
     'What both of you can change now',
     'fertility',
-    2,
     [
       (
         'Tobacco, in every form',
@@ -327,7 +319,6 @@ const fertilityLessons = <Lesson>[
     'fert-tablets',
     'Tablets that help an egg release',
     'fertility',
-    2,
     [
       (
         'Who they are for',
@@ -354,7 +345,6 @@ const fertilityLessons = <Lesson>[
     'fert-iui',
     'IUI: placing sperm in the womb',
     'fertility',
-    2,
     [
       (
         'What happens',
@@ -377,7 +367,6 @@ const fertilityLessons = <Lesson>[
     'fert-ivf',
     'IVF, step by step',
     'fertility',
-    3,
     [
       (
         '1. Injections',
@@ -408,7 +397,6 @@ const fertilityLessons = <Lesson>[
     'fert-icsi',
     'ICSI: one sperm into one egg',
     'fertility',
-    2,
     [
       (
         'What it is',
@@ -431,7 +419,6 @@ const fertilityLessons = <Lesson>[
     'fert-unexplained',
     'When every test is normal',
     'fertility',
-    2,
     [
       (
         'It is common',
@@ -451,7 +438,6 @@ const fertilityLessons = <Lesson>[
     'fert-warning',
     'Warning signs during treatment',
     'fertility',
-    2,
     [
       (
         'Ovaries that react too strongly',
@@ -478,7 +464,6 @@ const fertilityLessons = <Lesson>[
     'fert-law',
     'Your rights at a fertility clinic',
     'fertility',
-    2,
     [
       (
         'A registered clinic',
@@ -509,7 +494,6 @@ const fertilityLessons = <Lesson>[
     'fert-cost',
     'What it may cost',
     'fertility',
-    2,
     [
       (
         'One round of IVF',
@@ -536,7 +520,6 @@ const fertilityLessons = <Lesson>[
     'fert-extras',
     'Extras a clinic may offer',
     'fertility',
-    2,
     [
       (
         'What they are',
@@ -559,7 +542,6 @@ const fertilityLessons = <Lesson>[
     'fert-feelings',
     'Looking after the two of you',
     'fertility',
-    2,
     [
       (
         'It is a real loss',
@@ -583,7 +565,6 @@ const fertilityLessons = <Lesson>[
     'fert-donor',
     'Donor eggs and donor sperm',
     'fertility',
-    2,
     [
       (
         'When',
@@ -607,7 +588,6 @@ const fertilityLessons = <Lesson>[
     'fert-freeze',
     'Saving eggs or sperm for later',
     'fertility',
-    2,
     [
       (
         'Before cancer treatment',
@@ -630,7 +610,6 @@ const fertilityLessons = <Lesson>[
     'fert-second',
     'When the second baby is slow',
     'fertility',
-    2,
     [
       (
         'It is common',
@@ -653,7 +632,6 @@ const fertilityLessons = <Lesson>[
     'fert-adopt',
     'Adopting a child',
     'fertility',
-    2,
     [
       (
         'A family in its own right',

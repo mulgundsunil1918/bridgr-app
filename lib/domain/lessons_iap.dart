@@ -358,7 +358,6 @@ const iapLessons = <Lesson>[
     'school-start',
     'Choosing a first school',
     'childhood',
-    3,
     [
       (
         'When',
@@ -391,7 +390,6 @@ const iapLessons = <Lesson>[
     'early-years',
     'The first years build the brain',
     'childhood',
-    3,
     [
       (
         'Fast growth',
@@ -424,7 +422,6 @@ const iapLessons = <Lesson>[
     'milestones-worry',
     'When to check on development',
     'childhood',
-    3,
     [
       (
         'Every child has a pace',
@@ -454,7 +451,6 @@ const iapLessons = <Lesson>[
     'slow-learner',
     'When learning and daily skills are slow',
     'childhood',
-    3,
     [
       (
         'What it means',
@@ -486,7 +482,6 @@ const iapLessons = <Lesson>[
     'pica',
     'Eating mud, chalk or paint',
     'childhood',
-    2,
     [
       (
         'What it is',
@@ -515,7 +510,6 @@ const iapLessons = <Lesson>[
     'soiling',
     'Passing stool in the pants',
     'childhood',
-    3,
     [
       (
         'It is not laziness',
@@ -548,7 +542,6 @@ const iapLessons = <Lesson>[
     'how-they-grow',
     'How children grow',
     'childhood',
-    3,
     [
       (
         'In the early years',
@@ -581,7 +574,6 @@ const iapLessons = <Lesson>[
     'thin-child',
     'Too thin: when food is not enough',
     'childhood',
-    3,
     [
       (
         'Know the signs',
@@ -614,7 +606,6 @@ const iapLessons = <Lesson>[
     'food-toddler',
     'Food from 1 to 2 years',
     'childhood',
-    3,
     [
       (
         'Family food',
@@ -647,7 +638,6 @@ const iapLessons = <Lesson>[
     'food-preschool',
     'Food from 2 to 5 years',
     'childhood',
-    3,
     [
       (
         'Smaller appetite is normal',
@@ -680,7 +670,6 @@ const iapLessons = <Lesson>[
     'food-school',
     'Food from 5 to 12 years',
     'childhood',
-    3,
     [
       (
         'Do not skip breakfast',
@@ -710,7 +699,6 @@ const iapLessons = <Lesson>[
     'vitamins',
     'Vitamins and minerals',
     'childhood',
-    3,
     [
       (
         'Food comes first',
@@ -743,7 +731,6 @@ const iapLessons = <Lesson>[
     'serious-infection',
     'Fever that may be serious',
     'childhood',
-    2,
     [
       (
         'Most fevers pass',
@@ -776,7 +763,6 @@ const iapLessons = <Lesson>[
     'weak-immunity',
     'Falling ill again and again',
     'childhood',
-    3,
     [
       (
         'Colds are normal',
@@ -809,7 +795,6 @@ const iapLessons = <Lesson>[
     'hiv-child',
     'HIV: a child or a mother with HIV',
     'childhood',
-    3,
     [
       (
         'Treatment works',
@@ -841,7 +826,6 @@ const iapLessons = <Lesson>[
     'covid-child',
     'Covid in children',
     'childhood',
-    2,
     [
       (
         'Usually mild',
@@ -874,7 +858,6 @@ const iapLessons = <Lesson>[
     'tummy-again',
     'Tummy pain that keeps coming',
     'childhood',
-    3,
     [
       (
         'Often no disease',
@@ -907,7 +890,6 @@ const iapLessons = <Lesson>[
     'cough-again',
     'A cough that keeps coming',
     'childhood',
-    3,
     [
       (
         'Many colds in a row',
@@ -940,7 +922,6 @@ const iapLessons = <Lesson>[
     'yoga',
     'Yoga for children',
     'childhood',
-    2,
     [
       (
         'When to begin',
@@ -966,7 +947,6 @@ const iapLessons = <Lesson>[
     'child-rights',
     'Children’s rights and child labour',
     'childhood',
-    2,
     [
       (
         'Every child has a right',
@@ -998,7 +978,6 @@ const iapLessons = <Lesson>[
     'long-illness',
     'When an illness is here to stay',
     'childhood',
-    3,
     [
       (
         'Take it in slowly',
@@ -1030,7 +1009,6 @@ const iapLessons = <Lesson>[
     'heart-born',
     'Born with a heart problem',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1062,7 +1040,6 @@ const iapLessons = <Lesson>[
     'after-heart-op',
     'After a heart operation',
     'childhood',
-    3,
     [
       (
         'Feeding',
@@ -1094,7 +1071,6 @@ const iapLessons = <Lesson>[
     'child-bp',
     'Blood pressure in children',
     'childhood',
-    2,
     [
       (
         'Children can have it too',
@@ -1126,7 +1102,6 @@ const iapLessons = <Lesson>[
     'thyroid-child',
     'Low thyroid',
     'childhood',
-    3,
     [
       (
         'Why it matters',
@@ -1158,7 +1133,6 @@ const iapLessons = <Lesson>[
     'diabetes-child',
     'Diabetes in a child',
     'childhood',
-    4,
     [
       (
         'Know the signs',
@@ -1190,7 +1164,6 @@ const iapLessons = <Lesson>[
     'coeliac',
     'When wheat harms: coeliac disease',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1222,7 +1195,6 @@ const iapLessons = <Lesson>[
     'liver-child',
     'Long-lasting liver disease',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1251,7 +1223,6 @@ const iapLessons = <Lesson>[
     'thalassaemia-child',
     'A child with thalassaemia',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1283,7 +1254,6 @@ const iapLessons = <Lesson>[
     'haemophilia',
     'When bleeding does not stop: haemophilia',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1315,7 +1285,6 @@ const iapLessons = <Lesson>[
     'nephrotic',
     'Swelling from the kidneys: nephrotic syndrome',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1347,7 +1316,6 @@ const iapLessons = <Lesson>[
     'kidney-born',
     'Kidneys that formed differently',
     'childhood',
-    3,
     [
       (
         'Often seen on a scan',
@@ -1379,7 +1347,6 @@ const iapLessons = <Lesson>[
     'kidney-long',
     'Long-lasting kidney disease',
     'childhood',
-    3,
     [
       (
         'Quiet for years',
@@ -1411,7 +1378,6 @@ const iapLessons = <Lesson>[
     'epilepsy',
     'Living with epilepsy',
     'childhood',
-    4,
     [
       (
         'Medicine every day',
@@ -1440,7 +1406,6 @@ const iapLessons = <Lesson>[
     'fit-now',
     'What to do during a fit',
     'childhood',
-    2,
     [
       (
         'Stay and time it',
@@ -1473,7 +1438,6 @@ const iapLessons = <Lesson>[
     'cerebral-palsy',
     'Cerebral palsy',
     'childhood',
-    4,
     [
       (
         'What it is',
@@ -1505,7 +1469,6 @@ const iapLessons = <Lesson>[
     'weak-limbs',
     'Caring for a child who cannot move well',
     'childhood',
-    3,
     [
       (
         'Sudden weakness is an emergency',
@@ -1537,7 +1500,6 @@ const iapLessons = <Lesson>[
     'duchenne',
     'Muscles that weaken: Duchenne',
     'childhood',
-    3,
     [
       (
         'First signs',
@@ -1569,7 +1531,6 @@ const iapLessons = <Lesson>[
     'cystic-fibrosis',
     'Cystic fibrosis',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1595,7 +1556,6 @@ const iapLessons = <Lesson>[
     'home-oxygen',
     'Oxygen at home',
     'childhood',
-    3,
     [
       (
         'Why',
@@ -1627,7 +1587,6 @@ const iapLessons = <Lesson>[
     'joints',
     'Joint pain and swelling',
     'childhood',
-    3,
     [
       (
         'Growing pains',
@@ -1659,7 +1618,6 @@ const iapLessons = <Lesson>[
     'down-syndrome',
     'A child with Down syndrome',
     'childhood',
-    4,
     [
       (
         'What it is',
@@ -1691,7 +1649,6 @@ const iapLessons = <Lesson>[
     'birth-differences',
     'Born with a difference',
     'childhood',
-    3,
     [
       (
         'It is common',
@@ -1723,7 +1680,6 @@ const iapLessons = <Lesson>[
     'gene-next',
     'Planning after a genetic condition',
     'childhood',
-    3,
     [
       (
         'Know the name',
@@ -1755,7 +1711,6 @@ const iapLessons = <Lesson>[
     'leukaemia',
     'Blood cancer in children',
     'childhood',
-    4,
     [
       (
         'It can often be cured',
@@ -1787,7 +1742,6 @@ const iapLessons = <Lesson>[
     'cancer-care',
     'Caring for a child with cancer',
     'childhood',
-    4,
     [
       (
         'Fever',
@@ -1819,7 +1773,6 @@ const iapLessons = <Lesson>[
     'marrow',
     'After a bone marrow transplant',
     'childhood',
-    3,
     [
       (
         'What it is',
@@ -1851,7 +1804,6 @@ const iapLessons = <Lesson>[
     'after-cancer',
     'After cancer treatment ends',
     'childhood',
-    3,
     [
       (
         'Checks go on',
@@ -1883,7 +1835,6 @@ const iapLessons = <Lesson>[
     'comfort-care',
     'When cure is not possible',
     'childhood',
-    3,
     [
       (
         'Comfort is treatment',
@@ -1915,7 +1866,6 @@ const iapLessons = <Lesson>[
     'early-late-puberty',
     'Early or late changes in the body',
     'development',
-    3,
     [
       (
         'What is usual',

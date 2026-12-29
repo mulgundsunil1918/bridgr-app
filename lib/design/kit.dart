@@ -505,7 +505,14 @@ class Section extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
-        padding: EdgeInsets.fromLTRB(gutter, top, gutter - 8, 8),
+        // The action is taller than the words, so it takes up the space around
+        // them. Headings with and without one then stand level.
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          action == null ? top : math.max(0, top - 12),
+          gutter - 8,
+          action == null ? 12 : 0,
+        ),
         child: Row(
           children: [
             Expanded(

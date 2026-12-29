@@ -604,7 +604,6 @@ const moreLessons = <Lesson>[
     'heavy',
     'When periods are heavy',
     'women',
-    2,
     [
       (
         'What counts as heavy',
@@ -627,7 +626,6 @@ const moreLessons = <Lesson>[
     'cramps',
     'Easing period cramps',
     'women',
-    2,
     [
       (
         'Why it hurts',
@@ -650,7 +648,6 @@ const moreLessons = <Lesson>[
     'pms',
     'Mood and body before a period',
     'women',
-    2,
     [
       (
         'It is real',
@@ -673,7 +670,6 @@ const moreLessons = <Lesson>[
     'discharge',
     'White discharge: what is normal',
     'women',
-    2,
     [
       (
         'Most of it is healthy',
@@ -696,7 +692,6 @@ const moreLessons = <Lesson>[
     'thrush',
     'Itching and thrush',
     'women',
-    2,
     [
       (
         'How it feels',
@@ -719,7 +714,6 @@ const moreLessons = <Lesson>[
     'emergency-pill',
     'After unprotected sex',
     'women',
-    2,
     [
       (
         'Act soon',
@@ -747,7 +741,6 @@ const moreLessons = <Lesson>[
     'endometriosis',
     'Endometriosis',
     'women',
-    2,
     [
       (
         'What it is',
@@ -770,7 +763,6 @@ const moreLessons = <Lesson>[
     'fibroids',
     'Fibroids',
     'women',
-    2,
     [
       (
         'Very common',
@@ -793,7 +785,6 @@ const moreLessons = <Lesson>[
     'uti',
     'Burning when you pass urine',
     'women',
-    2,
     [
       (
         'Signs',
@@ -816,7 +807,6 @@ const moreLessons = <Lesson>[
     'breast-know',
     'Know your breasts',
     'women',
-    2,
     [
       (
         'Learn your normal',
@@ -839,7 +829,6 @@ const moreLessons = <Lesson>[
     'cervix-test',
     'The test that prevents cervical cancer',
     'women',
-    2,
     [
       (
         'Why have it',
@@ -862,7 +851,6 @@ const moreLessons = <Lesson>[
     'infertility',
     'When a baby is taking time',
     'fertility',
-    2,
     [
       (
         'When to ask',
@@ -886,7 +874,6 @@ const moreLessons = <Lesson>[
     'sti',
     'Infections passed on through sex',
     'women',
-    2,
     [
       (
         'Often silent',
@@ -910,7 +897,6 @@ const moreLessons = <Lesson>[
     'heartburn',
     'Heartburn and acidity',
     'pregnancy',
-    2,
     [
       (
         'Why it happens',
@@ -935,7 +921,6 @@ const moreLessons = <Lesson>[
     'constipation-preg',
     'Constipation and piles',
     'pregnancy',
-    2,
     [
       (
         'Why it happens',
@@ -960,7 +945,6 @@ const moreLessons = <Lesson>[
     'back-pain',
     'A sore back',
     'pregnancy',
-    2,
     [
       ('Why it happens', 'Your joints loosen and your weight moves forward.'),
       (
@@ -982,7 +966,6 @@ const moreLessons = <Lesson>[
     'pelvic-pain',
     'Pain in the hips and pelvis',
     'pregnancy',
-    2,
     [
       (
         'How it feels',
@@ -1007,7 +990,6 @@ const moreLessons = <Lesson>[
     'leg-cramps',
     'Leg cramps at night',
     'pregnancy',
-    2,
     [
       (
         'In the moment',
@@ -1029,7 +1011,6 @@ const moreLessons = <Lesson>[
     'swelling',
     'Swollen feet',
     'pregnancy',
-    2,
     [
       (
         'Slow swelling is common',
@@ -1054,7 +1035,6 @@ const moreLessons = <Lesson>[
     'headache-preg',
     'Headaches',
     'pregnancy',
-    2,
     [
       (
         'Common early on',
@@ -1076,7 +1056,6 @@ const moreLessons = <Lesson>[
     'gums',
     'Bleeding gums',
     'pregnancy',
-    2,
     [
       (
         'Why it happens',
@@ -1101,7 +1080,6 @@ const moreLessons = <Lesson>[
     'itching-preg',
     'Itching',
     'pregnancy',
-    2,
     [
       (
         'Mild itching is common',
@@ -1126,7 +1104,6 @@ const moreLessons = <Lesson>[
     'travel-preg',
     'Travelling',
     'pregnancy',
-    2,
     [
       (
         'The easiest months',
@@ -1155,7 +1132,6 @@ const moreLessons = <Lesson>[
     'sex-preg',
     'Sex in pregnancy',
     'pregnancy',
-    2,
     [
       (
         'Usually safe',
@@ -1177,7 +1153,6 @@ const moreLessons = <Lesson>[
     'medicines',
     'Medicines and home remedies',
     'pregnancy',
-    2,
     [
       (
         'Ask first',
@@ -1202,7 +1177,6 @@ const moreLessons = <Lesson>[
     'no-tobacco',
     'Tobacco, gutkha and alcohol',
     'pregnancy',
-    2,
     [
       (
         'Tobacco in any form',
@@ -1227,7 +1201,6 @@ const moreLessons = <Lesson>[
     'infections-preg',
     'Infections to avoid',
     'pregnancy',
-    2,
     [
       (
         'Wash your hands',
@@ -1249,7 +1222,6 @@ const moreLessons = <Lesson>[
     'twins-preg',
     'Expecting twins or more',
     'pregnancy',
-    2,
     [
       (
         'The early scan matters',
@@ -1275,7 +1247,6 @@ const moreLessons = <Lesson>[
     'low-placenta',
     'A low placenta',
     'pregnancy',
-    2,
     [
       (
         'Often it moves up',
@@ -1300,7 +1271,6 @@ const moreLessons = <Lesson>[
     'breech',
     'If the baby is bottom-down',
     'pregnancy',
-    2,
     [
       ('There is time', 'Most babies turn head-down by 36 weeks.'),
       (
@@ -1322,7 +1292,6 @@ const moreLessons = <Lesson>[
     'blood-group',
     'If your blood group is negative',
     'pregnancy',
-    2,
     [
       (
         'Why it matters',
@@ -1344,7 +1313,6 @@ const moreLessons = <Lesson>[
     'waters',
     'When your waters break',
     'pregnancy',
-    2,
     [
       (
         'How it feels',
@@ -1366,7 +1334,6 @@ const moreLessons = <Lesson>[
     'overdue',
     'Past your due date',
     'pregnancy',
-    2,
     [
       ('Few babies come on the day', 'A due date is a guide, not a deadline.'),
       (
@@ -1388,7 +1355,6 @@ const moreLessons = <Lesson>[
     'pain-relief',
     'Easing pain in labour',
     'pregnancy',
-    3,
     [
       (
         'Without medicine',
@@ -1418,7 +1384,6 @@ const moreLessons = <Lesson>[
     'stitches',
     'Looking after stitches',
     'birth',
-    2,
     [
       (
         'Tears are common',
@@ -1443,7 +1408,6 @@ const moreLessons = <Lesson>[
     'bleeding-after',
     'Bleeding after birth',
     'birth',
-    2,
     [
       (
         'What is normal',
@@ -1453,7 +1417,10 @@ const moreLessons = <Lesson>[
         'Feeding brings a little more',
         'And cramps like a period. Your womb is shrinking back.',
       ),
-      ('Pads, not tampons', 'Until your 6-week check.'),
+      (
+        'Pads, not tampons or cups',
+        'There is a wound inside where the placenta was. Until your 6-week check use only pads, change them often, and wash your hands before and after.',
+      ),
     ],
     'Go to hospital now if you soak a pad within an hour, pass large clots, feel faint, or have fever or a foul smell.',
     ['yourBody'],
@@ -1465,7 +1432,6 @@ const moreLessons = <Lesson>[
     'sore-nipples',
     'Sore or cracked nipples',
     'birth',
-    2,
     [
       (
         'It is nearly always the hold',
@@ -1490,7 +1456,6 @@ const moreLessons = <Lesson>[
     'mastitis',
     'A hot, painful breast',
     'birth',
-    2,
     [
       (
         'What it is',
@@ -1515,7 +1480,6 @@ const moreLessons = <Lesson>[
     'pelvic-floor',
     'Leaking when you cough or laugh',
     'birth',
-    2,
     [
       (
         'It is common, and it improves',
@@ -1540,7 +1504,6 @@ const moreLessons = <Lesson>[
     'back-to-work',
     'Going back to work',
     'birth',
-    2,
     [
       (
         'Begin early',
@@ -1565,7 +1528,6 @@ const moreLessons = <Lesson>[
     'sex-after',
     'Sex after a baby',
     'birth',
-    2,
     [
       (
         'When you are ready',
@@ -1591,7 +1553,6 @@ const moreLessons = <Lesson>[
     'spit-up',
     'Bringing up milk',
     'newborn',
-    2,
     [
       (
         'Most babies do it',
@@ -1616,7 +1577,6 @@ const moreLessons = <Lesson>[
     'colic',
     'Evening crying and colic',
     'newborn',
-    2,
     [
       (
         'What it looks like',
@@ -1642,7 +1602,6 @@ const moreLessons = <Lesson>[
     'newborn-skin',
     'Spots, peeling and birthmarks',
     'newborn',
-    2,
     [
       (
         'Red blotches',
@@ -1671,7 +1630,6 @@ const moreLessons = <Lesson>[
     'cradle-cap',
     'Flaky scalp',
     'newborn',
-    2,
     [
       (
         'Harmless',
@@ -1693,7 +1651,6 @@ const moreLessons = <Lesson>[
     'watery-eye',
     'A watery or sticky eye',
     'newborn',
-    2,
     [
       (
         'Often a narrow tear duct',
@@ -1718,7 +1675,6 @@ const moreLessons = <Lesson>[
     'navel-hernia',
     'A bulging navel',
     'newborn',
-    2,
     [
       (
         'What it is',
@@ -1740,7 +1696,6 @@ const moreLessons = <Lesson>[
     'mouth-thrush',
     'White patches in the mouth',
     'newborn',
-    2,
     [
       (
         'Milk or thrush?',
@@ -1765,7 +1720,6 @@ const moreLessons = <Lesson>[
     'flat-head',
     'A flat spot on the head',
     'newborn',
-    2,
     [
       (
         'Why it happens',
@@ -1790,7 +1744,6 @@ const moreLessons = <Lesson>[
     'tummy-time',
     'Tummy time',
     'newborn',
-    2,
     [
       ('Start from birth', 'Lay the baby on your chest while you are awake.'),
       (
@@ -1812,7 +1765,6 @@ const moreLessons = <Lesson>[
     'newborn-normal',
     'Odd but normal in a newborn',
     'newborn',
-    2,
     [
       (
         'A red spot in the eye',
@@ -1841,7 +1793,6 @@ const moreLessons = <Lesson>[
     'sick-newborn',
     'Signs a newborn is unwell',
     'newborn',
-    2,
     [
       ('Feeding and waking', 'Not feeding well, very sleepy, or limp.'),
       ('Breathing', 'Fast, noisy or with the chest pulling in. Blue lips.'),
@@ -1861,7 +1812,6 @@ const moreLessons = <Lesson>[
     'hearing',
     'The hearing test',
     'newborn',
-    2,
     [
       (
         'Every baby needs one',
@@ -1886,7 +1836,6 @@ const moreLessons = <Lesson>[
     'tongue-tie',
     'Tongue-tie',
     'newborn',
-    2,
     [
       (
         'What it is',
@@ -1909,7 +1858,6 @@ const moreLessons = <Lesson>[
     'constipation-child',
     'A constipated child',
     'childhood',
-    2,
     [
       (
         'Signs',
@@ -1938,7 +1886,6 @@ const moreLessons = <Lesson>[
     'fits',
     'A fit with fever',
     'childhood',
-    2,
     [
       (
         'Lay the child on the side',
@@ -1963,7 +1910,6 @@ const moreLessons = <Lesson>[
     'choking',
     'Choking: what to do',
     'childhood',
-    3,
     [
       ('Coughing loudly?', 'Let them cough. Stay close and do not interfere.'),
       (
@@ -1990,7 +1936,6 @@ const moreLessons = <Lesson>[
     'burns',
     'Burns and scalds',
     'childhood',
-    2,
     [
       (
         'Cool it for 20 minutes',
@@ -2012,7 +1957,6 @@ const moreLessons = <Lesson>[
     'head-bump',
     'A bump on the head',
     'childhood',
-    2,
     [
       (
         'Most are minor',
@@ -2037,7 +1981,6 @@ const moreLessons = <Lesson>[
     'poison',
     'If a child swallows something harmful',
     'childhood',
-    2,
     [
       (
         'Do not make them vomit',
@@ -2059,7 +2002,6 @@ const moreLessons = <Lesson>[
     'nosebleed',
     'Nosebleeds',
     'childhood',
-    2,
     [
       (
         'Lean forward',
@@ -2084,7 +2026,6 @@ const moreLessons = <Lesson>[
     'ear-pain',
     'Earache',
     'childhood',
-    2,
     [
       (
         'Usually with a cold',
@@ -2109,7 +2050,6 @@ const moreLessons = <Lesson>[
     'dog-bite',
     'A dog, cat or monkey bite',
     'childhood',
-    2,
     [
       (
         'Wash for 15 minutes',
@@ -2138,7 +2078,6 @@ const moreLessons = <Lesson>[
     'mosquito',
     'Dengue and malaria season',
     'childhood',
-    2,
     [
       (
         'Stop the bites',
@@ -2160,7 +2099,6 @@ const moreLessons = <Lesson>[
     'tantrums',
     'Tantrums and thumb-sucking',
     'childhood',
-    2,
     [
       (
         'Tantrums are normal',
@@ -2186,7 +2124,6 @@ const moreLessons = <Lesson>[
     'bedwetting',
     'Wetting the bed',
     'childhood',
-    2,
     [
       (
         'Nobody’s fault',
@@ -2208,7 +2145,6 @@ const moreLessons = <Lesson>[
     'chickenpox',
     'Chickenpox',
     'childhood',
-    2,
     [
       (
         'How it goes',
@@ -2237,7 +2173,6 @@ const moreLessons = <Lesson>[
     'hand-foot-mouth',
     'Hand, foot and mouth disease',
     'childhood',
-    2,
     [
       (
         'What you see',
@@ -2262,7 +2197,6 @@ const moreLessons = <Lesson>[
     'lice',
     'Head lice',
     'childhood',
-    2,
     [
       (
         'Anyone can get them',
@@ -2287,7 +2221,6 @@ const moreLessons = <Lesson>[
     'scabies',
     'Itching at night: scabies',
     'childhood',
-    2,
     [
       (
         'What you see',
@@ -2312,7 +2245,6 @@ const moreLessons = <Lesson>[
     'worms',
     'Worms',
     'childhood',
-    2,
     [
       (
         'Signs',
@@ -2337,7 +2269,6 @@ const moreLessons = <Lesson>[
     'child-sleep',
     'How much sleep a child needs',
     'childhood',
-    2,
     [
       (
         'By age, naps included',
@@ -2359,7 +2290,6 @@ const moreLessons = <Lesson>[
     'eyesight',
     'Eyes: squint and glasses',
     'childhood',
-    2,
     [
       (
         'A squint after 3 months',
@@ -2384,7 +2314,6 @@ const moreLessons = <Lesson>[
     'asthma',
     'Asthma and wheezing',
     'childhood',
-    2,
     [
       (
         'What it is',
@@ -2413,7 +2342,6 @@ const moreLessons = <Lesson>[
     'eczema',
     'Dry, itchy skin',
     'childhood',
-    2,
     [
       (
         'Moisturise often',
@@ -2442,7 +2370,6 @@ const moreLessons = <Lesson>[
     'junk-food',
     'Packaged food and healthy weight',
     'childhood',
-    2,
     [
       (
         'Once a week at most',
@@ -2465,7 +2392,6 @@ const moreLessons = <Lesson>[
     'water-safety',
     'Water safety',
     'childhood',
-    2,
     [
       (
         'It is quick and silent',
@@ -2490,7 +2416,6 @@ const moreLessons = <Lesson>[
     'heat-child',
     'Hot days',
     'childhood',
-    2,
     [
       (
         'Stay out of the sun',
@@ -2516,7 +2441,6 @@ const moreLessons = <Lesson>[
     'pollution',
     'Bad air days',
     'childhood',
-    2,
     [
       (
         'Look at the number',
@@ -2538,7 +2462,6 @@ const moreLessons = <Lesson>[
     'travel-child',
     'Travelling with a child',
     'childhood',
-    2,
     [
       (
         'Pack for the road',
@@ -2564,7 +2487,6 @@ const moreLessons = <Lesson>[
     'autism',
     'Early signs of autism',
     'childhood',
-    2,
     [
       (
         'What to notice',
@@ -2593,7 +2515,6 @@ const moreLessons = <Lesson>[
     'safe-touch',
     'Teaching body safety',
     'childhood',
-    3,
     [
       (
         'Use real names',
@@ -2619,7 +2540,6 @@ const moreLessons = <Lesson>[
     'urine-child',
     'Urine infection in a child',
     'childhood',
-    2,
     [
       (
         'In a baby',
@@ -2649,7 +2569,6 @@ const moreLessons = <Lesson>[
     'puberty',
     'What changes, and when',
     'development',
-    2,
     [
       (
         'Girls',
@@ -2674,7 +2593,6 @@ const moreLessons = <Lesson>[
     'acne',
     'Spots and pimples',
     'development',
-    2,
     [
       (
         'Not from dirt',
@@ -2699,7 +2617,6 @@ const moreLessons = <Lesson>[
     'teen-food',
     'Food for a growing teenager',
     'development',
-    2,
     [
       (
         'Three meals, two snacks',
@@ -2724,7 +2641,6 @@ const moreLessons = <Lesson>[
     'bullying',
     'If your child is bullied',
     'development',
-    2,
     [
       (
         'Signs',
@@ -2749,7 +2665,6 @@ const moreLessons = <Lesson>[
     'exams',
     'Studies and exam stress',
     'development',
-    2,
     [
       (
         'Praise the effort',
@@ -2774,7 +2689,6 @@ const moreLessons = <Lesson>[
     'drugs',
     'Tobacco, vapes, alcohol and drugs',
     'development',
-    2,
     [
       (
         'Talk early',
@@ -2800,7 +2714,6 @@ const moreLessons = <Lesson>[
     'teen-mind',
     'Worry, sadness and mental health',
     'development',
-    2,
     [
       (
         'It is common',
