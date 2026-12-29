@@ -46,6 +46,7 @@ class Member {
     this.bornAt,
     this.birthId,
     this.babies = 1,
+    this.photo = '',
     Map<String, DateTime>? done,
     Map<String, DateTime>? skipped,
     Set<String>? extras,
@@ -81,6 +82,9 @@ class Member {
 
   /// How many babies she is expecting: 2 for twins, 3 for triplets.
   int babies;
+
+  /// A small square profile photo as Base64 text. Empty shows a drawn face.
+  String photo;
 
   /// Care-plan item id -> date completed.
   final Map<String, DateTime> done;
@@ -119,6 +123,7 @@ class Member {
     'bornAt': ?bornAt,
     'birthId': ?birthId,
     'babies': babies,
+    'photo': photo,
     'done': done.map((k, v) => MapEntry(k, v.toIso8601String())),
     'skipped': skipped.map((k, v) => MapEntry(k, v.toIso8601String())),
     'extras': extras.toList(),
@@ -139,6 +144,7 @@ class Member {
     bornAt: j['bornAt'],
     birthId: j['birthId'],
     babies: j['babies'] ?? 1,
+    photo: j['photo'] ?? '',
     done: _days(j['done']),
     skipped: _days(j['skipped']),
     extras: {...((j['extras'] as List?) ?? []).cast<String>()},
@@ -148,12 +154,16 @@ class Member {
 /// One baby of a birth, as the family wrote it down.
 class Newborn {
   const Newborn({
+    this.photo = '',
     this.name = '',
     this.sex = Sex.unset,
     this.kg,
     this.on,
     this.at,
   });
+
+  /// As on [Member].
+  final String photo;
   final String name;
   final Sex sex;
   final double? kg;

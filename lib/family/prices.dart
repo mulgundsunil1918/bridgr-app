@@ -408,101 +408,33 @@ class _Every extends StatelessWidget {
 }
 
 /// On the overview: the next visit and the year ahead, in rupees.
-class PriceAhead extends StatelessWidget {
-  const PriceAhead(this.m, {super.key});
-  final Member m;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    final born = m.isChild ? m.dob : m.edd;
-    if (born == null) return const SizedBox.shrink();
-    final p = PricePlan(
-      m.isChild
-          ? m
-          : Member(
-              id: '-',
-              name: 'Your baby',
-              role: MemberRole.child,
-              dob: born,
-            ),
-      s.now,
-      government: s.family.governmentSchedule,
-      chosen: s.brands,
-      fee: int.tryParse(s.brands['fee'] ?? '') ?? 0,
-      babies: m.isChild ? 1 : m.babies,
-    );
-    final l = _spans(p);
-    if (l.isEmpty) return const SizedBox.shrink();
-    final next = l.first.$2.first;
-    final year = l.where((x) => x.$1 == 'Next 12 months').firstOrNull ?? l.last;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Tile(
-        onTap: () => context.push('/f/prices?m=${m.id}'),
-        pad: 16,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Glyph(Ph.wallet, tone: ToneName.child, size: 42),
-                gap(12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Vaccine price planner',
-                          style: T.head.copyWith(color: c.ink),
-                        ),
-                      ),
-                      Text(
-                        'Compare brands and plan the year',
-                        style: T.small.copyWith(color: c.soft),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Ph.caretRight, size: 18, color: c.faint),
-              ],
-            ),
-            gap(12),
-            for (final (a, b, v) in [
-              (
-                next.item.from.isAfter(s.now)
-                    ? 'Next, ${When.nearIn(next.item.from, s.now)}'
-                    : 'Due now',
-                next.item.title,
-                span(next.cost),
-              ),
-              (year.$1, count(year.$2.length, 'visit'), span(p.total(year.$2))),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(a, style: T.small.copyWith(color: c.soft)),
-                          Text(b, style: T.small.copyWith(color: c.ink)),
-                        ],
-                      ),
-                    ),
-                    gap(12),
-                    // Wide enough for both ends of the range on one line.
-                    _price(context, v, 168),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+Widget? priceRow(BuildContext context, Member m) {
+  final s = context.store;
+  final born = m.isChild ? m.dob : m.edd;
+  if (born == null) return null;
+  final p = PricePlan(
+    m.isChild
+        ? m
+        : Member(id: '-', name: 'Your baby', role: MemberRole.child, dob: born),
+    s.now,
+    government: s.family.governmentSchedule,
+    chosen: s.brands,
+    fee: int.tryParse(s.brands['fee'] ?? '') ?? 0,
+    babies: m.isChild ? 1 : m.babies,
+  );
+  final l = _spans(p);
+  if (l.isEmpty) return null;
+  final next = l.first.$2.first;
+  final when = next.item.from.isAfter(s.now)
+      ? 'Next, ${When.nearIn(next.item.from, s.now)}'
+      : 'Due now';
+  return Item(
+    lead: const Glyph(Ph.wallet, tone: ToneName.child, size: 52),
+    title: 'Vaccine price planner',
+    sub: '$when: ${span(next.cost)}',
+    go: true,
+    onTap: () => context.push('/f/prices?m=${m.id}'),
+  );
 }
 
 class _Totals extends StatelessWidget {

@@ -70,6 +70,7 @@ class _JourneyPageState extends State<JourneyPage> {
       road = ScrollController(initialScrollOffset: to);
     }
     final t = c.tone(toneOf(m, now));
+    wearTone(context, toneOf(m, now));
     final safe = MediaQuery.paddingOf(context);
     return Scaffold(
       body: Column(
@@ -139,77 +140,95 @@ class _JourneyPageState extends State<JourneyPage> {
             ),
           ),
           Expanded(
-            child: stops.isEmpty
-                ? Center(
-                    child: SingleChildScrollView(
-                      child: Blank(
-                        'Your road starts with one date',
-                        cyclic(m, now)
-                            ? 'Add the first day of your last period to see the months ahead.'
-                            : 'Add a due date or a date of birth to see visits, tests and vaccines.',
-                        action: 'Add the date',
-                        onAction: () => cyclic(m, now)
-                            ? periodSheet(context, m)
-                            : context.push('/f/member/${m.id}'),
-                        doodle: Dood.boat,
-                      ),
-                    ),
-                  )
-                : Stack(
-                    children: [
-                      SingleChildScrollView(
-                        key: ValueKey(m.id),
-                        controller: road,
-                        child: _Road(stops, here, step, m),
-                      ),
-                      Positioned(
-                        right: 14,
-                        bottom: safe.bottom + 14,
-                        child: AnimatedBuilder(
-                          animation: road!,
-                          builder: (_, w) {
-                            final far =
-                                road!.hasClients &&
-                                road!.position.hasContentDimensions &&
-                                (road!.offset -
-                                            math.min(
-                                              to,
-                                              road!.position.maxScrollExtent,
-                                            ))
-                                        .abs() >
-                                    step * 2.5;
-                            return far ? w! : const SizedBox.shrink();
-                          },
-                          child: Material(
-                            color: c.ink,
-                            shape: const StadiumBorder(),
-                            elevation: 3,
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () => road!.animateTo(
-                                math.min(to, road!.position.maxScrollExtent),
-                                duration: const Duration(milliseconds: 420),
-                                curve: Curves.easeInOutCubic,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                                child: Text(
-                                  'Back to now',
-                                  style: T.label.copyWith(
-                                    fontSize: 14,
-                                    color: c.surface,
+            child: ColoredBox(
+              color: t.solid,
+              child: ClipRRect(
+                borderRadius: InFrame.of(context)
+                    ? const BorderRadius.only(topLeft: Radius.circular(24))
+                    : const BorderRadius.vertical(top: Radius.circular(24)),
+                child: ColoredBox(
+                  color: c.ground,
+                  child: stops.isEmpty
+                      ? Center(
+                          child: SingleChildScrollView(
+                            child: Blank(
+                              'Your road starts with one date',
+                              cyclic(m, now)
+                                  ? 'Add the first day of your last period to see the months ahead.'
+                                  : 'Add a due date or a date of birth to see visits, tests and vaccines.',
+                              action: 'Add the date',
+                              onAction: () => cyclic(m, now)
+                                  ? periodSheet(context, m)
+                                  : context.push('/f/member/${m.id}'),
+                              doodle: Dood.boat,
+                            ),
+                          ),
+                        )
+                      : Stack(
+                          children: [
+                            SingleChildScrollView(
+                              key: ValueKey(m.id),
+                              controller: road,
+                              child: _Road(stops, here, step, m),
+                            ),
+                            Positioned(
+                              right: 14,
+                              bottom: safe.bottom + 14,
+                              child: AnimatedBuilder(
+                                animation: road!,
+                                builder: (_, w) {
+                                  final far =
+                                      road!.hasClients &&
+                                      road!.position.hasContentDimensions &&
+                                      (road!.offset -
+                                                  math.min(
+                                                    to,
+                                                    road!
+                                                        .position
+                                                        .maxScrollExtent,
+                                                  ))
+                                              .abs() >
+                                          step * 2.5;
+                                  return far ? w! : const SizedBox.shrink();
+                                },
+                                child: Material(
+                                  color: c.ink,
+                                  shape: const StadiumBorder(),
+                                  elevation: 3,
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: () => road!.animateTo(
+                                      math.min(
+                                        to,
+                                        road!.position.maxScrollExtent,
+                                      ),
+                                      duration: const Duration(
+                                        milliseconds: 420,
+                                      ),
+                                      curve: Curves.easeInOutCubic,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
+                                      ),
+                                      child: Text(
+                                        'Back to now',
+                                        style: T.label.copyWith(
+                                          fontSize: 14,
+                                          color: c.surface,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -553,6 +572,156 @@ class RoadCard extends StatelessWidget {
   }
 }
 
+/// The road across the top of the overview on a wide screen: the last step
+/// done, where we stand, and what comes after.
+class RoadStrip extends StatelessWidget {
+  const RoadStrip(this.m, {super.key});
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    final stops = _stopsOf(context, m);
+    if (stops.isEmpty) return const SizedBox.shrink();
+    final here = _hereOf(stops);
+    final past = stops
+        .take(here)
+        .where((x) => x.state == PlanState.done)
+        .lastOrNull;
+    final done = stops.where((x) => x.state == PlanState.done).length;
+    final solid = c.tone(toneOf(m, s.now)).solid;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final roomy = box.maxWidth >= 860;
+        final show = [
+          if (roomy) ?past,
+          stops[here],
+          ...stops
+              .skip(here + 1)
+              .where((x) => x.state != PlanState.done)
+              .take(roomy ? 2 : 1),
+        ];
+        final at = show.indexOf(stops[here]);
+        Widget cell(
+          Widget dot,
+          List<Widget> words,
+          VoidCallback? tap,
+          bool end,
+        ) => Expanded(
+          child: Semantics(
+            button: tap != null,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: tap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(height: 32, child: Center(child: dot)),
+                      if (!end)
+                        Expanded(
+                          child: Container(
+                            height: 3,
+                            color: c.ink.withValues(alpha: .45),
+                          ),
+                        ),
+                    ],
+                  ),
+                  gap(8),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16, bottom: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: words,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, x) in show.indexed)
+              cell(
+                Container(
+                  width: i == at ? 32 : 24,
+                  height: i == at ? 32 : 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i <= at ? c.ink : null,
+                    border: Border.all(color: c.ink, width: 2.5),
+                  ),
+                  child: i == at
+                      ? Icon(Ph.mapPin, size: 18, color: solid)
+                      : i < at
+                      ? Icon(Ph.check, size: 14, color: solid)
+                      : null,
+                ),
+                [
+                  Text(
+                    i == at
+                        ? tr('You are here')
+                        : i < at
+                        ? 'Done'
+                        : i == at + 1
+                        ? 'Next'
+                        : 'Later',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  Text(
+                    x.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.strong.copyWith(color: c.ink),
+                  ),
+                  if (i >= at)
+                    Text(
+                      x.sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.small.copyWith(color: c.soft),
+                    ),
+                ],
+                x.tap,
+                false,
+              ),
+            cell(
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: c.surface,
+                ),
+                child: Icon(Ph.path, size: 18, color: c.ink),
+              ),
+              [
+                Text(tr('Roadmap'), style: T.small.copyWith(color: c.soft)),
+                Text(
+                  tr('Open the roadmap'),
+                  style: T.strong.copyWith(color: c.ink),
+                ),
+                Text(
+                  cyclic(m, s.now)
+                      ? 'Your months ahead'
+                      : '$done of ${stops.length} steps done',
+                  style: T.small.copyWith(color: c.soft),
+                ),
+              ],
+              () => context.push('/f/journey'),
+              true,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _Milestone extends StatelessWidget {
   const _Milestone(
     this.x, {
@@ -753,7 +922,7 @@ class _StopRow extends StatelessWidget {
             ),
           ),
           child: here
-              ? Person(lookOf(m, context.store.now), width: 54)
+              ? ClipOval(child: MemberDot(m, context.store.now, size: 60))
               : skipped
               ? Text(
                   '?',
@@ -1056,6 +1225,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
                         kg: x.kg,
                         on: x.on,
                         at: x.at,
+                        photo: x.photo,
                       ),
                   ],
                 );

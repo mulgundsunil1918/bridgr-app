@@ -39,6 +39,7 @@ const privacyParts = <PrivacyPart>[
       'Email address, and a password we cannot read: to sign you in.',
       'Names, dates of birth or due dates, and basic health facts: to plan visits, tests and vaccines.',
       'Records, growth, blood pressure, vaccines and medicines given: to keep them in one place.',
+      'A profile photo of each person, if you add one: so you and the doctors you choose can tell who is who.',
       'Periods, mood answers, photos, birth wishes, questions and lists: for you.',
       'Phone number, state, city, and an address for home visits: so a provider can reach you.',
       'Bookings, orders and messages: to arrange care.',
@@ -51,7 +52,7 @@ const privacyParts = <PrivacyPart>[
     lead: '',
     points: [
       'Your family: everything.',
-      'A provider: the bookings and messages you send them. Records, growth and vaccines only while you share that person.',
+      'A provider: the bookings and messages you send them. Records, growth, vaccines and the profile photo only while you share that person.',
       'Never a provider: periods, mood answers, photo diary, birth wishes, questions and helper lists.',
       'The Bridgr team: your name, phone number and city, that a booking or order exists, its time and its price, and what you report or write to Ask Bridgr. Not health details. Each person on the team sees only what their job needs, and what they do is written in a log.',
       'Google Firebase stores accounts for us. Data is encrypted while it travels and where it is stored.',

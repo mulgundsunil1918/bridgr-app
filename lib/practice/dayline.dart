@@ -27,7 +27,7 @@ class BookedFace extends StatelessWidget {
             size: size,
             icon: Ph.user,
           )
-        : MemberFace(m, s.now, size: size);
+        : MemberFace(m, s.now, size: size, photo: s.canSee(s.me.id, m.id));
   }
 }
 

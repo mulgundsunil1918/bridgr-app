@@ -169,7 +169,12 @@ class WorkdayPage extends StatelessWidget {
                           if (personOf(s, next) case final m?)
                             Padding(
                               padding: const EdgeInsets.only(right: 12),
-                              child: Person(lookOf(m, s.now), width: 116),
+                              child: MemberArt(
+                                m,
+                                s.now,
+                                width: 116,
+                                photo: s.canSee(s.me.id, m.id),
+                              ),
                             ),
                         ],
                       ),

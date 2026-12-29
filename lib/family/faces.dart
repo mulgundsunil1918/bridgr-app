@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/portrait.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/content.dart';
@@ -63,8 +64,17 @@ const _sample = <String, Look>{
 };
 
 class MemberFace extends StatelessWidget {
-  const MemberFace(this.m, this.now, {super.key, this.size = 52});
+  const MemberFace(
+    this.m,
+    this.now, {
+    super.key,
+    this.size = 52,
+    this.photo = true,
+  });
   final Member m;
+
+  /// False for somebody who may not see this person’s photo.
+  final bool photo;
   final DateTime now;
   final double size;
   @override
@@ -73,7 +83,66 @@ class MemberFace extends StatelessWidget {
     tone: context.c.tone(toneOf(m, now)),
     size: size,
     look: lookOf(m, now),
+    photo: photo && m.photo != '' ? photoBytes(m.photo) : null,
   );
+}
+
+/// This person at the edge of a page: the photo, or the drawn figure.
+class MemberArt extends StatelessWidget {
+  const MemberArt(
+    this.m,
+    this.now, {
+    super.key,
+    this.width = 116,
+    this.ink,
+    this.photo = true,
+  });
+  final Member m;
+  final DateTime now;
+  final double width;
+  final Color? ink;
+  final bool photo;
+  @override
+  Widget build(BuildContext context) => !photo || m.photo == ''
+      ? Person(lookOf(m, now), width: width, ink: ink)
+      : Padding(
+          padding: EdgeInsets.only(bottom: width * .12, right: width * .06),
+          child: RoundPhoto(m.photo, size: width),
+        );
+}
+
+/// This person inside a small circle that the parent has already drawn.
+class MemberDot extends StatelessWidget {
+  const MemberDot(
+    this.m,
+    this.now, {
+    super.key,
+    required this.size,
+    this.ink,
+    this.twins = const [],
+  });
+
+  /// Born together, these look alike when drawn, so each gets a letter.
+  final List<Member> twins;
+  final Member m;
+  final DateTime now;
+  final double size;
+  final Color? ink;
+  @override
+  Widget build(BuildContext context) => m.photo == '' && twins.isNotEmpty
+      ? Center(
+          child: Text(
+            _short(m, twins),
+            textScaler: TextScaler.noScaling,
+            style: T.head.copyWith(color: ink ?? context.c.ink),
+          ),
+        )
+      : m.photo == ''
+      ? Align(
+          alignment: Alignment.bottomCenter,
+          child: Person(lookOf(m, now), width: size * .84, ink: ink),
+        )
+      : RoundPhoto(m.photo, size: size);
 }
 
 class ProviderFace extends StatelessWidget {
@@ -118,7 +187,22 @@ class ProviderFace extends StatelessWidget {
       tone: context.c.tone(n.tone),
       size: size,
       look: look(p),
-      icon: p.kind == ProviderKind.person ? null : n.icon,
+      // A centre is a place, even when one person signed up for it.
+      icon:
+          p.kind == ProviderKind.person &&
+              !const {'scan', 'lab', 'hearing', 'vaccine'}.contains(p.specialty)
+          ? null
+          : n.icon,
     );
   }
+}
+
+/// One letter, or two when twins share the first.
+String _short(Member m, List<Member> with_) {
+  final a = m.name.characters;
+  // “Baby 1” and “Baby 2” differ only at the end.
+  if (RegExp(r'^Baby \d$').hasMatch(m.name)) return a.last;
+  return with_.any((x) => x.name.characters.first == a.first)
+      ? a.take(2).toString()
+      : a.first;
 }

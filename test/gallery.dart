@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -65,6 +66,15 @@ void main() {
   }
 
   /// Twins at home, triplets on the way.
+  // A free photo of the app stands in for a family's own.
+  void photo(Store s) {
+    s.enterFamily('f1');
+    s.memberId = s.family.children.first.id;
+    s.family.children.first.photo = base64Encode(
+      File('assets/photos/play-baby.jpg').readAsBytesSync(),
+    );
+  }
+
   void twins(Store s) {
     s.enterFamily('f2');
     final a = s.family.children.first..birthId = 'b1';
@@ -116,6 +126,12 @@ void main() {
     ('startf', '/start/family', none),
     ('startp', '/start/provider', none),
     ('today', '/f/today', kavya),
+    ('photo', '/f/today', photo),
+    ('photomember', '/f/member/{kid}', photo),
+    ('photoprofiles', '/f/profiles', photo),
+    ('photosettings', '/f/settings', photo),
+    ('photofamily', '/f/family', photo),
+    ('photoadd', '/f/add', kavya),
     ('todaykid', '/f/today', kid),
     ('todaynisha', '/f/today', nisha),
     ('todaymeera', '/f/today', meera),
@@ -206,6 +222,35 @@ void main() {
     ('growthsix', '/f/growth/six', six),
     ('vaccinessix', '/f/vaccines/six', six),
     ('healthmeera', '/f/health', meera),
+    ('carekid', '/f/care', kid),
+    ('carenisha', '/f/care', nisha),
+    ('caremeera', '/f/care', meera),
+    ('carediya', '/f/care', diya),
+    ('findall', '/f/find', kavya),
+    ('findchild', '/f/find?need=paediatrician', kid),
+    ('findobg', '/f/find?need=obgyn', kavya),
+    ('findvaccine', '/f/find?need=vaccine', kid),
+    ('findfert', '/f/find?need=fertility', nisha),
+    ('booklab', '/f/book/l1', kavya),
+    ('bookdoc', '/f/book/d1', kavya),
+    ('bookkid', '/f/book/d2', kavya),
+    (
+      'cart',
+      '/f/cart',
+      (s) {
+        kavya(s);
+        s
+          ..setQty('g1', 1)
+          ..setQty('g6', 2);
+      },
+    ),
+    ('order', '/f/order/y8', kavya),
+    ('chatdoc', '/f/chat/d1', kavya),
+    ('orders', '/f/orders', kavya),
+    ('bookingsnisha', '/f/bookings', nisha),
+    ('messagesnisha', '/f/messages', nisha),
+    ('shopkid', '/f/shop', kid),
+    ('shopnisha', '/f/shop', nisha),
     ('answers', '/f/answers', kavya),
     ('learnkid', '/f/learn', kid),
     ('learnq', '/f/learn', kid),

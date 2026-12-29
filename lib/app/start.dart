@@ -9,6 +9,7 @@ import '../family/babies.dart';
 import 'colours.dart';
 import 'place.dart';
 import 'privacy.dart';
+import 'portrait.dart';
 import 'scope.dart';
 
 /// One question at a time. Progress is drawn as spans.
@@ -243,6 +244,8 @@ class StartFamily extends StatefulWidget {
 }
 
 class _StartFamilyState extends State<StartFamily> {
+  /// Of the woman whose profile is being made.
+  String photo = '';
   int step = 0;
   bool pregnant = false,
       child = false,
@@ -475,7 +478,7 @@ class _StartFamilyState extends State<StartFamily> {
               },
               x == _Mum.skip ? ToneName.child : ToneName.mother,
               mum == x,
-              () => setState(() => mum = x),
+              () => setState(() => (mum = x, photo = '')),
             ),
           if (mum == _Mum.other)
             Labelled(
@@ -486,6 +489,12 @@ class _StartFamilyState extends State<StartFamily> {
                 max: 60,
                 onChanged: (_) => setState(() {}),
               ),
+            ),
+          if (mum == _Mum.other)
+            PhotoField(
+              photo,
+              (x) => setState(() => photo = x),
+              tone: ToneName.mother,
             ),
         ],
       ),
@@ -504,6 +513,13 @@ class _StartFamilyState extends State<StartFamily> {
             'Your name',
             Input(you, label: 'Your name', onChanged: (_) => setState(() {})),
           ),
+          // Only somebody with a profile of their own has a picture to show.
+          if (pregnant || cycle || (newborn && mum == _Mum.me))
+            PhotoField(
+              photo,
+              (x) => setState(() => photo = x),
+              tone: cycle ? ToneName.cycle : ToneName.mother,
+            ),
           Labelled(
             'Phone number',
             Input(
@@ -568,6 +584,7 @@ class _StartFamilyState extends State<StartFamily> {
             edd: pregnant ? edd : null,
             babies: pregnant ? expecting : 1,
             birthDate: !pregnant && after ? babies.latest : null,
+            photo: photo,
           )
         : null;
     if (mother != null) f.members.add(mother);

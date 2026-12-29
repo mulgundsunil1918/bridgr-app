@@ -12,6 +12,7 @@ import '../domain/nudge.dart';
 import '../domain/store.dart';
 import '../domain/team.dart';
 import '../family/more.dart';
+import '../family/profiles.dart';
 import '../family/shared.dart';
 import '../ops/support.dart' show TalkLine;
 import 'account.dart';
@@ -199,6 +200,19 @@ class SettingsPage extends StatelessWidget {
               'Mother and children',
               '${count(s.family.members.length, 'profile')}. Add, change, move or remove',
               '/f/profiles',
+            ),
+            Item(
+              lead: const Glyph(Ph.camera),
+              title: 'Profile photos',
+              sub: switch (s.family.members
+                  .where((m) => m.photo != '')
+                  .length) {
+                0 => 'Add a photo of each person',
+                final n =>
+                  '$n of ${s.family.members.length} added. Tap to change',
+              },
+              go: true,
+              onTap: () => photosSheet(context),
             ),
             row(
               Ph.heart,

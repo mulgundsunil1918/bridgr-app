@@ -200,41 +200,73 @@ class _Choice extends StatelessWidget {
       pad: 12,
       color: x.tone == ToneName.alert ? c.tone(x.tone).bold : null,
       onTap: x.onTap,
-      child: Row(
-        children: [
-          Badge(
-            isLabelVisible: x.badge > 0,
-            backgroundColor: c.action,
-            textColor: c.onAction,
-            label: Text('${x.badge}', textScaler: TextScaler.noScaling),
-            child: Glyph(x.icon, tone: x.tone, size: 42),
-          ),
-          gap(12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  x.label,
-                  style: T.strong.copyWith(height: 1.15, color: c.ink),
-                ),
-                if (x.sub != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      x.sub!,
-                      style: T.small.copyWith(
-                        height: 1.2,
-                        color: x.tone == ToneName.alert ? c.ink : c.soft,
-                      ),
+      child: _ChoiceFace(x),
+    );
+  }
+}
+
+/// A [Choice] without a card of its own, for a card that holds several.
+class ChoiceCell extends StatelessWidget {
+  const ChoiceCell(this.x, {super.key});
+  final Choice x;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: x.tone == ToneName.alert
+          ? context.c.tone(x.tone).bold
+          : Colors.transparent,
+      child: InkWell(
+        onTap: x.onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: _ChoiceFace(x),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ChoiceFace extends StatelessWidget {
+  const _ChoiceFace(this.x);
+  final Choice x;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      children: [
+        Badge(
+          isLabelVisible: x.badge > 0,
+          backgroundColor: c.action,
+          textColor: c.onAction,
+          label: Text('${x.badge}', textScaler: TextScaler.noScaling),
+          child: Glyph(x.icon, tone: x.tone, size: 42),
+        ),
+        gap(12),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                x.label,
+                style: T.strong.copyWith(height: 1.15, color: c.ink),
+              ),
+              if (x.sub != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    x.sub!,
+                    style: T.small.copyWith(
+                      height: 1.2,
+                      color: x.tone == ToneName.alert ? c.ink : c.soft,
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

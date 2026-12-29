@@ -19,9 +19,16 @@ import 'paper.dart';
 import 'shared.dart';
 
 class BookPage extends StatefulWidget {
-  const BookPage(this.id, {super.key, this.service, this.plan, this.about});
+  const BookPage(
+    this.id, {
+    super.key,
+    this.service,
+    this.plan,
+    this.about,
+    this.need,
+  });
   final String id;
-  final String? service, plan, about;
+  final String? service, plan, about, need;
   @override
   State<BookPage> createState() => _BookPageState();
 }
@@ -47,15 +54,31 @@ class _BookPageState extends State<BookPage> {
       if (p != null && p.services.isNotEmpty)
         p.services.where((x) => x.id == widget.service).firstOrNull?.id ??
             _guess(p, plan ?? (cyclic(s.member, s.now) ? 'women' : null)) ??
-            p.services.first.id,
-    };
-    final kids = s.family.children;
-    who = p != null && minds(p) && !s.member.isChild && kids.isNotEmpty
-        ? kids.first.id
-        : s.member.id;
+            // Tests are chosen, never guessed.
+            (p.kind == ProviderKind.lab
+                ? null
+                : Store.servicesFor(p, widget.need).first.id),
+    }.nonNulls.toSet();
+    who = p == null || plan != null ? s.member.id : _seenBy(s, p);
     // Someone who minds a child has no need of the health records.
     share = p != null && !minds(p);
     address.text = s.family.address;
+  }
+
+  static const _child = {
+    'paediatrician', 'neonatologist', 'specialist', 'development', 'hearing', //
+  };
+  static const _grown = {'obgyn', 'fertility', 'scan', 'lactation'};
+
+  /// Whoever is on screen, unless this person does not see them: a child
+  /// doctor’s visit is not for the mother.
+  static String _seenBy(Store s, Provider p) {
+    bool fit(Member m) => minds(p) || _child.contains(p.specialty)
+        ? m.isChild
+        : !_grown.contains(p.specialty) || !m.isChild;
+    return (fit(s.member) ? s.member : s.family.members.where(fit).firstOrNull)
+            ?.id ??
+        s.member.id;
   }
 
   /// Match the plan item to the service a parent would expect to see selected.
@@ -96,6 +119,9 @@ class _BookPageState extends State<BookPage> {
       return const Missing(home: '/f/care');
     final lab = p.kind == ProviderKind.lab, childcare = minds(p);
     final kids = s.family.children;
+    final only =
+        kids.isNotEmpty &&
+        (childcare || (widget.plan == null && _child.contains(p.specialty)));
     final sv = p.services.where((x) => chosen.contains(x.id)).toList();
     final minutes = sv.isEmpty
         ? 15
@@ -140,7 +166,9 @@ class _BookPageState extends State<BookPage> {
               children: [
                 Text(money(total), style: T.head.copyWith(color: c.ink)),
                 Text(
-                  pick == null
+                  sv.isEmpty
+                      ? 'Choose a test'
+                      : pick == null
                       ? 'Choose a time'
                       : (visits.length > 1
                             ? '${visits.length} visits, from ${When.both(pick, s.now)}'
@@ -164,15 +192,14 @@ class _BookPageState extends State<BookPage> {
             padding: const EdgeInsets.only(bottom: 16),
             child: Note(problem!, tone: ToneName.alert, icon: Ph.warning),
           ),
-        if (s.family.members.length > 1)
+        if ((only ? kids : s.family.members).length > 1 || only)
           _Part(
             'Who is it for?',
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final m
-                      in childcare && kids.isNotEmpty ? kids : s.family.members)
+                  for (final m in only ? kids : s.family.members)
                     _Who(m, who == m.id, () => setState(() => who = m.id)),
                 ],
               ),
@@ -612,10 +639,10 @@ class BookingsPage extends StatelessWidget {
     final open = all.where((b) => b.status.isOpen).toList().reversed.toList();
     final past = all.where((b) => !b.status.isOpen).toList();
     return Screen(
-      home: '/f/family',
+      home: '/f/care',
       tone: ToneName.care,
       doodles: const [Dood.heart, Dood.star, Dood.cloud],
-      title: tr('Bookings'),
+      title: tr('My bookings'),
       children: [
         if (open.isEmpty)
           Blank(
@@ -1101,7 +1128,11 @@ class MoneyRow extends StatelessWidget {
     super.key,
     this.strong = false,
     this.minus = false,
+    this.zero,
   });
+
+  /// Said in place of ₹0.
+  final String? zero;
   final String k;
   final int v;
   final bool strong, minus;
@@ -1122,7 +1153,7 @@ class MoneyRow extends StatelessWidget {
           Expanded(child: Text(k, style: st)),
           gap(12),
           Text(
-            '${minus ? '−' : ''}${money(v)}',
+            v == 0 && zero != null ? zero! : '${minus ? '−' : ''}${money(v)}',
             style: st.copyWith(
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

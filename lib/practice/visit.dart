@@ -61,7 +61,9 @@ class _VisitPageState extends State<VisitPage> {
     return Screen(
       home: '/p/today',
       tone: m == null ? ToneName.plain : toneOf(m, s.now),
-      art: m == null ? null : Person(lookOf(m, s.now), width: 116),
+      art: m == null
+          ? null
+          : MemberArt(m, s.now, width: 116, photo: s.canSee(s.me.id, m.id)),
       title: m?.name ?? 'Removed',
       lead: '${b.what}, ${When.bothIn(b.start, s.now)}',
       top: Padding(
@@ -593,7 +595,7 @@ class PatientPage extends StatelessWidget {
     return Screen(
       home: '/p/patients',
       tone: toneOf(m, s.now),
-      art: Person(lookOf(m, s.now), width: 116),
+      art: MemberArt(m, s.now, width: 116, photo: s.canSee(s.me.id, m.id)),
       title: m.name,
       lead: 'Family of ${f.name}, ${f.city}',
       children: [

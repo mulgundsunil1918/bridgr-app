@@ -32,6 +32,7 @@ class TodayPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, now = s.now;
     final m = s.member;
+    wearTone(context, toneOf(m, now));
     final plan = s.planFor(m);
     final booked = {
       for (final b in s.bookings)
@@ -78,13 +79,14 @@ class TodayPage extends StatelessWidget {
         ),
         children: [
           _Hero(m, _nextLine(s, next, upcoming.firstOrNull)),
+          _Seam(m, _Four(_choices(context, s, m))),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: deskWidth),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  gap(16),
+                  gap(8),
                   const NoticeCard(),
                   if (s.stopped(s.familyId) != null)
                     Padding(
@@ -95,29 +97,25 @@ class TodayPage extends StatelessWidget {
                         icon: Ph.warning,
                       ),
                     ),
-                  if (!context.isWide) ...[const _Ask(), gap(8), _HelpPill(m)],
-                  Cols([
-                    if (s.grieving(m))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Tile(
-                          onTap: () => context.push('/f/learn/after-loss'),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Take your time',
-                                style: T.strong.copyWith(color: context.c.ink),
-                              ),
-                              Text(
-                                'Nothing here needs doing. When you are ready, this explains what your body does now, and who you can talk to.',
-                                style: T.small.copyWith(color: context.c.soft),
-                              ),
-                            ],
+                  if (s.grieving(m))
+                    Tile(
+                      onTap: () => context.push('/f/learn/after-loss'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Take your time',
+                            style: T.strong.copyWith(color: context.c.ink),
                           ),
-                        ),
+                          Text(
+                            'Nothing here needs doing. When you are ready, this explains what your body does now, and who you can talk to.',
+                            style: T.small.copyWith(color: context.c.soft),
+                          ),
+                        ],
                       ),
-                    CardCopy(m),
+                    ),
+                  CardCopy(m),
+                  Cols([
                     _ToDo(
                       m,
                       next: next,
@@ -125,39 +123,142 @@ class TodayPage extends StatelessWidget {
                       visits: upcoming.take(2).toList(),
                       review: review,
                     ),
-                    Side(
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Choices(
-                          _choices(context, s, m),
-                          most: context.isWide ? 2 : 4,
-                        ),
-                      ),
-                    ),
-                    // Someone with no memory book has the road beside the list,
-                    // so that neither side of a wide screen stands empty.
-                    if (!s.grieving(m))
-                      if (m.isChild || m.isPregnant)
-                        Side(RoadCard(m))
-                      else
-                        RoadCard(m),
-                    if (m.isChild) Side(MealsCard(m)),
-                    if (!s.grieving(m) && (m.isChild || m.isPregnant))
-                      Side(PriceAhead(m)),
-                    if (m.isChild || m.isPregnant) MemoryCard(m),
-                    Side(_GoodToKnow(m)),
-                    if (!s.live && isSample(s.familyId))
-                      if (m.isChild || m.isPregnant)
-                        const _Exploring()
-                      else
-                        const Side(_Exploring()),
+                    // On a desktop the road runs across the top.
+                    if (!s.grieving(m) && !context.isWide) RoadCard(m),
+                    Side(_ForNow(m)),
                   ]),
+                  if (m.isChild || m.isPregnant) MemoryCard(m),
+                  if (!s.live && isSample(s.familyId)) const _Exploring(),
                 ],
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The four things most needed, standing half on the colour and half on the
+/// page, so the two belong together.
+class _Seam extends StatelessWidget {
+  const _Seam(this.m, this.child);
+  final Member m;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final tone = toneOf(m, context.store.now);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ColoredBox(
+                  color: context.c.tone(tone).solid,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Expanded(child: SheetEdge(tone, height: null)),
+            ],
+          ),
+        ),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: deskWidth),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: child,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One card in cells: all in a row on a desktop, two by two on a phone.
+class _Four extends StatelessWidget {
+  const _Four(this.list);
+  final List<Choice> list;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final k = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return LayoutBuilder(
+      builder: (_, box) {
+        final n = box.maxWidth >= 720
+            ? (list.length > 4 && box.maxWidth < 960 ? 3 : list.length)
+            : (box.maxWidth / (k > 1.2 ? k : 1) < 300 ? 1 : 2);
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: lift(c),
+          ),
+          child: Material(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < list.length; i += n) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (j, x) in list.skip(i).take(n).indexed) ...[
+                          if (j > 0)
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: c.line,
+                            ),
+                          Expanded(child: ChoiceCell(x)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// What suits this person at this age: food, prices ahead and one lesson, as
+/// one short list.
+class _ForNow extends StatelessWidget {
+  const _ForNow(this.m);
+  final Member m;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store;
+    final lessons = lessonsFor(s, m).take(3).toList();
+    final rows = <Widget>[
+      ?mealsRow(context, m),
+      if (!s.grieving(m) && (m.isChild || m.isPregnant)) ?priceRow(context, m),
+      // One a day on a phone. A desktop has room beside the list for all.
+      if (context.isWide)
+        for (final l in lessons) LessonRow(l)
+      else if (lessons.isNotEmpty)
+        LessonRow(lessons[s.now.day % lessons.length]),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Head(
+          'Good to know',
+          action: 'All lessons',
+          onAction: () => context.go('/f/learn'),
+        ),
+        Rows(rows, indent: 84),
+      ],
     );
   }
 }
@@ -219,33 +320,27 @@ class _Hero extends StatelessWidget {
     }
 
     if (context.isWide) {
-      return SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: deskWidth),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 16, 0, 8),
-                  child: _TopBar(m),
+      return ColoredBox(
+        color: t.solid,
+        child: OnColour(
+          toneOf(m, now),
+          child: SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: deskWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    cyclic(m, now) ? CycleHero(m) : _Scene(m, line),
+                    if (!s.grieving(m))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+                        child: RoadStrip(m),
+                      ),
+                  ],
                 ),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: t.solid,
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: OnColour(
-                    toneOf(m, now),
-                    child: Builder(
-                      builder: (_) =>
-                          cyclic(m, now) ? CycleHero(m) : _Scene(m, line, t),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -253,13 +348,7 @@ class _Hero extends StatelessWidget {
     }
     return WhiteClock(
       child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: t.solid,
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(26),
-          ),
-        ),
+        color: t.solid,
         child: OnColour(
           toneOf(m, now),
           child: SafeArea(
@@ -270,6 +359,7 @@ class _Hero extends StatelessWidget {
                 child: Column(
                   children: [
                     _TopBar(m),
+                    const _Ask(),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onHorizontalDragEnd: (d) {
@@ -297,7 +387,7 @@ class _Hero extends StatelessWidget {
                           key: ValueKey(m.id),
                           child: cyclic(m, now)
                               ? CycleHero(m)
-                              : _Scene(m, line, t),
+                              : _Scene(m, line),
                         ),
                       ),
                     ),
@@ -360,25 +450,13 @@ class _TopBar extends StatelessWidget {
                                   color: x.id == m.id ? c.action : c.surface,
                                   alignment: Alignment.bottomCenter,
                                   // Twins look alike, so they get a letter.
-                                  child: s.bornWith(x).isEmpty
-                                      ? Person(
-                                          lookOf(x, s.now),
-                                          width: 31,
-                                          ink: x.id == m.id
-                                              ? c.onAction
-                                              : c.ink,
-                                        )
-                                      : Center(
-                                          child: Text(
-                                            _short(x, s.bornWith(x)),
-                                            textScaler: TextScaler.noScaling,
-                                            style: T.head.copyWith(
-                                              color: x.id == m.id
-                                                  ? c.onAction
-                                                  : c.ink,
-                                            ),
-                                          ),
-                                        ),
+                                  child: MemberDot(
+                                    x,
+                                    s.now,
+                                    size: 38,
+                                    ink: x.id == m.id ? c.onAction : c.ink,
+                                    twins: s.bornWith(x),
+                                  ),
                                 ),
                               ),
                             ),
@@ -399,10 +477,6 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
-          if (context.isWide) ...[
-            const SizedBox(width: 400, child: _Ask()),
-            gap(8),
-          ],
           _Named(
             tr('Messages'),
             IconAct(
@@ -463,21 +537,10 @@ class _Named extends StatelessWidget {
   );
 }
 
-/// One letter, or two when twins share the first.
-String _short(Member m, List<Member> with_) {
-  final a = m.name.characters;
-  // “Baby 1” and “Baby 2” differ only at the end.
-  if (RegExp(r'^Baby \d$').hasMatch(m.name)) return a.last;
-  return with_.any((x) => x.name.characters.first == a.first)
-      ? a.take(2).toString()
-      : a.first;
-}
-
 class _Scene extends StatelessWidget {
-  const _Scene(this.m, this.line, this.t);
+  const _Scene(this.m, this.line);
   final Member m;
   final String line;
-  final Tone t;
   @override
   Widget build(BuildContext context) {
     final s = context.store, now = s.now, c = context.c;
@@ -502,14 +565,16 @@ class _Scene extends StatelessWidget {
       over = '${m.name} is healing';
       big = start == null ? m.name : 'Day $age';
       small = 'since birth. Go gently, and let people help.';
-      art = Person(lookOf(m, now), width: 172);
+      art = MemberArt(m, now, width: m.photo == '' ? 172 : 148);
       dood = const [Dood.flower, Dood.heart, Dood.leaf, Dood.star];
       open = () => context.push('/f/health');
     } else {
       over = '${m.name} is';
       big = start == null ? m.name : ageInWords(start, now);
       small = line;
-      art = age < 120
+      art = m.photo != ''
+          ? MemberArt(m, now, width: 148)
+          : age < 120
           ? Swaddle(size: 162, count: s.bornWith(m).length + 1)
           : Person(lookOf(m, now), width: 166);
       dood = age < 700
@@ -527,13 +592,8 @@ class _Scene extends StatelessWidget {
           constraints: BoxConstraints(minHeight: context.isWide ? 216 : 200),
           child: Stack(
             children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _Hills(c.surface.withValues(alpha: .34)),
-                ),
-              ),
               // Only where there is empty ground between words and picture.
-              if (context.isWide)
+              if (MediaQuery.sizeOf(context).width >= 1200)
                 Positioned.fill(
                   child: Doodles([
                     (dood[0], .62, .3),
@@ -543,12 +603,17 @@ class _Scene extends StatelessWidget {
               Positioned(
                 right: context.isWide ? 40 : (m.isPregnant ? 4 : -6),
                 bottom: m.isPregnant ? 10 : 0,
-                child: Opacity(opacity: k > 1.4 ? .35 : 1, child: art),
+                // Smaller on a small phone, clear of the words beside it.
+                child: Transform.scale(
+                  scale: MediaQuery.sizeOf(context).width < 360 ? .8 : 1,
+                  alignment: Alignment.bottomRight,
+                  child: Opacity(opacity: k > 1.4 ? .35 : 1, child: art),
+                ),
               ),
               Padding(
                 padding: context.isWide
-                    ? const EdgeInsets.fromLTRB(32, 32, 32, 24)
-                    : const EdgeInsets.fromLTRB(gutter, 12, gutter, 20),
+                    ? const EdgeInsets.fromLTRB(28, 40, 28, 24)
+                    : const EdgeInsets.fromLTRB(gutter, 16, gutter, 20),
                 child: FractionallySizedBox(
                   widthFactor: k > 1.4 ? 1 : .56,
                   alignment: Alignment.centerLeft,
@@ -599,80 +664,6 @@ class _Chip extends StatelessWidget {
     ),
     child: Text(text, style: T.label.copyWith(color: context.c.ink)),
   );
-}
-
-/// Soft ground for the person in the picture to stand on.
-class _Hills extends CustomPainter {
-  _Hills(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size z) {
-    final p = Path()
-      ..moveTo(0, z.height * .9)
-      ..cubicTo(
-        z.width * .25,
-        z.height * .7,
-        z.width * .4,
-        z.height * .98,
-        z.width * .62,
-        z.height * .84,
-      )
-      ..cubicTo(
-        z.width * .8,
-        z.height * .72,
-        z.width * .92,
-        z.height * .78,
-        z.width,
-        z.height * .7,
-      )
-      ..lineTo(z.width, z.height)
-      ..lineTo(0, z.height)
-      ..close();
-    canvas.drawPath(p, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_Hills o) => o.color != color;
-}
-
-class _HelpPill extends StatelessWidget {
-  const _HelpPill(this.m);
-  final Member m;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Tile(
-      pad: 0,
-      onTap: () => context.push('/f/help'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-        child: Row(
-          children: [
-            const Glyph(Ph.firstAid, tone: ToneName.alert, size: 46),
-            gap(12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('Get help now'),
-                    style: T.strong.copyWith(color: c.ink),
-                  ),
-                  Text(
-                    m.isPregnant
-                        ? 'Baby moving less, or something feels wrong?'
-                        : 'Something feels wrong?',
-                    style: T.small.copyWith(color: c.soft),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Ph.caretRight, size: 18, color: c.faint),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ---- To do ------------------------------------------------------------------
@@ -770,6 +761,21 @@ class _ToDo extends StatelessWidget {
           onTap: () => to('/f/journey'),
         ),
     ];
+    final others = [
+      for (final x in s.family.members)
+        if (x.id != m.id)
+          if (_waiting(s, x) case final n when n > 0)
+            Item(
+              lead: SizedBox(
+                width: 42,
+                child: Center(child: MemberFace(x, now, size: 42)),
+              ),
+              title: '${count(n, 'thing')} for ${x.name}',
+              go: true,
+              onTap: () =>
+                  context.act.change(() => context.act.memberId = x.id),
+            ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -778,49 +784,36 @@ class _ToDo extends StatelessWidget {
           action: daily.isEmpty ? 'Add a reminder' : tr('Reminders'),
           onAction: () => to('/f/reminders'),
         ),
-        rows.isEmpty
-            ? Tile(
-                pad: 12,
-                child: Row(
-                  children: [
-                    Glyph(Ph.check, tone: toneOf(m, now), size: 42),
-                    gap(12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+        Rows([
+          if (rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
+                children: [
+                  Glyph(Ph.check, tone: toneOf(m, now), size: 42),
+                  gap(12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Nothing to do right now',
+                          style: T.body.copyWith(color: c.ink),
+                        ),
+                        if (next case final i? when far)
                           Text(
-                            'Nothing to do right now',
-                            style: T.body.copyWith(color: c.ink),
+                            'Next is ${i.title}, ${window(i, now)}',
+                            style: T.small.copyWith(color: c.soft),
                           ),
-                          if (next case final i? when far)
-                            Text(
-                              'Next is ${i.title}, ${window(i, now)}',
-                              style: T.small.copyWith(color: c.soft),
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              )
-            : Rows(rows, indent: 84),
-        for (final x in s.family.members)
-          if (x.id != m.id)
-            if (_waiting(s, x) case final n when n > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Tile(
-                  pad: 0,
-                  child: Item(
-                    lead: MemberFace(x, now, size: 42),
-                    title: '${count(n, 'thing')} for ${x.name}',
-                    go: true,
-                    onTap: () =>
-                        context.act.change(() => context.act.memberId = x.id),
                   ),
-                ),
+                ],
               ),
+            ),
+          ...rows,
+          ...others,
+        ], indent: 84),
       ],
     );
   }
@@ -935,56 +928,42 @@ class ReminderRow extends StatelessWidget {
   }
 }
 
-// ---- One lesson -------------------------------------------------------------
-
-class _GoodToKnow extends StatelessWidget {
-  const _GoodToKnow(this.m);
-  final Member m;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store;
-    final list = lessonsFor(s, m).take(3).toList();
-    if (list.isEmpty) return const SizedBox.shrink();
-    final l = list[s.now.day % list.length];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Head(
-          'Good to know',
-          action: 'More',
-          onAction: () => context.go('/f/learn'),
-        ),
-        Rows([LessonRow(l)]),
-      ],
-    );
-  }
-}
-
 /// Shown while somebody is only looking around.
 class _Exploring extends StatelessWidget {
   const _Exploring();
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Tile(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'You are exploring',
-            style: T.head.copyWith(color: context.c.ink),
-          ),
-          gap(4),
-          Text(
-            'These are sample people. Start with your own family whenever you like.',
-            style: T.small.copyWith(color: context.c.soft),
-          ),
-          gap(12),
-          Btn('Start with my family', () => context.push('/start/family')),
-        ],
+  Widget build(BuildContext context) {
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('You are exploring', style: T.head.copyWith(color: context.c.ink)),
+        gap(4),
+        Text(
+          'These are sample people. Start with your own family whenever you like.',
+          style: T.small.copyWith(color: context.c.soft),
+        ),
+      ],
+    );
+    void go() => context.push('/start/family');
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Tile(
+        pad: 16,
+        child: context.isWide
+            ? Row(
+                children: [
+                  Expanded(child: words),
+                  gap(16),
+                  Btn('Start with my family', go, wide: false),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [words, gap(12), Btn('Start with my family', go)],
+              ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 // ---- Big buttons ------------------------------------------------------------
@@ -1151,30 +1130,64 @@ List<Choice> _choices(BuildContext context, Store s, Member m) {
   ];
 }
 
-/// One box that finds anything: a page, a doctor, a lesson.
+/// One box that finds anything, and help beside it, at the top of a phone.
 class _Ask extends StatelessWidget {
   const _Ask();
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    return Tile(
-      pad: 0,
-      onTap: () => context.push('/f/search'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Row(
-          children: [
-            Icon(Ph.magnifyingGlass, size: 22, color: c.ink),
-            gap(12),
-            Expanded(
-              child: Text(
-                tr('What do you need?'),
-                style: T.body.copyWith(color: c.soft),
-              ),
-            ),
-          ],
+    final c = context.c, base = context.base;
+    Widget pill(Color color, String to, List<Widget> list) => Semantics(
+      button: true,
+      child: Material(
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(to),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.all(12),
+            child: Row(mainAxisSize: MainAxisSize.min, children: list),
+          ),
         ),
       ),
+    );
+    final find = pill(c.surface, '/f/search', [
+      Icon(Ph.magnifyingGlass, size: 22, color: c.ink),
+      gap(8),
+      Expanded(
+        child: Text(
+          tr('What do you need?'),
+          style: T.body.copyWith(color: c.soft),
+        ),
+      ),
+    ]);
+    Widget help(bool fill) => pill(base.dangerTint, '/f/help', [
+      Icon(Ph.firstAid, size: 22, color: base.danger),
+      gap(8),
+      Flexible(
+        fit: fill ? FlexFit.tight : FlexFit.loose,
+        child: Text(
+          tr('Get help now'),
+          style: T.strong.copyWith(color: base.ink),
+        ),
+      ),
+    ]);
+    final large = MediaQuery.textScalerOf(context).scale(16) > 19;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: large || MediaQuery.sizeOf(context).width < 350
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [find, gap(8), help(true)],
+            )
+          : Row(
+              children: [
+                Expanded(child: find),
+                gap(8),
+                help(false),
+              ],
+            ),
     );
   }
 }

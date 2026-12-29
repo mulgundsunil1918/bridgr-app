@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/portrait.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/models.dart';
@@ -20,6 +21,7 @@ extension Capital on String {
 class BabyDraft {
   final name = TextEditingController(), weight = TextEditingController();
   Sex sex = Sex.unset;
+  String photo = '';
 
   /// Own day of birth, when it is not the first baby’s, and the minute.
   DateTime? on;
@@ -99,6 +101,7 @@ class Babies {
             bornAt: b.at,
             birthId: birth,
             sex: b.sex,
+            photo: b.photo,
             pretermWeeks: e?.$1,
             pretermDays: e?.$2 ?? 0,
           );
@@ -215,6 +218,10 @@ class BabiesFields extends StatelessWidget {
               onChanged: (_) => onChange(),
             ),
           ),
+          PhotoField(b.photo, (x) {
+            b.photo = x;
+            onChange();
+          }, tone: ToneName.child),
           if (many) ...[
             Labelled(
               'Date of birth',

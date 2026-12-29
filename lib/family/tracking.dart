@@ -428,7 +428,7 @@ class _GrowthPageState extends State<GrowthPage> {
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
-      art: Person(lookOf(m, s.now), width: 104),
+      art: MemberArt(m, s.now, width: 104),
       title: '${m.name}’s growth',
       bottom: Btn('Add a measurement', () => _add(context, m), icon: Ph.plus),
       children: [
@@ -777,7 +777,7 @@ class MilestonesPage extends StatelessWidget {
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
-      art: Person(lookOf(m, s.now), width: 104),
+      art: MemberArt(m, s.now, width: 104),
       title: '${m.name}’s milestones',
       lead: 'Tick what you have seen. Children reach these at different times.',
       children: [

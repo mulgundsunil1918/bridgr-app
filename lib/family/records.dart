@@ -469,7 +469,7 @@ class SummaryPage extends StatelessWidget {
     return Screen(
       home: '/f/records',
       tone: toneOf(m, s.now),
-      art: Person(lookOf(m, s.now), width: 104),
+      art: MemberArt(m, s.now, width: 104),
       title: m.name,
       lead: 'Hold this up for any doctor, print it, or send it.',
       bottom: Btn(

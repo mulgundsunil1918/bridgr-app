@@ -411,6 +411,8 @@ class MessagesPage extends StatelessWidget {
             fam
                 ? 'Open a provider’s page to ask them something.'
                 : 'Families can write to you before and after a visit.',
+            action: fam ? 'Find care' : null,
+            onAction: fam ? () => context.go('/f/care') : null,
           )
         else
           Rows([

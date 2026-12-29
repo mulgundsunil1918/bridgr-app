@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -265,7 +266,7 @@ class Wordmark extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      BridgrMark(size: size * 1.15),
+      BridgrMark(size: size * 1.15, color: color, accent: color),
       SizedBox(width: size * .36),
       Text(
         'Bridgr',
@@ -288,8 +289,12 @@ class ArchPortrait extends StatelessWidget {
     this.size = 52,
     this.icon,
     this.look,
+    this.photo,
   });
   final Look? look;
+
+  /// Shown in place of the drawing.
+  final Uint8List? photo;
   final String name;
   final Tone tone;
   final double size;
@@ -312,7 +317,15 @@ class ArchPortrait extends StatelessWidget {
       color: tone.bold,
       width: size * .86,
       height: size,
-      child: look != null
+      child: photo != null
+          ? Image.memory(
+              photo!,
+              width: size * .86,
+              height: size,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+            )
+          : look != null
           ? Person(look!, width: size * .8, ink: tone.deep)
           : Align(
               alignment: const Alignment(0, .3),

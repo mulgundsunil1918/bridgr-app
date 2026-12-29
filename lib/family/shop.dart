@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
+import '../domain/cycle.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import 'booking.dart';
@@ -28,7 +29,9 @@ class _ShopPageState extends State<ShopPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    final stage = CarePlan.stageOf(s.member, s.now);
+    final m = s.member;
+    // Someone who tracks her periods has not just given birth.
+    final stage = cyclic(m, s.now) ? 'women' : CarePlan.stageOf(m, s.now).name;
     final t = q.text.trim().toLowerCase();
     final list = s.products
         .where(
@@ -38,15 +41,18 @@ class _ShopPageState extends State<ShopPage> {
               (t.isEmpty || '${p.name} ${p.about}'.toLowerCase().contains(t)),
         )
         .toList();
-    final fit = list.where((p) => p.stages.contains(stage.name)).toList()
-      ..sort((a, b) => b.shelf.index.compareTo(a.shelf.index));
-    final rest = list.where((p) => !fit.contains(p)).toList();
+    bool suits(Product p) => p.stages.contains(stage);
+    final fit = list.where((p) => suits(p) && p.shelf != Shelf.bundle).toList();
+    final rest = list.where((p) => !suits(p)).toList();
     final plain = shelf != null || t.isNotEmpty;
     final c = context.c;
-    final sets = list.where((p) => p.shelf == Shelf.bundle).toList();
+    final sets = list
+        .where((p) => p.shelf == Shelf.bundle && suits(p))
+        .toList();
+    const shelves = Shelf.values;
     return Screen(
       home: '/f/care',
-      width: 1040,
+      width: deskWidth,
       tone: ToneName.plain,
       title: tr('Shop'),
       lead: 'Chosen for every stage. Nothing you do not need.',
@@ -145,14 +151,20 @@ class _ShopPageState extends State<ShopPage> {
               top: 22,
               children: [_shelf(fit)],
             ),
-          for (final x in Shelf.values)
-            if (x != Shelf.bundle && rest.any((p) => p.shelf == x))
+          for (final x
+              in m.isChild ? [...shelves.skip(1), shelves.first] : shelves)
+            if (rest.any((p) => p.shelf == x))
               Section(
                 tr(x.label),
                 top: 22,
                 action: 'All',
                 onAction: () => setState(() => shelf = x),
-                children: [_shelf(rest.where((p) => p.shelf == x).toList())],
+                children: [
+                  if (rest.where((p) => p.shelf == x).toList() case final list)
+                    x == Shelf.bundle
+                        ? Deck([for (final p in list) _Set(p)])
+                        : _shelf(list),
+                ],
               ),
         ],
         gap(24),
@@ -213,6 +225,17 @@ class ProductPage extends StatelessWidget {
     final s = context.store, c = context.c, p = s.product(id);
     if (p == null || !p.listed) return const Missing(home: '/f/shop');
     final q = s.cart[id] ?? 0;
+    final also = s.products
+        .where(
+          (x) =>
+              x.id != id &&
+              x.listed &&
+              x.stock > 0 &&
+              x.shelf != Shelf.bundle &&
+              x.stages.any(p.stages.contains),
+        )
+        .take(6)
+        .toList();
     return Screen(
       home: '/f/shop',
       tone: ProductTile.tone(p),
@@ -283,6 +306,9 @@ class ProductPage extends StatelessWidget {
             ],
           ),
         ),
+        if (also.isNotEmpty)
+          Section('Also useful', children: [_ShopPageState._shelf(also)]),
+        gap(8),
         Center(
           child: Quiet(
             'Report this product',
@@ -455,7 +481,7 @@ class _CartPageState extends State<CartPage> {
                     : 'This is a preview, so no money is taken.',
               ),
               MoneyRow('Items', s.cartGoods),
-              MoneyRow('Delivery', s.cartDelivery),
+              MoneyRow('Delivery', s.cartDelivery, zero: 'Free'),
               MoneyRow('Total', total, strong: true),
             ],
           ),
@@ -556,7 +582,7 @@ class OrderPage extends StatelessWidget {
               gap(8),
               for (final l in o.lines)
                 MoneyRow(l.qty == 1 ? l.name : '${l.name}, ${l.qty}', l.total),
-              MoneyRow('Delivery', o.delivery),
+              MoneyRow('Delivery', o.delivery, zero: 'Free'),
               MoneyRow('Total', o.total, strong: true),
             ],
           ),

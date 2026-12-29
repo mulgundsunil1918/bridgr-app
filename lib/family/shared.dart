@@ -389,9 +389,15 @@ class ProviderRow extends StatelessWidget {
     super.key,
     this.plan,
     this.about,
+    this.need,
     this.away = false,
+    this.margin = const EdgeInsets.symmetric(horizontal: 12),
   });
   final Provider p;
+
+  /// What the family is looking for, so the price is for that.
+  final String? need;
+  final EdgeInsets margin;
 
   final String? plan, about;
 
@@ -402,12 +408,18 @@ class ProviderRow extends StatelessWidget {
     final s = context.store, c = context.c;
     final r = s.rating(p.id);
     final next = p.kind == ProviderKind.clinic ? null : s.nextSlot(p);
+    final price = Store.priceFor(p, need);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Tile(
         pad: 16,
+        margin: margin,
         onTap: () => context.push(
-          linkTo('/f/provider/${p.id}', {'plan': plan, 'about': about}),
+          linkTo('/f/provider/${p.id}', {
+            'plan': plan,
+            'about': about,
+            'need': need,
+          }),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,9 +430,20 @@ class ProviderRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.name, style: T.strong.copyWith(color: c.ink)),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          p.name,
+                          style: T.strong.copyWith(color: c.ink),
+                        ),
+                      ),
+                      if (r != null) ...[gap(8), StarTag(r)],
+                    ],
+                  ),
                   Text(
-                    '${roleOf(p)}${p.years > 0 ? ', ${count(p.years, 'year')}${minds(p) ? ' of work' : ''}' : ''}',
+                    '${roleOf(p)}${p.years > 0 ? ', ${count(p.years, 'year').replaceAll(' ', '\u00a0')}${minds(p) ? ' of work' : ''}' : ''}',
                     style: T.small.copyWith(color: c.soft),
                   ),
                   Text(
@@ -435,10 +458,9 @@ class ProviderRow extends StatelessWidget {
                     children: [
                       if (next != null)
                         Tag(When.both(next, s.now), tone: ToneName.care),
-                      if (r != null) StarTag(r),
-                      if (p.fromPrice > 0)
+                      if (price > 0)
                         Text(
-                          'from ${money(p.fromPrice)}',
+                          'from ${money(price)}',
                           style: T.label.copyWith(color: c.ink),
                         ),
                     ],
@@ -605,7 +627,10 @@ class WhoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     final list = s.family.members.where(only ?? (_) => true).toList();
-    if (list.length < 2 && !add) return const SizedBox.shrink();
+    // The desktop menu already shows everyone.
+    if ((list.length < 2 && !add) || InFrame.of(context)) {
+      return const SizedBox.shrink();
+    }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -639,10 +664,11 @@ class WhoRow extends StatelessWidget {
                                   width: 38,
                                   height: 38,
                                   color: c.tone(toneOf(m, s.now)).bold,
-                                  alignment: Alignment.bottomCenter,
-                                  child: Person(
-                                    lookOf(m, s.now),
-                                    width: 34,
+                                  child: MemberDot(
+                                    m,
+                                    s.now,
+                                    size: 38,
+                                    twins: s.bornWith(m),
                                     ink: on ? c.onAction : c.ink,
                                   ),
                                 ),

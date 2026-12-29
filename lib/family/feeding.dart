@@ -88,60 +88,32 @@ int _months(Member m, DateTime now) {
 }
 
 /// On the Overview while a child is learning to eat.
-class MealsCard extends StatelessWidget {
-  const MealsCard(this.m, {super.key});
-  final Member m;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c, age = _months(m, s.now);
-    if (!m.isChild || m.dob == null || age < 5 || age >= 24) {
-      return const SizedBox.shrink();
-    }
-    final p = FeedPlan.of(s, m.id), stage = feedStageAt(age);
-    final tried = {for (final k in keepsOf(s, KeepKind.food, m.id)) k.text};
-    final next = firstSteps
-        .where((x) => dish(x.$2)!.diet <= p.diet && !tried.contains(x.$1))
-        .firstOrNull;
-    final (id, line) = age < 6
-        ? ('rice', 'Food starts at 6 months. See what you will need')
-        : stage.from == 6 && age < 8 && tried.length < 8 && next != null
-        ? (next.$2, 'Next to try: ${next.$1.toLowerCase()}')
-        : () {
-            final menu = _menu(s, p, stage, day(s.now));
-            return (menu.first.id, menu.map((d) => d.name).join(', '));
-          }();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Tile(
-        onTap: () => context.push('/f/meals/${m.id}'),
-        child: Row(
-          children: [
-            _Thumb(id, 58),
-            gap(12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    age < 6 ? 'Meal planner' : 'Meals for ${m.name}',
-                    style: T.strong.copyWith(color: c.ink),
-                  ),
-                  Text(
-                    line,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: T.small.copyWith(color: c.soft),
-                  ),
-                ],
-              ),
-            ),
-            gap(8),
-            Icon(Ph.caretRight, size: 18, color: c.soft),
-          ],
-        ),
-      ),
-    );
+/// The next meal or new food, or null outside the months of first foods.
+Widget? mealsRow(BuildContext context, Member m) {
+  final s = context.store, age = _months(m, s.now);
+  if (!m.isChild || m.dob == null || age < 5 || age >= 24) {
+    return null;
   }
+  final p = FeedPlan.of(s, m.id), stage = feedStageAt(age);
+  final tried = {for (final k in keepsOf(s, KeepKind.food, m.id)) k.text};
+  final next = firstSteps
+      .where((x) => dish(x.$2)!.diet <= p.diet && !tried.contains(x.$1))
+      .firstOrNull;
+  final (id, line) = age < 6
+      ? ('rice', 'Food starts at 6 months. See what you will need')
+      : stage.from == 6 && age < 8 && tried.length < 8 && next != null
+      ? (next.$2, 'Next to try: ${next.$1.toLowerCase()}')
+      : () {
+          final menu = _menu(s, p, stage, day(s.now));
+          return (menu.first.id, menu.map((d) => d.name).join(', '));
+        }();
+  return Item(
+    lead: _Thumb(id, 52),
+    title: age < 6 ? 'Meal planner' : 'Meals for ${m.name}',
+    sub: line,
+    go: true,
+    onTap: () => context.push('/f/meals/${m.id}'),
+  );
 }
 
 /// What to cook from 6 months to 2 years: how much, how thick, a week of

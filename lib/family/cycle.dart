@@ -100,7 +100,7 @@ class CycleHero extends StatelessWidget {
     if (!y.known) {
       return Stack(
         children: [
-          if (wide)
+          if (MediaQuery.sizeOf(context).width >= 1200)
             const Positioned.fill(
               child: Doodles([
                 (Dood.flower, .64, .3),
@@ -110,7 +110,7 @@ class CycleHero extends StatelessWidget {
           Positioned(
             right: wide ? 40 : -8,
             bottom: 0,
-            child: Person(lookOf(m, s.now), width: wide ? 176 : 140),
+            child: MemberArt(m, s.now, width: wide ? 176 : 140),
           ),
           Container(
             width: double.infinity,

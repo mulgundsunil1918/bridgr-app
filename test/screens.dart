@@ -263,6 +263,9 @@ const _homes = {'/', '/f/today', '/p/today', '/o/overview'};
 /// needs a way back.
 void looks(WidgetTester t, String route) {
   final screen = Offset.zero & t.view.physicalSize;
+  // What lies under the bar at the bottom of a phone cannot be seen.
+  final tabs = find.byKey(const ValueKey('tabs'));
+  final top = tabs.evaluate().isEmpty ? null : t.getTopLeft(tabs).dy;
   Rect? at(Element e) {
     final b = e.renderObject;
     if (b is! RenderBox || !b.attached || !b.hasSize) return null;
@@ -272,6 +275,14 @@ void looks(WidgetTester t, String route) {
     );
     // Only the part that is not scrolled away counts.
     var seen = r.intersect(screen);
+    if (top != null) {
+      var inBar = false;
+      e.visitAncestorElements((a) {
+        inBar = inBar || a.widget.key == const ValueKey('tabs');
+        return !inBar;
+      });
+      if (!inBar) seen = seen.intersect(Rect.fromLTRB(0, 0, 9999, top));
+    }
     e.visitAncestorElements((a) {
       if (a.renderObject case final RenderBox v
           when a.widget is Viewport ||
@@ -381,7 +392,14 @@ void sweep(
           if (text == 1) looks(t, r);
           if (text == 1 && lang == 'en') await touch(t);
           // Walk the page so lazily built rows are laid out too.
-          final list = find.byType(Scrollable);
+          // Beside the desktop menu, the page is the widest list that goes down.
+          final down = find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          );
+          final sizes = [for (final e in down.evaluate()) (e.size?.width ?? 0)];
+          final list = sizes.isEmpty
+              ? find.byType(Scrollable)
+              : down.at(sizes.indexOf(sizes.reduce(math.max)));
           for (var i = 0; i < 6 && list.evaluate().isNotEmpty; i++) {
             await t.drag(
               list.first,

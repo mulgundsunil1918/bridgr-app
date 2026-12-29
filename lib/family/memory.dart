@@ -98,168 +98,172 @@ class MemoryCard extends StatelessWidget {
     void open() => context.push('/f/memories/${m.id}');
     Widget frame(Widget w) =>
         ClipRRect(borderRadius: BorderRadius.circular(16), child: w);
+    final head = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  tr('Memory book'),
+                  style: T.title.copyWith(color: c.ink),
+                ),
+              ),
+              Text(
+                list.isEmpty
+                    ? (m.isChild
+                          ? 'First smile, first word, first step'
+                          : 'Your bump, a scan picture, a letter')
+                    : [
+                        count(list.length, 'memory', 'memories'),
+                        if (photos > 0) count(photos, 'photo'),
+                      ].join(', '),
+                style: T.small.copyWith(color: c.soft),
+              ),
+            ],
+          ),
+        ),
+        gap(12),
+        Doodle(
+          m.isChild ? Dood.feet : Dood.heart,
+          size: 44,
+          turn: .1,
+          color: c.tone(tone).mark,
+        ),
+      ],
+    );
+    final look = list.isEmpty
+        ? frame(
+            Container(
+              height: 92,
+              color: c.tone(tone).bold,
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final d in _drawn.take(4))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Doodle(d, size: 46, color: c.tone(tone).deep),
+                    ),
+                ],
+              ),
+            ),
+          )
+        : SizedBox(
+            height: 132,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: frame(
+                    Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // A drawing stays clear of the words under it.
+                        if (list.first.image == null)
+                          ColoredBox(
+                            color: c.tone(tone).bold,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 52),
+                              child: MemoryFace(
+                                list.first,
+                                tone: tone,
+                                size: 60,
+                              ),
+                            ),
+                          )
+                        else
+                          MemoryFace(list.first, tone: tone),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            color: c.surface.withValues(alpha: .92),
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  list.first.text,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: T.strong.copyWith(color: c.ink),
+                                ),
+                                Text(
+                                  whenOf(m, list.first),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: T.small.copyWith(color: c.soft),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (list.length > 1) ...[
+                  gap(8),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, x) in list.skip(1).take(2).indexed) ...[
+                          if (i > 0) gap(8),
+                          Expanded(
+                            child: Semantics(
+                              label: x.text,
+                              child: frame(MemoryFace(x, tone: tone)),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+    final add = Btn(
+      m.isChild ? 'Add a memory' : 'Write to baby',
+      () => addMoment(
+        context,
+        m,
+        kind: m.isChild ? KeepKind.moment : KeepKind.letter,
+      ),
+      icon: Ph.plus,
+      small: true,
+      second: true,
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Tile(
         onTap: open,
         pad: 16,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          tr('Memory book'),
-                          style: T.title.copyWith(color: c.ink),
-                        ),
-                      ),
-                      Text(
-                        list.isEmpty
-                            ? (m.isChild
-                                  ? 'First smile, first word, first step'
-                                  : 'Your bump, a scan picture, a letter')
-                            : [
-                                count(list.length, 'memory', 'memories'),
-                                if (photos > 0) count(photos, 'photo'),
-                              ].join(', '),
-                        style: T.small.copyWith(color: c.soft),
-                      ),
-                    ],
-                  ),
-                ),
-                gap(12),
-                Doodle(
-                  m.isChild ? Dood.feet : Dood.heart,
-                  size: 44,
-                  turn: .1,
-                  color: c.tone(tone).mark,
-                ),
-              ],
-            ),
-            gap(16),
-            if (list.isEmpty)
-              frame(
-                Container(
-                  height: 92,
-                  color: c.tone(tone).bold,
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final d in _drawn.take(4))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Doodle(d, size: 46, color: c.tone(tone).deep),
-                        ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              SizedBox(
-                height: 132,
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: frame(
-                        Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            // A drawing stays clear of the words under it.
-                            if (list.first.image == null)
-                              ColoredBox(
-                                color: c.tone(tone).bold,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 52),
-                                  child: MemoryFace(
-                                    list.first,
-                                    tone: tone,
-                                    size: 60,
-                                  ),
-                                ),
-                              )
-                            else
-                              MemoryFace(list.first, tone: tone),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              child: Container(
-                                color: c.surface.withValues(alpha: .92),
-                                padding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  8,
-                                  12,
-                                  8,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      list.first.text,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: T.strong.copyWith(color: c.ink),
-                                    ),
-                                    Text(
-                                      whenOf(m, list.first),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: T.small.copyWith(color: c.soft),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+        child: context.isWide
+            ? Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [head, gap(16), add],
                     ),
-                    if (list.length > 1) ...[
-                      gap(8),
-                      Expanded(
-                        flex: 2,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final (i, x)
-                                in list.skip(1).take(2).indexed) ...[
-                              if (i > 0) gap(8),
-                              Expanded(
-                                child: Semantics(
-                                  label: x.text,
-                                  child: frame(MemoryFace(x, tone: tone)),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                  gap(24),
+                  Expanded(flex: 3, child: look),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [head, gap(16), look, gap(16), add],
               ),
-            gap(16),
-            Btn(
-              m.isChild ? 'Add a memory' : 'Write to baby',
-              () => addMoment(
-                context,
-                m,
-                kind: m.isChild ? KeepKind.moment : KeepKind.letter,
-              ),
-              icon: Ph.plus,
-              small: true,
-              second: true,
-            ),
-          ],
-        ),
       ),
     );
   }

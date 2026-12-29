@@ -130,8 +130,12 @@ GoRouter buildRouter(Store store, String? at) {
           ),
           page(
             '/f/provider/:id',
-            (s) =>
-                ProviderPage(id(s), plan: q(s, 'plan'), about: q(s, 'about')),
+            (s) => ProviderPage(
+              id(s),
+              plan: q(s, 'plan'),
+              about: q(s, 'about'),
+              need: q(s, 'need'),
+            ),
           ),
           page(
             '/f/book/:id',
@@ -140,6 +144,7 @@ GoRouter buildRouter(Store store, String? at) {
               service: q(s, 'service'),
               plan: q(s, 'plan'),
               about: q(s, 'about'),
+              need: q(s, 'need'),
             ),
           ),
           page('/f/bookings', (_) => const BookingsPage()),

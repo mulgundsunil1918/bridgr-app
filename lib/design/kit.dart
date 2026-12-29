@@ -70,25 +70,29 @@ class Screen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = Hue.over(context, this.tone);
+    wearTone(context, tone);
     final c = context.c, t = c.tone(tone);
     final side = MediaQuery.sizeOf(context).width;
     final safe = MediaQuery.paddingOf(context);
     // A main page other than the first has its way back beside the title.
-    final up = back ? null : _upFrom(context);
+    // On a desktop every page does, so the button never changes its place.
+    final beside = context.isWide && title != null;
+    final up = back ? (beside ? home : null) : _upFrom(context);
     // Without a back button the actions sit beside the title.
-    final bar = back || (actions.isNotEmpty && title == null);
+    final bar = !beside && (back || (actions.isNotEmpty && title == null));
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, box) {
-          // On a desktop the colour is a card as wide as the page, not a band
-          // across the whole screen, and every main page has the same edges.
+          // On a desktop the colour runs into the menu beside it, and the page
+          // is one sheet in that frame. Every main page has the same edges.
           final wide = context.isWide;
           final room = !wide
               ? width
               : math.max(width, back ? 760.0 : deskWidth);
           final pad = ((box.maxWidth - room) / 2).clamp(0.0, side);
-          // Inside the coloured card the edges are its own.
-          final edge = wide ? 0.0 : pad;
+          final edge = pad;
+          // The picture stands clear of buttons beside the title.
+          final shift = bar ? 0.0 : actions.length * 52.0;
           Widget inset(Widget w) => Padding(
             padding: EdgeInsets.symmetric(horizontal: pad),
             child: w,
@@ -108,12 +112,12 @@ class Screen extends StatelessWidget {
                 children: [
                   WhiteClock(
                     child: Container(
-                      color: wide ? null : t.solid,
+                      color: t.solid,
                       padding: EdgeInsets.only(
-                        top: safe.top + (wide ? (bar ? 8 : 20) : 0),
+                        top: safe.top + (wide ? (bar ? 12 : 16) : 0),
                       ),
-                      child: _Colour(
-                        wide ? null : tone,
+                      child: OnColour(
+                        tone,
                         child: inset(
                           bar
                               ? Padding(
@@ -165,6 +169,8 @@ class Screen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // A chat grows from the bottom, so its edge stays put.
+                  if (reverse) SheetEdge(tone),
                   Expanded(
                     child: ListView(
                       controller: controller,
@@ -176,25 +182,10 @@ class Screen extends StatelessWidget {
                         if (title != null || header != null || top != null)
                           Container(
                             clipBehavior: Clip.antiAlias,
-                            margin: wide
-                                ? EdgeInsets.fromLTRB(
-                                    pad + 12,
-                                    bar ? 8 : 0,
-                                    pad + 12,
-                                    0,
-                                  )
-                                : null,
                             padding: wide
-                                ? const EdgeInsets.symmetric(vertical: 8)
+                                ? const EdgeInsets.only(bottom: 8)
                                 : null,
-                            decoration: BoxDecoration(
-                              color: t.solid,
-                              borderRadius: wide
-                                  ? BorderRadius.circular(22)
-                                  : const BorderRadius.vertical(
-                                      bottom: Radius.circular(22),
-                                    ),
-                            ),
+                            decoration: BoxDecoration(color: t.solid),
                             child: OnColour(
                               tone,
                               child: Stack(
@@ -213,7 +204,7 @@ class Screen extends StatelessWidget {
                                     ),
                                   if (art != null)
                                     Positioned(
-                                      right: edge + 14,
+                                      right: edge + 14 + shift,
                                       bottom: 0,
                                       child: ConstrainedBox(
                                         constraints: const BoxConstraints(
@@ -231,7 +222,7 @@ class Screen extends StatelessWidget {
                                     ),
                                     child: ConstrainedBox(
                                       constraints: BoxConstraints(
-                                        minHeight: art == null ? 0 : 88,
+                                        minHeight: art == null ? 0 : 100,
                                       ),
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
@@ -243,10 +234,8 @@ class Screen extends StatelessWidget {
                                             Padding(
                                               padding: EdgeInsets.fromLTRB(
                                                 gutter,
-                                                bar
-                                                    ? (context.isWide ? 16 : 0)
-                                                    : 16,
-                                                art == null ? 60 : 118,
+                                                bar ? (wide ? 8 : 0) : 16,
+                                                art == null ? 60 : 118 + shift,
                                                 lead == null ? 16 : 2,
                                               ),
                                               child: Row(
@@ -295,10 +284,11 @@ class Screen extends StatelessWidget {
                                             ),
                                           if (lead != null)
                                             Padding(
+                                              // Under the title, not the button.
                                               padding: EdgeInsets.fromLTRB(
-                                                gutter,
+                                                gutter + (up == null ? 0 : 56),
                                                 0,
-                                                art == null ? 60 : 118,
+                                                art == null ? 60 : 118 + shift,
                                                 16,
                                               ),
                                               child: Text(
@@ -331,21 +321,17 @@ class Screen extends StatelessWidget {
                               ),
                             ),
                           ),
-                        if (title != null || header != null || top != null)
-                          gap(16),
+                        if (!reverse) SheetEdge(tone),
                         for (final w in children) inset(w),
                       ],
                     ),
                   ),
                   if (bottom != null)
                     Container(
-                      margin: wide
-                          ? EdgeInsets.fromLTRB(pad + 12, 0, pad + 12, 16)
-                          : null,
                       decoration: BoxDecoration(
                         color: c.surface,
                         borderRadius: wide
-                            ? BorderRadius.circular(26)
+                            ? null
                             : const BorderRadius.vertical(
                                 top: Radius.circular(26),
                               ),
@@ -406,14 +392,54 @@ String? _upFrom(BuildContext context) {
 /// How wide the main pages are on a desktop.
 const deskWidth = 1080.0;
 
-/// The page's colour, or the plain page when there is none.
-class _Colour extends StatelessWidget {
-  const _Colour(this.tone, {required this.child});
-  final ToneName? tone;
-  final Widget child;
+/// The colour of the page in view, so that the desktop menu can wear it too.
+final frameTone = ValueNotifier<ToneName?>(null);
+
+/// Tells the menu what colour this page is, unless another page covers it.
+void wearTone(BuildContext context, ToneName tone) {
+  if (!InFrame.of(context) || !(ModalRoute.isCurrentOf(context) ?? true)) {
+    return;
+  }
+  if (frameTone.value == tone) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (context.mounted && (ModalRoute.isCurrentOf(context) ?? true)) {
+      frameTone.value = tone;
+    }
+  });
+}
+
+/// Says that the desktop menu stands beside this page.
+class InFrame extends InheritedWidget {
+  const InFrame({super.key, required super.child});
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<InFrame>() != null;
   @override
-  Widget build(BuildContext context) =>
-      tone == null ? child : OnColour(tone!, child: child);
+  bool updateShouldNotify(InFrame old) => false;
+}
+
+/// Where the coloured frame ends and the page begins: a sheet with round
+/// corners, one against the desktop menu and two on a phone.
+class SheetEdge extends StatelessWidget {
+  const SheetEdge(this.tone, {super.key, this.height = 24});
+  final ToneName tone;
+
+  /// Null fills the room there is.
+  final double? height;
+  static const _round = Radius.circular(24);
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    height: height,
+    color: context.c.tone(tone).solid,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.c.ground,
+        borderRadius: InFrame.of(context)
+            ? const BorderRadius.only(topLeft: _round)
+            : const BorderRadius.vertical(top: _round),
+      ),
+    ),
+  );
 }
 
 /// Goes to the second column of [Cols] on a desktop.

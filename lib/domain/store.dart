@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'care_plan.dart';
 import 'cycle.dart';
 import 'content.dart';
+import 'find.dart' show fits;
 import 'places.dart';
 import 'models.dart';
 import 'nudge.dart';
@@ -354,6 +355,7 @@ class Store extends ChangeNotifier {
           bornAt: b.at,
           birthId: birth,
           sex: b.sex,
+          photo: b.photo,
           pretermWeeks: along(b) < 259 ? along(b) ~/ 7 : null,
           pretermDays: along(b) < 259 ? along(b) % 7 : 0,
         ),
@@ -398,6 +400,27 @@ class Store extends ChangeNotifier {
       (need == 'hearing' &&
           p.services.any((s) => s.name.toLowerCase().contains('hearing')));
 
+  /// What [p] does about this need. Someone who does only that offers all of it.
+  static List<Service> servicesFor(Provider p, String? need) {
+    final word = switch (need) {
+      'vaccine' => 'vaccin',
+      'scan' => 'scan',
+      'hearing' => 'hearing',
+      'women' => 'women',
+      _ => null,
+    };
+    final some = word == null
+        ? const <Service>[]
+        : p.services.where((x) => x.name.toLowerCase().contains(word)).toList();
+    return some.isEmpty ? p.services : some;
+  }
+
+  /// The lowest price for what was asked, not for anything at all.
+  static int priceFor(Provider p, String? need) => servicesFor(
+    p,
+    need,
+  ).fold(0, (a, x) => a == 0 || x.price < a ? x.price : a);
+
   /// Whether a family in this place can meet [p] in person. No city means
   /// anywhere in the state, and no state means anywhere.
   static bool inPlace(Provider p, String? city, String? state) => city == null
@@ -426,7 +449,15 @@ class Store extends ChangeNotifier {
     bool savedOnly = false,
     String sort = 'soonest',
   }) {
-    final q = text.trim().toLowerCase();
+    final q = text.trim().toLowerCase().replaceAll("'", '’');
+    List<String> says(Provider p) => [
+      needOf(p.specialty).say.toLowerCase(),
+      if (p.specialty == 'obgyn') womenNeed.say.toLowerCase(),
+    ];
+    // “Child doctor” is one thing. Taken as two words it is every doctor.
+    final named =
+        q.length > 3 &&
+        [...needs, womenNeed].any((n) => n.say.toLowerCase().contains(q));
     final out = providers.where((p) {
       if (!p.isLive || p.kind == ProviderKind.shop) return false;
       if (blocks.contains('${familyId}_${p.id}_f')) return false;
@@ -440,14 +471,17 @@ class Store extends ChangeNotifier {
       if (mode != null && !p.modes.contains(mode)) return false;
       if (q.isEmpty) return true;
       final n = needOf(p.specialty);
-      return [
+      final all = [
+        ...says(p),
         p.name, n.label, n.plain, p.area, p.city, p.state, p.place, p.about, //
         ...p.services.map((s) => s.name), ...p.languages,
-      ].any((s) => s.toLowerCase().contains(q));
+      ];
+      return all.any((s) => s.toLowerCase().contains(q)) ||
+          (!named && fits(q, p.name, all.join(' ')) > 0);
     }).toList();
     int near(Provider p) => farness(p, city, state);
     int by(Provider a, Provider b) => switch (sort) {
-      'price' => a.fromPrice.compareTo(b.fromPrice),
+      'price' => priceFor(a, need).compareTo(priceFor(b, need)),
       'rating' => (rating(b.id) ?? 0).compareTo(rating(a.id) ?? 0),
       _ => (nextSlot(a) ?? DateTime(2999)).compareTo(
         nextSlot(b) ?? DateTime(2999),

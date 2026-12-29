@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../app/place.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
+import '../domain/care_plan.dart';
 import '../domain/content.dart';
+import '../domain/cycle.dart';
 import '../domain/models.dart';
 import '../domain/places.dart';
 import '../domain/store.dart';
@@ -31,10 +33,25 @@ class CarePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    final open = s.bookings
-        .where((b) => b.familyId == s.familyId && b.status.isOpen)
-        .length;
+    final s = context.store;
+    final m = s.member;
+    final open = s.myBookings.where((b) => b.status.isOpen).toList();
+    final next = open.where((b) => !b.end.isBefore(s.now)).lastOrNull;
+    // What the plan asks for now and somebody here can do.
+    final asked = {
+      for (final b in open)
+        if (b.memberId == m.id) b.planItem,
+    };
+    final due = CarePlan.due(
+      s.planFor(m),
+      s.now,
+    ).where((i) => i.need != null && !asked.contains(i.id)).take(2).toList();
+    final first = m.isChild
+        ? 'paediatrician'
+        : cyclic(m, s.now)
+        ? 'women'
+        : 'obgyn';
+    final little = s.family.members.any((x) => x.isChild || x.isPregnant);
     final team = {
       for (final b in s.bookings)
         if (b.familyId == s.familyId && b.status == BookingStatus.completed)
@@ -59,50 +76,60 @@ class CarePage extends StatelessWidget {
       back: false,
       width: 960,
       tone: ToneName.care,
-      title: 'Who would you like to see?',
+      title: tr('Services'),
       doodles: const [Dood.heart],
       top: Builder(
         builder: (context) {
           final c = context.c;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-            child: Material(
-              color: c.surface,
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => to('/f/find'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Ph.magnifyingGlass, color: c.ink),
-                      gap(12),
-                      Expanded(
-                        child: Text(
-                          'Doctor, test, service or area',
-                          style: T.body.copyWith(color: c.faint),
-                        ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Material(
+                  color: c.surface,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => to('/f/find'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
                       ),
-                    ],
+                      child: Row(
+                        children: [
+                          Icon(Ph.magnifyingGlass, color: c.ink),
+                          gap(12),
+                          Expanded(
+                            child: Text(
+                              'Doctor, test, service or area',
+                              style: T.body.copyWith(color: c.faint),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+              const WhoRow(),
+            ],
           );
         },
       ),
       children: [
+        gap(12),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: LayoutBuilder(
             builder: (_, box) {
               final k = MediaQuery.textScalerOf(context).scale(16) / 16;
               final doctors = [
-                for (final (label, sub, need, tone, look) in _doctors)
+                for (final (label, sub, need, tone, look) in [
+                  ..._doctors.where((d) => d.$3 == first),
+                  ..._doctors.where((d) => d.$3 != first),
+                ])
                   _Doctor(label, sub, need, tone, look),
               ];
               if (k > 1.35) {
@@ -136,7 +163,15 @@ class CarePage extends StatelessWidget {
             Ph.calendarCheck,
             tr('My bookings'),
             () => to('/f/bookings'),
-            sub: open == 0 ? 'Nothing booked' : '$open coming up',
+            sub: next != null
+                // The time stays in one piece on a narrow tile.
+                ? When.both(
+                    next.start,
+                    s.now,
+                  ).replaceAll(' am', '\u00a0am').replaceAll(' pm', '\u00a0pm')
+                : open.isEmpty
+                ? 'Nothing booked'
+                : '${open.length} open',
           ),
           Choice(
             Ph.chatCircle,
@@ -145,19 +180,39 @@ class CarePage extends StatelessWidget {
             sub: s.unread == 0 ? 'Talk to your doctor' : '${s.unread} new',
           ),
         ]),
-        gap(16),
+        gap(8),
         Cols([
-          Tile(
-            pad: 0,
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Item(
-              lead: const Glyph(Ph.smiley, tone: ToneName.child, size: 42),
-              title: 'Nanny or manny',
-              sub: 'Identity, police and training papers checked',
-              go: true,
-              onTap: () => to('/f/find?need=childcare'),
+          if (due.isNotEmpty)
+            Section(
+              'Due for ${m.name}',
+              top: 8,
+              children: [
+                Rows([
+                  for (final i in due)
+                    Item(
+                      lead: Glyph(needOf(i.need!).icon, tone: toneOf(m, s.now)),
+                      title: i.title,
+                      sub: window(i, s.now),
+                      go: true,
+                      onTap: () => to('/f/find?need=${i.need}&plan=${i.id}'),
+                    ),
+                ], indent: 78),
+                gap(8),
+              ],
             ),
-          ),
+          if (team.isNotEmpty) Side(_again(context, team)),
+          if (little)
+            Tile(
+              pad: 0,
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Item(
+                lead: const Glyph(Ph.smiley, tone: ToneName.child, size: 42),
+                title: 'Nanny or manny',
+                sub: 'Identity, police and training papers checked',
+                go: true,
+                onTap: () => to('/f/find?need=childcare'),
+              ),
+            ),
           More(
             tr('Tests, scans and vaccines'),
             'Blood tests, scans, vaccines, hearing',
@@ -182,7 +237,7 @@ class CarePage extends StatelessWidget {
               'Fertility, nurse at home, feeding, diet, therapy',
               icon: Ph.heart,
               roomy: true,
-              child: rows(_help),
+              child: rows([..._help, if (!little) 'childcare']),
             ),
           ),
           Side(
@@ -198,55 +253,58 @@ class CarePage extends StatelessWidget {
               ),
             ),
           ),
-          if (team.isNotEmpty)
-            Side(
-              Section(
-                'See again',
-                top: 10,
-                children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final p in team)
-                          Semantics(
-                            button: true,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: () => to('/f/provider/${p.id}'),
-                              child: SizedBox(
-                                width: 104,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: Column(
-                                    children: [
-                                      ProviderFace(p, size: 76),
-                                      gap(8),
-                                      Text(
-                                        p.name,
-                                        textAlign: TextAlign.center,
-                                        style: T.small.copyWith(
-                                          fontSize: T.least,
-                                          height: 1.2,
-                                          fontWeight: FontWeight.w400,
-                                          color: c.ink,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+        ]),
+      ],
+    );
+  }
+
+  /// Faces already known, one tap from the next visit.
+  static Widget _again(BuildContext context, List<Provider> team) {
+    final c = context.c;
+    void to(String x) => context.push(x);
+    return Section(
+      'See again',
+      top: 8,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final p in team)
+                Semantics(
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => to('/f/provider/${p.id}'),
+                    child: SizedBox(
+                      width: 104,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          children: [
+                            ProviderFace(p, size: 76),
+                            gap(8),
+                            Text(
+                              p.name,
+                              textAlign: TextAlign.center,
+                              style: T.small.copyWith(
+                                fontSize: T.least,
+                                height: 1.2,
+                                fontWeight: FontWeight.w400,
+                                color: c.ink,
                               ),
                             ),
-                          ),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
-        ]),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -366,11 +424,14 @@ class _FindPageState extends State<FindPage> {
       savedOnly: saved,
     );
     final childcare = need == 'childcare' || mindsKind(need);
+    // Two beside each other once there is room for both.
+    final two = MediaQuery.sizeOf(context).width >= 1180;
     final plan = widget.plan == null
         ? null
         : s.planFor(s.member).where((i) => i.id == widget.plan).firstOrNull;
     return Screen(
       home: '/f/care',
+      width: two ? deskWidth : 720,
       tone: need == null ? ToneName.care : needOf(need!).tone,
       doodles: const [Dood.heart, Dood.star, Dood.spark],
       title: need == null ? 'Find care' : needOf(need!).say,
@@ -445,18 +506,8 @@ class _FindPageState extends State<FindPage> {
                 ),
               ),
               Quiet(
-                switch (sort) {
-                  'price' => 'Lowest price',
-                  'rating' => 'Best rated',
-                  _ => 'Soonest',
-                },
-                () => setState(
-                  () => sort = switch (sort) {
-                    'soonest' => 'price',
-                    'price' => 'rating',
-                    _ => 'soonest',
-                  },
-                ),
+                'Sort: ${_sorts[sort]!.toLowerCase()}',
+                () => _order(context),
               ),
             ],
           ),
@@ -476,15 +527,25 @@ class _FindPageState extends State<FindPage> {
             }),
           )
         else
-          for (final p in list)
-            ProviderRow(
-              p,
-              plan: widget.plan,
-              about: about,
-              away: city == null
-                  ? !Store.inPlace(p, city, state)
-                  : Store.farness(p, city, state) > 1,
-            ),
+          for (var i = 0; i < list.length; i += two ? 2 : 1)
+            if (two)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _row(list[i], EdgeInsets.zero)),
+                    gap(8),
+                    Expanded(
+                      child: i + 1 < list.length
+                          ? _row(list[i + 1], EdgeInsets.zero)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              )
+            else
+              _row(list[i]),
         gap(12),
         if (childcare) const FirstDay(),
         if (need == 'scan')
@@ -495,6 +556,41 @@ class _FindPageState extends State<FindPage> {
       ],
     );
   }
+
+  static const _sorts = {
+    'soonest': 'Soonest',
+    'price': 'Lowest price',
+    'rating': 'Best rated',
+  };
+
+  void _order(BuildContext context) => sheet(
+    context,
+    title: 'Who comes first?',
+    body: (ctx, _) => Column(
+      children: [
+        for (final e in _sorts.entries)
+          Item(
+            title: e.value,
+            trail: sort == e.key ? Icon(Ph.check, color: ctx.c.action) : null,
+            onTap: () {
+              setState(() => sort = e.key);
+              Navigator.pop(ctx);
+            },
+          ),
+      ],
+    ),
+  );
+
+  Widget _row(Provider p, [EdgeInsets? margin]) => ProviderRow(
+    p,
+    plan: widget.plan,
+    about: about,
+    need: need,
+    margin: margin ?? const EdgeInsets.symmetric(horizontal: 12),
+    away: city == null
+        ? !Store.inPlace(p, city, state)
+        : Store.farness(p, city, state) > 1,
+  );
 
   String get _where =>
       city ?? (state == null || state == '' ? 'All of India' : 'All of $state');
@@ -546,9 +642,9 @@ class _FindPageState extends State<FindPage> {
 }
 
 class ProviderPage extends StatelessWidget {
-  const ProviderPage(this.id, {super.key, this.plan, this.about});
+  const ProviderPage(this.id, {super.key, this.plan, this.about, this.need});
   final String id;
-  final String? plan, about;
+  final String? plan, about, need;
 
   @override
   Widget build(BuildContext context) {
@@ -568,6 +664,7 @@ class ProviderPage extends StatelessWidget {
       'service': service,
       'plan': plan,
       'about': about,
+      'need': need,
     });
     return Screen(
       home: '/f/care',
@@ -736,7 +833,8 @@ class ProviderPage extends StatelessWidget {
           Section(
             'Who works here',
             children: [
-              for (final x in team) ProviderRow(x, plan: plan, about: about),
+              for (final x in team)
+                ProviderRow(x, plan: plan, about: about, need: need),
             ],
           ),
         if (p.services.isNotEmpty)

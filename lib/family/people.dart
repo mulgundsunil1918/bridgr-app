@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/account.dart';
+import '../app/portrait.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
@@ -58,7 +59,9 @@ class FamilyPage extends StatelessWidget {
                               width: 112,
                               height: 128,
                               flat: 22,
-                              child: Person(lookOf(m, s.now), width: 102),
+                              child: m.photo == ''
+                                  ? Person(lookOf(m, s.now), width: 102)
+                                  : SquarePhoto(m.photo),
                             ),
                             gap(8),
                             Text(
@@ -289,6 +292,7 @@ class _MemberPageState extends State<MemberPage> {
   late int earlyDays = m?.pretermDays ?? 0;
   late int? bornAt = m?.bornAt;
   late int babies = m?.babies ?? 1;
+  late String photo = m?.photo ?? '';
 
   @override
   void dispose() {
@@ -306,7 +310,12 @@ class _MemberPageState extends State<MemberPage> {
       home: '/f/family',
       width: 560,
       tone: toneOf(m, s.now),
-      art: Person(lookOf(m, s.now), width: 118),
+      art: photo == ''
+          ? Person(lookOf(m, s.now), width: 118)
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 12, right: 8),
+              child: RoundPhoto(photo, size: 104),
+            ),
       title: '${m.name}’s details',
       bottom: Btn(
         tr('Save'),
@@ -325,7 +334,8 @@ class _MemberPageState extends State<MemberPage> {
                     ..pretermWeeks = early
                     ..pretermDays = earlyDays
                     ..bornAt = bornAt
-                    ..babies = babies;
+                    ..babies = babies
+                    ..photo = photo;
                 });
                 say(context, 'Saved');
                 context.canPop() ? context.pop() : context.go('/f/family');
@@ -339,6 +349,11 @@ class _MemberPageState extends State<MemberPage> {
               Labelled(
                 'Name',
                 Input(name, label: 'Name', onChanged: (_) => setState(() {})),
+              ),
+              PhotoField(
+                photo,
+                (x) => setState(() => photo = x),
+                tone: toneOf(m, s.now),
               ),
               Labelled(
                 'Date of birth',
@@ -547,6 +562,7 @@ class AddMemberPage extends StatefulWidget {
 
 class _AddMemberPageState extends State<AddMemberPage> {
   final name = TextEditingController();
+  String photo = '';
   late final babies = Babies()..count = widget.who == 'twins' ? 2 : 1;
   late String who = widget.who == 'twins' ? 'child' : widget.who;
   bool get child => who == 'child';
@@ -596,6 +612,7 @@ class _AddMemberPageState extends State<AddMemberPage> {
         role: MemberRole.mother,
         edd: woman ? null : date,
         babies: woman ? 1 : expecting,
+        photo: photo,
       );
       list.insert(list.where((x) => !x.isChild).length, m);
       s.memberId = m.id;
@@ -670,11 +687,17 @@ class _AddMemberPageState extends State<AddMemberPage> {
                     ],
                   ),
                 ),
-              if (fresh)
+              if (fresh) ...[
                 Labelled(
                   'Name',
                   Input(name, label: 'Name', onChanged: (_) => setState(() {})),
                 ),
+                PhotoField(
+                  photo,
+                  (x) => setState(() => photo = x),
+                  tone: woman ? ToneName.cycle : ToneName.mother,
+                ),
+              ],
               if (!woman && !(child && babies.count > 1))
                 Labelled(
                   child ? 'Date of birth' : 'Due date',
