@@ -908,21 +908,29 @@ class Store extends ChangeNotifier {
 
   // ── Shop ─────────────────────────────────────────────────────────────────
   Map<String, int> get cart => carts.putIfAbsent(familyId, () => {});
-  int get cartCount => cart.values.fold(0, (a, b) => a + b);
-  int get cartGoods => cart.entries.fold(
-    0,
-    (a, e) => a + (product(e.key)?.price ?? 0) * e.value,
-  );
+
+  /// How many of a thing in the cart can still be bought. None once it has
+  /// sold out or left the shop.
+  int inCart(String id) {
+    final p = product(id);
+    return p == null || !p.listed ? 0 : math.min(cart[id] ?? 0, p.stock);
+  }
+
+  int get cartCount => cart.keys.fold(0, (a, id) => a + inCart(id));
+  int get cartGoods =>
+      cart.keys.fold(0, (a, id) => a + (product(id)?.price ?? 0) * inCart(id));
 
   /// Delivery is charged once per seller, free above the threshold.
-  int get cartDelivery {
-    final by = <String, int>{};
-    cart.forEach((id, q) {
-      final p = product(id);
-      if (p != null) by[p.sellerId] = (by[p.sellerId] ?? 0) + p.price * q;
-    });
-    return by.values.where((v) => v < freeDeliveryFrom).length * deliveryFee;
+  int deliveryFrom(String seller) {
+    final goods = cart.keys
+        .where((id) => product(id)?.sellerId == seller)
+        .fold(0, (a, id) => a + product(id)!.price * inCart(id));
+    return goods == 0 || goods >= freeDeliveryFrom ? 0 : deliveryFee;
   }
+
+  int get cartDelivery => {
+    for (final id in cart.keys) ?product(id)?.sellerId,
+  }.fold(0, (a, x) => a + deliveryFrom(x));
 
   void setQty(String id, int q) => change(() {
     final max = product(id)?.stock ?? 0;

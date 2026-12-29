@@ -512,7 +512,10 @@ class _TalkState extends State<_Talk> {
               fam ? '/f/booking/${next.id}' : '/p/booking/${next.id}',
             ),
           )
-        : fam && !quiet && cannotBook(s, o.provider!) == null
+        : fam &&
+              !quiet &&
+              o.provider!.services.isNotEmpty &&
+              cannotBook(s, o.provider!) == null
         ? Item(
             lead: const Glyph(Ph.calendarCheck),
             title: 'Book a visit',
@@ -522,12 +525,19 @@ class _TalkState extends State<_Talk> {
           )
         : null;
     final line = BorderSide(color: c.line);
+    final shop = s.provider(o.p)?.kind == ProviderKind.shop;
     // Offered to start with, then only when an answer is waited for.
     final start = t.text.isEmpty && !quiet
         ? (fam
-              ? (said.isEmpty ? _asks : const <String>[])
+              ? (said.isNotEmpty
+                    ? const <String>[]
+                    : shop
+                    ? _shopAsks
+                    : _asks)
               : (said.isEmpty || !said.last.fromFamily
                     ? const <String>[]
+                    : shop
+                    ? _shopAnswers
                     : _answers))
         : const <String>[];
     return Column(
@@ -651,6 +661,16 @@ class _TalkState extends State<_Talk> {
     );
   }
 
+  static const _shopAnswers = [
+    'It goes out today.',
+    'It is on its way.',
+    'Yes, please send it back unopened.',
+  ];
+  static const _shopAsks = [
+    'When will my order arrive?',
+    'I want to return something.',
+    'Is this still available?',
+  ];
   static const _asks = [
     'I have a question before our visit.',
     'Can I change my visit time?',

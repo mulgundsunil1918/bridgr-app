@@ -73,6 +73,17 @@ void main() {
     visit(s).status = BookingStatus.started;
   }
 
+  void ordered(Store s) {
+    kavya(s);
+    s.order('y8')!.status = OrderStatus.packed;
+    s.cart['g1'] = 1;
+  }
+
+  void selling(Store s) {
+    s.enterProvider('x1');
+    s.order('y8')!.status = OrderStatus.placed;
+  }
+
   /// Records of several years, some with a photo.
   void filled(Store s) {
     kavya(s);
@@ -393,6 +404,10 @@ void main() {
     ('breathe', '/f/breathe', kavya),
     ('pay', '/f/booking/{visit}', unpaid),
     ('waiting', '/f/booking/{visit}', waiting),
+    ('ordernow', '/f/order/y8', ordered),
+    ('ordersnow', '/f/orders', ordered),
+    ('sorder', '/p/order/y8', selling),
+    ('set', '/f/product/{set}', kavya),
     ('finished', '/f/booking/{visit}', finished),
     ('called', '/f/booking/{visit}', called),
     ('writing', '/p/booking/{visit}', writing),
@@ -412,6 +427,10 @@ void main() {
           .replaceAll(
             '{kid}',
             at.contains('{kid}') ? s.family.children.first.id : '',
+          )
+          .replaceAll(
+            '{set}',
+            s.products.firstWhere((p) => p.inside.isNotEmpty).id,
           )
           .replaceAll(
             '{visit}',

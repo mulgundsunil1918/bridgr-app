@@ -9,6 +9,7 @@ import '../domain/models.dart';
 import '../domain/store.dart';
 import 'booking.dart';
 import 'guard.dart';
+import 'paper.dart';
 import 'shared.dart';
 
 class ShopPage extends StatefulWidget {
@@ -50,6 +51,11 @@ class _ShopPageState extends State<ShopPage> {
         .where((p) => p.shelf == Shelf.bundle && suits(p))
         .toList();
     const shelves = Shelf.values;
+    final wide = context.isWide, n = s.cartCount;
+    final mine = s.orders.where((o) => o.familyId == s.familyId).toList();
+    final coming = mine
+        .where((o) => o.status.index < OrderStatus.delivered.index)
+        .length;
     return Screen(
       home: '/f/care',
       width: deskWidth,
@@ -57,117 +63,127 @@ class _ShopPageState extends State<ShopPage> {
       title: tr('Shop'),
       lead: 'Chosen for every stage. Nothing you do not need.',
       doodles: const [Dood.duck, Dood.star],
-      actions: [
-        IconAct(
-          Ph.bag,
-          'View cart',
-          () => context.push('/f/cart'),
-          badge: s.cartCount,
-          round: true,
-        ),
-      ],
       top: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
         child: Input(
           q,
           label: 'Search the shop',
-          hint: 'Search',
+          hint: 'Search the shop',
           onChanged: (_) => setState(() {}),
         ),
       ),
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (x, art, tone) in [
-                (null, 'gift', ToneName.plain),
-                (Shelf.mother, 'belt', ToneName.mother),
-                (Shelf.newborn, 'moon', ToneName.child),
-                (Shelf.child, 'puzzle', ToneName.child),
-                (Shelf.bundle, 'bag', ToneName.plain),
-              ])
-                Semantics(
-                  button: true,
-                  selected: shelf == x,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(R.md),
-                    onTap: () => setState(() => shelf = x),
-                    child: SizedBox(
-                      width: 88,
-                      child: Column(
-                        children: [
-                          gap(4),
-                          Container(
-                            width: 70,
-                            height: 70,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.tone(tone).bold,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                width: 3,
-                                color: shelf == x ? c.ink : c.tone(tone).bold,
-                              ),
-                            ),
-                            child: ProductArt(art, size: 50),
-                          ),
-                          gap(8),
-                          Text(
-                            x == null ? 'All' : tr(x.label),
-                            textAlign: TextAlign.center,
-                            style: T.small.copyWith(
-                              fontSize: T.least,
-                              height: 1.2,
-                              fontWeight: FontWeight.w400,
-                              color: c.ink,
-                            ),
-                          ),
-                          gap(8),
-                        ],
+      seam: OneCard([
+        Choice(
+          Ph.bag,
+          'Your cart',
+          () => context.push('/f/cart'),
+          sub: n == 0 ? 'Empty for now' : '${count(n, 'item')} waiting',
+          badge: n,
+        ),
+        Choice(
+          Ph.package,
+          'Your orders',
+          () => context.push('/f/orders'),
+          sub: coming > 0
+              ? '$coming on the way'
+              : mine.isEmpty
+              ? 'None yet'
+              : 'All delivered',
+          badge: coming,
+        ),
+      ]),
+      bottom: n == 0
+          ? null
+          : Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        money(s.cartGoods),
+                        style: T.head.copyWith(color: c.ink),
                       ),
-                    ),
+                      Text(
+                        '${count(n, 'item')} in your cart',
+                        style: T.small.copyWith(color: c.soft),
+                      ),
+                    ],
                   ),
+                ),
+                gap(12),
+                Btn('View cart', () => context.push('/f/cart'), wide: false),
+              ],
+            ),
+      children: [
+        Pad(
+          top: 12,
+          bottom: 4,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final x in [null, ...shelves])
+                Pick(
+                  x == null ? 'All' : tr(x.label),
+                  shelf == x,
+                  () => setState(() => shelf = x),
                 ),
             ],
           ),
         ),
         if (list.isEmpty)
-          const Blank(
-            'Nothing found',
-            'Try a simpler word, like towel or pillow.',
-            doodle: Dood.duck,
-          ),
-        gap(12),
-        if (plain)
-          ProductGrid(list)
-        else ...[
-          if (sets.isNotEmpty) Deck([for (final p in sets) _Set(p)]),
+          Tile(
+            child: Blank(
+              'Nothing found',
+              'Try a simpler word, like towel or pillow.',
+              doodle: Dood.duck,
+              action: 'Show everything',
+              onAction: () => setState(() {
+                q.clear();
+                shelf = null;
+              }),
+            ),
+          )
+        else if (plain) ...[
+          gap(12),
+          ProductGrid(list),
+        ] else ...[
           if (fit.isNotEmpty)
             Section(
               'Useful for ${s.member.name} now',
-              top: 22,
-              children: [_shelf(fit)],
+              children: [_shelf(context, fit)],
+            ),
+          if (sets.isNotEmpty)
+            Section(
+              'Ready-made sets',
+              children: [
+                wide
+                    ? Even(
+                        [for (final p in sets) _Set(p)],
+                        least: 300,
+                        most: sets.length.clamp(1, 3),
+                      )
+                    : Deck([for (final p in sets) _Set(p)]),
+              ],
             ),
           for (final x
               in m.isChild ? [...shelves.skip(1), shelves.first] : shelves)
-            if (rest.any((p) => p.shelf == x))
+            if (rest.where((p) => p.shelf == x).toList() case final some
+                when some.isNotEmpty)
               Section(
                 tr(x.label),
-                top: 22,
                 action: 'All',
                 onAction: () => setState(() => shelf = x),
                 children: [
-                  if (rest.where((p) => p.shelf == x).toList() case final list)
-                    x == Shelf.bundle
-                        ? Deck([for (final p in list) _Set(p)])
-                        : _shelf(list),
+                  x == Shelf.bundle
+                      ? Deck([for (final p in some) _Set(p)])
+                      : _shelf(context, some),
                 ],
               ),
         ],
-        gap(24),
+        gap(20),
         const Note(
           'We do not sell or advertise infant formula, bottles or baby food. Indian law protects breastfeeding from such promotion. If you need help with feeding, talk to a breastfeeding helper or your child’s doctor.',
           icon: Ph.scales,
@@ -176,8 +192,11 @@ class _ShopPageState extends State<ShopPage> {
     );
   }
 
-  static Widget _shelf(List<Product> list) =>
-      Deck([for (final p in list.take(10)) ProductTile(p)], width: 172);
+  /// A row to swipe on a phone, everything in view on a desktop.
+  static Widget _shelf(BuildContext context, List<Product> list) =>
+      context.isWide
+      ? ProductGrid(list.take(10).toList())
+      : Deck([for (final p in list.take(10)) ProductTile(p)], width: 168);
 }
 
 /// A bundle, large, with a look inside.
@@ -186,31 +205,33 @@ class _Set extends StatelessWidget {
   final Product p;
   @override
   Widget build(BuildContext context) {
-    final c = context.c, t = c.tone(ProductTile.tone(p));
+    final c = context.c;
     return Tile(
       margin: EdgeInsets.zero,
-      color: t.bold,
       onTap: () => context.push('/f/product/${p.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Center(child: ProductArt(p.icon, size: 124)),
-          gap(8),
-          Text(p.name, style: T.head.copyWith(color: c.ink)),
-          Text(
-            count(p.inside.length, 'thing inside', 'things inside'),
-            style: T.small.copyWith(color: c.ink),
-          ),
-          const Spacer(),
-          gap(8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(R.md),
+          ProductDot(p, size: 88),
+          gap(16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(p.name, style: T.strong.copyWith(color: c.ink)),
+                Text(
+                  count(p.inside.length, 'thing inside', 'things inside'),
+                  style: T.small.copyWith(color: c.soft),
+                ),
+                gap(4),
+                Text(
+                  p.stock > 0 ? money(p.price) : 'Out of stock',
+                  style: T.strong.copyWith(color: p.stock > 0 ? c.ink : c.soft),
+                ),
+              ],
             ),
-            child: Text(money(p.price), style: T.strong.copyWith(color: c.ink)),
           ),
+          Icon(Ph.caretRight, size: 18, color: c.faint),
         ],
       ),
     );
@@ -234,87 +255,140 @@ class ProductPage extends StatelessWidget {
               x.shelf != Shelf.bundle &&
               x.stages.any(p.stages.contains),
         )
-        .take(6)
+        .take(5)
         .toList();
+    final two = twoCols(context), seller = s.provider(p.sellerId);
+    final buy = p.stock <= 0
+        ? Btn('Out of stock', null, wide: two)
+        : q == 0
+        ? Btn(
+            'Add to cart',
+            () => context.act.setQty(id, 1),
+            wide: two,
+            icon: Ph.bag,
+          )
+        : Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.end,
+            children: [
+              Qty(q, p.stock, (v) => context.act.setQty(id, v)),
+              Btn('View cart', () => context.push('/f/cart'), wide: false),
+            ],
+          );
+    final price = Text(money(p.price), style: T.title.copyWith(color: c.ink));
+    final facts = [
+      FactRow(
+        Ph.truck,
+        'Delivery ${money(Store.deliveryFee)}, free from ${money(Store.freeDeliveryFrom)} per seller',
+      ),
+      const FactRow(Ph.arrowUUpLeft, 'Return unopened items within 7 days'),
+      if (p.stock > 0 && p.stock < 6) FactRow(Ph.info, 'Only ${p.stock} left'),
+    ];
     return Screen(
       home: '/f/shop',
+      width: deskWidth,
       tone: ProductTile.tone(p),
       title: p.name,
+      lead: 'Sold by ${seller?.name}',
       doodles: const [Dood.star, Dood.heart],
-      top: Builder(
-        builder: (context) {
-          final c = context.c;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: Center(
-              child: Container(
-                width: 236,
-                height: 236,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  shape: BoxShape.circle,
+      bottom: two
+          ? null
+          : Row(
+              children: [
+                Expanded(child: price),
+                gap(12),
+                q == 0 ? buy : Flexible(flex: 3, child: buy),
+              ],
+            ),
+      children: [
+        Cols([
+          Tile(
+            pad: 8,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 220,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.tone(ProductTile.tone(p)).bold,
+                    borderRadius: BorderRadius.circular(R.md),
+                  ),
+                  child: ProductArt(p.icon, size: 180),
                 ),
-                child: ProductArt(p.icon, size: 186),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+                  child: Text(p.about, style: T.body.copyWith(color: c.ink)),
+                ),
+              ],
+            ),
+          ),
+          if (p.inside.isNotEmpty)
+            Section(
+              'What is inside',
+              children: [
+                Tile(
+                  child: Column(
+                    children: [for (final x in p.inside) FactRow(Ph.check, x)],
+                  ),
+                ),
+              ],
+            ),
+          Side(
+            Padding(
+              padding: EdgeInsets.only(top: two ? 0 : 12),
+              child: Tile(
+                pad: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(gutter),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (two) ...[
+                            price,
+                            gap(12),
+                            Align(alignment: Alignment.centerLeft, child: buy),
+                            gap(12),
+                          ],
+                          ...facts,
+                        ],
+                      ),
+                    ),
+                    if (seller != null) ...[
+                      const Rule(),
+                      Item(
+                        lead: const Glyph(Ph.chatCircle),
+                        title: 'Ask the seller',
+                        sub: seller.name,
+                        go: true,
+                        onTap: () => context.push('/f/chat/${seller.id}'),
+                      ),
+                    ],
+                    const Rule(),
+                    Item(
+                      lead: const Glyph(Ph.warning),
+                      title: 'Report this product',
+                      sub: 'Unsafe, wrong or not as described',
+                      go: true,
+                      onTap: () =>
+                          reportSheet(context, about: 'x:$id', name: p.name),
+                    ),
+                  ],
+                ),
               ),
             ),
-          );
-        },
-      ),
-      bottom: Row(
-        children: [
-          Expanded(
-            child: Text(money(p.price), style: T.title.copyWith(color: c.ink)),
           ),
-          if (p.stock <= 0)
-            const Btn('Out of stock', null, wide: false)
-          else if (q == 0)
-            Btn(
-              'Add to cart',
-              () => context.act.setQty(id, 1),
-              wide: false,
-              icon: Ph.bag,
-            )
-          else ...[
-            Qty(q, p.stock, (v) => context.act.setQty(id, v)),
-            gap(12),
-            Btn('View cart', () => context.push('/f/cart'), wide: false),
-          ],
-        ],
-      ),
-      children: [
-        Tile(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(p.about, style: T.body.copyWith(color: c.ink)),
-              if (p.inside.isNotEmpty) ...[
-                gap(16),
-                Text('What is inside', style: T.head.copyWith(color: c.ink)),
-                gap(4),
-                for (final x in p.inside) FactRow(Ph.check, x),
-              ],
-              gap(16),
-              FactRow(Ph.storefront, 'Sold by ${s.provider(p.sellerId)?.name}'),
-              FactRow(
-                Ph.truck,
-                'Delivery ${money(Store.deliveryFee)}, free from ${money(Store.freeDeliveryFrom)} per seller',
-              ),
-              FactRow(Ph.arrowUUpLeft, 'Return unopened items within 7 days'),
-              if (p.stock > 0 && p.stock < 6)
-                FactRow(Ph.info, 'Only ${p.stock} left'),
-            ],
-          ),
-        ),
+        ]),
         if (also.isNotEmpty)
-          Section('Also useful', children: [_ShopPageState._shelf(also)]),
-        gap(8),
-        Center(
-          child: Quiet(
-            'Report this product',
-            () => reportSheet(context, about: 'x:$id', name: p.name),
+          Section(
+            'Also useful',
+            children: [_ShopPageState._shelf(context, also)],
           ),
-        ),
       ],
     );
   }
@@ -389,104 +463,177 @@ class _CartPageState extends State<CartPage> {
     }
     final total = s.cartGoods + s.cartDelivery, shut = cannotOrder(s);
     final sellers = {for (final e in list) s.product(e.key)!.sellerId};
+    final two = twoCols(context);
+    final place = Btn(
+      'Place order, ${money(total)}',
+      shut != null || s.cartCount == 0 || address.text.trim().length < 9
+          ? null
+          : () => _place(context),
+    );
     return Screen(
       home: '/f/shop',
+      width: deskWidth,
       tone: ToneName.plain,
       doodles: const [Dood.duck, Dood.star],
       title: 'Your cart',
-      bottom: Btn(
-        'Place order, ${money(total)}',
-        shut != null || address.text.trim().length < 9
-            ? null
-            : () async {
-                if (sending) return;
-                setState(() => sending = true);
-                final made = await context.act.checkout(
-                  address.text.trim(),
-                  pay,
-                );
-                if (!context.mounted) return;
-                setState(() => sending = false);
-                if (made.isEmpty) return;
-                if (s.family.address.isEmpty)
-                  s.change(() => s.family.address = address.text.trim());
-                context.go('/f/shop');
-                context.push(
-                  made.length == 1 ? '/f/order/${made.first.id}' : '/f/orders',
-                );
-                say(context, 'Order placed');
-              },
-      ),
+      lead:
+          '${count(s.cartCount, 'item')} from ${count(sellers.length, 'seller')}',
+      bottom: two ? null : place,
       children: [
         if (shut != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Note(shut, icon: Ph.info),
           ),
-        for (final seller in sellers) ...[
-          Pad(
-            top: 8,
-            child: Text(
+        Cols([
+          for (final (i, seller) in sellers.indexed)
+            Section(
               'From ${s.provider(seller)?.name}',
-              style: T.label.copyWith(color: c.soft),
+              top: i == 0 ? 4 : 18,
+              children: [
+                Tile(
+                  pad: 0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      gap(4),
+                      for (final (j, e)
+                          in list
+                              .where(
+                                (e) => s.product(e.key)!.sellerId == seller,
+                              )
+                              .indexed) ...[
+                        if (j > 0) const Rule(),
+                        _CartRow(e.key),
+                      ],
+                      const Rule(),
+                      Pad(
+                        top: 8,
+                        bottom: 8,
+                        child: Text(
+                          s.deliveryFrom(seller) == 0
+                              ? 'Free delivery'
+                              : 'Delivery ${money(Store.deliveryFee)}. Free from ${money(Store.freeDeliveryFrom)}.',
+                          style: T.small.copyWith(color: c.soft),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          Side(
+            Section(
+              'Delivery and payment',
+              top: two ? 4 : 18,
+              children: [
+                Tile(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Labelled(
+                        'Deliver to',
+                        Input(
+                          address,
+                          label: 'Deliver to',
+                          lines: 2,
+                          hint: 'House, street, area, city and PIN code',
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      Labelled(
+                        'Payment',
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final x
+                                in s.live
+                                    ? s.ways
+                                    : [PayWith.upi, PayWith.card])
+                              Pick(
+                                s.live ? 'Pay on delivery' : x.label,
+                                pay == x,
+                                () => setState(() => pay = x),
+                              ),
+                          ],
+                        ),
+                        help: s.live
+                            ? 'Cash or UPI to the seller. Bridgr does not take payments yet.'
+                            : 'This is a preview, so no money is taken.',
+                      ),
+                      MoneyRow('Items', s.cartGoods),
+                      MoneyRow('Delivery', s.cartDelivery, zero: 'Free'),
+                      MoneyRow('Total', total, strong: true),
+                      if (two) ...[gap(8), place],
+                      gap(8),
+                      Text(
+                        'You can cancel until it is sent, and return unopened items within 7 days.',
+                        style: T.small.copyWith(color: c.soft),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          Rows([
-            for (final e in list.where(
-              (e) => s.product(e.key)!.sellerId == seller,
-            ))
-              Item(
-                lead: ProductDot(s.product(e.key)),
-                title: s.product(e.key)!.name,
-                sub: money(s.product(e.key)!.price * e.value),
-                trail: Qty(
-                  e.value,
-                  s.product(e.key)!.stock,
-                  (v) => context.act.setQty(e.key, v),
-                ),
-              ),
-          ]),
-          gap(8),
-        ],
-        Tile(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Labelled(
-                'Deliver to',
-                Input(
-                  address,
-                  label: 'Deliver to',
-                  lines: 2,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              Labelled(
-                'Payment',
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final x
-                        in s.live ? s.ways : [PayWith.upi, PayWith.card])
-                      Pick(
-                        s.live ? 'Pay on delivery' : x.label,
-                        pay == x,
-                        () => setState(() => pay = x),
-                      ),
-                  ],
-                ),
-                help: s.live
-                    ? 'Cash or UPI to the seller. Bridgr does not take payments yet.'
-                    : 'This is a preview, so no money is taken.',
-              ),
-              MoneyRow('Items', s.cartGoods),
-              MoneyRow('Delivery', s.cartDelivery, zero: 'Free'),
-              MoneyRow('Total', total, strong: true),
-            ],
-          ),
-        ),
+        ]),
       ],
+    );
+  }
+
+  Future<void> _place(BuildContext context) async {
+    if (sending) return;
+    final s = context.act;
+    setState(() => sending = true);
+    final made = await s.checkout(address.text.trim(), pay);
+    if (!context.mounted) return;
+    setState(() => sending = false);
+    if (made.isEmpty) {
+      say(context, 'This was not ordered. Please look at your cart again.');
+      return;
+    }
+    if (s.family.address.isEmpty)
+      s.change(() => s.family.address = address.text.trim());
+    context.go('/f/shop');
+    context.push(made.length == 1 ? '/f/order/${made.first.id}' : '/f/orders');
+    say(context, 'Order placed');
+  }
+}
+
+/// One thing in the cart, with how many of it.
+class _CartRow extends StatelessWidget {
+  const _CartRow(this.id);
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, p = s.product(id)!;
+    final n = s.inCart(id), was = s.cart[id] ?? 0;
+    void set(int v) {
+      final a = context.act;
+      a.setQty(id, v);
+      if (v > 0) return;
+      say(
+        context,
+        '${p.name} removed',
+        undo: 'Undo',
+        onUndo: () => a.setQty(id, was),
+      );
+    }
+
+    return Item(
+      lead: ProductDot(p),
+      title: p.name,
+      sub: n == 0
+          ? 'No longer for sale'
+          : n == 1
+          ? money(p.price)
+          : '${money(p.price * n)}, ${money(p.price)} each',
+      note: n > 0 && n < was ? 'Only $n left' : null,
+      onTap: n == 0 ? null : () => context.push('/f/product/$id'),
+      trail: n == 0
+          ? Btn('Remove', () => set(0), small: true, second: true, wide: false)
+          : Qty(n, p.stock, set),
     );
   }
 }
@@ -495,30 +642,70 @@ class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = context.store;
+    final s = context.store, n = s.cartCount;
     final list = s.orders.where((o) => o.familyId == s.familyId).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    bool open(Order o) => o.status.index < OrderStatus.delivered.index;
+    final now = list.where(open).toList();
+    final past = list.where((o) => !open(o)).toList();
+    Widget rows(List<Order> x) =>
+        Rows([for (final o in x) OrderRow(o, '/f/order/${o.id}')], indent: 88);
     return Screen(
-      home: '/f/family',
+      home: '/f/shop',
+      width: deskWidth,
       tone: ToneName.plain,
       doodles: const [Dood.plane, Dood.star],
       title: tr('Orders'),
+      seam: OneCard([
+        Choice(
+          Ph.storefront,
+          tr('Shop'),
+          () => context.go('/f/shop'),
+          sub: 'For every stage',
+        ),
+        Choice(
+          Ph.bag,
+          'Your cart',
+          () => context.push('/f/cart'),
+          sub: n == 0 ? 'Empty for now' : '${count(n, 'item')} waiting',
+          badge: n,
+        ),
+        Choice(
+          Ph.question,
+          'Get help',
+          () => context.push('/f/support?topic=An%20order'),
+          sub: 'With an order',
+        ),
+      ]),
       children: [
-        if (list.isEmpty)
-          Blank(
-            'No orders yet',
-            'Essentials for each stage are in the shop.',
-            action: 'Go to the shop',
-            onAction: () => context.go('/f/shop'),
-          )
-        else
-          Rows([
-            for (final o in list) OrderRow(o, '/f/order/${o.id}'),
-          ], indent: 84),
+        Cols([
+          Section(
+            'On the way',
+            children: [
+              if (now.isEmpty)
+                Tile(
+                  child: Blank(
+                    list.isEmpty ? 'No orders yet' : 'Nothing on the way',
+                    'Essentials for each stage are in the shop.',
+                    action: 'Go to the shop',
+                    onAction: () => context.go('/f/shop'),
+                  ),
+                )
+              else
+                rows(now),
+            ],
+          ),
+          if (past.isNotEmpty) Side(Section('Earlier', children: [rows(past)])),
+        ]),
       ],
     );
   }
 }
+
+/// `Steel bowl and spoon and 2 more`.
+String orderName(Order o) => o.lines.length < 3
+    ? o.lines.map((l) => l.name).join(', ')
+    : '${o.lines.first.name} and ${o.lines.length - 1} more';
 
 class OrderRow extends StatelessWidget {
   const OrderRow(this.o, this.to, {super.key});
@@ -526,13 +713,16 @@ class OrderRow extends StatelessWidget {
   final String to;
   @override
   Widget build(BuildContext context) {
+    final s = context.store;
     final (label, tone) = orderTag(o.status);
+    final usual = o.status == OrderStatus.delivered;
     return Item(
-      lead: ProductDot(context.store.product(o.lines.first.ref), size: 56),
-      title: o.lines.map((l) => l.name).join(', '),
-      sub: money(o.total),
-      note: 'Ordered ${When.nearIn(o.createdAt, context.store.now)}',
-      trail: Tag(label, tone: tone),
+      lead: ProductDot(s.product(o.lines.first.ref), size: 56),
+      title: orderName(o),
+      sub: '${money(o.total)}, from ${s.provider(o.sellerId)?.name}',
+      note: 'Ordered ${When.nearIn(o.createdAt, s.now)}',
+      trail: usual ? null : Tag(label, tone: tone),
+      go: usual,
       onTap: () => context.push(to),
     );
   }
@@ -546,137 +736,283 @@ class OrderPage extends StatelessWidget {
     final s = context.store, o = s.order(id);
     if (o == null || o.familyId != s.familyId)
       return const Missing(home: '/f/orders');
-    final (label, tone) = orderTag(o.status);
+    final (label, _) = orderTag(o.status);
+    final seller = s.provider(o.sellerId)?.name ?? 'the seller';
+    final cash = o.pay == PayWith.atVisit;
+    final over = !(o.status.index < OrderStatus.delivered.index);
     return Screen(
       home: '/f/orders',
+      width: deskWidth,
       tone: ToneName.plain,
       doodles: const [Dood.plane, Dood.star],
-      title: 'Order from ${s.provider(o.sellerId)?.name}',
-      children: [
-        Pad(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Tag(label, tone: tone),
-          ),
+      title: label,
+      lead: 'Order from $seller',
+      seam: OneCard([
+        Choice(
+          Ph.chatCircle,
+          'Message',
+          () => context.push('/f/chat/${o.sellerId}'),
+          sub: seller,
         ),
-        if (o.status != OrderStatus.cancelled)
-          OrderSpans(o)
+        if (over)
+          Choice(
+            Ph.arrowClockwise,
+            'Buy again',
+            () => _again(context, o),
+            sub: 'Puts it in your cart',
+          ),
+        if (o.status == OrderStatus.delivered)
+          Choice(
+            Ph.filePdf,
+            'Receipt',
+            () => orderPdf(context, o),
+            sub: 'Save as PDF',
+          )
         else
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Note(
-              o.pay == PayWith.atVisit
-                  ? 'This order was cancelled. Nothing was charged.'
-                  : 'This order was cancelled and the payment returned.',
+          Choice(
+            Ph.question,
+            'Get help',
+            () => context.push('/f/support?topic=An%20order'),
+            sub: 'From the Bridgr team',
+          ),
+      ]),
+      children: [
+        Cols([
+          Section(
+            'Right now',
+            children: [
+              OrderNow(o, switch (o.status) {
+                OrderStatus.placed =>
+                  '$seller has your order and packs it next. You can cancel until it is sent.',
+                OrderStatus.packed =>
+                  'Packed, and waiting to be sent. You can still cancel.',
+                OrderStatus.shipped =>
+                  cash
+                      ? 'On its way to you. Keep ${money(o.total)} ready, in cash or UPI.'
+                      : 'On its way to you.',
+                OrderStatus.delivered =>
+                  'It has reached you. Unopened items can go back within 7 days.',
+                OrderStatus.cancelled =>
+                  cash
+                      ? 'This order was cancelled. Nothing was charged.'
+                      : 'This order was cancelled and the payment returned.',
+              }),
+            ],
+          ),
+          Section('What you ordered', children: [OrderLines(o, shop: true)]),
+          Side(
+            Section(
+              'Details',
+              children: [
+                Tile(
+                  pad: 0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Pad(
+                        top: 12,
+                        bottom: 8,
+                        child: Column(
+                          children: [
+                            FactRow(
+                              Ph.calendarBlank,
+                              'Ordered ${When.bothIn(o.createdAt, s.now)}',
+                            ),
+                            FactRow(Ph.mapPin, o.address),
+                            FactRow(
+                              Ph.wallet,
+                              cash ? 'Pay on delivery' : 'By ${o.pay.label}',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Rule(),
+                      Pad(
+                        top: 4,
+                        bottom: 4,
+                        child: Column(
+                          children: [
+                            MoneyRow('Items', o.goods),
+                            MoneyRow('Delivery', o.delivery, zero: 'Free'),
+                            MoneyRow('Total', o.total, strong: true),
+                          ],
+                        ),
+                      ),
+                      if (o.status == OrderStatus.delivered) ...[
+                        const Rule(),
+                        Item(
+                          lead: const Glyph(Ph.question),
+                          title: 'Something is wrong with it',
+                          sub: 'The Bridgr team helps you sort it out',
+                          go: true,
+                          onTap: () =>
+                              context.push('/f/support?topic=An%20order'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (s.canCancel(o)) ...[
+                  gap(12),
+                  Pad(
+                    child: Btn(
+                      'Cancel this order',
+                      () async {
+                        if (await confirm(
+                          context,
+                          title: 'Cancel this order?',
+                          text: cash
+                              ? 'It has not been sent yet, and you have not paid. Nothing is charged.'
+                              : 'It has not been sent yet, so you will get ${money(o.total)} back in full.',
+                          yes: 'Cancel order',
+                          no: 'Keep it',
+                          danger: true,
+                        ))
+                          s.cancelOrder(o);
+                      },
+                      second: true,
+                      danger: true,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-        gap(16),
-        Tile(
-          child: Column(
-            children: [
-              FactRow(
-                Ph.calendarBlank,
-                'Ordered ${When.bothIn(o.createdAt, s.now)}',
-              ),
-              FactRow(Ph.mapPin, o.address),
-              gap(8),
-              for (final l in o.lines)
-                MoneyRow(l.qty == 1 ? l.name : '${l.name}, ${l.qty}', l.total),
-              MoneyRow('Delivery', o.delivery, zero: 'Free'),
-              MoneyRow('Total', o.total, strong: true),
-            ],
-          ),
-        ),
-        Pad(
-          top: 20,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (s.canCancel(o))
-                Btn(
-                  'Cancel this order',
-                  () async {
-                    if (await confirm(
-                      context,
-                      title: 'Cancel this order?',
-                      text:
-                          'It has not been sent yet, so you will get ${money(o.total)} back in full.',
-                      yes: 'Cancel order',
-                      no: 'Keep it',
-                      danger: true,
-                    ))
-                      s.cancelOrder(o);
-                  },
-                  second: true,
-                  danger: true,
-                ),
-              if (o.status == OrderStatus.delivered)
-                Btn(
-                  'Buy again',
-                  () {
-                    for (final l in o.lines) {
-                      context.act.setQty(l.ref, (s.cart[l.ref] ?? 0) + l.qty);
-                    }
-                    context.push('/f/cart');
-                  },
-                  second: true,
-                  icon: Ph.arrowClockwise,
-                ),
-              gap(8),
-              Btn(
-                'Something is wrong with it',
-                () => context.push('/f/support?topic=An%20order'),
-                second: true,
-                icon: Ph.question,
-              ),
-            ],
-          ),
-        ),
+        ]),
       ],
+    );
+  }
+
+  /// Puts back what is still sold, and says what is not.
+  void _again(BuildContext context, Order o) {
+    final s = context.act, was = {...s.cart};
+    final gone = <String>[];
+    for (final l in o.lines) {
+      final p = s.product(l.ref);
+      p == null || !p.listed || p.stock <= 0
+          ? gone.add(l.name)
+          : s.setQty(l.ref, (s.cart[l.ref] ?? 0) + l.qty);
+    }
+    if (gone.length == o.lines.length) {
+      say(context, 'None of this is for sale now');
+      return;
+    }
+    context.push('/f/cart');
+    say(
+      context,
+      gone.isEmpty
+          ? 'Added to your cart'
+          : 'Added, without ${gone.join(' and ')}. Not for sale now.',
+      undo: 'Undo',
+      onUndo: () => s.change(
+        () => s.cart
+          ..clear()
+          ..addAll(was),
+      ),
     );
   }
 }
 
-class OrderSpans extends StatelessWidget {
-  const OrderSpans(this.o, {super.key});
+/// How far an order has come, and what that means.
+class OrderNow extends StatelessWidget {
+  const OrderNow(this.o, this.words, {super.key});
   final Order o;
+  final String words;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Pad(
-      top: 16,
+    return Tile(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Viaduct(
-            current: o.status.index + 1,
-            progress: 0,
-            tones: List.filled(4, c.faint),
-            height: 34,
-          ),
-          Container(height: 2, color: c.ink),
-          gap(4),
-          Row(
-            children: [
-              for (final (i, x) in [
-                'Placed',
-                'Packed',
-                'On the way',
-                'Delivered',
-              ].indexed)
-                Expanded(
-                  child: Text(
-                    x,
-                    textAlign: TextAlign.center,
-                    style: T.label.copyWith(
-                      fontSize: T.least,
-                      color: i <= o.status.index ? c.ink : c.faint,
+          if (o.status.index < OrderStatus.delivered.index) ...[
+            Viaduct(
+              current: o.status.index + 1,
+              progress: 0,
+              tones: List.filled(4, c.plain.mark),
+              height: 34,
+            ),
+            Container(height: 2, color: c.ink),
+            gap(4),
+            Row(
+              children: [
+                for (final (i, x) in [
+                  'Placed',
+                  'Packed',
+                  'On the way',
+                  'Delivered',
+                ].indexed)
+                  Expanded(
+                    child: Text(
+                      x,
+                      textAlign: TextAlign.center,
+                      style: T.label.copyWith(
+                        fontSize: T.least,
+                        color: i <= o.status.index ? c.ink : c.faint,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+            gap(12),
+          ],
+          Text(words, style: T.body.copyWith(color: c.ink)),
         ],
       ),
     );
   }
+}
+
+/// The things in an order, each with its picture.
+class OrderLines extends StatelessWidget {
+  const OrderLines(this.o, {super.key, this.shop = false});
+  final Order o;
+
+  /// Opens the product in the shop.
+  final bool shop;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    return Rows([
+      for (final l in o.lines)
+        Item(
+          lead: ProductDot(s.product(l.ref)),
+          title: l.name,
+          sub: l.qty == 1
+              ? '1 piece'
+              : '${l.qty} pieces, ${money(l.price)} each',
+          trail: Text(money(l.total), style: T.strong.copyWith(color: c.ink)),
+          onTap: shop && (s.product(l.ref)?.listed ?? false)
+              ? () => context.push('/f/product/${l.ref}')
+              : null,
+        ),
+    ], indent: 86);
+  }
+}
+
+/// What was bought, from whom and for how much.
+Future<void> orderPdf(BuildContext context, Order o) {
+  final s = context.act, p = s.provider(o.sellerId);
+  return savePages(
+    context,
+    'Receipt ${p?.name ?? ''} ${When.full(o.createdAt)}',
+    [
+      [
+        PaperHead('Receipt', p?.name ?? 'Order'),
+        PaperPart('Order', [
+          ('Number', o.id.toUpperCase()),
+          ('Ordered', When.full(o.createdAt)),
+          ('Sold by', p?.name ?? ''),
+          ('Sent to', o.address),
+        ]),
+        PaperPart('Paid', [
+          for (final l in o.lines)
+            (l.qty == 1 ? l.name : '${l.name}, ${l.qty}', money(l.total)),
+          ('Delivery', o.delivery == 0 ? 'Free' : money(o.delivery)),
+          ('Total', money(o.total)),
+          ('How', o.pay == PayWith.atVisit ? 'To the seller' : o.pay.label),
+        ]),
+      ],
+    ],
+  );
 }

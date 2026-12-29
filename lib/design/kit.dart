@@ -488,6 +488,10 @@ class Seam extends StatelessWidget {
   );
 }
 
+/// Whether [Cols] has room for its second column on a page beside the menu.
+/// What a phone keeps in a bar at the foot then stands in that column.
+bool twoCols(BuildContext context) => MediaQuery.sizeOf(context).width >= 1120;
+
 /// Goes to the second column of [Cols] on a desktop.
 class Side extends StatelessWidget {
   const Side(this.child, {super.key});

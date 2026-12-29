@@ -523,7 +523,8 @@ class ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c, t = c.tone(tone(p));
+    final s = context.store, c = context.c, t = c.tone(tone(p));
+    final q = s.inCart(p.id);
     return Material(
       color: c.surface,
       borderRadius: BorderRadius.circular(R.md),
@@ -531,41 +532,69 @@ class ProductTile extends StatelessWidget {
       child: InkWell(
         onTap: () => context.push('/f/product/${p.id}'),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              height: 138,
-              width: double.infinity,
+              height: 124,
               margin: const EdgeInsets.all(8),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: t.bold,
                 borderRadius: BorderRadius.circular(R.md),
               ),
-              child: ProductArt(p.icon, size: 112),
+              child: ProductArt(p.icon, size: 100),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 12, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(16, 4, 12, 0),
+              child: Text(
+                p.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: T.small.copyWith(height: 1.25, color: c.ink),
+              ),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 4, 4),
+              child: Row(
                 children: [
-                  Text(
-                    p.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: T.small.copyWith(
-                      height: 1.25,
-                      fontWeight: FontWeight.w400,
-                      color: c.ink,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.stock > 0 ? money(p.price) : 'Out of stock',
+                          style: T.strong.copyWith(
+                            color: p.stock > 0 ? c.ink : c.soft,
+                          ),
+                        ),
+                        if (q > 0)
+                          Text(
+                            '$q in cart',
+                            style: T.small.copyWith(color: c.soft),
+                          ),
+                      ],
                     ),
                   ),
-                  gap(4),
-                  Text(
-                    p.stock > 0 ? money(p.price) : 'Out of stock',
-                    style: T.strong.copyWith(
-                      color: p.stock > 0 ? c.ink : c.faint,
-                    ),
-                  ),
+                  if (p.stock > 0)
+                    IconAct(
+                      Ph.plus,
+                      'Add ${p.name} to the cart',
+                      q >= p.stock
+                          ? null
+                          : () {
+                              final a = context.act;
+                              a.setQty(p.id, q + 1);
+                              say(
+                                context,
+                                '${p.name} added',
+                                undo: 'Undo',
+                                onUndo: () => a.setQty(p.id, q),
+                              );
+                            },
+                    )
+                  else
+                    gap(48),
                 ],
               ),
             ),
@@ -600,22 +629,8 @@ class ProductGrid extends StatelessWidget {
   const ProductGrid(this.items, {super.key});
   final List<Product> items;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: LayoutBuilder(
-      builder: (_, box) {
-        final n = (box.maxWidth / 180).floor().clamp(2, 5);
-        final w = (box.maxWidth - 12 * (n - 1)) / n;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final p in items) SizedBox(width: w, child: ProductTile(p)),
-          ],
-        );
-      },
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Even([for (final p in items) ProductTile(p)]);
 }
 
 /// Choose who this is about. Faces, not a menu, because there are few.

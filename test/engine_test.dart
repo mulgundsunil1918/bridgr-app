@@ -397,14 +397,10 @@ void main() {
         'Silicone teats',
         'Baby food, rice',
       ]) {
-        expect(ProductsPage.blocked(x), isTrue, reason: x);
+        expect(cannotSell(x), isTrue, reason: x);
       }
       for (final p in fresh().products) {
-        expect(
-          ProductsPage.blocked('${p.name} ${p.about}'),
-          isFalse,
-          reason: p.name,
-        );
+        expect(cannotSell('${p.name} ${p.about}'), isFalse, reason: p.name);
       }
     });
   });

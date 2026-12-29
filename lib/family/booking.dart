@@ -150,7 +150,7 @@ class _BookPageState extends State<BookPage> {
 
     // With room for two columns the last step stands beside the first three,
     // with the price and the button at its foot.
-    final two = MediaQuery.sizeOf(context).width >= 1120;
+    final two = twoCols(context);
     final said = sv.isEmpty
         ? 'Choose a test'
         : pick == null

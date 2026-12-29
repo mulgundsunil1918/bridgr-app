@@ -146,6 +146,50 @@ class Choice {
   final int badge;
 }
 
+/// Boxes of one size, as many beside each other as fit, each row as tall as
+/// its tallest.
+class Even extends StatelessWidget {
+  const Even(this.children, {super.key, this.least = 160, this.most = 5});
+  final List<Widget> children;
+  final double least;
+  final int most;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: LayoutBuilder(
+      builder: (_, box) {
+        final k = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final n = (box.maxWidth / (least * math.max(1, k * .82))).floor().clamp(
+          1,
+          most,
+        );
+        return Column(
+          children: [
+            for (var i = 0; i < children.length; i += n) ...[
+              if (i > 0) gap(8),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = i; j < i + n; j++) ...[
+                      if (j > i) gap(8),
+                      Expanded(
+                        child: j < children.length
+                            ? children[j]
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    ),
+  );
+}
+
 /// Big buttons of one size, two beside each other on a phone.
 class Choices extends StatelessWidget {
   const Choices(this.list, {super.key, this.most = 4});
