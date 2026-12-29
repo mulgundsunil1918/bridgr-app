@@ -109,6 +109,10 @@ class Screen extends StatelessWidget {
             final edge = card ? 8.0 : pad;
             // The picture stands clear of buttons beside the title.
             final shift = bar ? 0.0 : actions.length * 52.0;
+            // Words never run under the buttons.
+            final clear = art == null
+                ? math.max(60.0, shift + 16)
+                : 118 + shift;
             Widget inset(Widget w) => Padding(
               padding: EdgeInsets.symmetric(horizontal: pad),
               child: w,
@@ -171,7 +175,7 @@ class Screen extends StatelessWidget {
                                     padding: EdgeInsets.fromLTRB(
                                       gutter,
                                       bar ? (wide ? 8 : 0) : 16,
-                                      art == null ? 60 : 118 + shift,
+                                      clear,
                                       lead == null ? 16 : 2,
                                     ),
                                     child: Row(
@@ -220,7 +224,7 @@ class Screen extends StatelessWidget {
                                     padding: EdgeInsets.fromLTRB(
                                       gutter + (up == null ? 0 : 56),
                                       0,
-                                      art == null ? 60 : 118 + shift,
+                                      clear,
                                       16,
                                     ),
                                     child: Text(

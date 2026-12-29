@@ -217,6 +217,39 @@ void main() {
   void diya(Store s) => s.enterFamily('f2');
   void doc(Store s) => s.enterProvider('d1');
   void shop(Store s) => s.enterProvider('x1');
+
+  /// One seen, one in the room, and a visit from last week left open.
+  void midday(Store s) {
+    doc(s);
+    final all = s.bookings.where((b) => b.providerId == 'd1').toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    final today = all
+        .where((b) => daysBetween(s.now, b.start) == 0)
+        .where((b) => b.status == BookingStatus.confirmed)
+        .toList();
+    today[0].status = BookingStatus.completed;
+    today[1].status = BookingStatus.started;
+    all.firstWhere((b) => b.status == BookingStatus.completed).status =
+        BookingStatus.confirmed;
+  }
+
+  /// Nobody at all today.
+  void quiet(Store s) {
+    doc(s);
+    s.bookings.removeWhere(
+      (b) => b.providerId == 'd1' && daysBetween(s.now, b.start) == 0,
+    );
+    for (final b in s.bookings) {
+      if (b.status == BookingStatus.requested) {
+        b.status = BookingStatus.confirmed;
+      }
+    }
+  }
+
+  void place(Store s, ProviderKind k) =>
+      s.enterProvider(s.providers.firstWhere((p) => p.kind == k).id);
+  void clinic(Store s) => place(s, ProviderKind.clinic);
+  void lab(Store s) => place(s, ProviderKind.lab);
   void ops(Store s) => s.enterOps();
   final shots = <(String, String, void Function(Store))>[
     ('welcome', '/', none),
@@ -298,6 +331,10 @@ void main() {
     ('learn', '/f/learn', kavya),
     ('search', '/f/search', kid),
     ('ptoday', '/p/today', doc),
+    ('pmidday', '/p/today', midday),
+    ('pquiet', '/p/today', quiet),
+    ('pclinic', '/p/today', clinic),
+    ('plab', '/p/today', lab),
     ('pcal', '/p/calendar', doc),
     ('ppat', '/p/patients', doc),
     ('pearn', '/p/earnings', doc),

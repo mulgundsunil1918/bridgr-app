@@ -27,7 +27,7 @@ class WorkdayPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.store, c = context.c, me = s.me;
+    final s = context.store, me = s.me;
     if (me.kind == ProviderKind.shop) return const SellerHome();
     final ids = desk(s);
     final mine = s.bookings.where((b) => ids.contains(b.providerId)).toList()
@@ -69,17 +69,22 @@ class WorkdayPage extends StatelessWidget {
     final earned = today
         .where((b) => b.status == BookingStatus.completed)
         .fold(0, (a, b) => a + b.net);
+    final open = mine.where((b) => b.status == BookingStatus.confirmed);
+    final tomorrow = open
+        .where((b) => daysBetween(s.now, b.start) == 1)
+        .toList();
+    final coming = open.where((b) => daysBetween(s.now, b.start) > 0).toList();
     final tone = needOf(me.specialty).tone;
     final hour = s.now.hour;
+    final stars = s.rating(me.id), said = s.reviewsOf(me.id).length;
     return Screen(
       back: false,
-      width: 1040,
+      width: deskWidth,
       tone: tone,
       title: hour < 12
           ? 'Good morning'
           : (hour < 17 ? 'Good afternoon' : 'Good evening'),
       lead: '${When.full(s.now)}, ${me.name}',
-      doodles: const [Dood.sun],
       actions: [
         IconAct(
           Ph.chatCircle,
@@ -96,172 +101,307 @@ class WorkdayPage extends StatelessWidget {
           round: true,
         ),
       ],
-      top: Builder(
-        builder: (context) {
-          final c = context.c;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: next == null
-                ? Tile(
-                    child: Row(
-                      children: [
-                        const Doodle(Dood.sun, size: 44),
-                        gap(16),
-                        Expanded(
-                          child: Text(
-                            today.isEmpty
-                                ? 'Nothing booked today.'
-                                : 'That was everyone for today.',
-                            style: T.head.copyWith(color: c.ink),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : Tile(
-                    pad: 0,
-                    onTap: () => context.push('/p/booking/${next.id}'),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    next.status == BookingStatus.started
-                                        ? 'With you now'
-                                        : 'Next, ${When.time(next.start)}',
-                                    style: T.label.copyWith(
-                                      fontSize: 14,
-                                      color: c.soft,
-                                    ),
-                                  ),
-                                  gap(2),
-                                  Text(
-                                    patient(s, next),
-                                    style: T.title.copyWith(color: c.ink),
-                                  ),
-                                  Text(
-                                    next.what,
-                                    style: T.body.copyWith(color: c.ink),
-                                  ),
-                                  if (next.reason.isNotEmpty)
-                                    Text(
-                                      next.reason,
-                                      style: T.small.copyWith(color: c.soft),
-                                    ),
-                                  gap(12),
-                                  Btn(
-                                    'Open',
-                                    () => context.push('/p/booking/${next.id}'),
-                                    small: true,
-                                    wide: false,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (personOf(s, next) case final m?)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 12),
-                              child: MemberArt(
-                                m,
-                                s.now,
-                                width: 116,
-                                photo: s.canSee(s.me.id, m.id),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-          );
-        },
+      top: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: next == null
+            ? _Free(today.isEmpty, coming.firstOrNull)
+            : _Next(next, tone, who: clinic),
       ),
+      seam: OneCard([
+        Choice(
+          Ph.check,
+          lab ? 'Collected today' : 'Seen today',
+          () => context.go('/p/calendar'),
+          sub: today.isEmpty ? 'Nobody booked' : '$done of ${today.length}',
+          tone: tone,
+        ),
+        Choice(
+          Ph.wallet,
+          'Earned today',
+          () => context.go('/p/earnings'),
+          sub: earned == 0 && today.isNotEmpty
+              ? 'Counts as visits finish'
+              : money(earned),
+          tone: tone,
+        ),
+        Choice(
+          Ph.clock,
+          'My hours',
+          () => context.push('/p/hours'),
+          sub: _hours(me, s.now),
+          tone: tone,
+        ),
+        Choice(
+          Ph.star,
+          'Reviews',
+          () => context.push('/p/reviews'),
+          sub: stars == null
+              ? 'None yet'
+              : '${stars.toStringAsFixed(1)} from ${count(said, 'family', 'families')}',
+          tone: tone,
+        ),
+      ]),
       children: [
         const NoticeCard(),
         const StatusBanner(),
-        if (asks.isNotEmpty) ...[
-          Section(
-            'Requests',
-            top: 4,
-            children: [
-              Deck([for (final b in asks) RequestCard(b, who: clinic)]),
-            ],
-          ),
-          gap(16),
-        ],
-        Columns(
-          left: [
+        Cols(flex: 5, [
+          if (asks.isNotEmpty)
+            Side(
+              Section(
+                asks.length == 1
+                    ? '1 request to answer'
+                    : '${asks.length} requests to answer',
+                top: 12,
+                children: [for (final b in asks) RequestCard(b, who: clinic)],
+              ),
+            ),
+          if (today.isNotEmpty)
             Section(
               lab ? 'Collections today' : 'Your day',
-              top: 10,
+              top: 12,
+              action: tr('Calendar'),
+              onAction: () => context.go('/p/calendar'),
+              children: [DayLine(today, who: clinic, on: s.now)],
+            )
+          else
+            Section(
+              'Coming up',
+              top: 12,
               action: tr('Calendar'),
               onAction: () => context.go('/p/calendar'),
               children: [
-                if (today.isEmpty)
-                  const Blank(
-                    'A free day',
-                    'New bookings show up here on their own.',
+                if (coming.isEmpty)
+                  Blank(
+                    'No bookings yet',
+                    me.isLive
+                        ? 'Families book the times you keep open.'
+                        : 'Families can book once you are listed.',
                     doodle: Dood.kite,
                   )
                 else
-                  DayLine(today, who: clinic, on: s.now),
+                  Rows([
+                    for (final b in coming.take(6))
+                      Item(
+                        lead: BookedFace(b, size: 48),
+                        title: patient(s, b),
+                        sub: '${When.both(b.start, s.now)}. ${b.what}',
+                        note: clinic ? s.provider(b.providerId)?.name : null,
+                        go: true,
+                        onTap: () => context.push('/p/booking/${b.id}'),
+                      ),
+                  ], indent: 78),
               ],
             ),
-          ],
-          right: [
-            gap(16),
-            Bento([
-              Cell(
-                'Finished',
-                icon: Ph.check,
-                tone: ToneName.plain,
-                child: Ring(
-                  today.isEmpty ? 0 : done / today.length,
-                  size: 78,
-                  child: Text(
-                    '$done/${today.length}',
-                    textScaler: TextScaler.noScaling,
-                    style: T.strong.copyWith(color: c.ink),
-                  ),
-                ),
-              ),
-              Cell(
-                'Earned today',
-                icon: Ph.wallet,
-                tone: ToneName.plain,
-                value: money(earned),
-                sub: earned == 0 ? 'Counts as visits finish' : null,
-                doodle: Dood.star,
-                onTap: () => context.go('/p/earnings'),
-              ),
-              if (asks.isEmpty)
-                const Cell(
-                  'Requests',
-                  icon: Ph.hourglass,
-                  sub: 'You have answered everyone.',
-                  doodle: Dood.heart,
-                ),
-            ]),
-            if (loose.isNotEmpty)
+          if (loose.isNotEmpty)
+            Side(
               Section(
-                'Not closed yet',
+                lab ? 'Reports still to send' : 'Notes still to write',
+                top: asks.isEmpty ? 12 : 18,
                 children: [
                   Rows([
                     for (final b in loose.reversed.take(5))
-                      AgendaRow(b, who: clinic, date: true),
-                  ], indent: 104),
+                      Item(
+                        lead: BookedFace(b, size: 48),
+                        flag: When.date(b.start),
+                        title: patient(s, b),
+                        sub: b.what,
+                        go: true,
+                        onTap: () => context.push('/p/booking/${b.id}'),
+                      ),
+                  ], indent: 78),
                 ],
               ),
-          ],
-        ),
+            ),
+          if (today.isNotEmpty)
+            Side(
+              Section(
+                'Tomorrow',
+                top: asks.isEmpty && loose.isEmpty ? 12 : 18,
+                children: [
+                  Rows([
+                    if (tomorrow.isEmpty)
+                      const Item(
+                        lead: Glyph(Ph.calendarBlank),
+                        title: 'Nothing booked yet',
+                      ),
+                    for (final b in tomorrow.take(4)) AgendaRow(b, who: clinic),
+                    if (tomorrow.length > 4)
+                      Item(
+                        title: '${tomorrow.length - 4} more',
+                        go: true,
+                        onTap: () => context.go('/p/calendar'),
+                      ),
+                  ], indent: tomorrow.isEmpty ? gutter : 104),
+                ],
+              ),
+            ),
+        ]),
       ],
+    );
+  }
+}
+
+/// What families can book today.
+String _hours(Provider p, DateTime now) {
+  final h = p.hours[now.weekday] ?? const <int>[];
+  if (h.isEmpty || p.blocked.contains(dayKey(now))) return 'Off today';
+  final at = now.hour * 60 + now.minute;
+  return at < h.last ? 'Until ${When.minutes(h.last)}' : 'Finished for today';
+}
+
+/// "in 55 minutes", "in 2 hours", or nothing once it is time.
+String _wait(DateTime at, DateTime now) {
+  final n = at.difference(now).inMinutes;
+  if (n < 1) return 'now';
+  if (n < 60) return 'in ${count(n, 'minute')}';
+  return 'in ${n % 60 < 10 ? '' : 'about '}${count((n / 60).round(), 'hour')}';
+}
+
+/// Whoever comes next, why, and the two things a doctor opens first.
+class _Next extends StatelessWidget {
+  const _Next(this.b, this.tone, {required this.who});
+  final Booking b;
+  final ToneName tone;
+  final bool who;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c, m = personOf(s, b);
+    final here = b.status == BookingStatus.started;
+    final sees = m != null && desk(s).any((p) => s.canSee(p, m.id));
+    final before = s.bookings
+        .where(
+          (x) =>
+              x.memberId == b.memberId &&
+              x.providerId == b.providerId &&
+              x.status == BookingStatus.completed,
+        )
+        .length;
+    final large = MediaQuery.textScalerOf(context).scale(16) > 20;
+    void open() => context.push('/p/booking/${b.id}');
+    return Tile(
+      pad: 0,
+      color: context.isWide ? context.base.tone(tone).tint : null,
+      onTap: open,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.all(context.isWide ? 24 : 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    here ? 'With you now' : 'Next, ${_wait(b.start, s.now)}',
+                    style: T.strong.copyWith(color: c.tone(tone).deep),
+                  ),
+                  Text(
+                    patient(s, b),
+                    style: T.display.copyWith(
+                      fontSize: T.title.fontSize! + 6,
+                      color: c.ink,
+                    ),
+                  ),
+                  gap(4),
+                  Text(
+                    [
+                      When.time(b.start),
+                      b.what,
+                      if (b.mode != Mode.clinic) b.mode.label.toLowerCase(),
+                      if (who) ?s.provider(b.providerId)?.name,
+                    ].join(', '),
+                    style: T.body.copyWith(color: c.ink),
+                  ),
+                  Text(
+                    [
+                      if (b.reason.isNotEmpty) b.reason,
+                      if (m != null)
+                        before == 0
+                            ? 'First visit with you'
+                            : '${count(before, 'visit')} with you before',
+                    ].join('. '),
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  gap(16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Btn(
+                        here ? 'Go on with the visit' : 'Open visit',
+                        open,
+                        small: true,
+                        wide: false,
+                      ),
+                      if (sees)
+                        Btn(
+                          'Records',
+                          () => context.push('/p/patient/${m.id}'),
+                          small: true,
+                          wide: false,
+                          second: true,
+                          icon: Ph.folderOpen,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (m != null && !large)
+            Padding(
+              padding: EdgeInsets.only(right: context.isWide ? 32 : 8),
+              child: MemberArt(
+                m,
+                s.now,
+                width: context.isWide ? 150 : 108,
+                photo: s.canSee(s.me.id, m.id),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Nobody is waiting: says so, and when the next person comes.
+class _Free extends StatelessWidget {
+  const _Free(this.empty, this.later);
+  final bool empty;
+  final Booking? later;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.store, c = context.c;
+    return Tile(
+      pad: 16,
+      onTap: later == null
+          ? null
+          : () => context.push('/p/booking/${later!.id}'),
+      child: Row(
+        children: [
+          const Doodle(Dood.sun, size: 48),
+          gap(16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  empty
+                      ? 'Nothing booked today'
+                      : 'That was everyone for today',
+                  style: T.head.copyWith(color: c.ink),
+                ),
+                Text(
+                  later == null
+                      ? 'New bookings show up here on their own.'
+                      : 'Next: ${patient(s, later!)}, ${When.bothIn(later!.start, s.now)}',
+                  style: T.small.copyWith(color: c.soft),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -388,13 +528,13 @@ class RequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.store, c = context.c;
     return Tile(
-      margin: EdgeInsets.zero,
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              BookedFace(b, size: 58),
+              BookedFace(b, size: 56),
               gap(12),
               Expanded(
                 child: Column(
@@ -403,7 +543,7 @@ class RequestCard extends StatelessWidget {
                     Text(patient(s, b), style: T.head.copyWith(color: c.ink)),
                     Text(
                       When.both(b.start, s.now),
-                      style: T.small.copyWith(color: c.ink),
+                      style: T.body.copyWith(color: c.ink),
                     ),
                   ],
                 ),
@@ -412,13 +552,17 @@ class RequestCard extends StatelessWidget {
           ),
           gap(8),
           Text(
-            '${b.what}${who ? ', with ${s.provider(b.providerId)?.name}' : ''}',
-            style: T.strong.copyWith(fontSize: 14, color: c.ink),
+            [
+              b.what,
+              if (b.mode != Mode.clinic) b.mode.label.toLowerCase(),
+              money(b.total),
+              if (who) 'with ${s.provider(b.providerId)?.name}',
+            ].join(', '),
+            style: T.small.copyWith(color: c.ink),
           ),
           if (b.reason.isNotEmpty)
             Text(b.reason, style: T.small.copyWith(color: c.soft)),
-          const Spacer(),
-          gap(16),
+          gap(12),
           Row(
             children: [
               Expanded(

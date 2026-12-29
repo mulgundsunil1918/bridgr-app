@@ -78,12 +78,41 @@ class DayLine extends StatelessWidget {
           for (final (i, b) in list.indexed) ...[
             if (i == mark) now,
             _Slot(b, who: who),
+            // A long gap is worth knowing about.
+            if (today &&
+                i + 1 < list.length &&
+                b.end.isAfter(s.now) &&
+                list[i + 1].start.difference(b.end).inMinutes >= 90)
+              _Gap(list[i + 1].start),
           ],
           if (mark == list.length) now,
         ],
       ),
     );
   }
+}
+
+class _Gap extends StatelessWidget {
+  const _Gap(this.until);
+  final DateTime until;
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned(
+        left: 34,
+        top: 0,
+        bottom: 0,
+        child: Container(width: 3, color: context.c.plain.bold),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(80, 8, 0, 8),
+        child: Text(
+          'Free until ${When.time(until)}',
+          style: T.small.copyWith(color: context.c.soft),
+        ),
+      ),
+    ],
+  );
 }
 
 class _Slot extends StatelessWidget {
@@ -158,9 +187,8 @@ class _Slot extends StatelessWidget {
                               Text(
                                 note,
                                 style: T.small.copyWith(
-                                  fontSize: T.least,
                                   height: 1.3,
-                                  color: c.faint,
+                                  color: c.soft,
                                 ),
                               ),
                             if (b.status != BookingStatus.confirmed) ...[
