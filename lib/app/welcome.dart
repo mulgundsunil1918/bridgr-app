@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' show ReadContext;
@@ -134,54 +132,46 @@ class Welcome extends StatelessWidget {
     void begin(String who) =>
         s.live ? open(false) : context.push('/start/family?for=$who');
 
-    final top = OnColour(
-      ToneName.mother,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(gutter, 4, 8, 4),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Wordmark(size: 24, color: Colors.white),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const LangLinks(),
-                if (s.live)
-                  Quiet('Sign in', () => context.push('/account'))
-                else
-                  const LeavePreview(),
-              ],
-            ),
-          ],
-        ),
+    final top = Padding(
+      padding: const EdgeInsets.fromLTRB(gutter, 4, 8, 4),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Wordmark(size: 24, color: c.ink),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const LangLinks(),
+              if (s.live)
+                Quiet('Sign in', () => context.push('/account'))
+              else
+                const LeavePreview(),
+            ],
+          ),
+        ],
       ),
     );
-    final words = OnColour(
-      ToneName.mother,
-      child: Builder(
-        builder: (context) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'For every step, someone beside you.',
-                style: T.display.copyWith(
-                  fontSize: wide ? 52 : 34,
-                  height: 1.08,
-                  color: context.c.ink,
-                ),
-              ),
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'For every step, someone beside you.',
+            style: T.display.copyWith(
+              fontSize: wide ? 44 : 32,
+              height: 1.12,
+              color: c.ink,
             ),
-            gap(8),
-            Text(
-              'Periods, pregnancy, birth and growing up. The right doctor, test or answer at every step.',
-              style: T.body.copyWith(color: context.c.ink),
-            ),
-          ],
+          ),
         ),
-      ),
+        gap(12),
+        Text(
+          'Periods, pregnancy, birth and growing up. The right doctor, test or answer at every step.',
+          style: T.body.copyWith(color: c.soft),
+        ),
+      ],
     );
     final main = again
         ? Btn(
@@ -265,85 +255,62 @@ class Welcome extends StatelessWidget {
         child: w,
       ),
     );
-    // The water under the bridge runs on behind the card, down to the page.
-    const water = ToneName.child;
-    final Widget hero;
-    if (wide) {
-      const scene = 420.0;
-      final w = size.width;
-      hero = SizedBox(
-        height: (size.height * .66).clamp(560.0, 640.0).roundToDouble(),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: scene,
-              child: BridgeScene(
-                people: .5 + 230 / w,
-                sun: math.min(.5 + 440 / w, 1 - 100 / w),
-              ),
-            ),
-            page(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  gap(8),
-                  top,
-                  gap(24),
-                  Pad(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ConstrainedBox(
+    final Widget hero = wide
+        ? Pad(
+            top: 40,
+            bottom: 40,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 520),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            words,
-                            gap(20),
-                            SizedBox(
-                              width: 300,
-                              child: OnColour(ToneName.mother, child: main),
-                            ),
-                          ],
-                        ),
+                        child: words,
                       ),
-                    ),
+                      gap(24),
+                      SizedBox(width: 300, child: main),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                gap(24),
+                const Expanded(
+                  flex: 4,
+                  child: SizedBox(height: 210, child: FamilyScene()),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-    } else {
-      hero = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          gap(safe.top),
-          top,
-          gap(8),
-          Pad(child: words),
-          SizedBox(
-            height: (size.height * .3).clamp(190.0, 260.0).roundToDouble(),
-            child: const BridgeScene(),
-          ),
-        ],
-      );
-    }
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              gap(8),
+              Pad(child: words),
+              gap(20),
+              SizedBox(
+                height: (size.height * .17).clamp(110.0, 150.0).roundToDouble(),
+                child: const FamilyScene(),
+              ),
+            ],
+          );
+    // One quiet page. The only colours are the three in the card, which are
+    // the ones each part of the app then wears.
     return Scaffold(
       body: ListView(
-        padding: EdgeInsets.only(bottom: 24 + safe.bottom),
+        padding: EdgeInsets.only(top: safe.top + 8, bottom: 24 + safe.bottom),
         children: [
-          WhiteClock(
-            child: ColoredBox(color: c.mother.solid, child: hero),
-          ),
-          Seam(water, card),
           page(
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                top,
+                hero,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: card,
+                ),
                 gap(16),
                 if (!wide) ...[Pad(child: main), gap(12)],
                 ways,

@@ -123,4 +123,24 @@ void main() {
       }
     },
   );
+
+  testWidgets('the start page is one light page, and names the colours next', (
+    t,
+  ) async {
+    final s = fresh()..leave();
+    await t.pumpWidget(BridgrApp(s));
+    await t.pumpAndSettle();
+    expect(find.byType(Doodle), findsNothing);
+    expect(find.byType(FamilyScene), findsOneWidget);
+    expect(find.text('Just explore the app'), findsOneWidget);
+    expect(find.text('Reset and start fresh'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(BridgrApp(s, at: '/start/family'));
+    await t.pumpAndSettle();
+    for (final x in ['Pregnancy teal', 'Women’s magenta', 'Child blue']) {
+      expect(find.text(x), findsOneWidget);
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 6));
+  });
 }

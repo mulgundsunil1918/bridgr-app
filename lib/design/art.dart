@@ -540,144 +540,88 @@ void _swaddle(_Sketch s) {
 
 // ---- Scenery ----------------------------------------------------------------
 
-/// The bridge itself, with a family crossing it, from the women's bank to the
-/// child's. Used on the first screen.
-class BridgeScene extends StatelessWidget {
-  const BridgeScene({super.key, this.people = .3, this.sun = .74});
-
-  /// Where the family walks and the sun rises, as parts of the width.
-  final double people, sun;
+/// A family under one arch, in soft flat shapes. It stays in the background:
+/// no outlines, and one quiet colour.
+class FamilyScene extends StatelessWidget {
+  const FamilyScene({super.key});
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: Size.infinite,
-      painter: _BridgePainter(
-        context.base.mother.solid,
-        context.base.child.solid,
-        people,
-        sun,
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return ExcludeSemantics(
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: Theme.of(context).brightness == Brightness.dark
+            ? _FamilyPainter(
+                c.band,
+                Color.lerp(c.band, c.ink, .16)!,
+                c.ground,
+                Color.lerp(c.band, c.ink, .42)!,
+                Color.lerp(c.band, c.ink, .28)!,
+              )
+            : _FamilyPainter(
+                c.band,
+                Color.lerp(c.band, c.plain.mark, .22)!,
+                Color.lerp(c.band, c.plain.mark, .8)!,
+                c.surface,
+                Color.lerp(c.band, c.plain.mark, .42)!,
+              ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _BridgePainter extends CustomPainter {
-  _BridgePainter(this.sky, this.water, this.people, this.at);
-  final Color sky, water;
-  final double people, at;
+class _FamilyPainter extends CustomPainter {
+  _FamilyPainter(this.arch, this.cloth, this.hair, this.skin, this.small);
+  final Color arch, cloth, hair, skin, small;
+
   @override
   void paint(Canvas c, Size z) {
-    c.clipRect(Offset.zero & z);
-    final w = z.width, h = z.height;
-    c.drawRect(Offset.zero & z, _fill(sky));
-    final shore = Path()..moveTo(0, h);
-    for (var i = 0; i <= 40; i++) {
-      final x = i / 40;
-      shore.lineTo(x * w, h * (.72 + .018 * math.sin(x * math.pi * 3 + .5)));
-    }
+    // Drawn in a box 200 wide and 110 tall, standing on the lower edge.
+    final u = math.min(z.width / 200, z.height / 110);
+    c
+      ..save()
+      ..translate(z.width / 2, z.height)
+      ..scale(u);
     c.drawPath(
-      shore
-        ..lineTo(w, h)
+      Path()
+        ..addArc(
+          Rect.fromCircle(center: Offset.zero, radius: 98),
+          math.pi,
+          math.pi,
+        )
         ..close(),
-      _fill(water),
+      _fill(arch),
     );
-    const ink = Color(0xFFFFFFFF);
-    // A box as tall as 100, so the drawing keeps its shape on any screen.
-    final u = h / 100, wide = w / u;
-    c.save();
-    c.scale(u);
-    final s = _Sketch(c, ink, 100)
-      ..p.strokeWidth = (h * .0075).clamp(1.9, 3.6) / u;
-    final sun = wide * at;
-    s.line(Path()..addOval(_oval(sun, 36, 11, 11)));
-    for (var i = 0; i < 9; i++) {
-      final a = math.pi + i * math.pi / 8;
-      s.d(
-        'M ${sun + 15 * math.cos(a)} ${36 + 15 * math.sin(a)} '
-        'L ${sun + 21 * math.cos(a)} ${36 + 21 * math.sin(a)}',
-        k: .8,
-      );
-    }
-    // Far hills, clear of the family and of the words on a wide page.
-    if (people < .5) {
-      s.d('M -4 51 C ${wide * .04} 45 ${wide * .1} 41 ${wide * .17} 41', k: .7);
-    }
-    final hill = wide * (people < .5 ? people + .13 : people - .41);
-    s.d(
-      'M $hill 47 C ${hill + wide * .07} 42 ${hill + wide * .14} 44 ${hill + wide * .21} 54',
-      k: .7,
+    void body(double x, double top, double half, Color col) => c.drawPath(
+      Path()
+        ..moveTo(x - half, 0)
+        ..cubicTo(x - half, top * .7, x - half * .8, top, x, top)
+        ..cubicTo(x + half * .8, top, x + half, top * .7, x + half, 0)
+        ..close(),
+      _fill(col),
     );
-    // Deck and arches.
-    const deck = 60.0, foot = 86.0;
-    s.d('M -4 $deck L ${wide + 4} ${deck - .6}', k: 1.2);
-    s.d('M -4 ${deck + 4} L ${wide + 4} ${deck + 3.6}');
-    final n = math.max(3, (wide / 44).round()), span = wide / n;
-    for (var i = -1; i <= n; i++) {
-      final a = i * span + span * .62, b = a + span * .76;
-      s.d('M $a $foot C $a ${deck + 5} $b ${deck + 5} $b $foot');
+    // Hair first, then the face a little lower.
+    void head(double x, double y, double r) {
+      c
+        ..drawCircle(Offset(x, y - r * .22), r * 1.12, _fill(hair))
+        ..drawCircle(Offset(x, y + r * .16), r * .88, _fill(skin));
     }
-    // Water.
-    for (var i = 0; i < 8; i++) {
-      final x = wide * ((i * .37 + .05) % 1), y = 89.0 + (i % 3) * 3.6;
-      s.d(
-        'M $x $y Q ${x + 3} ${y - 1.6} ${x + 6} $y Q ${x + 9} ${y + 1.6} ${x + 12} $y',
-        k: .7,
-      );
-    }
-    // The family, walking across.
-    c.translate(wide * people, deck);
-    c.scale(.44);
-    final f = _Sketch(c, ink, 100)..p.strokeWidth = s.p.strokeWidth / .44;
-    _mother(f, -24);
-    _child(f, 0);
-    _father(f, 24);
+
+    body(20, -56, 22, cloth);
+    head(20, -68, 11);
+    // Hair tied back.
+    c.drawCircle(const Offset(-31, -70), 5.4, _fill(hair));
+    body(-19, -50, 23, Color.lerp(cloth, arch, .3)!);
+    head(-19, -62, 10.6);
+    // The child stands in front of them both.
+    body(1, -28, 12.5, small);
+    head(1, -35, 8.4);
     c.restore();
   }
 
-  static void _mother(_Sketch s, double x) {
-    s.c.save();
-    s.c.translate(x, 0);
-    final gown = _d(
-      'M -7 -52 C -12 -30 -14 -14 -15 0 L 15 0 C 15 -14 17 -24 14 -34 '
-      'C 13 -42 9 -46 7 -52 Z',
-    );
-    s.line(gown);
-    final head = Path()..addOval(_oval(0, -64, 10, 11));
-    s.line(head);
-    s.d('M 9 -69 C 2 -72 -4 -70 -6 -62 C -7 -54 -12 -46 -16 -44');
-    s.d('M -8 -48 C -2 -40 4 -38 12 -36');
-    s.c.restore();
-  }
-
-  static void _father(_Sketch s, double x) {
-    s.c.save();
-    s.c.translate(x, 0);
-    s.line(_d('M -9 -54 Q 0 -60 9 -54 L 9 -26 L -9 -26 Z'));
-    s.d('M -4 -26 L -7 0 L -11 0');
-    s.d('M 4 -26 L 8 0 L 13 0');
-    s.d('M -8 -50 L -17 -32');
-    s.d('M 8 -50 L 14 -32');
-    s.line(Path()..addOval(_oval(0, -67, 10, 11)));
-    s.d('M -9.5 -69 C -4 -74 4 -74 9.5 -69');
-    s.c.restore();
-  }
-
-  static void _child(_Sketch s, double x) {
-    s.c.save();
-    s.c.translate(x, 0);
-    s.line(_d('M -5 -28 Q 0 -31 5 -28 L 7 -12 L -7 -12 Z'));
-    s.d('M -3 -12 L -4 0 L -7 0');
-    s.d('M 3 -12 L 4 0 L 7 0');
-    s.d('M -5 -27 L -11 -33');
-    s.d('M 5 -27 L 9 -33');
-    s.line(Path()..addOval(_oval(0, -38, 8, 8.4)));
-    s.d('M -2 -46 C -3 -52 4 -52 3 -47');
-    s.c.restore();
-  }
-
   @override
-  bool shouldRepaint(_BridgePainter o) =>
-      o.sky != sky || o.water != water || o.people != people || o.at != at;
+  bool shouldRepaint(_FamilyPainter o) =>
+      o.arch != arch || o.cloth != cloth || o.hair != hair;
 }
 
 // ---- Doodles ----------------------------------------------------------------
@@ -715,16 +659,16 @@ class Doodle extends StatelessWidget {
     this.size = 28,
     this.color,
     this.turn = 0,
-    this.pen = 3.4,
+    this.pen = 2.4,
   });
   final Dood kind;
   final double size, turn, pen;
 
-  /// Left out, it is the same quiet ink on every page.
+  /// Left out, it is the same faint ink on every page.
   final Color? color;
   @override
   Widget build(BuildContext context) {
-    final ink = color ?? context.c.ink.withValues(alpha: .58);
+    final ink = color ?? context.c.ink.withValues(alpha: .34);
     // A pen keeps its width however big the drawing is.
     final w = pen * math.sqrt(40 / size.clamp(20, 90));
     return ExcludeSemantics(
@@ -739,31 +683,6 @@ class Doodle extends StatelessWidget {
   }
 }
 
-/// A few doodles at fixed places: x and y run from 0 to 1.
-class Doodles extends StatelessWidget {
-  const Doodles(this.items, {super.key, this.color, this.size = 26});
-  final List<(Dood, double, double)> items;
-  final Color? color;
-  final double size;
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Stack(
-      children: [
-        for (final (i, (k, x, y)) in items.indexed)
-          Align(
-            alignment: Alignment(x * 2 - 1, y * 2 - 1),
-            child: Doodle(
-              k,
-              size: size * (1 + (i % 3) * .16),
-              color: color,
-              turn: ((i * 7) % 5 - 2) * .11,
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
 /// Draws a path once, in one even line, the way a steady hand does: the curves
 /// wander a hair from the ruler, corners are a little soft, and a closed shape
 /// meets where it began.
@@ -775,7 +694,7 @@ void _byHand(Canvas c, Path path, Paint p) {
       final d = m.length * j / n, t = m.getTangentForOffset(d);
       if (t == null) continue;
       final hold = m.isClosed ? math.sin(math.pi * j / n) : 1.0;
-      final sway = math.sin(d * .06 + i * 1.7 + .6) * .5 * hold;
+      final sway = math.sin(d * .06 + i * 1.7 + .6) * .2 * hold;
       v.add(t.position + Offset(-t.vector.dy, t.vector.dx) * sway);
     }
     if (v.length < 3) continue;
@@ -788,39 +707,6 @@ void _byHand(Canvas c, Path path, Paint p) {
     if (m.isClosed) q.close();
     c.drawPath(q, p);
   }
-}
-
-/// A quick pen line under a word.
-class Underline extends StatelessWidget {
-  const Underline({super.key, this.width = 84});
-  final double width;
-  @override
-  Widget build(BuildContext context) {
-    final ink = context.c.ink.withValues(alpha: .5);
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: width,
-        height: 9,
-        child: CustomPaint(painter: _Line(ink)),
-      ),
-    );
-  }
-}
-
-class _Line extends CustomPainter {
-  _Line(this.ink);
-  final Color ink;
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width;
-    final q = Path()
-      ..moveTo(2, 5.5)
-      ..cubicTo(w * .3, 2, w * .62, 2.4, w - 2, 5);
-    c.drawPath(q, _pen(ink, 2));
-  }
-
-  @override
-  bool shouldRepaint(_Line old) => old.ink != ink;
 }
 
 void _doodle(Canvas c, Dood k, Color col, double w) {

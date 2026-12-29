@@ -126,7 +126,7 @@ class Screen extends StatelessWidget {
                         Positioned(
                           top: bar ? 2 : 14,
                           right: edge + 20,
-                          child: Doodle(doodles.first, size: 40, turn: .12),
+                          child: Doodle(doodles.first, size: 32),
                         ),
                       if (art != null)
                         Positioned(
@@ -181,18 +181,11 @@ class Screen extends StatelessWidget {
                                           ),
                                           child: Semantics(
                                             header: true,
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  title!,
-                                                  style: T.title.copyWith(
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                                const Underline(),
-                                              ],
+                                            child: Text(
+                                              title!,
+                                              style: T.title.copyWith(
+                                                color: Colors.white,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -285,24 +278,6 @@ class Screen extends StatelessWidget {
                                         Expanded(child: who!)
                                       else
                                         const Spacer(),
-                                      if (art == null && !wide)
-                                        for (final (i, d)
-                                            in doodles
-                                                .skip(1)
-                                                .take(actions.isEmpty ? 1 : 0)
-                                                .indexed)
-                                          Padding(
-                                            padding: EdgeInsets.only(
-                                              right: 20,
-                                              top: i.isEven ? 0 : 16,
-                                              bottom: i.isEven ? 16 : 0,
-                                            ),
-                                            child: Doodle(
-                                              d,
-                                              size: 34,
-                                              turn: i.isEven ? -.14 : .16,
-                                            ),
-                                          ),
                                       for (final (i, a) in actions.indexed) ...[
                                         if (i > 0) gap(8),
                                         a,
@@ -797,7 +772,7 @@ class Tile extends StatelessWidget {
                 Positioned(
                   right: 12,
                   bottom: 10,
-                  child: Doodle(doodle!, size: 40, turn: -.12),
+                  child: Doodle(doodle!, size: 32),
                 ),
               // Words keep clear of the drawing in the corner.
               Padding(

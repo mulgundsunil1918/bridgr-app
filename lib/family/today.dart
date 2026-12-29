@@ -468,7 +468,6 @@ class _Scene extends StatelessWidget {
     final age = start == null ? 0 : daysBetween(start, now);
     final String over, big, small;
     final Widget art;
-    final List<Dood> dood;
     VoidCallback? open;
     if (m.isPregnant) {
       final d = Pregnancy.daysAt(m.edd!, now), left = daysBetween(now, m.edd!);
@@ -478,14 +477,12 @@ class _Scene extends StatelessWidget {
           ? '${d % 7 > 0 ? '${count(d % 7, 'day')} in. ' : ''}${count(left, 'day')} to go'
           : (left == 0 ? 'Due today' : '${count(-left, 'day')} past your date');
       art = Womb(w.clamp(4, 42), size: 176, count: m.babies);
-      dood = const [Dood.heart, Dood.star, Dood.spark, Dood.cloud];
       open = () => context.push('/f/week/${w.clamp(4, 42)}');
     } else if (!m.isChild) {
       over = '${m.name} is healing';
       big = start == null ? m.name : 'Day $age';
       small = 'since birth. Go gently, and let people help.';
       art = MemberArt(m, now, width: m.photo == '' ? 172 : 148);
-      dood = const [Dood.flower, Dood.heart, Dood.leaf, Dood.star];
       open = () => context.push('/f/health');
     } else {
       over = '${m.name} is';
@@ -496,9 +493,6 @@ class _Scene extends StatelessWidget {
           : age < 120
           ? Swaddle(size: 162, count: s.bornWith(m).length + 1)
           : Person(lookOf(m, now), width: 166);
-      dood = age < 700
-          ? const [Dood.duck, Dood.rattle, Dood.star, Dood.cloud]
-          : const [Dood.kite, Dood.balloon, Dood.star, Dood.plane];
       open = () => context.push('/f/milestones/${m.id}');
     }
     final k = MediaQuery.textScalerOf(context).scale(16) / 16;
@@ -511,14 +505,6 @@ class _Scene extends StatelessWidget {
           constraints: BoxConstraints(minHeight: context.isWide ? 216 : 200),
           child: Stack(
             children: [
-              // Only where there is empty ground between words and picture.
-              if (MediaQuery.sizeOf(context).width >= 1200)
-                Positioned.fill(
-                  child: Doodles([
-                    (dood[0], .62, .3),
-                    (dood[3], .72, .62),
-                  ], size: 44),
-                ),
               Positioned(
                 right: context.isWide ? 40 : (m.isPregnant ? 4 : -6),
                 bottom: m.isPregnant ? 10 : 0,

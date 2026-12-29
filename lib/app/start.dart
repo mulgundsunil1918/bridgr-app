@@ -222,18 +222,10 @@ class _Beside extends InheritedWidget {
 /// One side of the family, on its own card in its own colour, so a mother’s
 /// questions and a child’s never mix. The whole card is one button.
 class _Side extends StatelessWidget {
-  const _Side(
-    this.tone,
-    this.side,
-    this.title,
-    this.sub,
-    this.dood,
-    this.on,
-    this.onTap,
-  );
+  const _Side(this.tone, this.title, this.sub, this.icon, this.on, this.onTap);
   final ToneName tone;
-  final String side, title, sub;
-  final Dood dood;
+  final String title, sub;
+  final IconData icon;
   final bool on;
   final VoidCallback onTap;
   @override
@@ -241,89 +233,85 @@ class _Side extends StatelessWidget {
     final c = context.c, t = c.tone(tone);
     final tall = _Beside.of(context);
     final picture = Container(
-      width: 62,
-      height: 62,
+      width: 56,
+      height: 56,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: on ? c.surface : t.bold,
         shape: BoxShape.circle,
       ),
-      child: Doodle(dood, size: 38, color: c.ink.withValues(alpha: .7)),
+      child: Icon(icon, size: 28, color: c.ink),
+    );
+    final mark = Icon(
+      on ? PhFill.checkCircle : Ph.circle,
+      size: 24,
+      color: on ? c.ink : c.faint,
     );
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: T.strong.copyWith(color: c.ink)),
         Text(sub, style: T.small.copyWith(color: on ? c.ink : c.soft)),
+        gap(8),
+        // The colour this part of the app wears, by name.
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: context.base.tone(tone).solid,
+                shape: BoxShape.circle,
+              ),
+            ),
+            gap(8),
+            Flexible(
+              child: Text(
+                colourName(tone),
+                style: T.small.copyWith(color: on ? c.ink : c.soft),
+              ),
+            ),
+          ],
+        ),
       ],
     );
     return Semantics(
       selected: on,
       button: true,
       child: Material(
-        color: on ? t.bold : c.surface,
+        color: on ? t.tint : c.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(R.md),
-          side: on ? BorderSide(color: c.ink, width: 2.5) : BorderSide.none,
+          side: on ? BorderSide(color: c.ink, width: 2) : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                color: t.solid,
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-                child: OnColour(
-                  tone,
-                  child: Builder(
-                    builder: (context) => Row(
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 200,
-                            children: [
-                              Text(
-                                side,
-                                style: T.strong.copyWith(color: context.c.ink),
-                              ),
-                              Text(
-                                colourName(tone),
-                                style: T.small.copyWith(color: context.c.ink),
-                              ),
-                            ],
-                          ),
-                        ),
-                        gap(8),
-                        Icon(
-                          on ? PhFill.checkCircle : Ph.circle,
-                          size: 22,
-                          color: context.c.ink,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: tall
-                    ? Column(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: tall
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [picture, gap(12), words],
-                      )
-                    : Row(
-                        children: [
-                          picture,
-                          gap(16),
-                          Expanded(child: words),
-                        ],
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [picture, mark],
                       ),
-              ),
-            ],
+                      gap(12),
+                      words,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      picture,
+                      gap(16),
+                      Expanded(child: words),
+                      gap(8),
+                      mark,
+                    ],
+                  ),
           ),
         ),
       ),
@@ -421,28 +409,25 @@ class _StartFamilyState extends State<StartFamily> {
           _Sides([
             _Side(
               ToneName.mother,
-              'Pregnancy',
               'I’m pregnant',
               'Visits, scans and tests, week by week',
-              Dood.balloon,
+              Ph.babyCarriage,
               pregnant,
               () => setState(() => (pregnant = !pregnant, cycle = false)),
             ),
             _Side(
               ToneName.cycle,
-              'Women’s health',
               'Periods and women’s health',
               'Track periods, plan a baby, avoid one, or infertility',
-              Dood.flower,
+              Ph.flower,
               cycle,
               () => setState(() => (cycle = !cycle, pregnant = false)),
             ),
             _Side(
               ToneName.child,
-              'Child',
               'I have a child',
               'Growth, vaccines and milestones, from birth to 18',
-              Dood.duck,
+              Ph.baby,
               child,
               () => setState(() => child = !child),
             ),

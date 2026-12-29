@@ -114,21 +114,25 @@ void main() {
     });
   });
 
-  testWidgets('the phone’s clock is white on every coloured header', (t) async {
-    for (final at in ['/', '/f/today', '/f/journey', '/f/settings']) {
-      final s = fresh();
-      if (at != '/') s.enterFamily('f1');
-      await t.pumpWidget(BridgrApp(s, at: at, key: UniqueKey()));
-      await t.pump(const Duration(seconds: 1));
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-        reason: at,
-      );
-      await t.pumpWidget(const SizedBox());
-      await t.pump(const Duration(seconds: 6));
-    }
-  });
+  testWidgets(
+    'the phone’s clock is white on every coloured header, dark on the start page',
+    (t) async {
+      for (final at in ['/', '/f/today', '/f/journey', '/f/settings']) {
+        final s = fresh();
+        if (at != '/') s.enterFamily('f1');
+        await t.pumpWidget(BridgrApp(s, at: at, key: UniqueKey()));
+        await t.pump(const Duration(seconds: 1));
+        expect(
+          SystemChrome.latestStyle?.statusBarIconBrightness,
+          // The start page is light.
+          at == '/' ? Brightness.dark : Brightness.light,
+          reason: at,
+        );
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 6));
+      }
+    },
+  );
 
   test('blocking stops messages and bookings until it is undone', () {
     final s = fresh()..enterFamily('f1');
