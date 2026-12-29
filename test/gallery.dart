@@ -15,7 +15,8 @@ import 'screens.dart';
 
 /// Pictures of the main screens, for looking at a design change all at once:
 /// OUT=/some/folder flutter test test/gallery.dart
-/// Optional: SIZE=390x844, SCROLL=600, DUSK=1, SCALE=3, ONLY=today,care
+/// Optional: SIZE=390x844, SCROLL=600, DUSK=1, SCALE=3, ONLY=today,care,
+/// TAP='6-week vaccines|Rotavirus' to open what is behind a row
 void main() {
   final env = Platform.environment, out = env['OUT'];
   if (out == null) return;
@@ -33,6 +34,12 @@ void main() {
   });
   void none(Store s) => s.leave();
   void kavya(Store s) => s.enterFamily('f1');
+  void priced(Store s) {
+    s.enterFamily('f1');
+    s.family.governmentSchedule = true;
+    s.brands.addAll({'flu': 'Fluarix', 'fee': '300'});
+  }
+
   void kid(Store s) {
     s.enterFamily('f1');
     s.memberId = s.family.children.first.id;
@@ -227,6 +234,8 @@ void main() {
       ('calc$x', '/f/calc/$x', x == 'due' || x == 'fertile' ? nisha : kavya),
     ('prices', '/f/prices', kid),
     ('pricesbaby', '/f/prices', kavya),
+    ('pricesgov', '/f/prices', priced),
+    ('pricesnew', '/f/prices?m=m4', meera),
     ('nanny', '/f/find?need=childcare', kid),
     ('nannypage', '/f/provider/e1', kid),
     ('nannybook', '/f/book/e2', kid),
@@ -453,6 +462,16 @@ void main() {
       if (name == 'pay') {
         await t.tap(find.textContaining('by UPI').first);
         await t.pump(const Duration(seconds: 1));
+      }
+      for (final x in (env['TAP'] ?? '').split('|')) {
+        if (x.isEmpty) continue;
+        final f = find.text(x).last;
+        await t.ensureVisible(f);
+        await t.pump(const Duration(milliseconds: 400));
+        await t.tap(f);
+        for (var i = 0; i < 8; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
       }
       if (scroll > 0) {
         await t.drag(

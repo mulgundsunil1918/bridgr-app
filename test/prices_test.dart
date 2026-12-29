@@ -1,6 +1,8 @@
+import 'package:bridgr/design/kit.dart';
 import 'package:bridgr/domain/care_plan.dart';
 import 'package:bridgr/domain/models.dart';
-import 'package:bridgr/domain/prices.dart';
+import 'package:bridgr/domain/prices.dart' hide Choice;
+import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/domain/vaccines.dart';
 import 'package:bridgr/main.dart';
 import 'package:flutter/material.dart';
@@ -144,6 +146,153 @@ void main() {
       'ppsv',
       'cholera',
     });
+  });
+
+  test('a visit adds up from its vaccines and the fee', () {
+    final p = plan(kid(0), fee: 300);
+    for (final v in p.coming) {
+      final l = [for (final s in v.shots) p.priceAt(v.item, s)];
+      expect(v.cost.$1, l.fold(300, (a, x) => a + x.$1), reason: v.item.id);
+      expect(v.cost.$2, l.fold(300, (a, x) => a + x.$2), reason: v.item.id);
+    }
+    // What is needed first is asked first.
+    expect(p.toBuy.first.id, 'bcg');
+    expect(p.toBuy.toSet(), p.shotsIn(p.coming).toSet());
+    final rota = shotOf('rota');
+    int need(String n) => p.dosesLeft(
+      rota,
+      rota.optionsFor(Sex.girl).firstWhere((c) => c.name == n),
+    );
+    expect((need('Rotarix'), need('RotaTeq')), (2, 3));
+  });
+
+  Future<Store> show(
+    WidgetTester t,
+    String at, {
+    Size size = const Size(412, 5200),
+    void Function(Store)? also,
+  }) async {
+    t.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final s = fresh()..enterFamily('f1');
+    also?.call(s);
+    await t.pumpWidget(BridgrApp(s, at: at));
+    await t.pumpAndSettle();
+    return s;
+  }
+
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f);
+    await t.tap(f);
+    await t.pumpAndSettle();
+  }
+
+  bool chosen(WidgetTester t, String name) => t
+      .widgetList<Pick>(find.byType(Pick))
+      .firstWhere((p) => p.label == name)
+      .on;
+
+  testWidgets('it opens on the person who is chosen', (t) async {
+    await show(t, '/f/prices');
+    expect(chosen(t, 'Baby on the way'), isTrue);
+    expect(find.text('For you, in this pregnancy'), findsOneWidget);
+    await tap(t, find.text('Aarav').last);
+    expect(find.text('What is still to come for Aarav.'), findsOneWidget);
+    expect(find.text('Vaccine card'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await show(t, '/f/prices?m=m2');
+    expect(chosen(t, 'Aarav'), isTrue);
+  });
+
+  testWidgets('with no child it asks for a date, and closes cleanly', (
+    t,
+  ) async {
+    await show(t, '/f/prices', also: (s) => s.enterFamily('f3'));
+    expect(find.text('Choose a date first'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a visit opens to show what it is made of', (t) async {
+    final s = await show(t, '/f/prices?m=m2');
+    await tap(t, find.text('4 to 6-year boosters'));
+    expect(find.text('Total'), findsOneWidget);
+    // Years away, so there is nothing to book yet.
+    expect(find.text('Book this visit'), findsNothing);
+    await tap(t, find.textContaining('Pick from 2 brands'));
+    await tap(t, find.text('Priorix'));
+    expect(s.brands['mmr'], 'Priorix');
+    expect(find.textContaining('Priorix, '), findsWidgets);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('a vaccine that is due is booked for the child it is for', (
+    t,
+  ) async {
+    late Member kid;
+    final s = await show(
+      t,
+      '/f/prices?m=m2',
+      also: (s) {
+        kid = s.family.member('m2')!;
+        final first = s
+            .planFor(kid)
+            .firstWhere((i) => i.isOpen && i.id.startsWith('v.'));
+        kid.dob = kid.dob!.subtract(first.from.difference(s.now));
+      },
+    );
+    expect(s.member.id, 'm1');
+    await tap(t, find.textContaining('Yearly flu vaccine').first);
+    await tap(t, find.text('Book this visit'));
+    final plan = s
+        .planFor(kid)
+        .firstWhere((i) => i.isOpen && i.id.startsWith('v.'))
+        .id;
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(BridgrApp(s, at: '/f/book/d2?plan=$plan'));
+    await t.pumpAndSettle();
+    expect(find.text('Share Aarav’s records'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('years far off wait behind one row', (t) async {
+    await show(t, '/f/prices?m=m2');
+    expect(find.text('16 to 18-year booster'), findsNothing);
+    await tap(t, find.text('Later visits'));
+    expect(find.text('16 to 18-year booster'), findsOneWidget);
+  });
+
+  testWidgets('a long list of vaccines starts short', (t) async {
+    await show(t, '/f/prices');
+    expect(find.text('Tdap at 10 years'), findsNothing);
+    await tap(t, find.textContaining('Show all'));
+    expect(find.text('Tdap at 10 years'), findsOneWidget);
+    expect(find.textContaining('Show all'), findsNothing);
+  });
+
+  testWidgets('on a desktop the total stands beside the brands', (t) async {
+    await show(t, '/f/prices?m=m2', size: const Size(1440, 1400));
+    final brands = t.getTopLeft(find.text('Pick the brands'));
+    final total = t.getTopLeft(find.text('Next 12 months'));
+    expect(total.dx, greaterThan(brands.dx + 300));
+    expect((total.dy - brands.dy).abs(), lessThan(40));
+  });
+
+  testWidgets('cleared brands come back with Undo, and the fee stays', (
+    t,
+  ) async {
+    final s = await show(
+      t,
+      '/f/prices?m=m2',
+      also: (s) => s.brands.addAll({'flu': 'Fluarix', 'fee': '300'}),
+    );
+    await tap(t, find.text('Clear'));
+    expect(s.brands, {'fee': '300'});
+    await tap(t, find.text('Undo'));
+    expect(s.brands, {'flu': 'Fluarix', 'fee': '300'});
+    await t.pump(const Duration(seconds: 6));
   });
 
   testWidgets('a parent picks a brand and the choice is kept', (t) async {

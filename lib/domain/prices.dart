@@ -252,14 +252,19 @@ class PricePlan {
     return p == null ? s.optionsFor(member.sex) : [p];
   }
 
+  /// What one vaccine costs at one visit, for one child.
+  Span priceAt(PlanItem i, Shot s) {
+    final all = [
+      for (final c in _open(s))
+        if (doses(s, c, i) case final n when n > 0) (c.low * n, c.high * n),
+    ];
+    return all.isEmpty ? (0, 0) : _widest(all);
+  }
+
   Span _visit(PlanItem i, List<Shot> l) {
     var sum = (0, 0);
     for (final s in l) {
-      final all = [
-        for (final c in _open(s))
-          if (doses(s, c, i) case final n when n > 0) (c.low * n, c.high * n),
-      ];
-      if (all.isNotEmpty) sum = _add(sum, _widest(all));
+      sum = _add(sum, priceAt(i, s));
     }
     if (sum.$2 > 0) sum = _add(sum, (fee, fee));
     return (sum.$1 * babies, sum.$2 * babies);
@@ -301,14 +306,19 @@ class PricePlan {
   /// Doses still to buy of one vaccine: fewest and most.
   Span left(Shot s) => _widest([
     for (final c in _open(s))
-      () {
-        var n = 0;
-        for (final v in coming) {
-          if (v.shots.contains(s)) n += doses(s, c, v.item);
-        }
-        return (n, n);
-      }(),
+      if (dosesLeft(s, c) case final n) (n, n),
   ]);
+
+  /// Doses still to buy if this brand is picked.
+  int dosesLeft(Shot s, Choice c) => coming.fold(
+    0,
+    (n, v) => v.shots.contains(s) ? n + doses(s, c, v.item) : n,
+  );
+
+  /// The vaccines still to buy, the one needed first at the top.
+  List<Shot> get toBuy => [
+    ...{for (final v in coming) ...v.shots},
+  ];
 
   List<PriceVisit> before(DateTime d) => [
     for (final v in coming)

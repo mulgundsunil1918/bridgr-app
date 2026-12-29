@@ -59,7 +59,11 @@ class _BookPageState extends State<BookPage> {
                 ? null
                 : Store.servicesFor(p, widget.need).first.id),
     }.nonNulls.toSet();
-    who = p == null || plan != null ? s.member.id : _seenBy(s, p);
+    who = p == null
+        ? s.member.id
+        : plan == null
+        ? _seenBy(s, p)
+        : _planned(s, plan);
     // Someone who minds a child has no need of the health records.
     share = p != null && !minds(p);
     address.text = s.family.address;
@@ -79,6 +83,14 @@ class _BookPageState extends State<BookPage> {
     return (fit(s.member) ? s.member : s.family.members.where(fit).firstOrNull)
             ?.id ??
         s.member.id;
+  }
+
+  /// Whoever is on screen, unless this step is in someone else’s plan.
+  static String _planned(Store s, String plan) {
+    bool has(Member m) => s.planFor(m).any((i) => i.id == plan && i.isOpen);
+    return has(s.member)
+        ? s.member.id
+        : s.family.members.where(has).firstOrNull?.id ?? s.member.id;
   }
 
   /// Match the plan item to the service a parent would expect to see selected.
