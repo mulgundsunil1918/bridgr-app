@@ -302,7 +302,7 @@ class _PricesPageState extends State<PricesPage> {
   }
 }
 
-Widget _price(BuildContext context, String text, [double most = 108]) =>
+Widget _price(BuildContext context, String text, [double most = 140]) =>
     ConstrainedBox(
       constraints: BoxConstraints(maxWidth: most),
       child: Text(

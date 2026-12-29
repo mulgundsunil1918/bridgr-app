@@ -469,9 +469,40 @@ class _GrowthPageState extends State<GrowthPage> {
         if (m.sex == Sex.unset)
           Padding(
             padding: const EdgeInsets.only(top: 16),
-            child: Note(
-              'Choose girl or boy in ${m.name}’s details to see the growth lines.',
-              tone: ToneName.child,
+            child: Tile(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Is ${m.name} a girl or a boy?',
+                    style: T.head.copyWith(color: c.ink),
+                  ),
+                  Text(
+                    'The growth lines are different for each.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  gap(12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (x, t) in const [
+                        (Sex.girl, 'Girl'),
+                        (Sex.boy, 'Boy'),
+                      ])
+                        Pick(t, false, () {
+                          s.change(() => m.sex = x);
+                          say(
+                            context,
+                            'Saved in ${m.name}’s details',
+                            undo: 'Undo',
+                            onUndo: () => s.change(() => m.sex = Sex.unset),
+                          );
+                        }),
+                    ],
+                  ),
+                ],
+              ),
             ),
           )
         else if (!fenton && Growth.months(m.dob!, s.now) > 60)
@@ -673,6 +704,15 @@ class _GrowthPageState extends State<GrowthPage> {
   }
 }
 
+/// Steps most children have reached by this age that nobody has ticked.
+List<Milestone> behind(Store s, Member m) {
+  final age = Growth.ageOf(m, s.now);
+  return [
+    for (final x in milestones)
+      if (x.month < age - 1 && !s.reached.contains('${m.id}/${x.id}')) x,
+  ];
+}
+
 class MilestonesPage extends StatelessWidget {
   const MilestonesPage(this.id, {super.key});
   final String id;
@@ -684,11 +724,7 @@ class MilestonesPage extends StatelessWidget {
     final age = Growth.ageOf(m, s.now);
     final groups = {for (final x in milestones) x.month}.toList();
     final current = groups.where((g) => g >= age).firstOrNull ?? groups.last;
-    final missing = milestones
-        .where(
-          (x) => x.month < age - 1 && !s.reached.contains('${m.id}/${x.id}'),
-        )
-        .toList();
+    final missing = behind(s, m);
     // The step ahead and the last one are open. Older ones fold away.
     final past = groups.where((g) => g <= current).toList().reversed.toList();
     final shown = past.take(2), older = past.skip(2);
@@ -763,6 +799,15 @@ class MilestonesPage extends StatelessWidget {
                     '${missing.length == 1 ? 'One earlier step is' : '${missing.length} earlier steps are'} not ticked. If ${m.name} is not doing ${missing.length == 1 ? 'it' : 'them'} yet, a check now is better than waiting.',
                     style: T.small.copyWith(color: c.ink),
                   ),
+                  gap(8),
+                  // Which ones, so nobody has to hunt for them.
+                  for (final x in missing.take(4))
+                    Text('• ${x.text}', style: T.small.copyWith(color: c.ink)),
+                  if (missing.length > 4)
+                    Text(
+                      '• and ${missing.length - 4} more below',
+                      style: T.small.copyWith(color: c.ink),
+                    ),
                   gap(12),
                   Btn(
                     'Book a check',
@@ -825,6 +870,7 @@ class HealthPage extends StatelessWidget {
       home: '/f/today',
       tone: toneOf(m, s.now),
       doodles: const [Dood.heart, Dood.star, Dood.flower],
+      width: 920,
       title: tr('Your health'),
       lead: 'Readings you take at home, ready for your next visit.',
       children: [
@@ -869,7 +915,7 @@ class HealthPage extends StatelessWidget {
                 tone: high ? ToneName.alert : ToneName.mother,
                 value: '${bp.first.value.round()}/${bp.first.value2!.round()}',
                 sub: high ? 'High' : 'In range',
-                child: bp.length < 3
+                child: bp.length < 2
                     ? null
                     : SizedBox(
                         height: 40,
@@ -887,7 +933,7 @@ class HealthPage extends StatelessWidget {
                 sub: w.length < 2
                     ? null
                     : '${_diff(w.first.value - w.last.value)} since ${When.date(w.last.at)}',
-                child: w.length < 3
+                child: w.length < 2
                     ? null
                     : SizedBox(
                         height: 40,
@@ -897,60 +943,65 @@ class HealthPage extends StatelessWidget {
                       ),
               ),
           ]),
-        Section(
-          'Blood pressure',
-          action: 'Add',
-          onAction: () => _addBp(context, m),
-          top: 16,
-          children: [
-            if (bp.isEmpty)
-              Pad(
-                child: Text(
-                  'Nothing yet.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final x in bp.take(6))
-                  Item(
-                    title: '${x.value.round()}/${x.value2!.round()}',
-                    sub: When.near(x.at, s.now),
-                    trail: x.value >= 140 || x.value2! >= 90
-                        ? const Tag('High', tone: ToneName.alert)
-                        : const Tag('In range', tone: ToneName.plain),
-                  ),
-              ]),
-          ],
-        ),
-        Section(
-          'Weight',
-          action: 'Add',
-          onAction: () => _addWeight(context, m),
-          children: [
-            if (w.isEmpty)
-              Pad(
-                child: Text(
-                  'Nothing yet.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final (i, x) in w.take(6).indexed)
-                  Item(
-                    title: '${x.value} kg',
-                    sub: When.near(x.at, s.now),
-                    trail: i + 1 < w.length
-                        ? Text(
-                            _diff(x.value - w[i + 1].value),
-                            style: T.small.copyWith(color: c.soft),
-                          )
-                        : null,
-                  ),
-              ]),
-          ],
-        ),
+        Cols(flex: 4, [
+          Section(
+            'Blood pressure',
+            action: bp.isEmpty ? null : 'Add',
+            onAction: () => _addBp(context, m),
+            top: 16,
+            children: [
+              if (bp.isEmpty)
+                _First(
+                  m.birthDate != null
+                      ? 'It can still rise in the weeks after birth, so a reading is worth taking.'
+                      : 'From a machine at home, the clinic or a chemist.',
+                  'Add blood pressure',
+                  () => _addBp(context, m),
+                )
+              else
+                Rows([
+                  for (final x in bp.take(6))
+                    Item(
+                      title: '${x.value.round()}/${x.value2!.round()}',
+                      sub: When.near(x.at, s.now),
+                      trail: x.value >= 140 || x.value2! >= 90
+                          ? const Tag('High', tone: ToneName.alert)
+                          : const Tag('In range', tone: ToneName.plain),
+                    ),
+                ]),
+            ],
+          ),
+          Side(
+            Section(
+              'Weight',
+              top: 16,
+              action: w.isEmpty ? null : 'Add',
+              onAction: () => _addWeight(context, m),
+              children: [
+                if (w.isEmpty)
+                  _First(
+                    'Once a week is enough, at the same time of day.',
+                    'Add weight',
+                    () => _addWeight(context, m),
+                  )
+                else
+                  Rows([
+                    for (final (i, x) in w.take(6).indexed)
+                      Item(
+                        title: '${x.value} kg',
+                        sub: When.near(x.at, s.now),
+                        trail: i + 1 < w.length
+                            ? Text(
+                                _diff(x.value - w[i + 1].value),
+                                style: T.small.copyWith(color: c.soft),
+                              )
+                            : null,
+                      ),
+                  ]),
+              ],
+            ),
+          ),
+        ]),
         LearnMore(
           m.isPregnant
               ? const ['pressure', 'eating', 'exercise']
@@ -1077,6 +1128,24 @@ class HealthPage extends StatelessWidget {
   }
 }
 
+/// An empty list that says what goes in it, with the button to begin.
+class _First extends StatelessWidget {
+  const _First(this.text, this.button, this.onTap);
+  final String text, button;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Tile(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text, style: T.body.copyWith(color: context.c.soft)),
+        gap(12),
+        Btn(button, onTap, small: true, icon: Ph.plus),
+      ],
+    ),
+  );
+}
+
 /// PHQ-2. Free to use; a score of 3 or more means "talk to someone".
 class MoodPage extends StatefulWidget {
   const MoodPage({super.key});
@@ -1102,13 +1171,14 @@ class _MoodPageState extends State<MoodPage> {
   Widget build(BuildContext context) {
     final c = context.c, s = context.store;
     final mother = s.mother;
+    final tone = mother == null ? ToneName.mother : toneOf(mother, s.now);
     final score = (a[0] ?? 0) + (a[1] ?? 0);
     if (shown) {
       final low = score >= 3;
       return Screen(
         home: '/f/today',
         width: 560,
-        tone: low ? ToneName.mother : ToneName.mother,
+        tone: tone,
         doodles: const [Dood.heart, Dood.flower, Dood.sun],
         title: low
             ? 'Please talk to someone soon'
@@ -1119,7 +1189,7 @@ class _MoodPageState extends State<MoodPage> {
         children: [
           if (low) ...[
             Item(
-              lead: const Glyph(Ph.phone, tone: ToneName.mother),
+              lead: Glyph(Ph.phone, tone: tone),
               title: 'Call Tele-MANAS, 14416',
               sub: 'Free, 24 hours, in Kannada, Hindi and English',
               go: true,
@@ -1153,7 +1223,7 @@ class _MoodPageState extends State<MoodPage> {
     return Screen(
       home: '/f/today',
       width: 560,
-      tone: ToneName.mother,
+      tone: tone,
       doodles: const [Dood.cloud, Dood.sun, Dood.heart, Dood.flower],
       title: 'How are you feeling?',
       lead: 'Over the last two weeks, how often have you had these?',
@@ -1200,7 +1270,13 @@ class _MoodPageState extends State<MoodPage> {
             style: T.small.copyWith(color: c.faint),
           ),
         ),
-        const LearnMore(['mood', 'crying']),
+        LearnMore(
+          mother?.isPregnant ?? false
+              ? const ['mood-preg']
+              : mother != null && cyclic(mother, s.now)
+              ? const ['pms']
+              : const ['mood', 'crying'],
+        ),
       ],
     );
   }

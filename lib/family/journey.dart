@@ -421,6 +421,12 @@ List<_Stop> _months(BuildContext context, Member m) {
   ];
 }
 
+/// Steps done and steps in all, the same count wherever it is shown.
+(int, int) roadSteps(BuildContext context, Member m) {
+  final stops = _stopsOf(context, m);
+  return (stops.where((x) => x.state == PlanState.done).length, stops.length);
+}
+
 /// The road on the overview: how far along we are and what comes next, big
 /// enough that nobody has to look for it.
 class RoadCard extends StatelessWidget {

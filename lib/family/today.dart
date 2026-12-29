@@ -127,7 +127,7 @@ class TodayPage extends StatelessWidget {
                     ),
                     Side(
                       Padding(
-                        padding: EdgeInsets.only(top: context.isWide ? 0 : 8),
+                        padding: const EdgeInsets.only(top: 8),
                         child: Choices(
                           _choices(context, s, m),
                           most: context.isWide ? 2 : 4,
@@ -1077,7 +1077,7 @@ List<Choice> _choices(BuildContext context, Store s, Member m) {
     tr('How I feel'),
     to('/f/mood'),
     sub: 'Only you see it',
-    tone: ToneName.mother,
+    tone: toneOf(m, now),
   );
   if (cyclic(m, now)) {
     final y = Cycle.of(s.measures, m, now);

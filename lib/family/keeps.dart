@@ -12,6 +12,7 @@ import '../domain/care_plan.dart';
 import '../domain/models.dart';
 import '../domain/store.dart';
 import 'also.dart';
+import '../domain/cycle.dart';
 import 'paper.dart';
 import 'shared.dart';
 
@@ -1084,10 +1085,13 @@ class _BreathePageState extends State<BreathePage>
   @override
   Widget build(BuildContext context) {
     final c = context.c, still = MediaQuery.disableAnimationsOf(context);
+    final act = context.act, me = act.family.mother;
+    final cycle = me != null && cyclic(me, act.now);
+    final tone = me == null ? ToneName.mother : toneOf(me, act.now);
     final (a, b, n) = beat;
     return Screen(
       home: '/f/tools',
-      tone: ToneName.mother,
+      tone: tone,
       doodles: const [Dood.cloud],
       title: floor ? 'Pelvic floor' : 'Breathe slowly',
       children: [
@@ -1117,7 +1121,7 @@ class _BreathePageState extends State<BreathePage>
                         height: still ? 200 : 130 + 110 * k,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: c.tone(ToneName.mother).bold,
+                          color: c.tone(tone).bold,
                           shape: BoxShape.circle,
                         ),
                         child: Semantics(
@@ -1163,8 +1167,8 @@ class _BreathePageState extends State<BreathePage>
         Pad(
           child: Text(
             floor
-                ? 'Squeeze as if you are holding in wind and stopping urine, then let go fully. Keep breathing, belly soft. Three times a day in pregnancy and after birth helps prevent leaks. Do not practise while passing urine.'
-                : 'In through the nose, out slowly as if cooling hot tea. It eases worry, helps you sleep, and is worth knowing before labour. If you feel dizzy, breathe normally.',
+                ? 'Squeeze as if you are holding in wind and stopping urine, then let go fully. Keep breathing, belly soft. Three times a day helps ${cycle ? 'stop' : 'prevent'} leaks${cycle ? '' : ' in pregnancy and after birth'}. Do not practise while passing urine.'
+                : 'In through the nose, out slowly as if cooling hot tea. It eases worry${cycle ? ' and helps you sleep' : ', helps you sleep, and is worth knowing before labour'}. If you feel dizzy, breathe normally.',
             style: T.body.copyWith(color: c.soft),
           ),
         ),
