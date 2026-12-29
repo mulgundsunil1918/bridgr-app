@@ -11,6 +11,7 @@ import '../family/faces.dart';
 import '../ops/parts.dart';
 import 'l10n.dart';
 import 'scope.dart';
+import 'scripts.dart';
 
 class _Tab {
   const _Tab(this.path, this.label, this.icon, this.on);
@@ -351,23 +352,29 @@ class _Bottom extends StatelessWidget {
   }
 }
 
+/// For the moment before Kannada and Hindi letters have arrived.
+const _plain = {'en': 'English', 'kn': 'Kannada', 'hi': 'Hindi'};
+
 /// Language and night mode, reachable before anyone has signed in.
 class LangPick extends StatelessWidget {
   const LangPick({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.store;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final e in languages.entries)
-          Pick(
-            e.value,
-            s.lang == e.key,
-            () => context.act.change(() => context.act.lang = e.key),
-          ),
-      ],
+    return ValueListenableBuilder(
+      valueListenable: lettersReady,
+      builder: (context, ready, _) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final e in languages.entries)
+            Pick(
+              ready ? e.value : _plain[e.key]!,
+              s.lang == e.key,
+              () => context.act.change(() => context.act.lang = e.key),
+            ),
+        ],
+      ),
     );
   }
 }

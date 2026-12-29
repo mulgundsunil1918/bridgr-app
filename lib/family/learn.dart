@@ -61,8 +61,10 @@ class PhotoArt extends StatelessWidget {
       child: Doodle(_scene(stage), size: (height ?? 90) * .45),
     );
     if (p == null) return empty;
+    // A list needs only the small copy, a seventh of the size.
+    final small = (width ?? height ?? 999) <= 120;
     return Image.asset(
-      'assets/photos/$id.jpg',
+      small ? 'assets/thumbs/$id.webp' : 'assets/photos/$id.jpg',
       height: height,
       width: width,
       fit: BoxFit.cover,

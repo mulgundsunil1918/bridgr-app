@@ -21,10 +21,7 @@ import 'help.dart';
 /// Real fonts, so overflow in a test means overflow on a phone.
 Future<void> fonts() async {
   for (final (fam, files) in [
-    (
-      'Anek',
-      ['AnekLatin-400', 'AnekLatin-500', 'AnekLatin-600', 'AnekLatin-700'],
-    ),
+    ('Anek', ['AnekLatin-400', 'AnekLatin-600']),
     ('AnekKannada', ['AnekKannada-400', 'AnekKannada-600']),
     ('AnekDevanagari', ['AnekDevanagari-400', 'AnekDevanagari-600']),
   ]) {

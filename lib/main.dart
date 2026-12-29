@@ -14,6 +14,7 @@ import 'app/nudges.dart';
 import 'app/push.dart';
 import 'app/router.dart';
 import 'app/scope.dart';
+import 'app/scripts.dart';
 import 'app/session.dart';
 import 'cloud/fire.dart';
 import 'cloud/live.dart';
@@ -33,7 +34,15 @@ Future<void> main() async {
     // Without a server the sample preview still works.
     debugPrint('Bridgr could not reach its server: $e');
   }
+  // In Kannada or Hindi the first screen needs its letters. In English they
+  // can wait until it is up.
+  final wait = {sample.lang, ?account?.lang}.every((l) => l == 'en');
+  lettersReady.value = false;
+  if (!wait) await loadLetters();
   runApp(BridgrApp(sample, account: account));
+  if (wait) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => loadLetters());
+  }
 }
 
 class BridgrApp extends StatefulWidget {

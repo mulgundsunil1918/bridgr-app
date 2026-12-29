@@ -455,7 +455,7 @@ class Cols extends StatelessWidget {
 /// The one shadow in the app, for things that float above the page.
 List<BoxShadow> lift(Palette c) => [
   BoxShadow(
-    color: const Color(0xFF17254A).withValues(alpha: .10),
+    color: Palette.day.ink.withValues(alpha: .10),
     blurRadius: 24,
     offset: const Offset(0, 6),
   ),

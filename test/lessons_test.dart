@@ -89,6 +89,12 @@ void main() {
       );
       final b = await rootBundle.load('assets/photos/${e.key}.jpg');
       expect(b.lengthInBytes, inInclusiveRange(8000, 260000), reason: e.key);
+      final t = await rootBundle.load('assets/thumbs/${e.key}.webp');
+      expect(
+        t.lengthInBytes,
+        inInclusiveRange(500, 40000),
+        reason: '${e.key}: run python3 tool/thumbs.py',
+      );
       expect(e.value.by, isNotEmpty);
       expect(e.value.alt, isNotEmpty);
       expect(

@@ -133,7 +133,10 @@ List<Cover> coversOf(ToneName tone) {
   ];
 }
 
-const _ink = Color(0xFF17254A), _soft = Color(0xFF55607D);
+// The book is paper: always the day colours, even when the app is dark.
+final _ink = Palette.day.ink,
+    _soft = Palette.day.soft,
+    _rule = Palette.day.line;
 const _wide = 794.0, _tall = 1123.0;
 
 /// The memories that go in, in order.
@@ -265,8 +268,8 @@ List<Widget> _lines(int n) => [
   for (var i = 0; i < n; i++)
     Container(
       height: 44,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFC9D0DE))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: _rule)),
       ),
     ),
 ];
@@ -453,8 +456,8 @@ List<Widget> _letter(Member m, Keep x, BookPlan b, ToneName tone) => [
 
 Widget _fact(String a, String b, Tone t) => Container(
   padding: const EdgeInsets.symmetric(vertical: 16),
-  decoration: const BoxDecoration(
-    border: Border(bottom: BorderSide(color: Color(0xFFC9D0DE))),
+  decoration: BoxDecoration(
+    border: Border(bottom: BorderSide(color: _rule)),
   ),
   child: Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,8 +543,8 @@ class _First extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 62,
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xFFC9D0DE))),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: _rule)),
     ),
     child: Row(
       children: [
@@ -573,8 +576,8 @@ List<Widget> _growth(Store s, Member m, Tone t) {
   ];
   Widget line(String a, String b, String c, {bool top = false}) => Container(
     height: 52,
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xFFC9D0DE))),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: _rule)),
     ),
     child: Row(
       children: [
@@ -686,10 +689,8 @@ List<Widget> _birthdays(Tone t) => [
                     height: 48,
                     alignment: Alignment.bottomLeft,
                     padding: const EdgeInsets.only(bottom: 8),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: Color(0xFFC9D0DE)),
-                      ),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: _rule)),
                     ),
                     child: Text(
                       x,
