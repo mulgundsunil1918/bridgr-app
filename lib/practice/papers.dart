@@ -22,9 +22,8 @@ class PapersPage extends StatelessWidget {
     final s = context.store, c = context.c, me = s.me;
     return Screen(
       home: '/p/practice',
-      width: 640,
-      tone: ToneName.care,
-      doodles: const [Dood.star, Dood.plane],
+      width: 760,
+      tone: needOf(me.specialty).tone,
       title: 'Papers',
       lead: 'Only the Bridgr team sees these. Families never do.',
       children: [
