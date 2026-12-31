@@ -1103,7 +1103,7 @@ class _VaccineCalcState extends State<VaccineCalc> {
                       ? 'Given'
                       : (i.to.isBefore(today)
                             ? 'If missed, it can still be given'
-                            : 'Until ${When.full(i.to)}'),
+                            : '${When.full(i.from)} to ${When.full(i.to)}'),
                 ),
           ], indent: 84),
           gap(12),

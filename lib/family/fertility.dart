@@ -43,6 +43,7 @@ class FertilityPage extends StatelessWidget {
         Rows([for (final l in ids) LessonRow(lesson(l)!)], indent: 92);
     return Screen(
       home: '/f/tools',
+      width: deskWidth,
       tone: _tone,
       doodles: const [Dood.flower],
       title: 'Infertility',
@@ -51,45 +52,6 @@ class FertilityPage extends StatelessWidget {
       children: [
         Cols([
           TimeToGo(m, key: ValueKey(m.id)),
-          Section(
-            'Tests, for both of you',
-            children: [
-              Pad(
-                bottom: 8,
-                child: Text(
-                  done == 0
-                      ? 'Tick what is done. Only this phone remembers it.'
-                      : '$done of ${all.length} done. Only this phone remembers it.',
-                  style: T.small.copyWith(color: context.c.soft),
-                ),
-              ),
-              Tile(
-                pad: 0,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _Head('For him, first'),
-                    for (final t in testsForHim) test(t),
-                    const Rule(),
-                    const _Head('For her'),
-                    for (final t in testsForHer) test(t),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Section(
-            'Learn',
-            children: [
-              for (final (i, g) in groups_.indexed)
-                Fold(
-                  g.$1,
-                  count: g.$2.length,
-                  open: i == 0,
-                  child: lessonsOf(g.$2),
-                ),
-            ],
-          ),
           Side(
             Section(
               'What do you need?',
@@ -133,16 +95,53 @@ class FertilityPage extends StatelessWidget {
               ],
             ),
           ),
+          Section(
+            'Tests, for both of you',
+            children: [
+              Pad(
+                bottom: 8,
+                child: Text(
+                  done == 0
+                      ? 'Tick what is done. Only this phone remembers it.'
+                      : '$done of ${all.length} done. Only this phone remembers it.',
+                  style: T.small.copyWith(color: context.c.soft),
+                ),
+              ),
+              Tile(
+                pad: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _Head('For him, first'),
+                    for (final t in testsForHim) test(t),
+                    const Rule(),
+                    const _Head('For her'),
+                    for (final t in testsForHer) test(t),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Section(
+            'Learn',
+            children: [
+              for (final (i, g) in groups_.indexed)
+                Fold(
+                  g.$1,
+                  count: g.$2.length,
+                  open: i == 0,
+                  child: lessonsOf(g.$2),
+                ),
+            ],
+          ),
           Side(
             Section(
               'Get help now',
               children: [
-                Pad(
-                  child: Note(
-                    '${lesson('fert-warning')!.when} Say that you are having fertility treatment.',
-                    tone: ToneName.alert,
-                    icon: Ph.warning,
-                  ),
+                Note(
+                  '${lesson('fert-warning')!.when} Say that you are having fertility treatment.',
+                  tone: ToneName.alert,
+                  icon: Ph.warning,
                 ),
               ],
             ),
@@ -264,7 +263,6 @@ class _TimeToGoState extends State<TimeToGo> {
     };
     return Section(
       'Is it time to see a doctor?',
-      top: 14,
       children: [
         Tile(
           child: Column(

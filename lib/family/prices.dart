@@ -818,7 +818,7 @@ class _VisitRow extends StatelessWidget {
         ? 'Government (NIS)'
         : v.shots.map((s) => p.pick(s)?.name ?? s.name).join(', '),
     span(v.cost),
-    lead: DateBlock(v.item.from, tone: ToneName.child),
+    lead: DateBlock(v.item.from, tone: ToneName.child, year: false),
     onTap: v.centre ? null : () => _open(context),
   );
 

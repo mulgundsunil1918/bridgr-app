@@ -93,6 +93,16 @@ void main() {
     await end(t);
   });
 
+  testWidgets('a day that is over cannot be taken off', (t) async {
+    final s = fresh(DateTime(2026, 11, 3, 22, 30))..enterProvider('d1');
+    await show(t, s);
+    expect(find.text('No open times are left.'), findsOneWidget);
+    expect(find.text('Take this day off'), findsNothing);
+    await tap(t, cell(addDays(day(s.now), 1)));
+    expect(find.text('Take this day off'), findsOneWidget);
+    await end(t);
+  });
+
   testWidgets('days without hours and days gone by offer no times', (t) async {
     final s = fresh()..enterProvider('d1');
     final mon = addDays(day(s.now), 1 - s.now.weekday);

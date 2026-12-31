@@ -129,6 +129,7 @@ class _DiaryPageState extends State<DiaryPage> {
     return Screen(
       home: '/f/today',
       tone: ToneName.child,
+      width: deskWidth,
       doodles: const [Dood.moon, Dood.star],
       title: '${m.name}’s diary',
       actions: [
@@ -141,104 +142,114 @@ class _DiaryPageState extends State<DiaryPage> {
       ],
       children: [
         AlsoBar(m, 'diary'),
-        _Track(
-          tone: ToneName.child,
-          icon: Ph.drop,
-          title: running(feed)
-              ? 'Feeding, ${feed!.detail.toLowerCase()} side'
-              : 'Feed',
-          sub: running(feed)
-              ? long(s.now.difference(feed!.start))
-              : (feed == null
-                    ? 'None yet'
-                    : 'Last started ${When.ago(feed.start, s.now)}${feed.detail.isEmpty ? '' : ', ${feed.detail.toLowerCase()}'}'),
-          live: running(feed),
-          actions: running(feed)
-              ? [('Stop', () => stop(DiaryKind.feed))]
-              : [
-                  ('Left', () => add(DiaryKind.feed, 'Left', open: true)),
-                  ('Right', () => add(DiaryKind.feed, 'Right', open: true)),
-                  ('Expressed', () => add(DiaryKind.feed, 'Expressed milk')),
-                ],
-          hint:
-              feed != null &&
-                  !running(feed) &&
-                  (feed.detail == 'Left' || feed.detail == 'Right')
-              ? 'Start with ${feed.detail == 'Left' ? 'right' : 'left'} this time'
-              : null,
-        ),
-        _Track(
-          tone: ToneName.child,
-          icon: Ph.moon,
-          title: running(sleep) ? 'Sleeping' : 'Sleep',
-          sub: running(sleep)
-              ? long(s.now.difference(sleep!.start))
-              : (sleep == null
-                    ? 'None yet'
-                    : 'Woke ${When.ago(sleep.end!, s.now)}'),
-          live: running(sleep),
-          actions: running(sleep)
-              ? [('Awake', () => stop(DiaryKind.sleep))]
-              : [('Fell asleep', () => add(DiaryKind.sleep, '', open: true))],
-        ),
-        _Track(
-          tone: ToneName.child,
-          icon: Ph.baby,
-          title: 'Nappy',
-          sub: nappy == null
-              ? 'None yet'
-              : 'Last ${When.ago(nappy.start, s.now)}, ${nappy.detail.toLowerCase()}',
-          actions: [
-            ('Wet', () => add(DiaryKind.nappy, 'Wet')),
-            ('Dirty', () => add(DiaryKind.nappy, 'Dirty')),
-            ('Both', () => add(DiaryKind.nappy, 'Both')),
-          ],
-        ),
-        Section(
-          'Last 24 hours',
-          children: [
-            Figures([
-              Figure('$feeds', 'feeds'),
-              Figure('${slept.inHours} h', 'asleep'),
-              Figure('$wet', 'wet nappies'),
-            ]),
-          ],
-        ),
-        if (all.any((e) => daysBetween(e.start, s.now) > 0)) _Week(all, s.now),
-        if (age <= 28)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Note(
-              'Most newborns feed 8 to 12 times a day and have 6 or more wet nappies after day 5. Fewer than that, or a baby too sleepy to feed, needs a doctor today.',
-              tone: ToneName.child,
+        Cols([
+          _Track(
+            tone: ToneName.child,
+            icon: Ph.drop,
+            title: running(feed)
+                ? 'Feeding, ${feed!.detail.toLowerCase()} side'
+                : 'Feed',
+            sub: running(feed)
+                ? long(s.now.difference(feed!.start))
+                : (feed == null
+                      ? 'None yet'
+                      : 'Last started ${When.ago(feed.start, s.now)}${feed.detail.isEmpty ? '' : ', ${feed.detail.toLowerCase()}'}'),
+            live: running(feed),
+            actions: running(feed)
+                ? [('Stop', () => stop(DiaryKind.feed))]
+                : [
+                    ('Left', () => add(DiaryKind.feed, 'Left', open: true)),
+                    ('Right', () => add(DiaryKind.feed, 'Right', open: true)),
+                    ('Expressed', () => add(DiaryKind.feed, 'Expressed milk')),
+                  ],
+            hint:
+                feed != null &&
+                    !running(feed) &&
+                    (feed.detail == 'Left' || feed.detail == 'Right')
+                ? 'Start with ${feed.detail == 'Left' ? 'right' : 'left'} this time'
+                : null,
+          ),
+          _Track(
+            tone: ToneName.child,
+            icon: Ph.moon,
+            title: running(sleep) ? 'Sleeping' : 'Sleep',
+            sub: running(sleep)
+                ? long(s.now.difference(sleep!.start))
+                : (sleep == null
+                      ? 'None yet'
+                      : 'Woke ${When.ago(sleep.end!, s.now)}'),
+            live: running(sleep),
+            actions: running(sleep)
+                ? [('Awake', () => stop(DiaryKind.sleep))]
+                : [('Fell asleep', () => add(DiaryKind.sleep, '', open: true))],
+          ),
+          _Track(
+            tone: ToneName.child,
+            icon: Ph.baby,
+            title: 'Nappy',
+            sub: nappy == null
+                ? 'None yet'
+                : 'Last ${When.ago(nappy.start, s.now)}, ${nappy.detail.toLowerCase()}',
+            actions: [
+              ('Wet', () => add(DiaryKind.nappy, 'Wet')),
+              ('Dirty', () => add(DiaryKind.nappy, 'Dirty')),
+              ('Both', () => add(DiaryKind.nappy, 'Both')),
+            ],
+          ),
+          Side(
+            Section(
+              'Last 24 hours',
+              top: twoCols(context) ? 0 : 18,
+              children: [
+                Figures([
+                  Figure('$feeds', 'feeds'),
+                  Figure('${slept.inHours} h', 'asleep'),
+                  Figure('$wet', 'wet nappies'),
+                ]),
+              ],
             ),
           ),
-        Section(
-          'Entries',
-          children: [
-            if (all.isEmpty)
-              const Blank('Nothing yet', 'Tap a button above to begin.')
-            else
-              Rows([for (final e in all.take(4)) line(e)], indent: 58),
-            if (all.length > 4) ...[
-              gap(8),
-              More(
-                'Earlier',
-                'The last ${all.length > 30 ? 30 : all.length} entries',
-                icon: Ph.clock,
-                tone: ToneName.child,
-                child: Column(
-                  children: [for (final e in all.take(30).skip(4)) line(e)],
+          if (all.any((e) => daysBetween(e.start, s.now) > 0))
+            Side(_Week(all, s.now)),
+          if (age <= 28)
+            const Side(
+              Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Note(
+                  'Most newborns feed 8 to 12 times a day and have 6 or more wet nappies after day 5. Fewer than that, or a baby too sleepy to feed, needs a doctor today.',
+                  tone: ToneName.child,
                 ),
               ),
+            ),
+          Section(
+            'Entries',
+            children: [
+              if (all.isEmpty)
+                const Blank('Nothing yet', 'Tap a button above to begin.')
+              else
+                Rows([for (final e in all.take(4)) line(e)], indent: 58),
+              if (all.length > 4) ...[
+                gap(8),
+                More(
+                  'Earlier',
+                  'The last ${all.length > 30 ? 30 : all.length} entries',
+                  icon: Ph.clock,
+                  tone: ToneName.child,
+                  child: Column(
+                    children: [for (final e in all.take(30).skip(4)) line(e)],
+                  ),
+                ),
+              ],
             ],
-          ],
-        ),
-        LearnMore(
-          m.dob != null && daysBetween(m.dob!, s.now) > 170
-              ? const ['solids', 'nappies', 'safe-sleep']
-              : const ['latch', 'nappies', 'safe-sleep'],
-        ),
+          ),
+          Side(
+            LearnMore(
+              m.dob != null && daysBetween(m.dob!, s.now) > 170
+                  ? const ['solids', 'nappies', 'safe-sleep']
+                  : const ['latch', 'nappies', 'safe-sleep'],
+            ),
+          ),
+        ]),
       ],
     );
   }

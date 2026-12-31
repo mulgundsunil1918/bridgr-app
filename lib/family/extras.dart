@@ -62,117 +62,132 @@ class _NamesPageState extends State<NamesPage> {
 
     return Screen(
       home: '/f/tools',
-      width: 640,
+      width: deskWidth,
       tone: ToneName.mother,
       doodles: const [Dood.star],
       title: 'Baby names',
       lead:
           '${babyNames.length} names with their meaning. Heart the ones you like.',
       children: [
-        if (kept.isNotEmpty)
-          Section(
-            'Your shortlist',
-            top: 0,
-            action: 'Copy',
-            onAction: () {
-              Clipboard.setData(
-                ClipboardData(text: kept.map((k) => k.text).join(', ')),
-              );
-              say(context, 'Copied. Paste it to your family.');
-            },
-            children: [
-              Pad(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final k in kept)
-                      Pick(
-                        k.text,
-                        true,
-                        () => heart(k.text),
-                        icon: PhFill.heart,
+        Cols([
+          if (kept.isNotEmpty || twoCols(context))
+            Side(
+              Section(
+                'Your shortlist',
+                top: 0,
+                action: kept.isEmpty ? null : 'Copy',
+                onAction: () {
+                  Clipboard.setData(
+                    ClipboardData(text: kept.map((k) => k.text).join(', ')),
+                  );
+                  say(context, 'Copied. Paste it to your family.');
+                },
+                children: [
+                  if (kept.isEmpty)
+                    Pad(
+                      child: Text(
+                        'The names you heart stay here.',
+                        style: T.body.copyWith(color: c.soft),
                       ),
-                  ],
-                ),
-              ),
-              gap(16),
-            ],
-          ),
-        Pad(
-          child: Input(
-            find,
-            label: 'Find a name',
-            hint: 'A letter, a name or a meaning',
-            onChanged: (_) => setState(() => shown = 30),
-          ),
-        ),
-        gap(12),
-        PickRow([
-          for (final (id, t) in const [
-            ('', 'All'),
-            ('g', 'For a girl'),
-            ('b', 'For a boy'),
-            ('e', 'For either'),
-          ])
-            Pick(
-              t,
-              use == id,
-              () => setState(() {
-                use = id;
-                shown = 30;
-              }),
-            ),
-        ]),
-        gap(16),
-        if (list.isEmpty)
-          Blank(
-            'Not in our list',
-            'You can still keep it.',
-            doodle: Dood.star,
-            action: 'Keep “${find.text.trim()}”',
-            onAction: () {
-              final t = find.text.trim();
-              if (!kept.any((k) => k.text == t)) heart(t);
-              setState(find.clear);
-            },
-          )
-        else
-          Rows([
-            for (final n in list.take(shown))
-              Item(
-                title: n.name,
-                sub: '${n.means[0].toUpperCase()}${n.means.substring(1)}',
-                note: n.from,
-                trail: IconButton(
-                  tooltip: kept.any((k) => k.text == n.name)
-                      ? 'Take ${n.name} off the list'
-                      : 'Keep ${n.name}',
-                  onPressed: () => heart(n.name),
-                  icon: Icon(
-                    kept.any((k) => k.text == n.name) ? PhFill.heart : Ph.heart,
-                    size: 22,
-                    color: c.ink,
+                    ),
+                  Pad(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final k in kept)
+                          Pick(
+                            k.text,
+                            true,
+                            () => heart(k.text),
+                            icon: PhFill.heart,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                  gap(16),
+                ],
+              ),
+            ),
+          Pad(
+            child: Input(
+              find,
+              label: 'Find a name',
+              hint: 'A letter, a name or a meaning',
+              onChanged: (_) => setState(() => shown = 30),
+            ),
+          ),
+          gap(12),
+          PickRow([
+            for (final (id, t) in const [
+              ('', 'All'),
+              ('g', 'For a girl'),
+              ('b', 'For a boy'),
+              ('e', 'For either'),
+            ])
+              Pick(
+                t,
+                use == id,
+                () => setState(() {
+                  use = id;
+                  shown = 30;
+                }),
               ),
           ]),
-        if (list.length > shown)
-          Pad(
-            top: 12,
-            child: Btn(
-              'Show more',
-              () => setState(() => shown += 40),
-              second: true,
+          gap(16),
+          if (list.isEmpty)
+            Blank(
+              'Not in our list',
+              'You can still keep it.',
+              doodle: Dood.star,
+              action: 'Keep “${find.text.trim()}”',
+              onAction: () {
+                final t = find.text.trim();
+                if (!kept.any((k) => k.text == t)) heart(t);
+                setState(find.clear);
+              },
+            )
+          else
+            Rows([
+              for (final n in list.take(shown))
+                Item(
+                  title: n.name,
+                  sub: '${n.means[0].toUpperCase()}${n.means.substring(1)}',
+                  note: n.from,
+                  trail: IconButton(
+                    tooltip: kept.any((k) => k.text == n.name)
+                        ? 'Take ${n.name} off the list'
+                        : 'Keep ${n.name}',
+                    onPressed: () => heart(n.name),
+                    icon: Icon(
+                      kept.any((k) => k.text == n.name)
+                          ? PhFill.heart
+                          : Ph.heart,
+                      size: 22,
+                      color: c.ink,
+                    ),
+                  ),
+                ),
+            ]),
+          if (list.length > shown)
+            Pad(
+              top: 12,
+              child: Btn(
+                'Show more',
+                () => setState(() => shown += 40),
+                second: true,
+              ),
+            ),
+          Side(
+            Pad(
+              top: twoCols(context) ? 0 : 16,
+              child: Text(
+                'Meanings differ between families and languages. Check with your elders before you decide.',
+                style: T.small.copyWith(color: c.faint),
+              ),
             ),
           ),
-        Pad(
-          top: 16,
-          child: Text(
-            'Meanings differ between families and languages. Check with your elders before you decide.',
-            style: T.small.copyWith(color: c.faint),
-          ),
-        ),
+        ]),
       ],
     );
   }
@@ -262,7 +277,7 @@ class FoodsPage extends StatelessWidget {
 
     return Screen(
       home: '/f/tools',
-      width: 640,
+      width: deskWidth,
       tone: ToneName.child,
       doodles: const [Dood.duck],
       title: 'First foods',
@@ -287,69 +302,81 @@ class FoodsPage extends StatelessWidget {
               icon: Ph.warning,
             ),
           ),
-        for (final (i, (title, list)) in firstFoods.indexed)
-          Section(
-            title,
-            top: i == 0 ? 0 : 16,
-            children: [
-              if (title == 'One at a time')
+        Cols([
+          for (final (i, (title, list)) in firstFoods.indexed)
+            _foods(
+              title == 'One at a time',
+              Section(
+                title,
+                top: i == 0 || (title == 'One at a time' && twoCols(context))
+                    ? 0
+                    : 16,
+                children: [
+                  if (title == 'One at a time')
+                    Pad(
+                      bottom: 8,
+                      child: Text(
+                        'These cause most food allergies. From 6 months, try a little of one at a time, in the morning, and wait two or three days before the next.',
+                        style: T.small.copyWith(color: c.soft),
+                      ),
+                    ),
+                  Pad(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [for (final f in list) chip(f)],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (own.isNotEmpty)
+            Section(
+              'Added by you',
+              top: 16,
+              children: [
                 Pad(
-                  bottom: 8,
-                  child: Text(
-                    'These cause most food allergies. From 6 months, try a little of one at a time, in the morning, and wait two or three days before the next.',
-                    style: T.small.copyWith(color: c.soft),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [for (final f in own) chip(f)],
                   ),
                 ),
-              Pad(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [for (final f in list) chip(f)],
-                ),
-              ),
-            ],
-          ),
-        if (own.isNotEmpty)
-          Section(
-            'Added by you',
-            top: 16,
-            children: [
-              Pad(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [for (final f in own) chip(f)],
-                ),
-              ),
-            ],
-          ),
-        gap(16),
-        Pad(
-          child: Btn(
-            'Add another food',
-            () => writeLine(
-              context,
-              title: 'Which food?',
-              hint: 'For example, avocado',
-              onSave: open,
+              ],
             ),
-            second: true,
-            icon: Ph.plus,
+          gap(16),
+          Pad(
+            child: Btn(
+              'Add another food',
+              () => writeLine(
+                context,
+                title: 'Which food?',
+                hint: 'For example, avocado',
+                onSave: open,
+              ),
+              second: true,
+              icon: Ph.plus,
+            ),
           ),
-        ),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.bowlFood, tone: ToneName.child),
-            title: 'Meal planner',
-            sub: 'What to cook, how much and how thick',
-            go: true,
-            onTap: () => context.push('/f/meals/${m.id}'),
+          Side(gap(16)),
+          Side(
+            Rows([
+              Item(
+                lead: const Glyph(Ph.bowlFood, tone: ToneName.child),
+                title: 'Meal planner',
+                sub: 'What to cook, how much and how thick',
+                go: true,
+                onTap: () => context.push('/f/meals/${m.id}'),
+              ),
+            ]),
           ),
+          const Side(LearnMore(['solids', 'how-much', 'fussy'])),
         ]),
-        const LearnMore(['solids', 'how-much', 'fussy']),
       ],
     );
   }
+
+  static Widget _foods(bool side, Widget x) => side ? Side(x) : x;
 
   static void _reacted(BuildContext context, String food) => sheet(
     context,
@@ -568,7 +595,7 @@ class _BodyPageState extends State<BodyPage> {
 
     return Screen(
       home: '/f/tools',
-      width: 640,
+      width: deskWidth,
       tone: toneOf(m, s.now),
       doodles: const [Dood.flower],
       title: 'How is your body today?',
@@ -588,57 +615,29 @@ class _BodyPageState extends State<BodyPage> {
             ),
         ]),
         gap(16),
-        Tile(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'What did you notice?',
-                style: T.strong.copyWith(color: c.ink),
-              ),
-              gap(8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final i in set)
-                    Pick(
-                      signName(i),
-                      now.contains(i),
-                      () => put(
-                        'sign',
-                        now.contains(i) ? null : i.toDouble(),
-                        where: (x) => x.value.round() == i,
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        gap(8),
-        if (trying) ...[
+        Cols([
           Tile(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Ovulation test', style: T.strong.copyWith(color: c.ink)),
                 Text(
-                  'If you used a strip. Positive means an egg may be released in the next day or two.',
-                  style: T.small.copyWith(color: c.soft),
+                  'What did you notice?',
+                  style: T.strong.copyWith(color: c.ink),
                 ),
                 gap(8),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    for (final (v, t) in const [
-                      (1.0, 'Positive'),
-                      (0.0, 'Negative'),
-                    ])
+                    for (final i in set)
                       Pick(
-                        t,
-                        strip == v,
-                        () => put('strip', strip == v ? null : v),
+                        signName(i),
+                        now.contains(i),
+                        () => put(
+                          'sign',
+                          now.contains(i) ? null : i.toDouble(),
+                          where: (x) => x.value.round() == i,
+                        ),
                       ),
                   ],
                 ),
@@ -646,88 +645,127 @@ class _BodyPageState extends State<BodyPage> {
             ),
           ),
           gap(8),
-        ],
-        Tile(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Water', style: T.strong.copyWith(color: c.ink)),
-                    Text(
-                      water == 0
-                          ? 'About 8 glasses a day'
-                          : '$water of about 8 glasses',
-                      style: T.small.copyWith(color: c.soft),
-                    ),
-                    gap(8),
-                    ExcludeSemantics(
-                      child: Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          for (var i = 0; i < 8; i++)
-                            Icon(
-                              Ph.drop,
-                              size: 20,
-                              color: i < water ? c.ink : c.line,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconAct(
-                Ph.minus,
-                'One glass less',
-                water == 0
-                    ? null
-                    : () => put('water', water == 1 ? null : water - 1.0),
-              ),
-              IconAct(
-                Ph.plus,
-                'One glass more',
-                water >= 20 ? null : () => put('water', water + 1.0),
-              ),
-            ],
-          ),
-        ),
-        gap(12),
-        Note(
-          m.isPregnant
-              ? 'Bleeding, a bad headache, blurred sight, a swollen face, or your baby moving less? Do not wait and note it. Get help now.'
-              : cycle
-              ? 'Soaking a pad every hour, fainting, or sudden strong pain? Get help now.'
-              : 'Heavy bleeding, fever, one painful swollen leg, or thoughts of harming yourself? Get help now.',
-          tone: ToneName.alert,
-          icon: Ph.warning,
-        ),
-        Pad(
-          top: 8,
-          child: Btn(
-            'Get help now',
-            () => context.push('/f/help'),
-            second: true,
-          ),
-        ),
-        if (often.isNotEmpty)
-          Section(
-            'In the last 30 days',
-            children: [
-              Rows([
-                for (final e in often.take(6))
-                  Item(
-                    title: signName(e.key),
-                    trail: Text(
-                      count(e.value.length, 'day'),
-                      style: T.small.copyWith(color: c.soft),
-                    ),
+          if (trying) ...[
+            Tile(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Ovulation test',
+                    style: T.strong.copyWith(color: c.ink),
                   ),
-              ]),
-            ],
+                  Text(
+                    'If you used a strip. Positive means an egg may be released in the next day or two.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  gap(8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final (v, t) in const [
+                        (1.0, 'Positive'),
+                        (0.0, 'Negative'),
+                      ])
+                        Pick(
+                          t,
+                          strip == v,
+                          () => put('strip', strip == v ? null : v),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            gap(8),
+          ],
+          Tile(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Water', style: T.strong.copyWith(color: c.ink)),
+                      Text(
+                        water == 0
+                            ? 'About 8 glasses a day'
+                            : '$water of about 8 glasses',
+                        style: T.small.copyWith(color: c.soft),
+                      ),
+                      gap(8),
+                      ExcludeSemantics(
+                        child: Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            for (var i = 0; i < 8; i++)
+                              Icon(
+                                Ph.drop,
+                                size: 20,
+                                color: i < water ? c.ink : c.line,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconAct(
+                  Ph.minus,
+                  'One glass less',
+                  water == 0
+                      ? null
+                      : () => put('water', water == 1 ? null : water - 1.0),
+                ),
+                IconAct(
+                  Ph.plus,
+                  'One glass more',
+                  water >= 20 ? null : () => put('water', water + 1.0),
+                ),
+              ],
+            ),
           ),
+          if (!twoCols(context)) gap(12),
+          Side(
+            Note(
+              m.isPregnant
+                  ? 'Bleeding, a bad headache, blurred sight, a swollen face, or your baby moving less? Do not wait and note it. Get help now.'
+                  : cycle
+                  ? 'Soaking a pad every hour, fainting, or sudden strong pain? Get help now.'
+                  : 'Heavy bleeding, fever, one painful swollen leg, or thoughts of harming yourself? Get help now.',
+              tone: ToneName.alert,
+              icon: Ph.warning,
+            ),
+          ),
+          Side(
+            Pad(
+              top: 8,
+              child: Btn(
+                'Get help now',
+                () => context.push('/f/help'),
+                second: true,
+              ),
+            ),
+          ),
+          if (often.isNotEmpty)
+            Side(
+              Section(
+                'In the last 30 days',
+                children: [
+                  Rows([
+                    for (final e in often.take(6))
+                      Item(
+                        title: signName(e.key),
+                        trail: Text(
+                          count(e.value.length, 'day'),
+                          style: T.small.copyWith(color: c.soft),
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+        ]),
       ],
     );
   }
@@ -793,57 +831,66 @@ class MoneyPage extends StatelessWidget {
 
     return Screen(
       home: '/f/tools',
-      width: 640,
+      width: deskWidth,
       tone: ToneName.mother,
       doodles: const [Dood.leaf],
       title: 'Money for the birth',
       lead:
           'Ask your hospital for its prices, for a normal birth and for a caesarean.',
       children: [
-        Tile(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Keep ready, about', style: T.small.copyWith(color: c.soft)),
-              Text(money(total), style: T.display.copyWith(color: c.ink)),
-            ],
-          ),
-        ),
-        gap(8),
-        Rows([
-          for (final u in [
-            ..._usual,
-            ...had.keys.where((k) => !_usual.contains(k)),
-          ])
-            Item(
-              title: u,
-              trail: Text(
-                had[u] == null ? 'Add' : money(int.tryParse(had[u]!.who) ?? 0),
-                style: T.strong.copyWith(
-                  color: had[u] == null ? c.faint : c.ink,
-                ),
+        Cols([
+          Side(
+            Tile(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Keep ready, about',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                  Text(money(total), style: T.display.copyWith(color: c.ink)),
+                ],
               ),
-              go: true,
-              onTap: () => ask(u),
             ),
-        ]),
-        gap(8),
-        const PricesCard(),
-        Pad(
-          top: 8,
-          child: Btn(
-            'Add something else',
-            () => writeLine(
-              context,
-              title: 'What for?',
-              hint: 'For example, naming ceremony',
-              onSave: ask,
-            ),
-            second: true,
-            icon: Ph.plus,
           ),
-        ),
-        const LearnMore(['schemes']),
+          Side(gap(8)),
+          Rows([
+            for (final u in [
+              ..._usual,
+              ...had.keys.where((k) => !_usual.contains(k)),
+            ])
+              Item(
+                title: u,
+                trail: Text(
+                  had[u] == null
+                      ? 'Add'
+                      : money(int.tryParse(had[u]!.who) ?? 0),
+                  style: T.strong.copyWith(
+                    color: had[u] == null ? c.faint : c.ink,
+                  ),
+                ),
+                go: true,
+                onTap: () => ask(u),
+              ),
+          ]),
+          if (!twoCols(context)) gap(8),
+          const Side(PricesCard()),
+          Pad(
+            top: 8,
+            child: Btn(
+              'Add something else',
+              () => writeLine(
+                context,
+                title: 'What for?',
+                hint: 'For example, naming ceremony',
+                onSave: ask,
+              ),
+              second: true,
+              icon: Ph.plus,
+            ),
+          ),
+          const Side(LearnMore(['schemes'])),
+        ]),
       ],
     );
   }

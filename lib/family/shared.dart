@@ -345,8 +345,16 @@ class BookingRow extends StatelessWidget {
 }
 
 class DateBlock extends StatelessWidget {
-  const DateBlock(this.d, {super.key, this.tone = ToneName.care});
+  const DateBlock(
+    this.d, {
+    super.key,
+    this.tone = ToneName.care,
+    this.year = true,
+  });
   final DateTime d;
+
+  /// Off where the list already stands under a heading with the year.
+  final bool year;
   final ToneName tone;
   @override
   Widget build(BuildContext context) {
@@ -376,6 +384,16 @@ class DateBlock extends StatelessWidget {
                   color: context.c.ink,
                 ),
               ),
+              // Far from today, a day and a month could be any year.
+              if (year && daysBetween(context.act.now, d).abs() > 300)
+                Text(
+                  '${d.year}',
+                  textScaler: TextScaler.noScaling,
+                  style: T.label.copyWith(
+                    fontSize: T.least,
+                    color: context.c.ink,
+                  ),
+                ),
             ],
           ),
         ),

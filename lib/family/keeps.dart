@@ -262,6 +262,7 @@ class BagPage extends StatelessWidget {
     return Screen(
       home: '/f/tools',
       tone: ToneName.mother,
+      width: deskWidth,
       doodles: const [Dood.balloon],
       title: 'Hospital bag',
       lead: done == all
@@ -282,41 +283,48 @@ class BagPage extends StatelessWidget {
         icon: Ph.plus,
       ),
       children: [
-        for (final e in bagList.entries)
-          Section(
-            e.key,
-            top: 14,
-            children: [
-              Rows([
-                for (final t in e.value)
-                  TickRow(t, kept[t]?.done ?? false, () => tick(t)),
-              ], indent: 58),
-            ],
-          ),
-        if (own.isNotEmpty)
-          Section(
-            'You added',
-            top: 14,
-            children: [
-              Rows([
-                for (final x in own)
-                  TickRow(
-                    x.text,
-                    x.done,
-                    () => tick(x.text),
-                    trail: IconAct(
-                      Ph.trash,
-                      'Remove',
-                      () => dropKeep(context, x),
+        Cols([
+          for (final (i, e) in bagList.entries.indexed)
+            _sideIf(
+              i.isOdd,
+              Section(
+                e.key,
+                top: 14,
+                children: [
+                  Rows([
+                    for (final t in e.value)
+                      TickRow(t, kept[t]?.done ?? false, () => tick(t)),
+                  ], indent: 58),
+                ],
+              ),
+            ),
+          if (own.isNotEmpty)
+            Section(
+              'You added',
+              top: 14,
+              children: [
+                Rows([
+                  for (final x in own)
+                    TickRow(
+                      x.text,
+                      x.done,
+                      () => tick(x.text),
+                      trail: IconAct(
+                        Ph.trash,
+                        'Remove',
+                        () => dropKeep(context, x),
+                      ),
                     ),
-                  ),
-              ], indent: 58),
-            ],
-          ),
+                ], indent: 58),
+              ],
+            ),
+        ]),
       ],
     );
   }
 }
+
+Widget _sideIf(bool yes, Widget x) => yes ? Side(x) : x;
 
 // ---- Birth wishes -----------------------------------------------------------
 
@@ -386,6 +394,7 @@ class WishesPage extends StatelessWidget {
     return Screen(
       home: '/f/tools',
       tone: ToneName.mother,
+      width: deskWidth,
       doodles: const [Dood.leaf],
       title: 'Birth wishes',
       lead: 'What matters to you, on one page for the labour room.',
@@ -414,57 +423,64 @@ class WishesPage extends StatelessWidget {
         const Note(
           'These are wishes, not orders. Births change course, and the team will do what is safest. Talk it through with your doctor before 36 weeks.',
         ),
-        for (final (q, list) in wishList)
-          Section(
-            q,
-            top: 18,
-            children: [
-              Pad(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final a in list) Pick(a, on(q, a), () => tap(q, a)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        Section(
-          'Anything else',
-          top: 18,
-          action: 'Add',
-          onAction: () => writeLine(
-            context,
-            title: 'Your wish',
-            hint: 'For example, please play my songs',
-            onSave: (t) => s.change(
-              () =>
-                  s.keeps.add(newKeep(s, KeepKind.wish, 'own|$t', of: mum.id)),
-            ),
-          ),
-          children: [
-            if (own.isEmpty)
-              Pad(
-                child: Text(
-                  'Prayers, music, food, language, someone to call first.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final x in own)
-                  Item(
-                    title: x.text.substring(4),
-                    trail: IconAct(
-                      Ph.trash,
-                      'Remove',
-                      () => dropKeep(context, x),
+        Cols([
+          for (final (i, (q, list)) in wishList.indexed)
+            _sideIf(
+              i >= wishList.length ~/ 2,
+              Section(
+                q,
+                top: 18,
+                children: [
+                  Pad(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final a in list)
+                          Pick(a, on(q, a), () => tap(q, a)),
+                      ],
                     ),
                   ),
-              ]),
-          ],
-        ),
+                ],
+              ),
+            ),
+          Section(
+            'Anything else',
+            top: 18,
+            action: 'Add',
+            onAction: () => writeLine(
+              context,
+              title: 'Your wish',
+              hint: 'For example, please play my songs',
+              onSave: (t) => s.change(
+                () => s.keeps.add(
+                  newKeep(s, KeepKind.wish, 'own|$t', of: mum.id),
+                ),
+              ),
+            ),
+            children: [
+              if (own.isEmpty)
+                Pad(
+                  child: Text(
+                    'Prayers, music, food, language, someone to call first.',
+                    style: T.body.copyWith(color: c.soft),
+                  ),
+                )
+              else
+                Rows([
+                  for (final x in own)
+                    Item(
+                      title: x.text.substring(4),
+                      trail: IconAct(
+                        Ph.trash,
+                        'Remove',
+                        () => dropKeep(context, x),
+                      ),
+                    ),
+                ]),
+            ],
+          ),
+        ]),
       ],
     );
   }
@@ -852,63 +868,72 @@ class TeethPage extends StatelessWidget {
     return Screen(
       home: '/f/tools',
       tone: ToneName.child,
+      width: deskWidth,
       doodles: const [Dood.star],
       title: '${m.name}’s teeth',
       lead: '${count(out.length, 'milk tooth', 'milk teeth')} so far, of 20.',
       children: [
         gap(4),
-        Tile(
-          child: Column(
-            children: [
-              LayoutBuilder(
-                builder: (_, box) => _Mouth(
-                  math.min(box.maxWidth, 360),
-                  out,
-                  (code) => _tap(context, m, code, out[code]),
-                ),
+        Cols([
+          Tile(
+            child: Center(
+              heightFactor: 1,
+              child: Column(
+                children: [
+                  LayoutBuilder(
+                    builder: (_, box) => _Mouth(
+                      math.min(box.maxWidth, 360),
+                      out,
+                      (code) => _tap(context, m, code, out[code]),
+                    ),
+                  ),
+                  gap(8),
+                  Text(
+                    'Tap a tooth when you first see it.',
+                    style: T.small.copyWith(color: c.soft),
+                  ),
+                ],
               ),
-              gap(8),
-              Text(
-                'Tap a tooth when you first see it.',
-                style: T.small.copyWith(color: c.soft),
-              ),
-            ],
-          ),
-        ),
-        if (out.isEmpty && age >= 18)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Note(
-              'No tooth by 18 months? It is often just late, but let a dentist or paediatrician have a look.',
-              tone: ToneName.alert,
-              icon: Ph.warning,
             ),
           ),
-        if (list.isNotEmpty)
-          Section(
-            'Newest first',
-            children: [
-              Rows([
-                for (final x in list)
-                  Item(
-                    title: toothFacts(x.text).$1,
-                    sub:
-                        '${When.full(x.at)}${m.dob == null || daysBetween(m.dob!, x.at) == 0 ? '' : ', at ${ageInWords(m.dob!, x.at)}'}',
-                    onTap: () => _tap(context, m, x.text, x),
-                  ),
-              ]),
-            ],
-          ),
-        gap(16),
-        Rows([
-          Item(
-            lead: const Glyph(Ph.bookOpen, tone: ToneName.child),
-            title: 'Looking after milk teeth',
-            sub: 'Brushing, toothpaste and the first dentist visit',
-            go: true,
-            onTap: () => context.push('/f/learn/teeth'),
-          ),
-        ], indent: 78),
+          if (out.isEmpty && age >= 18)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Note(
+                'No tooth by 18 months? It is often just late, but let a dentist or paediatrician have a look.',
+                tone: ToneName.alert,
+                icon: Ph.warning,
+              ),
+            ),
+          if (list.isNotEmpty)
+            Side(
+              Section(
+                'Newest first',
+                top: twoCols(context) ? 0 : 18,
+                children: [
+                  Rows([
+                    for (final x in list)
+                      Item(
+                        title: toothFacts(x.text).$1,
+                        sub:
+                            '${When.full(x.at)}${m.dob == null || daysBetween(m.dob!, x.at) == 0 ? '' : ', at ${ageInWords(m.dob!, x.at)}'}',
+                        onTap: () => _tap(context, m, x.text, x),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          gap(16),
+          Rows([
+            Item(
+              lead: const Glyph(Ph.bookOpen, tone: ToneName.child),
+              title: 'Looking after milk teeth',
+              sub: 'Brushing, toothpaste and the first dentist visit',
+              go: true,
+              onTap: () => context.push('/f/learn/teeth'),
+            ),
+          ], indent: 78),
+        ]),
       ],
     );
   }

@@ -442,19 +442,21 @@ class _Open extends StatelessWidget {
             spacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Btn(
-                'Take this day off',
-                () => flip(
-                  [dayKey(on)],
-                  true,
-                  open == 0
-                      ? 'No one can book $when'
-                      : 'No new bookings. ${open == 1 ? 'The visit' : 'The $open visits'} already booked ${open == 1 ? 'stays' : 'stay'}.',
+              // Late today there is nothing left to take off.
+              if (times.isNotEmpty || daysBetween(s.now, on) != 0)
+                Btn(
+                  'Take this day off',
+                  () => flip(
+                    [dayKey(on)],
+                    true,
+                    open == 0
+                        ? 'No one can book $when'
+                        : 'No new bookings. ${open == 1 ? 'The visit' : 'The $open visits'} already booked ${open == 1 ? 'stays' : 'stay'}.',
+                  ),
+                  second: true,
+                  small: true,
+                  wide: false,
                 ),
-                second: true,
-                small: true,
-                wide: false,
-              ),
               Quiet('Working hours', () => context.push('/p/hours')),
             ],
           ),

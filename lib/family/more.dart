@@ -48,6 +48,7 @@ class _HelpPageState extends State<HelpPage> {
     final c = context.c, s = context.store;
     return Screen(
       home: '/f/today',
+      width: deskWidth,
       tone: ToneName.plain,
       doodles: const [Dood.heart, Dood.cloud],
       title: tr('Get help now'),
@@ -61,95 +62,105 @@ class _HelpPageState extends State<HelpPage> {
             ],
           ),
         ),
-        Section(
-          'Go to hospital now if you see any of these',
-          top: 28,
-          children: [
-            gap(8),
-            PickRow([
-              for (final k in dangerSigns.keys)
-                Pick(k, who == k, () => setState(() => who = k)),
-            ]),
-            gap(8),
-            Rows([
-              for (final d in dangerSigns[who]!)
-                Pad(
-                  top: 12,
-                  bottom: 12,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Icon(PhFill.warning, size: 22, color: c.danger),
-                      ),
-                      gap(12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              d.sign,
-                              style: T.strong.copyWith(color: c.ink),
-                            ),
-                            if (d.more.isNotEmpty)
-                              Text(
-                                d.more,
-                                style: T.small.copyWith(color: c.soft),
-                              ),
-                          ],
+        Cols([
+          Section(
+            'Go to hospital now if you see any of these',
+            children: [
+              PickRow([
+                for (final k in dangerSigns.keys)
+                  Pick(k, who == k, () => setState(() => who = k)),
+              ]),
+              gap(8),
+              Rows([
+                for (final d in dangerSigns[who]!)
+                  Pad(
+                    top: 12,
+                    bottom: 12,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Icon(
+                            PhFill.warning,
+                            size: 22,
+                            color: c.danger,
+                          ),
                         ),
+                        gap(12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                d.sign,
+                                style: T.strong.copyWith(color: c.ink),
+                              ),
+                              if (d.more.isNotEmpty)
+                                Text(
+                                  d.more,
+                                  style: T.small.copyWith(color: c.soft),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ], indent: 54),
+            ],
+          ),
+          gap(12),
+          const Note(
+            'Not on the list, but it feels wrong to you? That is reason enough to go in.',
+            tone: ToneName.plain,
+            icon: Ph.heart,
+          ),
+          Side(
+            Section(
+              'Other numbers',
+              children: [
+                Rows([
+                  for (final h in hotlines.skip(2))
+                    Item(
+                      title: h.name,
+                      sub: h.what,
+                      trail: Text(
+                        h.number,
+                        style: T.head.copyWith(color: c.action),
                       ),
-                    ],
-                  ),
-                ),
-            ], indent: 54),
-          ],
-        ),
-        gap(12),
-        const Note(
-          'Not on the list, but it feels wrong to you? That is reason enough to go in.',
-          tone: ToneName.plain,
-          icon: Ph.heart,
-        ),
-        Section(
-          'Other numbers',
-          children: [
-            Rows([
-              for (final h in hotlines.skip(2))
-                Item(
-                  title: h.name,
-                  sub: h.what,
-                  trail: Text(
-                    h.number,
-                    style: T.head.copyWith(color: c.action),
-                  ),
-                  onTap: () => dial(context, h.number),
-                ),
-            ]),
-          ],
-        ),
-        Section(
-          'Show this at the hospital',
-          children: [
-            for (final m in s.family.members)
-              Item(
-                title: m.name,
-                sub: [
-                  if (m.isPregnant)
-                    '${Pregnancy.weeksAt(m.edd!, s.now)} weeks pregnant',
-                  m.blood.isEmpty
-                      ? 'Blood group not added'
-                      : 'Blood group ${m.blood}',
-                  m.allergies.isEmpty
-                      ? 'No allergies added'
-                      : 'Allergic to ${m.allergies.toLowerCase()}',
-                ].join(', '),
-                go: true,
-                onTap: () => context.push('/f/summary/${m.id}'),
-              ),
-          ],
-        ),
+                      onTap: () => dial(context, h.number),
+                    ),
+                ]),
+              ],
+            ),
+          ),
+          Side(
+            Section(
+              'Show this at the hospital',
+              children: [
+                Rows([
+                  for (final m in s.family.members)
+                    Item(
+                      title: m.name,
+                      sub: [
+                        if (m.isPregnant)
+                          '${Pregnancy.weeksAt(m.edd!, s.now)} weeks pregnant',
+                        m.blood.isEmpty
+                            ? 'Blood group not added'
+                            : 'Blood group ${m.blood}',
+                        m.allergies.isEmpty
+                            ? 'No allergies added'
+                            : 'Allergic to ${m.allergies.toLowerCase()}',
+                      ].join(', '),
+                      go: true,
+                      onTap: () => context.push('/f/summary/${m.id}'),
+                    ),
+                ]),
+              ],
+            ),
+          ),
+        ]),
       ],
     );
   }

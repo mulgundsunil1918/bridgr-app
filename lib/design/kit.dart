@@ -1139,15 +1139,23 @@ class PickRow extends StatelessWidget {
   const PickRow(this.children, {super.key});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: gutter),
-    child: Row(
-      children: [
-        for (final (i, w) in children.indexed) ...[if (i > 0) gap(8), w],
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => context.isWide
+      // A mouse cannot swipe, so every choice has to be in sight.
+      ? Pad(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(spacing: 8, runSpacing: 8, children: children),
+          ),
+        )
+      : SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: gutter),
+          child: Row(
+            children: [
+              for (final (i, w) in children.indexed) ...[if (i > 0) gap(8), w],
+            ],
+          ),
+        );
 }
 
 class Tag extends StatelessWidget {
