@@ -34,13 +34,7 @@ class _BookingsPageState extends State<AllBookingsPage> {
   Widget build(BuildContext context) {
     final s = context.store, q = find.text.trim().toLowerCase();
     final slow = slowRequests(s);
-    final forgotten = s.bookings
-        .where(
-          (b) =>
-              b.status == BookingStatus.confirmed &&
-              b.end.isBefore(s.now.subtract(const Duration(hours: 3))),
-        )
-        .toList();
+    final forgotten = unclosed(s);
     List<Booking> of(_Cut x) => switch (x) {
       _Cut.attention => [...slow, ...forgotten],
       _Cut.today =>

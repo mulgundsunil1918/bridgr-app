@@ -40,13 +40,20 @@ class _OverviewPageState extends State<OverviewPage> {
           Ph.sealCheck,
           '/o/onboard',
         ),
-      if (s.sees(Area.bookings))
+      if (s.sees(Area.bookings)) ...[
         (
-          waiting(s, '/o/bookings'),
+          slowRequests(s).length,
           'Requests nobody answered',
           Ph.hourglass,
           '/o/bookings',
         ),
+        (
+          unclosed(s).length,
+          'Past visits not closed',
+          Ph.calendarCheck,
+          '/o/bookings',
+        ),
+      ],
       if (s.sees(Area.money)) ...[
         (s.refundsDue.length, 'Refunds to send', Ph.wallet, '/o/money'),
         (late, 'Bills past their date', Ph.receipt, '/o/money?tab=bills'),

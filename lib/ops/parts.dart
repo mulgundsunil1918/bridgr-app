@@ -149,7 +149,7 @@ int waiting(Store s, String path) => switch (path) {
           (p) => p.status == Verification.submitted || recheckDue(p, s.now),
         )
         .length,
-  '/o/bookings' => slowRequests(s).length,
+  '/o/bookings' => slowRequests(s).length + unclosed(s).length,
   '/o/money' =>
     s.refundsDue.length +
         s.reports.where((r) => r.open && r.area == Area.money).length +
@@ -158,6 +158,15 @@ int waiting(Store s, String path) => switch (path) {
   '/o/safety' => s.reports.where((r) => r.open && r.area == Area.safety).length,
   _ => 0,
 };
+
+/// Visits that ended hours ago and that nobody marked as finished or missed.
+List<Booking> unclosed(Store s) => s.bookings
+    .where(
+      (b) =>
+          b.status == BookingStatus.confirmed &&
+          b.end.isBefore(s.now.subtract(const Duration(hours: 3))),
+    )
+    .toList();
 
 /// Requests nobody answered for a day, or that start within a day.
 List<Booking> slowRequests(Store s) =>

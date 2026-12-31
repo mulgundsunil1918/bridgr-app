@@ -52,6 +52,18 @@ void main() {
     await end(t);
   });
 
+  testWidgets('a past visit nobody closed is counted everywhere', (t) async {
+    final s = fresh()..enterOps();
+    final before = waiting(s, '/o/bookings');
+    s.bookings.firstWhere((b) => b.status == BookingStatus.completed).status =
+        BookingStatus.confirmed;
+    expect(waiting(s, '/o/bookings'), before + 1);
+    await show(t, s, '/o/overview');
+    await tap(t, find.text('Past visits not closed'));
+    expect(find.text('Needs you ${before + 1}'), findsOneWidget);
+    await end(t);
+  });
+
   testWidgets('appointments can be narrowed to one city, and back', (t) async {
     final s = fresh()..enterOps();
     for (final size in [phone, desk]) {
