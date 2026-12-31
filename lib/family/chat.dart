@@ -346,6 +346,18 @@ String _day(DateTime d, DateTime now) => When.near(d, now);
 class ChatPage extends StatelessWidget {
   const ChatPage(this.id, {super.key});
   final String id;
+
+  /// Opens the chat with words ready to change or send. Nothing is sent by
+  /// itself, and something half written already is kept.
+  static void write(BuildContext context, String id, String words) {
+    final s = context.act;
+    _TalkState._drafts.putIfAbsent(
+      _TalkState._keyOf(_Other(s, id)),
+      () => words,
+    );
+    context.push(s.role == Role.family ? '/f/chat/$id' : '/p/chat/$id');
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.store, o = _Other(s, id);
@@ -450,6 +462,7 @@ class _TalkState extends State<_Talk> {
   /// Half-written messages, kept while the app is open. The key names both
   /// sides, so nobody meets someone else's words.
   static final _drafts = <String, String>{};
+  static String _keyOf(_Other o) => '${o.fam} ${o.f} ${o.p}';
   final t = TextEditingController();
   final focus = FocusNode();
   late final String key;
@@ -457,7 +470,7 @@ class _TalkState extends State<_Talk> {
   void initState() {
     super.initState();
     final o = _Other(context.act, widget.id);
-    key = '${o.fam} ${o.f} ${o.p}';
+    key = _keyOf(o);
     t.text = _drafts[key] ?? '';
     t.addListener(_wrote);
   }

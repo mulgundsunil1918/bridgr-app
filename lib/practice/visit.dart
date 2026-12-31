@@ -14,6 +14,7 @@ import '../family/booking.dart';
 import '../family/more.dart';
 import '../family/records.dart';
 import '../family/shared.dart';
+import 'patients.dart';
 import 'workday.dart';
 
 /// Starting points for a note, so nothing important is left out.
@@ -583,6 +584,7 @@ class SharedRecords extends StatelessWidget {
     if (!ok) {
       return Section(
         'Records',
+        top: 12,
         children: [
           Note(
             '${m.name}’s family has not shared records with you. They can turn this on from your page or when they book.',
@@ -598,7 +600,11 @@ class SharedRecords extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Section('Summary', children: [FactTable(SummaryPage.facts(s, m, f))]),
+        Section(
+          'Summary',
+          top: 12,
+          children: [FactTable(SummaryPage.facts(s, m, f))],
+        ),
         if (due.isNotEmpty)
           Section(
             'Due now',
@@ -634,61 +640,14 @@ class SharedRecords extends StatelessWidget {
               ], indent: 78),
             ],
           ),
-      ],
-    );
-  }
-}
-
-class PatientPage extends StatelessWidget {
-  const PatientPage(this.id, {super.key});
-  final String id;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, ids = desk(s);
-    final mine =
-        s.bookings
-            .where((b) => b.memberId == id && ids.contains(b.providerId))
-            .toList()
-          ..sort((a, b) => b.start.compareTo(a.start));
-    final f = mine.isEmpty ? null : s.familyBy(mine.first.familyId);
-    final m = f?.member(id);
-    if (f == null || m == null) return const Missing(home: '/p/patients');
-    return Screen(
-      home: '/p/patients',
-      width: deskWidth,
-      tone: toneOf(m, s.now),
-      art: MemberArt(m, s.now, width: 116, photo: s.canSee(s.me.id, m.id)),
-      title: m.name,
-      lead: 'Family of ${f.name}, ${f.city}',
-      seam: OneCard([
-        Choice(
-          Ph.chatCircle,
-          'Message',
-          () => context.push('/p/chat/${f.id}'),
-          sub: 'The family',
-        ),
-        if (f.phone.isNotEmpty)
-          Choice(
-            Ph.phone,
-            'Call',
-            () => dial(context, f.phone),
-            sub: phoneText(f.phone),
-          ),
-      ]),
-      children: [
-        Cols([
-          SharedRecords(f, m),
-          Side(
-            Section(
-              'Visits with you',
-              children: [
-                Rows([
-                  for (final b in mine) AgendaRow(b, date: true),
-                ], indent: 104),
-              ],
+        if (sharedUntil(s, m.id) case final until?)
+          Pad(
+            top: 12,
+            child: Text(
+              'The family shares this with you until ${When.date(until)}.',
+              style: T.small.copyWith(color: context.c.soft),
             ),
           ),
-        ]),
       ],
     );
   }

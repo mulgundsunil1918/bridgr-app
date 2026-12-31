@@ -1013,6 +1013,21 @@ void seed(Store s) {
   }
   s.reviews.sort((a, b) => b.at.compareTo(a.at));
 
+  // Two were asked to come back, and have not booked yet.
+  for (final (who, days) in [('z5a', -4), ('z1a', 6)]) {
+    final mine =
+        s.bookings
+            .where(
+              (b) =>
+                  b.providerId == 'd1' &&
+                  b.memberId == who &&
+                  b.status == BookingStatus.completed,
+            )
+            .toList()
+          ..sort((a, b) => a.start.compareTo(b.start));
+    mine.lastOrNull?.followUp = addDays(today, days);
+  }
+
   // Today's list for the clinic, plus requests waiting.
   void bk(
     String id,

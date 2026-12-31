@@ -40,6 +40,7 @@ import '../ops/support.dart';
 import '../practice/calendar.dart';
 import '../practice/money.dart';
 import '../practice/papers.dart';
+import '../practice/patients.dart';
 import '../practice/practice.dart';
 import '../practice/sales.dart';
 import '../practice/visit.dart';
