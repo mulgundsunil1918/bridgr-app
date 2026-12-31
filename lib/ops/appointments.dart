@@ -86,40 +86,42 @@ class _BookingsPageState extends State<AllBookingsPage> {
     ];
     return Screen(
       back: false,
-      width: 900,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.plane],
       title: 'Appointments',
       lead: 'Step in when a request waits, or when a visit has to change.',
       children: [
-        PickRow([
-          for (final (v, t) in const [
-            (_Cut.attention, 'Needs you'),
-            (_Cut.today, 'Today'),
-            (_Cut.coming, 'Coming up'),
-            (_Cut.past, 'Past'),
-            (_Cut.cancelled, 'Cancelled'),
-          ])
-            Pick(
-              '$t ${of(v).length}',
-              on == v,
-              () => setState(() => (cut = v, show = _shown)),
-            ),
-        ]),
-        gap(8),
-        SearchBox(
-          find,
-          'Search by family, provider or service',
-          (_) => setState(() => show = _shown),
+        ListHead(
+          picks: [
+            for (final (v, t) in const [
+              (_Cut.attention, 'Needs you'),
+              (_Cut.today, 'Today'),
+              (_Cut.coming, 'Coming up'),
+              (_Cut.past, 'Past'),
+              (_Cut.cancelled, 'Cancelled'),
+            ])
+              Pick(
+                '$t ${of(v).length}',
+                on == v,
+                () => setState(() => (cut = v, show = _shown)),
+              ),
+          ],
+          search: SearchBox(
+            find,
+            'Search by family, provider or service',
+            (_) => setState(() => show = _shown),
+          ),
+          filters: [
+            if (cities.length > 1)
+              DropPick(
+                'City',
+                city == '' ? null : city,
+                {for (final x in cities) x: x},
+                (x) => setState(() => city = x ?? ''),
+                all: 'Every city',
+              ),
+          ],
         ),
-        if (cities.length > 1) ...[
-          PickRow([
-            Pick('Every city', city == '', () => setState(() => city = '')),
-            for (final x in cities)
-              Pick(x, city == x, () => setState(() => city = x)),
-          ]),
-          gap(8),
-        ],
         if (list.isEmpty)
           Blank(
             on == _Cut.attention ? 'Nothing needs you' : 'Nothing here',
@@ -244,165 +246,180 @@ class BookingDeskPage extends StatelessWidget {
     ];
     return Screen(
       home: '/o/bookings',
-      tone: ToneName.care,
-      doodles: const [Dood.kite, Dood.spark],
+      width: deskWidth,
+      tone: ToneName.plain,
       title: b.what,
       lead: '${When.both(b.start, s.now)}, ${b.mode.label.toLowerCase()}',
       children: [
         Pad(
+          bottom: 4,
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               Tag(bookingTag(b.status).$1, tone: bookingTag(b.status).$2),
-              if (b.owed) const Tag('Refund due', tone: ToneName.alert),
+              if (b.owed) const Tag.late('Refund due'),
               if (slowRequests(s).contains(b))
-                const Tag('Waited too long', tone: ToneName.alert),
+                const Tag.late('Waited too long'),
             ],
           ),
         ),
-        gap(8),
-        Rows([
-          if (p != null)
-            Item(
-              lead: ProviderFace(p, size: 48),
-              title: p.name,
-              sub: '${needOf(p.specialty).label}, ${p.city}',
-              go: true,
-              onTap: () => context.push('/o/provider/${p.id}'),
-            ),
-          Item(
-            lead: const Glyph(Ph.usersThree, size: 48),
-            title: s.familyName(b.familyId),
-            sub: who == null || who.city == '' ? 'Family' : who.city,
-            go: true,
-            onTap: () => context.push('/o/family/${b.familyId}'),
-          ),
-        ], indent: 76),
-        gap(8),
-        Rows([
-          PhoneRow(p?.phone ?? '', p?.name ?? '', '/o/booking/$id'),
-          PhoneRow(
-            who?.phone ?? '',
-            s.familyName(b.familyId),
-            '/o/booking/$id',
-          ),
-        ], indent: 66),
-        Section(
-          'How it went',
-          children: [
-            Rows([
-              for (final (what, at, done) in steps)
-                Item(
-                  lead: Icon(
-                    done ? PhFill.checkCircle : Ph.circleDashed,
-                    size: 24,
-                    color: done ? c.plain.mark : c.faint,
+        Cols([
+          Side(
+            Section(
+              'Who',
+              top: 12,
+              children: [
+                Rows([
+                  if (p != null)
+                    Item(
+                      lead: ProviderFace(p, size: 44),
+                      title: p.name,
+                      sub: '${needOf(p.specialty).label}, ${p.city}',
+                      go: true,
+                      onTap: () => context.push('/o/provider/${p.id}'),
+                    ),
+                  Item(
+                    lead: const Glyph(Ph.usersThree),
+                    title: s.familyName(b.familyId),
+                    sub: who == null || who.city == '' ? 'Family' : who.city,
+                    go: true,
+                    onTap: () => context.push('/o/family/${b.familyId}'),
                   ),
-                  title: what,
-                  sub: at.isEmpty ? null : at,
-                ),
-            ], indent: 54),
-          ],
-        ),
-        Section(
-          'Money',
-          children: [
-            Tile(
-              child: Column(
-                children: [
-                  for (final l in b.lines)
-                    MoneyRow(
-                      l.qty > 1 ? '${l.name} × ${l.qty}' : l.name,
-                      l.total,
-                    ),
-                  if (b.owed || b.refunded)
-                    MoneyRow('Goes back', b.refund, minus: true),
-                  MoneyRow('Bridgr’s share, ${b.commissionPct}%', b.commission),
-                  MoneyRow('Provider keeps', b.net, strong: true),
-                ],
-              ),
+                  PhoneRow(p?.phone ?? '', p?.name ?? '', '/o/booking/$id'),
+                  PhoneRow(
+                    who?.phone ?? '',
+                    s.familyName(b.familyId),
+                    '/o/booking/$id',
+                  ),
+                ], indent: 78),
+              ],
             ),
-            if (s.can(Area.money)) ...[gap(8), RefundActions(id)],
-          ],
-        ),
-        if (mine && soon)
+          ),
           Section(
-            'What you can do',
+            'How it went',
+            top: 12,
             children: [
-              Pad(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (b.status == BookingStatus.requested && future) ...[
-                      Btn('Confirm for the provider', () async {
-                        if (!await confirm(
-                          context,
-                          title: 'Confirm this appointment?',
-                          text:
-                              'Speak to ${p?.name ?? 'the provider'} first. Both sides are told.',
-                          yes: 'Confirm it',
-                        )) {
-                          return;
-                        }
-                        if (!context.mounted) return;
-                        final x = now(context);
-                        if (x != null) context.act.deskConfirm(x);
-                      }, icon: Ph.check),
-                      gap(8),
-                    ],
-                    if (p != null && future) ...[
-                      Btn(
-                        'Move to another time',
-                        () => moveSheet(
-                          context,
-                          b,
-                          byFamily: false,
-                          how: (to) async {
-                            final x = s.booking(id);
-                            return x != null && await s.deskMove(x, to);
-                          },
-                        ),
-                        second: true,
-                        icon: Ph.clockClockwise,
-                      ),
-                      gap(8),
-                    ],
-                    if (b.status == BookingStatus.confirmed && !future) ...[
-                      Btn('Mark as missed', () async {
-                        if (!await confirm(
-                          context,
-                          title: 'Did nobody come?',
-                          text:
-                              'Both sides see that the visit did not take place.',
-                          yes: 'Mark as missed',
-                        )) {
-                          return;
-                        }
-                        if (!context.mounted) return;
-                        final x = now(context);
-                        if (x != null) context.act.deskMissed(x);
-                      }, second: true),
-                      gap(8),
-                    ],
-                    Btn(
-                      'Cancel it',
-                      () => _cancel(context, b),
-                      second: true,
-                      danger: true,
+              Rows([
+                for (final (what, at, done) in steps)
+                  Item(
+                    lead: Icon(
+                      done ? PhFill.checkCircle : Ph.circleDashed,
+                      size: 24,
+                      color: done ? c.plain.mark : c.faint,
                     ),
+                    title: what,
+                    sub: at.isEmpty ? null : at,
+                  ),
+              ], indent: 54),
+            ],
+          ),
+          Section(
+            'Money',
+            children: [
+              Tile(
+                child: Column(
+                  children: [
+                    for (final l in b.lines)
+                      MoneyRow(
+                        l.qty > 1 ? '${l.name} × ${l.qty}' : l.name,
+                        l.total,
+                      ),
+                    if (b.owed || b.refunded)
+                      MoneyRow('Goes back', b.refund, minus: true),
+                    MoneyRow(
+                      'Bridgr’s share, ${b.commissionPct}%',
+                      b.commission,
+                    ),
+                    MoneyRow('Provider keeps', b.net, strong: true),
                   ],
                 ),
               ),
+              if (s.can(Area.money)) ...[gap(8), RefundActions(id)],
             ],
           ),
-        if (s.can(Area.bookings))
-          CaseCard(
-            Area.bookings,
-            id,
-            title: '${b.what}, ${When.date(b.start)}',
-            route: '/o/booking/$id',
-          ),
+          if (mine && soon)
+            Side(
+              Section(
+                'What you can do',
+                children: [
+                  Pad(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (b.status == BookingStatus.requested && future) ...[
+                          Btn('Confirm for the provider', () async {
+                            if (!await confirm(
+                              context,
+                              title: 'Confirm this appointment?',
+                              text:
+                                  'Speak to ${p?.name ?? 'the provider'} first. Both sides are told.',
+                              yes: 'Confirm it',
+                            )) {
+                              return;
+                            }
+                            if (!context.mounted) return;
+                            final x = now(context);
+                            if (x != null) context.act.deskConfirm(x);
+                          }, icon: Ph.check),
+                          gap(8),
+                        ],
+                        if (p != null && future) ...[
+                          Btn(
+                            'Move to another time',
+                            () => moveSheet(
+                              context,
+                              b,
+                              byFamily: false,
+                              how: (to) async {
+                                final x = s.booking(id);
+                                return x != null && await s.deskMove(x, to);
+                              },
+                            ),
+                            second: true,
+                            icon: Ph.clockClockwise,
+                          ),
+                          gap(8),
+                        ],
+                        if (b.status == BookingStatus.confirmed && !future) ...[
+                          Btn('Mark as missed', () async {
+                            if (!await confirm(
+                              context,
+                              title: 'Did nobody come?',
+                              text:
+                                  'Both sides see that the visit did not take place.',
+                              yes: 'Mark as missed',
+                            )) {
+                              return;
+                            }
+                            if (!context.mounted) return;
+                            final x = now(context);
+                            if (x != null) context.act.deskMissed(x);
+                          }, second: true),
+                          gap(8),
+                        ],
+                        Btn(
+                          'Cancel it',
+                          () => _cancel(context, b),
+                          second: true,
+                          danger: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (s.can(Area.bookings))
+            Side(
+              CaseCard(
+                Area.bookings,
+                id,
+                title: '${b.what}, ${When.date(b.start)}',
+                route: '/o/booking/$id',
+              ),
+            ),
+        ]),
       ],
     );
   }
@@ -529,32 +546,32 @@ class _OrdersPageState extends State<AllOrdersPage> {
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return Screen(
       back: false,
-      width: 900,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.boat],
       title: 'Orders',
       lead: 'Sellers pack and send. You see where each order stands.',
       children: [
-        PickRow([
-          Pick(
-            'All ${s.orders.length}',
-            st == null,
-            () => setState(() => st = null),
+        ListHead(
+          picks: [
+            Pick(
+              'All ${s.orders.length}',
+              st == null,
+              () => setState(() => st = null),
+            ),
+            for (final x in OrderStatus.values)
+              if (s.orders.where((o) => o.status == x).length case final n
+                  when n > 0)
+                Pick(
+                  '${orderTag(x).$1} $n',
+                  st == x,
+                  () => setState(() => st = x),
+                ),
+          ],
+          search: SearchBox(
+            find,
+            'Search by family, shop or product',
+            (_) => setState(() => show = _shown),
           ),
-          for (final x in OrderStatus.values)
-            if (s.orders.where((o) => o.status == x).length case final n
-                when n > 0)
-              Pick(
-                '${orderTag(x).$1} $n',
-                st == x,
-                () => setState(() => st = x),
-              ),
-        ]),
-        gap(8),
-        SearchBox(
-          find,
-          'Search by family, shop or product',
-          (_) => setState(() => show = _shown),
         ),
         if (list.isEmpty)
           const Blank('No orders here', 'New orders appear at the top.')
@@ -567,10 +584,8 @@ class _OrdersPageState extends State<AllOrdersPage> {
                 sub:
                     '${s.provider(o.sellerId)?.name ?? ''}, for ${s.familyName(o.familyId)}',
                 note: '${money(o.total)}, Bridgr ${money(o.commission)}',
-                trail: Tag(
-                  _late(s, o) ? 'Slow' : orderTag(o.status).$1,
-                  tone: _late(s, o) ? ToneName.alert : orderTag(o.status).$2,
-                ),
+                flag: _late(s, o) ? 'Slow to send' : null,
+                trail: Tag(orderTag(o.status).$1, tone: orderTag(o.status).$2),
                 onTap: () => context.push('/o/order/${o.id}'),
               ),
           ], indent: 84),
@@ -603,110 +618,131 @@ class OrderDeskPage extends StatelessWidget {
     final p = s.provider(o.sellerId), who = s.contact(o.familyId);
     return Screen(
       home: '/o/orders',
-      tone: ToneName.care,
-      doodles: const [Dood.boat, Dood.star],
+      width: deskWidth,
+      tone: ToneName.plain,
       title: 'Order from ${p?.name ?? 'a shop'}',
       lead: 'Placed ${When.ago(o.createdAt, s.now)}',
       children: [
-        Rows([
-          if (p != null)
-            Item(
-              lead: ProviderFace(p, size: 48),
-              title: p.name,
-              sub: 'Seller, ${p.city}',
-              go: true,
-              onTap: () => context.push('/o/provider/${p.id}'),
-            ),
-          Item(
-            lead: const Glyph(Ph.usersThree, size: 48),
-            title: s.familyName(o.familyId),
-            sub: o.address,
-            go: true,
-            onTap: () => context.push('/o/family/${o.familyId}'),
-          ),
-        ], indent: 76),
-        gap(8),
-        Rows([
-          PhoneRow(p?.phone ?? '', p?.name ?? '', '/o/order/$id'),
-          PhoneRow(who?.phone ?? '', s.familyName(o.familyId), '/o/order/$id'),
-        ], indent: 66),
-        Section(
-          'Where it is',
-          children: [
-            Rows([
-              if (o.status == OrderStatus.cancelled)
-                Item(
-                  lead: Icon(Ph.x, size: 24, color: c.danger),
-                  title: 'Cancelled',
-                )
-              else
-                for (final x in OrderStatus.values.take(4))
+        Cols([
+          Side(
+            Section(
+              'Who',
+              top: 12,
+              children: [
+                Rows([
+                  if (p != null)
+                    Item(
+                      lead: ProviderFace(p, size: 44),
+                      title: p.name,
+                      sub: 'Seller, ${p.city}',
+                      go: true,
+                      onTap: () => context.push('/o/provider/${p.id}'),
+                    ),
                   Item(
-                    lead: Icon(
-                      x.index <= o.status.index
-                          ? PhFill.checkCircle
-                          : Ph.circleDashed,
-                      size: 24,
-                      color: x.index <= o.status.index ? c.plain.mark : c.faint,
-                    ),
-                    title: orderTag(x).$1,
+                    lead: const Glyph(Ph.usersThree),
+                    title: s.familyName(o.familyId),
+                    sub: o.address,
+                    go: true,
+                    onTap: () => context.push('/o/family/${o.familyId}'),
                   ),
-            ], indent: 54),
-          ],
-        ),
-        Section(
-          'Money',
-          children: [
-            Tile(
-              child: Column(
-                children: [
-                  for (final l in o.lines)
-                    MoneyRow(
-                      l.qty > 1 ? '${l.name} × ${l.qty}' : l.name,
-                      l.total,
+                  PhoneRow(p?.phone ?? '', p?.name ?? '', '/o/order/$id'),
+                  PhoneRow(
+                    who?.phone ?? '',
+                    s.familyName(o.familyId),
+                    '/o/order/$id',
+                  ),
+                ], indent: 78),
+              ],
+            ),
+          ),
+          Section(
+            'Where it is',
+            top: 12,
+            children: [
+              Rows([
+                if (o.status == OrderStatus.cancelled)
+                  Item(
+                    lead: Icon(Ph.x, size: 24, color: c.danger),
+                    title: 'Cancelled',
+                  )
+                else
+                  for (final x in OrderStatus.values.take(4))
+                    Item(
+                      lead: Icon(
+                        x.index <= o.status.index
+                            ? PhFill.checkCircle
+                            : Ph.circleDashed,
+                        size: 24,
+                        color: x.index <= o.status.index
+                            ? c.plain.mark
+                            : c.faint,
+                      ),
+                      title: orderTag(x).$1,
                     ),
-                  if (o.delivery > 0) MoneyRow('Delivery', o.delivery),
-                  MoneyRow('Total', o.total, strong: true),
-                  MoneyRow('Bridgr’s share, ${o.commissionPct}%', o.commission),
-                ],
+              ], indent: 54),
+            ],
+          ),
+          Section(
+            'Money',
+            children: [
+              Tile(
+                child: Column(
+                  children: [
+                    for (final l in o.lines)
+                      MoneyRow(
+                        l.qty > 1 ? '${l.name} × ${l.qty}' : l.name,
+                        l.total,
+                      ),
+                    if (o.delivery > 0) MoneyRow('Delivery', o.delivery),
+                    MoneyRow('Total', o.total, strong: true),
+                    MoneyRow(
+                      'Bridgr’s share, ${o.commissionPct}%',
+                      o.commission,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (s.can(Area.shop) &&
+              p != null &&
+              o.status.index < OrderStatus.delivered.index)
+            Side(
+              Pad(
+                top: 16,
+                child: Btn(
+                  'Remind the seller',
+                  () {
+                    final s = context.act;
+                    s.change(
+                      () => s.tell(
+                        'p:${o.sellerId}',
+                        'An order is waiting',
+                        'Please update the order placed on ${When.date(o.createdAt)}.',
+                        '/p/order/${o.id}',
+                      ),
+                    );
+                    s.logged(
+                      Area.shop,
+                      'Reminded ${p.name} about an order',
+                      '/o/order/$id',
+                    );
+                    say(context, '${p.name} is told');
+                  },
+                  second: true,
+                  icon: Ph.bell,
+                ),
               ),
             ),
-          ],
-        ),
-        if (s.can(Area.shop) &&
-            p != null &&
-            o.status.index < OrderStatus.delivered.index)
-          Pad(
-            top: 16,
-            child: Btn(
-              'Remind the seller',
-              () {
-                final s = context.act;
-                s.change(
-                  () => s.tell(
-                    'p:${o.sellerId}',
-                    'An order is waiting',
-                    'Please update the order placed on ${When.date(o.createdAt)}.',
-                    '/p/order/${o.id}',
-                  ),
-                );
-                s.logged(
-                  Area.shop,
-                  'Reminded ${p.name} about an order',
-                  '/o/order/$id',
-                );
-                say(context, '${p.name} is told');
-              },
-              second: true,
-              icon: Ph.bell,
+          Side(
+            CaseCard(
+              Area.shop,
+              id,
+              title: 'Order from ${p?.name ?? 'a shop'}',
+              route: '/o/order/$id',
             ),
           ),
-        CaseCard(
-          Area.shop,
-          id,
-          title: 'Order from ${p?.name ?? 'a shop'}',
-          route: '/o/order/$id',
-        ),
+        ]),
       ],
     );
   }
@@ -739,30 +775,30 @@ class _FamiliesPageState extends State<FamiliesPage> {
     ]..sort((a, b) => a.name.compareTo(b.name));
     return Screen(
       back: false,
-      width: 820,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.flower],
       title: 'Families',
       lead: 'Names, cities and bookings only. Nothing about anyone’s health.',
       children: [
-        SearchBox(
-          find,
-          'Search by name, city or phone',
-          (_) => setState(() => show = _shown),
+        ListHead(
+          picks: [
+            Pick(
+              'Everyone ${s.contacts.length}',
+              !held,
+              () => setState(() => held = false),
+            ),
+            Pick(
+              'On hold ${s.stops.length}',
+              held,
+              () => setState(() => held = true),
+            ),
+          ],
+          search: SearchBox(
+            find,
+            'Search by name, city or phone',
+            (_) => setState(() => show = _shown),
+          ),
         ),
-        PickRow([
-          Pick(
-            'Everyone ${s.contacts.length}',
-            !held,
-            () => setState(() => held = false),
-          ),
-          Pick(
-            'On hold ${s.stops.length}',
-            held,
-            () => setState(() => held = true),
-          ),
-        ]),
-        gap(8),
         if (all.isEmpty)
           Blank(
             held ? 'Nobody is on hold' : 'Nobody matches',
@@ -784,9 +820,7 @@ class _FamiliesPageState extends State<FamiliesPage> {
                   if (f.city != '') f.city,
                   count(n[f.id] ?? 0, 'booking'),
                 ].join(', '),
-                trail: s.stopped(f.id) == null
-                    ? null
-                    : const Tag('On hold', tone: ToneName.alert),
+                flag: s.stopped(f.id) == null ? null : 'On hold',
                 go: true,
                 onTap: () => context.push('/o/family/${f.id}'),
               ),
@@ -822,8 +856,8 @@ class FamilyDeskPage extends StatelessWidget {
     final hold = s.stopped(id);
     return Screen(
       home: '/o/families',
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.flower, Dood.heart],
       title: f.name,
       lead: [f.city, f.state].where((x) => x != '').join(', '),
       children: [
@@ -836,8 +870,6 @@ class FamilyDeskPage extends StatelessWidget {
               tone: ToneName.alert,
             ),
           ),
-        Rows([PhoneRow(f.phone, f.name, '/o/family/$id')], indent: 66),
-        gap(8),
         Figures([
           Figure('${b.length}', 'bookings'),
           Figure(
@@ -846,76 +878,94 @@ class FamilyDeskPage extends StatelessWidget {
           ),
           Figure('${o.length}', 'orders'),
         ]),
-        if (b.isNotEmpty)
-          Section(
-            'Bookings',
-            children: [
-              Rows([for (final x in b.take(12)) DeskBookingRow(x)], indent: 84),
-            ],
+        Cols([
+          Side(
+            Section(
+              'Contact',
+              children: [
+                Rows([PhoneRow(f.phone, f.name, '/o/family/$id')], indent: 78),
+              ],
+            ),
           ),
-        if (t.isNotEmpty && s.sees(Area.support))
-          Section(
-            'Questions',
-            children: [
-              Rows([
-                for (final x in t)
-                  Item(
-                    title: x.text,
-                    sub: When.ago(x.at, s.now),
-                    trail: Tag(x.open ? 'Open' : 'Answered'),
-                    onTap: () => context.push('/o/ticket/${x.id}'),
-                  ),
-              ]),
-            ],
-          ),
-        if (r.isNotEmpty && s.sees(Area.safety))
-          Section(
-            'Reports',
-            children: [
-              Rows([
-                for (final x in r)
-                  Item(
-                    title: x.why,
-                    sub: x.about == 'f:$id'
-                        ? 'About them, from ${x.fromName}'
-                        : 'From them, about ${x.aboutName}',
-                    trail: Tag(x.open ? 'Open' : 'Closed'),
-                    onTap: () => context.push('/o/report/${x.id}'),
-                  ),
-              ]),
-            ],
-          ),
-        if (s.can(Area.safety))
-          Pad(
-            top: 16,
-            child: hold == null
-                ? Btn(
-                    'Put this account on hold',
-                    () => writeSheet(
-                      context,
-                      title: 'Stop new bookings?',
-                      label: 'Reason, sent to the family',
-                      yes: 'Put on hold',
-                      help:
-                          'They keep their records and visits already booked. They cannot book or order.',
-                      danger: true,
-                      done: (t) => context.act.stopFamily(id, t),
-                    ),
-                    second: true,
-                    danger: true,
-                  )
-                : Btn('Let them book again', () async {
-                    final s = context.act;
-                    if (await confirm(
-                      context,
-                      title: 'End the hold?',
-                      text: '${f.name} can book and order again.',
-                      yes: 'End the hold',
-                    )) {
-                      s.restartFamily(id);
-                    }
-                  }),
-          ),
+          if (b.isNotEmpty)
+            Section(
+              'Bookings',
+              children: [
+                Rows([
+                  for (final x in b.take(12)) DeskBookingRow(x),
+                ], indent: 84),
+              ],
+            ),
+          if (t.isNotEmpty && s.sees(Area.support))
+            Side(
+              Section(
+                'Questions',
+                children: [
+                  Rows([
+                    for (final x in t)
+                      Item(
+                        title: x.text,
+                        sub: When.ago(x.at, s.now),
+                        trail: Tag(x.open ? 'Open' : 'Answered'),
+                        onTap: () => context.push('/o/ticket/${x.id}'),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          if (r.isNotEmpty && s.sees(Area.safety))
+            Side(
+              Section(
+                'Reports',
+                children: [
+                  Rows([
+                    for (final x in r)
+                      Item(
+                        title: x.why,
+                        sub: x.about == 'f:$id'
+                            ? 'About them, from ${x.fromName}'
+                            : 'From them, about ${x.aboutName}',
+                        trail: Tag(x.open ? 'Open' : 'Closed'),
+                        onTap: () => context.push('/o/report/${x.id}'),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          if (s.can(Area.safety))
+            Side(
+              Pad(
+                top: 16,
+                child: hold == null
+                    ? Btn(
+                        'Put this account on hold',
+                        () => writeSheet(
+                          context,
+                          title: 'Stop new bookings?',
+                          label: 'Reason, sent to the family',
+                          yes: 'Put on hold',
+                          help:
+                              'They keep their records and visits already booked. They cannot book or order.',
+                          danger: true,
+                          done: (t) => context.act.stopFamily(id, t),
+                        ),
+                        second: true,
+                        danger: true,
+                      )
+                    : Btn('Let them book again', () async {
+                        final s = context.act;
+                        if (await confirm(
+                          context,
+                          title: 'End the hold?',
+                          text: '${f.name} can book and order again.',
+                          yes: 'End the hold',
+                        )) {
+                          s.restartFamily(id);
+                        }
+                      }),
+              ),
+            ),
+        ]),
       ],
     );
   }

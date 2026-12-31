@@ -19,7 +19,8 @@ class OverviewPage extends StatefulWidget {
 }
 
 class _OverviewPageState extends State<OverviewPage> {
-  int days = 30, week = 7;
+  int days = 30;
+  int? week;
 
   @override
   Widget build(BuildContext context) {
@@ -82,13 +83,16 @@ class _OverviewPageState extends State<OverviewPage> {
           );
         }(),
     ];
-    String change(num x, num was) {
-      if (was == 0) return x == 0 ? 'Same as before' : 'None before';
-      final d = ((x - was) / was * 100).round();
-      return d == 0
-          ? 'Same as before'
-          : '${d.abs()}% ${d > 0 ? 'more' : 'less'} than before';
-    }
+    // Early in a week there is little to see, so last week opens first.
+    final on = week ?? (now.weekday < 3 && weeks[6].$2 > 0 ? 6 : 7);
+    final sold = a.care + a.goods, was = b.care + b.goods;
+    final d = was == 0 ? 0 : ((sold - was) / was * 100).round();
+    final span = days == 56 ? '8 weeks' : '$days days';
+    final before = was == 0
+        ? 'Nothing was sold in the $span before.'
+        : d == 0
+        ? 'Sales are the same as in the $span before.'
+        : 'Sales are ${d.abs()}% ${d > 0 ? 'higher' : 'lower'} than in the $span before.';
 
     List<(String, int)> top(Iterable<String> all, [int n = 5]) {
       final by = <String, int>{};
@@ -101,13 +105,12 @@ class _OverviewPageState extends State<OverviewPage> {
     }
 
     Widget card(String title, Widget w) =>
-        Section(title, children: [Tile(child: w)]);
+        Section(title, children: [Tile(pad: 16, child: w)]);
 
     return Screen(
       back: false,
-      width: 1080,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.spark],
       title:
           '${hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening')}, ${s.self.name.split(' ').first}',
       lead: '${s.self.role.label} at Bridgr. ${When.full(now)}',
@@ -121,141 +124,119 @@ class _OverviewPageState extends State<OverviewPage> {
         ),
       ],
       children: [
-        Section(
-          'Needs you',
-          top: 6,
-          children: [
-            if (busy.isEmpty)
-              const Note(
-                'All clear. Nothing is waiting in your area.',
-                icon: Ph.sealCheck,
-              )
-            else
-              Bento(min: 160, [
-                for (final (n, what, icon, path) in busy)
-                  Cell(
-                    what,
-                    icon: icon,
-                    tone: ToneName.plain,
-                    value: '$n',
-                    onTap: () => context.go(path),
-                  ),
-              ]),
-          ],
-        ),
-        if (sales) ...[
-          gap(16),
-          PickRow([
-            for (final (n, t) in const [
-              (7, '7 days'),
-              (30, '30 days'),
-              (56, '8 weeks'),
-            ])
-              Pick(t, days == n, () => setState(() => days = n)),
-          ]),
-          gap(8),
-          Bento(min: 160, [
-            Cell(
-              'Appointments finished',
-              icon: Ph.calendarCheck,
-              value: '${a.done.length}',
-              sub: change(a.done.length, b.done.length),
-              onTap: () => context.go('/o/bookings'),
-            ),
-            Cell(
-              'Families active',
-              icon: Ph.usersThree,
-              value: '${a.active}',
-              sub: change(a.active, b.active),
-              onTap: () => context.go('/o/families'),
-            ),
-            Cell(
-              'Sold on Bridgr',
-              icon: Ph.shoppingBag,
-              value: money(a.care + a.goods),
-              sub: change(a.care + a.goods, b.care + b.goods),
-              onTap: s.sees(Area.money) ? () => context.go('/o/money') : null,
-            ),
-            Cell(
-              'Bridgr’s share',
-              icon: Ph.percent,
-              value: money(a.share),
-              sub: change(a.share, b.share),
-              onTap: s.sees(Area.money) ? () => context.go('/o/rates') : null,
-            ),
-          ]),
-          gap(8),
-          Tile(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (v, what) in [
-                  (a.completion, 'of appointments took place'),
-                  (a.repeat, 'of families came back'),
-                  (a.buyers, 'of families bought something'),
-                ])
-                  Expanded(
+        Cols([
+          Section(
+            'Needs you',
+            top: 12,
+            children: [
+              if (busy.isEmpty)
+                const Note(
+                  'All clear. Nothing is waiting in your area.',
+                  icon: Ph.sealCheck,
+                )
+              else
+                Rows([
+                  for (final (n, what, icon, path) in busy)
+                    Item(
+                      lead: Glyph(icon),
+                      title: what,
+                      trail: Text(
+                        '$n',
+                        style: T.head.copyWith(
+                          color: c.ink,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      go: true,
+                      onTap: () => context.go(path),
+                    ),
+                ], indent: 78),
+            ],
+          ),
+          if (sales)
+            Side(
+              Section(
+                'Sold each week',
+                top: 12,
+                children: [
+                  Tile(
+                    pad: 16,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Ring(
-                          v,
-                          size: 82,
-                          tone: ToneName.plain,
-                          child: Text(
-                            pct(v),
-                            textScaler: TextScaler.noScaling,
-                            style: T.head.copyWith(color: c.ink),
-                          ),
+                        Text(
+                          money(weeks[on].$2),
+                          style: T.title.copyWith(color: c.ink),
+                        ),
+                        Text(
+                          on == 7
+                              ? 'This week so far'
+                              : on == 6
+                              ? 'Last week'
+                              : 'Week of ${When.date(weeks[on].$1)}',
+                          style: T.small.copyWith(color: c.soft),
                         ),
                         gap(8),
-                        Text(
-                          what,
-                          textAlign: TextAlign.center,
-                          style: T.small.copyWith(height: 1.25, color: c.ink),
-                        ),
+                        WeekBars(weeks, on, (i) => setState(() => week = i)),
                       ],
                     ),
                   ),
-              ],
-            ),
-          ),
-          Columns(
-            left: [
-              card(
-                'Sold each week',
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      money(weeks[week].$2),
-                      style: T.title.copyWith(color: c.ink),
-                    ),
-                    Text(
-                      week == 7
-                          ? 'This week so far'
-                          : 'Week from ${When.date(weeks[week].$1)}',
-                      style: T.small.copyWith(color: c.soft),
-                    ),
-                    gap(8),
-                    WeekBars(weeks, week, (i) => setState(() => week = i)),
-                  ],
-                ),
+                ],
               ),
-              card(
-                'What families book',
-                Bars(
-                  top(
-                    a.done.map((x) {
-                      final p = s.provider(x.providerId);
-                      return p == null ? 'Other' : needOf(p.specialty).say;
-                    }),
-                  ),
-                ),
+            ),
+        ]),
+        if (sales) ...[
+          Section(
+            'How it is going',
+            children: [
+              PickRow([
+                for (final (n, t) in const [
+                  (7, '7 days'),
+                  (30, '30 days'),
+                  (56, '8 weeks'),
+                ])
+                  Pick(t, days == n, () => setState(() => days = n)),
+              ]),
+              gap(12),
+              Figures([
+                Figure('${a.done.length}', 'Visits finished'),
+                Figure('${a.active}', 'Families active'),
+                Figure(money(a.care + a.goods), 'Sold on Bridgr'),
+                Figure(money(a.share), 'Bridgr’s share'),
+              ]),
+              Pad(
+                top: 8,
+                child: Text(before, style: T.small.copyWith(color: c.soft)),
               ),
             ],
-            right: [
+          ),
+          Cols([
+            card(
+              'How well it works',
+              Bars(
+                [
+                  ('Visits that took place', (a.completion * 100).round()),
+                  ('Families who came back', (a.repeat * 100).round()),
+                  ('Families who bought something', (a.buyers * 100).round()),
+                ],
+                of: 100,
+                show: (v) => '$v%',
+              ),
+            ),
+            card(
+              'What families book',
+              Bars(
+                top(
+                  a.done.map((x) {
+                    final p = s.provider(x.providerId);
+                    return p == null ? 'Other' : needOf(p.specialty).say;
+                  }),
+                ),
+              ),
+            ),
+            Side(
               card(
-                'How appointments end',
+                'How visits end',
                 Bars([
                   for (final x in BookingStatus.values)
                     if (a.all.where((k) => k.status == x).length case final n
@@ -263,47 +244,53 @@ class _OverviewPageState extends State<OverviewPage> {
                       (bookingTag(x).$1, n),
                 ]),
               ),
+            ),
+            Side(
               card(
                 'Busiest cities',
                 Bars(
                   top(a.done.map((x) => s.provider(x.providerId)?.city ?? '')),
                 ),
               ),
-            ],
-          ),
+            ),
+          ]),
         ],
-        if (s.sees(Area.onboard))
-          card(
-            'From first contact to live',
-            Bars([
-              (
-                'Being contacted',
-                s.leads
-                    .where(
-                      (x) =>
-                          x.stage != LeadStage.joined &&
-                          x.stage != LeadStage.no,
-                    )
-                    .length,
+        Cols([
+          if (s.sees(Area.onboard))
+            card(
+              'From first contact to live',
+              Bars([
+                (
+                  'Being contacted',
+                  s.leads
+                      .where(
+                        (x) =>
+                            x.stage != LeadStage.joined &&
+                            x.stage != LeadStage.no,
+                      )
+                      .length,
+                ),
+                for (final (v, t) in const [
+                  (Verification.submitted, 'Waiting for a check'),
+                  (Verification.changes, 'Asked for changes'),
+                  (Verification.live, 'Live'),
+                  (Verification.paused, 'Paused'),
+                ])
+                  (t, s.providers.where((p) => p.status == v).length),
+              ]),
+            ),
+          if (s.sees(Area.team) && s.log.isNotEmpty)
+            Side(
+              Section(
+                'What the team did',
+                action: 'See all',
+                onAction: () => context.go('/o/log'),
+                children: [
+                  Rows([for (final l in s.log.take(5)) LogRow(l)], indent: 78),
+                ],
               ),
-              for (final (v, t) in const [
-                (Verification.submitted, 'Waiting for a check'),
-                (Verification.changes, 'Asked for changes'),
-                (Verification.live, 'Live'),
-                (Verification.paused, 'Paused'),
-              ])
-                (t, s.providers.where((p) => p.status == v).length),
-            ]),
-          ),
-        if (s.sees(Area.team) && s.log.isNotEmpty)
-          Section(
-            'What the team did',
-            action: 'See all',
-            onAction: () => context.go('/o/log'),
-            children: [
-              Rows([for (final l in s.log.take(5)) LogRow(l)], indent: 74),
-            ],
-          ),
+            ),
+        ]),
         if (!s.live) const _SeeAs(),
         if (!context.isWide)
           Pad(
@@ -413,27 +400,31 @@ class _WorkPageState extends State<WorkPage> {
     final mine = Area.values.where(s.can).toList();
     return Screen(
       back: false,
-      width: 820,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.kite],
       title: 'My work',
       lead: 'Everything someone is on, with the soonest first.',
       children: [
-        if (mine.isNotEmpty)
-          Pad(
-            bottom: 12,
-            child: Btn('Add a task', () => _add(context, mine), icon: Ph.plus),
-          ),
-        PickRow([
-          for (final (v, t) in const [
-            (_Whose.mine, 'Mine'),
-            (_Whose.squads, 'My teams'),
-            (_Whose.everyone, 'Everyone'),
-          ])
-            Pick(t, whose == v, () => setState(() => whose = v)),
-          Pick('Finished', done, () => setState(() => done = !done)),
-        ]),
-        gap(12),
+        ListHead(
+          picks: [
+            for (final (v, t) in const [
+              (_Whose.mine, 'Mine'),
+              (_Whose.squads, 'My teams'),
+              (_Whose.everyone, 'Everyone'),
+            ])
+              Pick(
+                t,
+                !done && whose == v,
+                () => setState(() => (whose = v, done = false)),
+              ),
+            Pick(
+              'Finished',
+              done,
+              () => setState(() => (whose = _Whose.everyone, done = true)),
+            ),
+          ],
+          add: mine.isEmpty ? null : ('Add a task', () => _add(context, mine)),
+        ),
         if (all.isEmpty)
           Blank(
             done ? 'Nothing finished yet' : 'Nothing here',
@@ -455,9 +446,11 @@ class _WorkPageState extends State<WorkPage> {
                   if (x.state == CaseState.waiting) 'waiting for them',
                 ].join(', '),
                 note: x.due == null ? null : dueText(x.due!, s.now),
-                trail: x.urgent || x.lateAt(s.now)
-                    ? Tag(x.urgent ? 'Urgent' : 'Late', tone: ToneName.alert)
-                    : null,
+                flag: done
+                    ? null
+                    : x.urgent
+                    ? 'Urgent'
+                    : (x.lateAt(s.now) ? 'Late' : null),
                 go: true,
                 onTap: () => context.push(x.route),
               ),
@@ -574,66 +567,79 @@ class TaskPage extends StatelessWidget {
     if (x == null) return const Missing(home: '/o/work');
     final done = x.state == CaseState.done;
     void edit(void Function(Case) f) => context.act.change(() => f(x));
+    final finish = !s.can(x.area)
+        ? null
+        : Btn(
+            done ? 'Open it again' : 'Mark as done',
+            () => edit((k) => k.state = done ? CaseState.open : CaseState.done),
+            second: done,
+          );
     return Screen(
       home: '/o/work',
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.star],
       title: x.title,
       lead: '${x.area.label}, added ${When.ago(x.at, s.now)}',
-      bottom: !s.can(x.area)
-          ? null
-          : Btn(
-              done ? 'Open it again' : 'Mark as done',
-              () =>
-                  edit((k) => k.state = done ? CaseState.open : CaseState.done),
-              second: done,
-            ),
+      bottom: twoCols(context) ? null : finish,
       children: [
-        Rows([
-          Item(
-            lead: s.colleague(x.who) == null
-                ? const Glyph(Ph.circleDashed, size: 44)
-                : StaffFace(s.colleague(x.who)!),
-            title: s.colleague(x.who)?.name ?? 'Nobody yet',
-            sub: s.squad(x.squad)?.name,
-            go: s.can(x.area),
-            onTap: s.can(x.area)
-                ? () => workSheet(context, x.area, x, edit)
-                : null,
-          ),
-          if (x.due != null)
-            Item(
-              lead: const Glyph(Ph.clock, size: 44),
-              title: dueText(x.due!, s.now),
-              sub: x.urgent ? 'Urgent' : null,
+        Cols([
+          Side(
+            Section(
+              'Who and when',
+              top: 12,
+              children: [
+                Rows([
+                  Item(
+                    lead: s.colleague(x.who) == null
+                        ? const Glyph(Ph.circleDashed, size: 44)
+                        : StaffFace(s.colleague(x.who)!),
+                    title: s.colleague(x.who)?.name ?? 'Nobody yet',
+                    sub: s.squad(x.squad)?.name,
+                    go: s.can(x.area),
+                    onTap: s.can(x.area)
+                        ? () => workSheet(context, x.area, x, edit)
+                        : null,
+                  ),
+                  if (x.due != null)
+                    Item(
+                      lead: const Glyph(Ph.clock, size: 44),
+                      title: dueText(x.due!, s.now),
+                      sub: x.urgent ? 'Urgent' : null,
+                    ),
+                ], indent: 74),
+                if (finish != null && twoCols(context))
+                  Pad(top: 16, child: finish),
+              ],
             ),
-        ], indent: 74),
-        Section(
-          'Notes',
-          action: s.can(x.area) ? 'Add' : null,
-          onAction: () => writeSheet(
-            context,
-            title: 'Add a note',
-            label: 'Only the team sees this',
-            yes: 'Add',
-            done: (t) => edit(
-              (k) => k.notes = [...k.notes, CaseNote(s.self.name, t, s.now)],
-            ),
           ),
-          children: [
-            if (x.notes.isEmpty)
-              Pad(
-                child: Text(
-                  'Nothing written yet.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
+          Section(
+            'Notes',
+            top: 12,
+            action: s.can(x.area) ? 'Add' : null,
+            onAction: () => writeSheet(
+              context,
+              title: 'Add a note',
+              label: 'Only the team sees this',
+              yes: 'Add',
+              done: (t) => edit(
+                (k) => k.notes = [...k.notes, CaseNote(s.self.name, t, s.now)],
               ),
-            Rows([
-              for (final n in x.notes)
-                Item(title: n.text, sub: '${n.by}, ${When.ago(n.at, s.now)}'),
-            ]),
-          ],
-        ),
+            ),
+            children: [
+              if (x.notes.isEmpty)
+                Pad(
+                  child: Text(
+                    'Nothing written yet.',
+                    style: T.body.copyWith(color: c.soft),
+                  ),
+                ),
+              Rows([
+                for (final n in x.notes)
+                  Item(title: n.text, sub: '${n.by}, ${When.ago(n.at, s.now)}'),
+              ]),
+            ],
+          ),
+        ]),
       ],
     );
   }
@@ -647,8 +653,8 @@ class MorePage extends StatelessWidget {
     final s = context.store;
     return Screen(
       back: false,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.flower],
       title: 'Everything',
       lead: '${s.self.name}, ${s.self.role.label}',
       children: [
@@ -659,12 +665,12 @@ class MorePage extends StatelessWidget {
               title: p.label,
               sub: p.sub,
               trail: waiting(s, p.path) > 0
-                  ? Tag('${waiting(s, p.path)}', tone: ToneName.alert)
+                  ? Tag('${waiting(s, p.path)}')
                   : null,
               go: true,
               onTap: () => context.go(p.path),
             ),
-        ], indent: 66),
+        ], indent: 78),
       ],
     );
   }

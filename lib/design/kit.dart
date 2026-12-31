@@ -1063,7 +1063,17 @@ class IconAct extends StatelessWidget {
 }
 
 class Pick extends StatelessWidget {
-  const Pick(this.label, this.on, this.onTap, {super.key, this.icon});
+  const Pick(
+    this.label,
+    this.on,
+    this.onTap, {
+    super.key,
+    this.icon,
+    this.drop = false,
+  });
+
+  /// Opens a list of choices, so it ends with a small arrow.
+  final bool drop;
   final String label;
   final bool on;
   final VoidCallback? onTap;
@@ -1106,6 +1116,14 @@ class Pick extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (drop) ...[
+                    gap(8),
+                    Icon(
+                      Ph.caretDown,
+                      size: 14,
+                      color: on ? c.onAction : c.soft,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1133,19 +1151,26 @@ class PickRow extends StatelessWidget {
 }
 
 class Tag extends StatelessWidget {
-  const Tag(this.label, {super.key, this.tone = ToneName.plain});
+  const Tag(this.label, {super.key, this.tone = ToneName.plain}) : late = false;
+
+  /// Amber, for something whose day has passed. Red stays for danger.
+  const Tag.late(this.label, {super.key}) : tone = ToneName.plain, late = true;
   final String label;
   final ToneName tone;
+  final bool late;
   @override
   Widget build(BuildContext context) {
     final t = context.c.tone(tone);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: t.tint,
+        color: late ? context.c.lateTint : t.tint,
         borderRadius: BorderRadius.circular(R.md),
       ),
-      child: Text(label, style: T.label.copyWith(color: t.deep)),
+      child: Text(
+        label,
+        style: T.label.copyWith(color: late ? context.c.late : t.deep),
+      ),
     );
   }
 }

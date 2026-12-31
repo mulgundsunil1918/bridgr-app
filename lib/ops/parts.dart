@@ -185,15 +185,140 @@ class SearchBox extends StatelessWidget {
   );
 }
 
+/// The top of a list: which part of it, a search, one more choice, and what
+/// can be added. On a phone they stand under each other.
+class ListHead extends StatelessWidget {
+  const ListHead({
+    super.key,
+    this.picks = const [],
+    this.search,
+    this.filters = const [],
+    this.add,
+  });
+  final List<Widget> picks, filters;
+  final SearchBox? search;
+  final (String, VoidCallback)? add;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) {
+      final wide = box.maxWidth >= 720;
+      Widget btn(bool full) => Btn(add!.$1, add!.$2, icon: Ph.plus, wide: full);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (add != null && !wide) Pad(bottom: 12, child: btn(true)),
+          if (picks.isNotEmpty || (wide && add != null))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Expanded(child: PickRow(picks)),
+                  if (add != null && wide)
+                    Padding(
+                      padding: const EdgeInsets.only(right: gutter),
+                      child: btn(false),
+                    ),
+                ],
+              ),
+            ),
+          if (search != null || filters.isNotEmpty)
+            wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (search != null) Expanded(child: search!),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          search == null ? gutter : 0,
+                          0,
+                          filters.isEmpty ? 0 : gutter,
+                          filters.isEmpty ? 0 : 12,
+                        ),
+                        child: Wrap(spacing: 8, children: filters),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ?search,
+                      if (filters.isNotEmpty)
+                        Pad(
+                          bottom: 12,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: filters,
+                          ),
+                        ),
+                    ],
+                  ),
+        ],
+      );
+    },
+  );
+}
+
+/// One choice out of many, opened from a button that shows what is chosen.
+class DropPick<X extends Object> extends StatelessWidget {
+  const DropPick(
+    this.title,
+    this.on,
+    this.options,
+    this.onPick, {
+    super.key,
+    this.all,
+  });
+  final String title;
+  final X? on;
+  final Map<X, String> options;
+  final ValueChanged<X?> onPick;
+
+  /// What stands for "no choice made". Without it there is always a choice.
+  final String? all;
+  @override
+  Widget build(BuildContext context) => Pick(
+    on == null ? all ?? title : options[on] ?? title,
+    all != null && on != null,
+    () => sheet(
+      context,
+      title: title,
+      body: (ctx, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (X? x, String t) in [
+            if (all != null) (null, all!),
+            for (final e in options.entries) (e.key, e.value),
+          ])
+            Item(
+              title: t,
+              trail: x == on
+                  ? Icon(Ph.check, size: 20, color: ctx.c.ink)
+                  : null,
+              onTap: () {
+                Navigator.pop(ctx);
+                onPick(x);
+              },
+            ),
+        ],
+      ),
+    ),
+    drop: true,
+  );
+}
+
 /// Amounts or counts side by side, longest first, one colour.
 class Bars extends StatelessWidget {
-  const Bars(this.rows, {super.key, this.show});
+  const Bars(this.rows, {super.key, this.show, this.of});
   final List<(String, int)> rows;
+
+  /// What a full bar stands for. The longest row, unless given.
+  final int? of;
   final String Function(int)? show;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final top = rows.fold(1, (a, r) => r.$2 > a ? r.$2 : a);
+    final top = of ?? rows.fold<int>(1, (a, r) => r.$2 > a ? r.$2 : a);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -298,12 +423,10 @@ class CaseCard extends StatelessWidget {
                   if (x != null && s.squad(x.squad) != null)
                     Tag(s.squad(x.squad)!.name),
                   if (x?.due != null)
-                    Tag(
-                      dueText(x!.due!, s.now),
-                      tone: x.lateAt(s.now) ? ToneName.alert : ToneName.plain,
-                    ),
-                  if (x?.urgent ?? false)
-                    const Tag('Urgent', tone: ToneName.alert),
+                    x!.lateAt(s.now)
+                        ? Tag.late(dueText(x.due!, s.now))
+                        : Tag(dueText(x.due!, s.now)),
+                  if (x?.urgent ?? false) const Tag.late('Urgent'),
                   if (x?.state == CaseState.waiting)
                     const Tag('Waiting for them'),
                   if (x?.state == CaseState.done) const Tag('Done'),
@@ -315,7 +438,7 @@ class CaseCard extends StatelessWidget {
                   '${n.by}, ${When.ago(n.at, s.now)}',
                   style: T.small.copyWith(color: c.soft),
                 ),
-                SelectableText(n.text, style: T.body.copyWith(color: c.ink)),
+                CopyText(n.text, style: T.body.copyWith(color: c.ink)),
               ],
               if (s.can(area)) ...[
                 gap(16),
@@ -567,8 +690,8 @@ class _PhoneRowState extends State<PhoneRow> {
         ? 'No phone number'
         : (shown ? '+91 ${widget.phone}' : 'Phone number'),
     sub: widget.phone.isEmpty || shown
-        ? null
-        : 'Opening it is noted in the log',
+        ? widget.name
+        : '${widget.name}. Opening it is noted in the log',
     trail: widget.phone.isEmpty || shown
         ? null
         : Btn(
@@ -603,4 +726,15 @@ class NotYours extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Words that can be selected and copied, and are still read out as words
+/// rather than as a field to type in.
+class CopyText extends StatelessWidget {
+  const CopyText(this.text, {super.key, required this.style});
+  final String text;
+  final TextStyle style;
+  @override
+  Widget build(BuildContext context) =>
+      SelectionArea(child: Text(text, style: style));
 }

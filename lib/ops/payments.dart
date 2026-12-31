@@ -30,9 +30,8 @@ class _PaymentsPageState extends State<PaymentsPage> {
     final s = context.store;
     return Screen(
       back: false,
-      width: 900,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.spark],
       title: 'Payments',
       lead:
           'Families pay providers directly. You agree refunds, and bill providers for Bridgr’s share.',
@@ -72,69 +71,74 @@ class _PaymentsPageState extends State<PaymentsPage> {
         Figure(money(sum(due)), 'to be sent'),
         Figure(money(sum(back)), 'settled, 90 days'),
       ]),
-      Section(
-        'Asked for',
-        children: [
-          if (asked.isEmpty)
-            Pad(
-              child: Text(
-                'No family is waiting for an answer.',
-                style: T.body.copyWith(color: context.c.soft),
-              ),
-            )
-          else
-            Rows([
-              for (final r in asked)
-                Item(
-                  lead: const Glyph(Ph.chatText, size: 44),
-                  title: r.why,
-                  sub: '${r.fromName}, about ${r.aboutName}',
-                  note: When.ago(r.at, s.now),
-                  go: true,
-                  onTap: () => context.push('/o/report/${r.id}'),
-                ),
-            ], indent: 74),
-        ],
-      ),
-      Section(
-        'Agreed, not sent yet',
-        children: [
-          if (due.isEmpty)
-            Pad(
-              child: Text(
-                'Every refund has been sent.',
-                style: T.body.copyWith(color: context.c.soft),
-              ),
-            )
-          else
-            Rows([
-              for (final b in due)
-                Item(
-                  lead: DateBlock(b.start),
-                  title: '${money(b.refund)} to ${s.familyName(b.familyId)}',
-                  sub: 'From ${s.provider(b.providerId)?.name ?? ''}',
-                  note: b.what,
-                  go: true,
-                  onTap: () => context.push('/o/booking/${b.id}'),
-                ),
-            ], indent: 84),
-        ],
-      ),
-      if (back.isNotEmpty)
+      Cols([
         Section(
-          'Settled',
+          'Asked for',
           children: [
-            Rows([
-              for (final b in back.take(12))
-                Item(
-                  lead: DateBlock(b.start),
-                  title: '${money(b.refund)} to ${s.familyName(b.familyId)}',
-                  sub: 'From ${s.provider(b.providerId)?.name ?? ''}',
-                  onTap: () => context.push('/o/booking/${b.id}'),
+            if (asked.isEmpty)
+              Pad(
+                child: Text(
+                  'No family is waiting for an answer.',
+                  style: T.body.copyWith(color: context.c.soft),
                 ),
-            ], indent: 84),
+              )
+            else
+              Rows([
+                for (final r in asked)
+                  Item(
+                    lead: const Glyph(Ph.chatText, size: 44),
+                    title: r.why,
+                    sub: '${r.fromName}, about ${r.aboutName}',
+                    note: When.ago(r.at, s.now),
+                    go: true,
+                    onTap: () => context.push('/o/report/${r.id}'),
+                  ),
+              ], indent: 74),
           ],
         ),
+        Side(
+          Section(
+            'Agreed, not sent yet',
+            children: [
+              if (due.isEmpty)
+                Pad(
+                  child: Text(
+                    'Every refund has been sent.',
+                    style: T.body.copyWith(color: context.c.soft),
+                  ),
+                )
+              else
+                Rows([
+                  for (final b in due)
+                    Item(
+                      lead: DateBlock(b.start),
+                      title:
+                          '${money(b.refund)} to ${s.familyName(b.familyId)}',
+                      sub: 'From ${s.provider(b.providerId)?.name ?? ''}',
+                      note: b.what,
+                      go: true,
+                      onTap: () => context.push('/o/booking/${b.id}'),
+                    ),
+                ], indent: 84),
+            ],
+          ),
+        ),
+        if (back.isNotEmpty)
+          Section(
+            'Settled',
+            children: [
+              Rows([
+                for (final b in back.take(12))
+                  Item(
+                    lead: DateBlock(b.start),
+                    title: '${money(b.refund)} to ${s.familyName(b.familyId)}',
+                    sub: 'From ${s.provider(b.providerId)?.name ?? ''}',
+                    onTap: () => context.push('/o/booking/${b.id}'),
+                  ),
+              ], indent: 84),
+            ],
+          ),
+      ]),
       gap(16),
       const Note(
         'To agree a refund nobody asked for, open the appointment and choose “Agree a refund”.',
@@ -160,15 +164,13 @@ class _PaymentsPageState extends State<PaymentsPage> {
     final ready = s.can(Area.money) ? s.billsToMake(on) : const <Bill>[];
     int sum(Iterable<Bill> l) => l.fold(0, (a, b) => a + b.owes);
     return [
-      PickRow([
-        for (final m in months)
-          Pick(
-            monthName(m),
-            m == on,
-            () => setState(() => (month = m, st = null)),
-          ),
-      ]),
-      gap(12),
+      ListHead(
+        filters: [
+          DropPick('Month', on, {
+            for (final m in months) m: monthName(m),
+          }, (m) => setState(() => (month = m, st = null))),
+        ],
+      ),
       Figures([
         Figure(money(sum(all.where((b) => b.owes > 0))), 'billed'),
         Figure(
@@ -231,10 +233,8 @@ class _PaymentsPageState extends State<PaymentsPage> {
               sub:
                   '${b.owes < 0 ? 'Bridgr pays ' : ''}${money(b.owes.abs())} on ${money(b.sales)} earned',
               note: b.ref.isEmpty ? null : 'Reference ${b.ref}',
-              trail: Tag(
-                b.lateAt(s.now) ? 'Late' : b.state.label,
-                tone: b.lateAt(s.now) ? ToneName.alert : ToneName.plain,
-              ),
+              flag: b.lateAt(s.now) ? 'Late' : null,
+              trail: Tag(b.state.label),
               onTap: () => context.push('/o/bill/${b.id}'),
             ),
         ], indent: 74),
@@ -525,8 +525,8 @@ class BillDeskPage extends StatelessWidget {
     final open = b.state == BillState.due || b.state == BillState.said;
     return Screen(
       home: '/o/money',
-      tone: ToneName.care,
-      doodles: const [Dood.star],
+      width: deskWidth,
+      tone: ToneName.plain,
       title: p?.name ?? 'Bill',
       lead: 'Bill for ${monthName(b.month)}',
       actions: [
@@ -541,125 +541,143 @@ class BillDeskPage extends StatelessWidget {
             children: [
               Tag(b.state.label),
               if (b.lateAt(s.now))
-                Tag(dueText(b.due, s.now), tone: ToneName.alert)
+                Tag.late(dueText(b.due, s.now))
               else if (open)
                 Tag(dueText(b.due, s.now)),
             ],
           ),
         ),
-        BillFacts(b),
-        if (b.ref.isNotEmpty) ...[
-          gap(8),
-          Rows([
-            Item(
-              lead: const Glyph(Ph.receipt),
-              title: 'Reference ${b.ref}',
-              sub: b.state == BillState.said
-                  ? 'Look for it in your bank or UPI app'
-                  : (b.paidOn == null
-                        ? null
-                        : 'Settled ${When.full(b.paidOn!)}'),
-            ),
-          ], indent: 66),
-        ],
-        if (s.can(Area.money))
-          Pad(
-            top: 16,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        Cols([
+          Side(
+            Section(
+              'The bill',
+              top: 12,
               children: [
-                if (open) ...[
-                  Btn(
-                    b.owes < 0 ? 'We have sent it' : 'The money arrived',
-                    () => writeSheet(
-                      context,
-                      title: 'Settle this bill',
-                      label: 'Reference',
-                      yes: 'Mark as settled',
-                      start: b.ref,
-                      done: (t) => _set(context, BillState.paid, t),
-                    ),
-                    icon: Ph.check,
-                  ),
+                BillFacts(b),
+                if (b.ref.isNotEmpty) ...[
                   gap(8),
-                  if (b.owes < 0)
-                    const SizedBox.shrink()
-                  else if (b.state == BillState.said)
-                    Btn(
-                      'I cannot find it',
-                      () => _set(context, BillState.due),
-                      second: true,
-                    )
-                  else
-                    Btn(
-                      'Remind them',
-                      () {
-                        final x = context.act.bill(id);
-                        if (x != null) context.act.remindBill(x);
-                        say(context, 'Reminder sent');
-                      },
-                      second: true,
-                      icon: Ph.bell,
+                  Rows([
+                    Item(
+                      lead: const Glyph(Ph.receipt),
+                      title: 'Reference ${b.ref}',
+                      sub: b.state == BillState.said
+                          ? 'Look for it in your bank or UPI app'
+                          : (b.paidOn == null
+                                ? null
+                                : 'Settled ${When.full(b.paidOn!)}'),
                     ),
-                  gap(4),
-                  if (b.owes > 0)
-                    Quiet('Waive this bill', () async {
-                      if (await confirm(
-                            context,
-                            title: 'Waive ${money(b.owes)}?',
-                            text:
-                                '${p?.name ?? 'The provider'} does not have to pay it.',
-                            yes: 'Waive it',
-                            danger: true,
-                          ) &&
-                          context.mounted) {
-                        _set(context, BillState.waived);
-                      }
-                    }, danger: true),
-                ] else
-                  Quiet('Open it again', () => _set(context, BillState.due)),
-              ],
-            ),
-          ),
-        Section(
-          'What it is for',
-          children: [
-            if (lines.isEmpty)
-              Pad(
-                child: Text(
-                  'These visits are older than the list kept here.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final (d, what, sum, fee) in lines)
-                  Item(
-                    title: what,
-                    sub: When.full(d),
-                    trail: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                  ], indent: 66),
+                ],
+                if (s.can(Area.money))
+                  Pad(
+                    top: 16,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          money(sum),
-                          style: T.strong.copyWith(color: c.ink),
-                        ),
-                        Text(
-                          'share ${money(fee)}',
-                          style: T.small.copyWith(color: c.soft),
-                        ),
+                        if (open) ...[
+                          Btn(
+                            b.owes < 0
+                                ? 'We have sent it'
+                                : 'The money arrived',
+                            () => writeSheet(
+                              context,
+                              title: 'Settle this bill',
+                              label: 'Reference',
+                              yes: 'Mark as settled',
+                              start: b.ref,
+                              done: (t) => _set(context, BillState.paid, t),
+                            ),
+                            icon: Ph.check,
+                          ),
+                          gap(8),
+                          if (b.owes < 0)
+                            const SizedBox.shrink()
+                          else if (b.state == BillState.said)
+                            Btn(
+                              'I cannot find it',
+                              () => _set(context, BillState.due),
+                              second: true,
+                            )
+                          else
+                            Btn(
+                              'Remind them',
+                              () {
+                                final x = context.act.bill(id);
+                                if (x != null) context.act.remindBill(x);
+                                say(context, 'Reminder sent');
+                              },
+                              second: true,
+                              icon: Ph.bell,
+                            ),
+                          gap(4),
+                          if (b.owes > 0)
+                            Quiet('Waive this bill', () async {
+                              if (await confirm(
+                                    context,
+                                    title: 'Waive ${money(b.owes)}?',
+                                    text:
+                                        '${p?.name ?? 'The provider'} does not have to pay it.',
+                                    yes: 'Waive it',
+                                    danger: true,
+                                  ) &&
+                                  context.mounted) {
+                                _set(context, BillState.waived);
+                              }
+                            }, danger: true),
+                        ] else
+                          Quiet(
+                            'Open it again',
+                            () => _set(context, BillState.due),
+                          ),
                       ],
                     ),
                   ),
-              ]),
-          ],
-        ),
-        CaseCard(
-          Area.money,
-          id,
-          title: 'Bill: ${p?.name}, ${monthName(b.month)}',
-          route: '/o/bill/$id',
-        ),
+              ],
+            ),
+          ),
+          Section(
+            'What it is for',
+            top: 12,
+            children: [
+              if (lines.isEmpty)
+                Pad(
+                  child: Text(
+                    'These visits are older than the list kept here.',
+                    style: T.body.copyWith(color: c.soft),
+                  ),
+                )
+              else
+                Rows([
+                  for (final (d, what, sum, fee) in lines)
+                    Item(
+                      title: what,
+                      sub: When.full(d),
+                      trail: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            money(sum),
+                            style: T.strong.copyWith(color: c.ink),
+                          ),
+                          Text(
+                            'share ${money(fee)}',
+                            style: T.small.copyWith(color: c.soft),
+                          ),
+                        ],
+                      ),
+                    ),
+                ]),
+            ],
+          ),
+          Side(
+            CaseCard(
+              Area.money,
+              id,
+              title: 'Bill: ${p?.name}, ${monthName(b.month)}',
+              route: '/o/bill/$id',
+            ),
+          ),
+        ]),
       ],
     );
   }
@@ -683,55 +701,63 @@ class RatesPage extends StatelessWidget {
     };
     return Screen(
       back: false,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.star],
       title: 'Rates',
       lead:
           'What Bridgr keeps from each sale. A change applies to new bookings and orders only.',
       children: [
-        Rows([
-          for (final e in what.entries)
-            Item(
-              title: e.value.$1,
-              sub: e.value.$2,
-              trail: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (mine)
-                    IconAct(
-                      Ph.minus,
-                      'Lower ${e.value.$1}',
-                      s.rates[e.key]! <= 0
-                          ? null
-                          : () =>
-                                context.act.setRate(e.key, s.rates[e.key]! - 1),
+        Cols([
+          Rows([
+            for (final e in what.entries)
+              Item(
+                title: e.value.$1,
+                sub: '${e.value.$2}. ₹${s.rates[e.key]} of every ₹100',
+                trail: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (mine)
+                      IconAct(
+                        Ph.minus,
+                        'Lower ${e.value.$1}',
+                        s.rates[e.key]! <= 0
+                            ? null
+                            : () => context.act.setRate(
+                                e.key,
+                                s.rates[e.key]! - 1,
+                              ),
+                      ),
+                    SizedBox(
+                      width: 52,
+                      child: Text(
+                        '${s.rates[e.key]}%',
+                        textAlign: TextAlign.center,
+                        style: T.head.copyWith(color: c.ink),
+                      ),
                     ),
-                  SizedBox(
-                    width: 52,
-                    child: Text(
-                      '${s.rates[e.key]}%',
-                      textAlign: TextAlign.center,
-                      style: T.head.copyWith(color: c.ink),
-                    ),
-                  ),
-                  if (mine)
-                    IconAct(
-                      Ph.plus,
-                      'Raise ${e.value.$1}',
-                      s.rates[e.key]! >= 30
-                          ? null
-                          : () =>
-                                context.act.setRate(e.key, s.rates[e.key]! + 1),
-                    ),
-                ],
+                    if (mine)
+                      IconAct(
+                        Ph.plus,
+                        'Raise ${e.value.$1}',
+                        s.rates[e.key]! >= 30
+                            ? null
+                            : () => context.act.setRate(
+                                e.key,
+                                s.rates[e.key]! + 1,
+                              ),
+                      ),
+                  ],
+                ),
               ),
+          ]),
+          if (!twoCols(context)) gap(16),
+          const Side(
+            Note(
+              'Never pay or charge for a doctor-to-doctor referral. Medical council rules do not allow it, and Bridgr referrals are always free.',
+              icon: Ph.scales,
             ),
+          ),
         ]),
-        gap(20),
-        const Note(
-          'Never pay or charge for a doctor-to-doctor referral. Medical council rules do not allow it, and Bridgr referrals are always free.',
-          icon: Ph.scales,
-        ),
       ],
     );
   }

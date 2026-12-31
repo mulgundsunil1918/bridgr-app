@@ -31,120 +31,107 @@ class CrewPage extends StatelessWidget {
     );
     return Screen(
       back: false,
-      width: 900,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.flower],
       title: 'Team and roles',
       lead: 'Who works at Bridgr, and what each of them can open.',
       children: [
-        if (mine)
-          Pad(
-            bottom: 8,
-            child: Row(
+        Cols([
+          Section(
+            'People',
+            top: 12,
+            action: mine ? 'Invite a colleague' : null,
+            onAction: () => _invite(context),
+            children: [
+              Rows([for (final x in here) row(x)], indent: 78),
+            ],
+          ),
+          if (s.staffInvites.isNotEmpty)
+            Section(
+              'Invited',
               children: [
-                Expanded(
-                  child: Btn(
-                    'Invite a colleague',
-                    () => _invite(context),
-                    icon: Ph.plus,
+                Rows([
+                  for (final x in s.staffInvites)
+                    Item(
+                      lead: const Glyph(Ph.hourglass, size: 48),
+                      title: x.name.isEmpty ? 'Someone' : x.name,
+                      sub: '${x.role.label}, code ${x.spaced}',
+                      note: x.until.isBefore(s.now)
+                          ? 'Ran out'
+                          : 'Works until ${When.date(x.until)}',
+                      trail: mine
+                          ? Quiet('Cancel', () => context.act.dropInvite(x))
+                          : null,
+                    ),
+                ], indent: 78),
+              ],
+            ),
+          Side(
+            Section(
+              'Teams',
+              top: twoCols(context) ? 12 : 18,
+              action: mine ? 'Make a team' : null,
+              onAction: () => squadSheet(context),
+              children: [
+                if (s.squads.isEmpty)
+                  Pad(
+                    child: Text(
+                      'Make a team for each kind of work, such as onboarding or refunds.',
+                      style: T.body.copyWith(color: c.soft),
+                    ),
+                  )
+                else
+                  Rows([
+                    for (final x in s.squads)
+                      Item(
+                        lead: const Glyph(Ph.usersThree, size: 48),
+                        title: x.name,
+                        sub:
+                            '${count(s.staff.where((p) => p.active && p.squads.contains(x.id)).length, 'person', 'people')}, '
+                            '${s.cases.where((k) => k.squad == x.id && k.state != CaseState.done).length} open',
+                        note: x.about.isEmpty ? null : x.about,
+                        go: true,
+                        onTap: () => context.push('/o/squad/${x.id}'),
+                      ),
+                  ], indent: 78),
+              ],
+            ),
+          ),
+          if (gone.isNotEmpty)
+            Section(
+              'No longer here',
+              children: [
+                Rows([for (final x in gone) row(x)], indent: 78),
+              ],
+            ),
+          Side(
+            Section(
+              'What each role can do',
+              children: [
+                for (final r in TeamRole.values)
+                  Fold(
+                    r.label,
+                    child: Pad(
+                      bottom: 12,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(r.does, style: T.body.copyWith(color: c.ink)),
+                          for (final a in r.areas)
+                            FactRow(Ph.check, '${a.label}: ${a.does}'),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                gap(8),
-                Expanded(
-                  child: Btn(
-                    'Make a team',
-                    () => squadSheet(context),
-                    second: true,
-                  ),
+                gap(12),
+                const Note(
+                  'No role opens health details, notes, records or chats. The server refuses it, not only the app.',
+                  icon: Ph.lock,
                 ),
               ],
             ),
           ),
-        Section(
-          'People',
-          top: 10,
-          children: [
-            Rows([for (final x in here) row(x)], indent: 78),
-          ],
-        ),
-        if (s.staffInvites.isNotEmpty)
-          Section(
-            'Invited',
-            children: [
-              Rows([
-                for (final x in s.staffInvites)
-                  Item(
-                    lead: const Glyph(Ph.hourglass, size: 48),
-                    title: x.name.isEmpty ? 'Someone' : x.name,
-                    sub: '${x.role.label}, code ${x.spaced}',
-                    note: x.until.isBefore(s.now)
-                        ? 'Ran out'
-                        : 'Works until ${When.date(x.until)}',
-                    trail: mine
-                        ? Quiet('Cancel', () => context.act.dropInvite(x))
-                        : null,
-                  ),
-              ], indent: 78),
-            ],
-          ),
-        Section(
-          'Teams',
-          children: [
-            if (s.squads.isEmpty)
-              Pad(
-                child: Text(
-                  'Make a team for each kind of work, such as onboarding or refunds.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final x in s.squads)
-                  Item(
-                    lead: const Glyph(Ph.usersThree, size: 48),
-                    title: x.name,
-                    sub:
-                        '${count(s.staff.where((p) => p.active && p.squads.contains(x.id)).length, 'person', 'people')}, '
-                        '${s.cases.where((k) => k.squad == x.id && k.state != CaseState.done).length} open',
-                    note: x.about.isEmpty ? null : x.about,
-                    go: true,
-                    onTap: () => context.push('/o/squad/${x.id}'),
-                  ),
-              ], indent: 78),
-          ],
-        ),
-        if (gone.isNotEmpty)
-          Section(
-            'No longer here',
-            children: [
-              Rows([for (final x in gone) row(x)], indent: 78),
-            ],
-          ),
-        Section(
-          'What each role can do',
-          children: [
-            for (final r in TeamRole.values)
-              Fold(
-                r.label,
-                child: Pad(
-                  bottom: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(r.does, style: T.body.copyWith(color: c.ink)),
-                      for (final a in r.areas)
-                        FactRow(Ph.check, '${a.label}: ${a.does}'),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-        gap(12),
-        const Note(
-          'No role opens health details, notes, records or chats. The server refuses it, not only the app.',
-          icon: Ph.lock,
-        ),
+        ]),
       ],
     );
   }
@@ -326,110 +313,123 @@ class StaffPage extends StatelessWidget {
         .toList();
     return Screen(
       home: '/o/team',
+      width: deskWidth,
       tone: ToneName.plain,
       art: StaffFace(x, size: 78),
       title: x.name,
       lead: x.active ? x.role.label : 'No longer has access',
       children: [
-        Rows([
-          if (x.email.isNotEmpty)
-            Item(lead: const Glyph(Ph.chatText), title: x.email),
-          if (x.since != null)
-            Item(
-              lead: const Glyph(Ph.calendarBlank),
-              title: 'Joined ${When.full(x.since!)}',
-            ),
-          Item(
-            lead: const Glyph(Ph.identificationCard),
-            title: x.role.label,
-            sub: x.custom
-                ? 'Changed from the usual: ${x.areas.isEmpty ? 'can only look' : x.areas.map((a) => a.label).join(', ')}'
-                : x.role.does,
-            go: may,
-            onTap: may ? () => _role(context, x) : null,
-          ),
-          Item(
-            lead: const Glyph(Ph.usersThree),
-            title: x.squads.isEmpty
-                ? 'Not in a team yet'
-                : [
-                    for (final k in s.squads)
-                      if (x.squads.contains(k.id)) k.name,
-                  ].join(', '),
-            go: s.can(Area.team),
-            onTap: s.can(Area.team) ? () => _squads(context, x) : null,
-          ),
-        ], indent: 66),
-        Section(
-          'Working on',
-          children: [
-            if (work.isEmpty)
-              Pad(
-                child: Text(
-                  'Nothing at the moment.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final k in work)
+        Cols([
+          Side(
+            Section(
+              'Details',
+              top: 12,
+              children: [
+                Rows([
+                  if (x.email.isNotEmpty)
+                    Item(lead: const Glyph(Ph.chatText), title: x.email),
+                  if (x.since != null)
+                    Item(
+                      lead: const Glyph(Ph.calendarBlank),
+                      title: 'Joined ${When.full(x.since!)}',
+                    ),
                   Item(
-                    title: k.title,
-                    sub: k.area.label,
-                    note: k.due == null ? null : dueText(k.due!, s.now),
-                    trail: k.urgent || k.lateAt(s.now)
-                        ? Tag(
-                            k.urgent ? 'Urgent' : 'Late',
-                            tone: ToneName.alert,
-                          )
-                        : null,
-                    go: true,
-                    onTap: () => context.push(k.route),
+                    lead: const Glyph(Ph.identificationCard),
+                    title: x.role.label,
+                    sub: x.custom
+                        ? 'Changed from the usual: ${x.areas.isEmpty ? 'can only look' : x.areas.map((a) => a.label).join(', ')}'
+                        : x.role.does,
+                    go: may,
+                    onTap: may ? () => _role(context, x) : null,
                   ),
-              ]),
-          ],
-        ),
-        if (log.isNotEmpty)
+                  Item(
+                    lead: const Glyph(Ph.usersThree),
+                    title: x.squads.isEmpty
+                        ? 'Not in a team yet'
+                        : [
+                            for (final k in s.squads)
+                              if (x.squads.contains(k.id)) k.name,
+                          ].join(', '),
+                    go: s.can(Area.team),
+                    onTap: s.can(Area.team) ? () => _squads(context, x) : null,
+                  ),
+                ], indent: 78),
+              ],
+            ),
+          ),
           Section(
-            'What they did',
+            'Working on',
+            top: twoCols(context) ? 12 : 18,
             children: [
-              Rows([for (final l in log) LogRow(l)], indent: 66),
+              if (work.isEmpty)
+                Pad(
+                  child: Text(
+                    'Nothing at the moment.',
+                    style: T.body.copyWith(color: c.soft),
+                  ),
+                )
+              else
+                Rows([
+                  for (final k in work)
+                    Item(
+                      title: k.title,
+                      sub: k.area.label,
+                      note: k.due == null ? null : dueText(k.due!, s.now),
+                      flag: k.urgent
+                          ? 'Urgent'
+                          : (k.lateAt(s.now) ? 'Late' : null),
+                      go: true,
+                      onTap: () => context.push(k.route),
+                    ),
+                ]),
             ],
           ),
-        if (may)
-          Pad(
-            top: 16,
-            child: Btn(
-              x.active ? 'End their access' : 'Let them back in',
-              () async {
-                final s = context.act;
-                if (await confirm(
-                  context,
-                  title: x.active
-                      ? 'End ${x.name}’s access?'
-                      : 'Let ${x.name} back in?',
-                  text: x.active
-                      ? 'It ends at once on every device. Their open work goes back to the team.'
-                      : 'They can open everything their role opens.',
-                  yes: x.active ? 'End access' : 'Let them in',
+          if (log.isNotEmpty)
+            Section(
+              'What they did',
+              children: [
+                Rows([for (final l in log) LogRow(l)], indent: 78),
+              ],
+            ),
+          if (may)
+            Side(
+              Pad(
+                top: 16,
+                child: Btn(
+                  x.active ? 'End their access' : 'Let them back in',
+                  () async {
+                    final s = context.act;
+                    if (await confirm(
+                      context,
+                      title: x.active
+                          ? 'End ${x.name}’s access?'
+                          : 'Let ${x.name} back in?',
+                      text: x.active
+                          ? 'It ends at once on every device. Their open work goes back to the team.'
+                          : 'They can open everything their role opens.',
+                      yes: x.active ? 'End access' : 'Let them in',
+                      danger: x.active,
+                    )) {
+                      final k = s.colleague(id);
+                      if (k != null) s.setActive(k, !k.active);
+                    }
+                  },
+                  second: true,
                   danger: x.active,
-                )) {
-                  final k = s.colleague(id);
-                  if (k != null) s.setActive(k, !k.active);
-                }
-              },
-              second: true,
-              danger: x.active,
+                ),
+              ),
+            )
+          else if (x.id == s.staffId)
+            Side(
+              Pad(
+                top: 12,
+                child: Text(
+                  'Nobody can change their own role. Ask another owner.',
+                  style: T.small.copyWith(color: c.soft),
+                ),
+              ),
             ),
-          )
-        else if (x.id == s.staffId)
-          Pad(
-            top: 16,
-            child: Text(
-              'Nobody can change their own role. Ask another owner.',
-              style: T.small.copyWith(color: c.faint),
-            ),
-          ),
+        ]),
       ],
     );
   }
@@ -610,8 +610,8 @@ class SquadPage extends StatelessWidget {
       );
     return Screen(
       home: '/o/team',
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.flower, Dood.star],
       title: x.name,
       lead: x.about.isEmpty ? null : x.about,
       children: [
@@ -620,81 +620,85 @@ class SquadPage extends StatelessWidget {
           Figure('${open.length}', 'open'),
           Figure('${all.length - open.length}', 'finished'),
         ]),
-        Section(
-          'People',
-          children: [
-            if (people.isEmpty)
-              Pad(
-                child: Text(
-                  'Nobody yet.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final p in people)
-                  Item(
-                    lead: StaffFace(p),
-                    title: p.name,
-                    sub: p.role.label,
-                    trail: x.lead == p.id ? const Tag('Leads') : null,
-                    go: true,
-                    onTap: () => context.push('/o/staff/${p.id}'),
-                  ),
-              ], indent: 74),
-          ],
-        ),
-        Section(
-          'Open work',
-          children: [
-            if (open.isEmpty)
-              Pad(
-                child: Text(
-                  'Nothing is waiting.',
-                  style: T.body.copyWith(color: c.soft),
-                ),
-              )
-            else
-              Rows([
-                for (final k in open)
-                  Item(
-                    title: k.title,
-                    sub: s.colleague(k.who)?.name ?? 'Nobody yet',
-                    note: k.due == null ? null : dueText(k.due!, s.now),
-                    trail: k.lateAt(s.now)
-                        ? const Tag('Late', tone: ToneName.alert)
-                        : null,
-                    go: true,
-                    onTap: () => context.push(k.route),
-                  ),
-              ]),
-          ],
-        ),
-        if (s.can(Area.team))
-          Pad(
-            top: 16,
-            child: Row(
+        Cols([
+          Side(
+            Section(
+              'People',
               children: [
-                Quiet('Change the team', () => squadSheet(context, x)),
-                const Spacer(),
-                Quiet('Remove', () async {
-                  final s = context.act;
-                  if (await confirm(
-                    context,
-                    title: 'Remove ${x.name}?',
-                    text:
-                        'The people stay. Their open work stays with them, without a team.',
-                    yes: 'Remove',
-                    danger: true,
-                  )) {
-                    if (context.mounted) context.go('/o/team');
-                    final k = s.squad(id);
-                    if (k != null) s.dropSquad(k);
-                  }
-                }, danger: true),
+                if (people.isEmpty)
+                  Pad(
+                    child: Text(
+                      'Nobody yet.',
+                      style: T.body.copyWith(color: c.soft),
+                    ),
+                  )
+                else
+                  Rows([
+                    for (final p in people)
+                      Item(
+                        lead: StaffFace(p),
+                        title: p.name,
+                        sub: p.role.label,
+                        trail: x.lead == p.id ? const Tag('Leads') : null,
+                        go: true,
+                        onTap: () => context.push('/o/staff/${p.id}'),
+                      ),
+                  ], indent: 74),
               ],
             ),
           ),
+          Section(
+            'Open work',
+            children: [
+              if (open.isEmpty)
+                Pad(
+                  child: Text(
+                    'Nothing is waiting.',
+                    style: T.body.copyWith(color: c.soft),
+                  ),
+                )
+              else
+                Rows([
+                  for (final k in open)
+                    Item(
+                      title: k.title,
+                      sub: s.colleague(k.who)?.name ?? 'Nobody yet',
+                      note: k.due == null ? null : dueText(k.due!, s.now),
+                      flag: k.lateAt(s.now) ? 'Late' : null,
+                      go: true,
+                      onTap: () => context.push(k.route),
+                    ),
+                ]),
+            ],
+          ),
+          if (s.can(Area.team))
+            Side(
+              Pad(
+                top: 16,
+                child: Row(
+                  children: [
+                    Quiet('Change the team', () => squadSheet(context, x)),
+                    const Spacer(),
+                    Quiet('Remove', () async {
+                      final s = context.act;
+                      if (await confirm(
+                        context,
+                        title: 'Remove ${x.name}?',
+                        text:
+                            'The people stay. Their open work stays with them, without a team.',
+                        yes: 'Remove',
+                        danger: true,
+                      )) {
+                        if (context.mounted) context.go('/o/team');
+                        final k = s.squad(id);
+                        if (k != null) s.dropSquad(k);
+                      }
+                    }, danger: true),
+                  ],
+                ),
+              ),
+            ),
+        ]),
       ],
     );
   }
@@ -720,33 +724,36 @@ class _LogPageState extends State<LogPage> {
     ]..sort((a, b) => b.at.compareTo(a.at));
     return Screen(
       back: false,
-      width: 820,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.moon],
       title: 'Activity log',
       lead: 'Written by itself. Nobody can change or delete a line.',
       children: [
-        PickRow([
-          Pick('Everyone', who == '', () => setState(() => who = '')),
-          for (final e in names.entries)
-            Pick(
-              e.value.split(' ').first,
-              who == e.key,
-              () => setState(() => who = e.key),
+        ListHead(
+          filters: [
+            DropPick(
+              'Who',
+              who == '' ? null : who,
+              names,
+              (x) => setState(() => who = x ?? ''),
+              all: 'Everyone',
             ),
-        ]),
-        gap(8),
-        PickRow([
-          Pick('Everything', area == null, () => setState(() => area = null)),
-          for (final a in Area.values)
-            if (s.log.any((l) => l.area == a))
-              Pick(a.label, area == a, () => setState(() => area = a)),
-        ]),
-        gap(12),
+            DropPick(
+              'Part',
+              area,
+              {
+                for (final a in Area.values)
+                  if (s.log.any((l) => l.area == a)) a: a.label,
+              },
+              (x) => setState(() => area = x),
+              all: 'Everything',
+            ),
+          ],
+        ),
         if (list.isEmpty)
           const Blank('Nothing here yet', 'What the team does is noted here.')
         else
-          Rows([for (final l in list.take(show)) LogRow(l)], indent: 66),
+          Rows([for (final l in list.take(show)) LogRow(l)], indent: 78),
         if (list.length > show)
           Pad(
             top: 12,
@@ -799,17 +806,13 @@ class NoticesPage extends StatelessWidget {
     final list = [...s.notices]..sort((a, b) => b.at.compareTo(a.at));
     return Screen(
       back: false,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.plane],
       title: 'Notices',
       lead:
           'A short message at the top of the app, such as holiday hours or a vaccine camp.',
       children: [
-        if (mine)
-          Pad(
-            bottom: 12,
-            child: Btn('Write a notice', () => _write(context), icon: Ph.plus),
-          ),
+        if (mine) ListHead(add: ('Write a notice', () => _write(context))),
         if (list.isEmpty)
           const Blank('No notices', 'What you write is shown until its date.')
         else
@@ -996,123 +999,140 @@ class _AppPageState extends State<AppPage> {
         note.text.trim() != x.note;
     return Screen(
       back: false,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.star],
       title: 'App switches',
       lead: 'Pause a part of the app if something goes wrong.',
       children: [
-        Rows([
-          flick(
-            'New bookings',
-            'Visits already booked go on',
-            x.bookings,
-            (k, v) => k.bookings = v,
-          ),
-          flick(
-            'Shop orders',
-            'Orders already placed go on',
-            x.shop,
-            (k, v) => k.shop = v,
-          ),
-          flick(
-            'New providers',
-            'People can still save a listing, but not send it',
-            x.joining,
-            (k, v) => k.joining = v,
-          ),
-        ]),
-        gap(16),
-        Pad(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        Cols([
+          Section(
+            'What is on',
+            top: 12,
             children: [
-              Labelled(
-                'Message while something is paused',
-                Input(
-                  note,
-                  label: 'Message',
-                  hint: 'We are fixing a problem. Please try again tonight.',
-                  lines: 2,
-                  max: 200,
-                  onChanged: (_) => setState(() {}),
+              Rows([
+                flick(
+                  'New bookings',
+                  'Visits already booked go on',
+                  x.bookings,
+                  (k, v) => k.bookings = v,
                 ),
-              ),
-              Labelled(
-                'Email for questions',
-                Input(
-                  email,
-                  label: 'Email',
-                  type: TextInputType.emailAddress,
-                  max: 80,
-                  onChanged: (_) => setState(() {}),
+                flick(
+                  'Shop orders',
+                  'Orders already placed go on',
+                  x.shop,
+                  (k, v) => k.shop = v,
                 ),
-                help: 'Shown to families and providers under Ask Bridgr.',
-              ),
-              Labelled(
-                'Phone for questions',
-                Input(
-                  phone,
-                  label: 'Phone',
-                  type: TextInputType.phone,
-                  max: 16,
-                  onChanged: (_) => setState(() {}),
+                flick(
+                  'New providers',
+                  'People can still save a listing, but not send it',
+                  x.joining,
+                  (k, v) => k.joining = v,
                 ),
-              ),
-              Labelled(
-                'When someone answers',
-                Input(
-                  hours,
-                  label: 'Hours',
-                  hint: 'Monday to Saturday, 9 am to 6 pm',
-                  max: 80,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              Labelled(
-                'Grievance officer',
-                Input(
-                  officer,
-                  label: 'Grievance officer',
-                  hint: 'Full name',
-                  max: 80,
-                  onChanged: (_) => setState(() {}),
-                ),
-                help:
-                    'The person who answers for complaints. Indian law asks for a name, shown under Ask Bridgr.',
-              ),
-              Labelled(
-                'UPI address for monthly bills',
-                Input(
-                  upi,
-                  label: 'UPI address',
-                  hint: 'bridgr@bank',
-                  max: 80,
-                  onChanged: (_) => setState(() {}),
-                ),
-                help: 'Providers see it on their bill.',
-              ),
-              if (mine)
-                Btn(
-                  tr('Save'),
-                  changed
-                      ? () {
-                          context.act.configure(
-                            (k) => k
-                              ..email = email.text.trim()
-                              ..phone = phone.text.trim()
-                              ..hours = hours.text.trim()
-                              ..upi = upi.text.trim()
-                              ..officer = officer.text.trim()
-                              ..note = note.text.trim(),
-                            'Changed the contact details',
-                          );
-                          say(context, 'Saved');
-                        }
-                      : null,
-                ),
+              ]),
             ],
           ),
-        ),
+          Side(
+            Section(
+              'What people see',
+              top: twoCols(context) ? 12 : 18,
+              children: [
+                Pad(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Labelled(
+                        'Message while something is paused',
+                        Input(
+                          note,
+                          label: 'Message',
+                          hint:
+                              'We are fixing a problem. Please try again tonight.',
+                          lines: 2,
+                          max: 200,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      Labelled(
+                        'Email for questions',
+                        Input(
+                          email,
+                          label: 'Email',
+                          type: TextInputType.emailAddress,
+                          max: 80,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        help:
+                            'Shown to families and providers under Ask Bridgr.',
+                      ),
+                      Labelled(
+                        'Phone for questions',
+                        Input(
+                          phone,
+                          label: 'Phone',
+                          type: TextInputType.phone,
+                          max: 16,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      Labelled(
+                        'When someone answers',
+                        Input(
+                          hours,
+                          label: 'Hours',
+                          hint: 'Monday to Saturday, 9 am to 6 pm',
+                          max: 80,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      Labelled(
+                        'Grievance officer',
+                        Input(
+                          officer,
+                          label: 'Grievance officer',
+                          hint: 'Full name',
+                          max: 80,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        help:
+                            'The person who answers for complaints. Indian law asks for a name, shown under Ask Bridgr.',
+                      ),
+                      Labelled(
+                        'UPI address for monthly bills',
+                        Input(
+                          upi,
+                          label: 'UPI address',
+                          hint: 'bridgr@bank',
+                          max: 80,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        help: 'Providers see it on their bill.',
+                      ),
+                      if (mine)
+                        Btn(
+                          tr('Save'),
+                          changed
+                              ? () {
+                                  context.act.configure(
+                                    (k) => k
+                                      ..email = email.text.trim()
+                                      ..phone = phone.text.trim()
+                                      ..hours = hours.text.trim()
+                                      ..upi = upi.text.trim()
+                                      ..officer = officer.text.trim()
+                                      ..note = note.text.trim(),
+                                    'Changed the contact details',
+                                  );
+                                  say(context, 'Saved');
+                                }
+                              : null,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ]),
       ],
     );
   }

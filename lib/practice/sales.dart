@@ -189,7 +189,6 @@ class SellerOrderPage extends StatelessWidget {
       home: '/p/today',
       width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.plane, Dood.star],
       title: orderTag(o.status).$1,
       lead: 'Order for ${f?.name ?? 'Removed'}',
       seam: OneCard([
@@ -323,7 +322,6 @@ class _ProductsPageState extends State<ProductsPage> {
       back: false,
       width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.duck],
       title: tr('Products'),
       lead: every.isEmpty
           ? null

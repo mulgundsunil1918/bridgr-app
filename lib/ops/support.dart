@@ -30,31 +30,32 @@ class _QuestionsPageState extends State<QuestionsPage> {
     ]..sort((a, b) => done ? b.at.compareTo(a.at) : a.at.compareTo(b.at));
     return Screen(
       back: false,
-      width: 820,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.cloud],
       title: 'Questions',
       lead: 'The one that has waited longest comes first.',
       children: [
-        PickRow([
-          Pick(
-            'Open ${s.tickets.where((t) => t.open).length}',
-            !done,
-            () => setState(() => done = false),
-          ),
-          Pick(
-            'Answered ${s.tickets.where((t) => !t.open).length}',
-            done,
-            () => setState(() => done = true),
-          ),
-        ]),
-        gap(8),
-        PickRow([
-          Pick('Every topic', topic == '', () => setState(() => topic = '')),
-          for (final x in Ticket.topics)
-            Pick(x, topic == x, () => setState(() => topic = x)),
-        ]),
-        gap(12),
+        ListHead(
+          picks: [
+            Pick(
+              'Open ${s.tickets.where((t) => t.open).length}',
+              !done,
+              () => setState(() => done = false),
+            ),
+            Pick(
+              'Answered ${s.tickets.where((t) => !t.open).length}',
+              done,
+              () => setState(() => done = true),
+            ),
+            DropPick(
+              'Topic',
+              topic == '' ? null : topic,
+              {for (final x in Ticket.topics) x: x},
+              (x) => setState(() => topic = x ?? ''),
+              all: 'Every topic',
+            ),
+          ],
+        ),
         if (list.isEmpty)
           Blank(
             done ? 'Nothing here' : 'No open questions',
@@ -77,8 +78,8 @@ class _QuestionsPageState extends State<QuestionsPage> {
                       case final x?)
                     'with ${x.name.split(' ').first}',
                 ].join(', '),
-                trail: t.open && s.now.difference(t.at).inHours > 24
-                    ? const Tag('Over a day', tone: ToneName.alert)
+                flag: t.open && s.now.difference(t.at).inHours > 24
+                    ? 'Waiting over a day'
                     : null,
                 go: true,
                 onTap: () => context.push('/o/ticket/${t.id}'),
@@ -130,79 +131,93 @@ class _QuestionPageState extends State<QuestionPage> {
 
     return Screen(
       home: '/o/support',
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.cloud, Dood.heart],
       title: t.fromName,
       lead: t.topic.isEmpty ? 'A question' : t.topic,
       children: [
-        Rows([
-          Item(
-            lead: Glyph(
-              t.from.startsWith('p') ? Ph.stethoscope : Ph.usersThree,
-              size: 44,
-            ),
-            title: t.fromName,
-            sub: t.from.startsWith('p') ? 'Provider' : 'Family',
-            go: true,
-            onTap: () => context.push(
-              t.from.startsWith('p') ? '/o/provider/$who' : '/o/family/$who',
-            ),
-          ),
-        ], indent: 74),
-        gap(16),
-        for (final x in talk) TalkLine(x, mine: x.byTeam, name: t.fromName),
-        if (mine)
-          Pad(
-            top: 12,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        Cols([
+          Side(
+            Section(
+              'From',
+              top: 12,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final e in ready.entries)
-                      Pick(
-                        e.key,
-                        reply.text == e.value,
-                        () => setState(() => reply.text = e.value),
-                      ),
-                  ],
-                ),
-                gap(12),
-                Input(
-                  reply,
-                  label: 'Your answer',
-                  hint: 'Write your answer',
-                  lines: 3,
-                  max: 1500,
-                  onChanged: (_) => setState(() {}),
-                ),
-                gap(12),
-                Btn(
-                  'Send and close',
-                  reply.text.trim().isEmpty ? null : () => send(true),
-                ),
-                gap(8),
-                Btn(
-                  'Send and keep open',
-                  reply.text.trim().isEmpty ? null : () => send(false),
-                  second: true,
-                ),
+                Rows([
+                  Item(
+                    lead: Glyph(
+                      t.from.startsWith('p') ? Ph.stethoscope : Ph.usersThree,
+                      size: 44,
+                    ),
+                    title: t.fromName,
+                    sub: t.from.startsWith('p') ? 'Provider' : 'Family',
+                    go: true,
+                    onTap: () => context.push(
+                      t.from.startsWith('p')
+                          ? '/o/provider/$who'
+                          : '/o/family/$who',
+                    ),
+                  ),
+                ], indent: 74),
               ],
             ),
-          )
-        else if (!t.open)
-          Pad(
-            child: Text('Closed', style: T.small.copyWith(color: c.faint)),
           ),
-        CaseCard(
-          Area.support,
-          t.id,
-          title:
-              '${t.fromName}: ${t.topic.isEmpty ? 'question' : t.topic.toLowerCase()}',
-          route: '/o/ticket/${t.id}',
-        ),
+          gap(16),
+          for (final x in talk) TalkLine(x, mine: x.byTeam, name: t.fromName),
+          if (mine)
+            Pad(
+              top: 12,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final e in ready.entries)
+                        Pick(
+                          e.key,
+                          reply.text == e.value,
+                          () => setState(() => reply.text = e.value),
+                        ),
+                    ],
+                  ),
+                  gap(12),
+                  Input(
+                    reply,
+                    label: 'Your answer',
+                    hint: 'Write your answer',
+                    lines: 3,
+                    max: 1500,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  gap(12),
+                  Btn(
+                    'Send and close',
+                    reply.text.trim().isEmpty ? null : () => send(true),
+                  ),
+                  gap(8),
+                  Btn(
+                    'Send and keep open',
+                    reply.text.trim().isEmpty ? null : () => send(false),
+                    second: true,
+                  ),
+                ],
+              ),
+            )
+          else if (!t.open)
+            Pad(
+              child: Text('Closed', style: T.small.copyWith(color: c.faint)),
+            ),
+          Side(
+            CaseCard(
+              Area.support,
+              t.id,
+              title:
+                  '${t.fromName}: ${t.topic.isEmpty ? 'question' : t.topic.toLowerCase()}',
+              route: '/o/ticket/${t.id}',
+            ),
+          ),
+        ]),
       ],
     );
   }
@@ -239,10 +254,7 @@ class TalkLine extends StatelessWidget {
                   color: mine ? c.plain.tint : c.surface,
                   borderRadius: BorderRadius.circular(R.md),
                 ),
-                child: SelectableText(
-                  x.text,
-                  style: T.body.copyWith(color: c.ink),
-                ),
+                child: CopyText(x.text, style: T.body.copyWith(color: c.ink)),
               ),
               gap(4),
               Text(
@@ -293,9 +305,8 @@ class _SafetyPageState extends State<SafetyPage> {
     ];
     return Screen(
       back: false,
-      width: 820,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.heart],
       title: 'Safety',
       lead: 'What people reported, what they wrote, and who is on hold.',
       children: [
@@ -442,134 +453,156 @@ class ReportPage extends StatelessWidget {
 
     return Screen(
       home: home,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.cloud, Dood.star],
       title: r.why,
       lead: refund ? 'A refund was asked for' : 'About ${r.aboutName}',
       children: [
-        if (r.text.isNotEmpty) ...[
-          Tile(
-            child: SelectableText(r.text, style: T.body.copyWith(color: c.ink)),
-          ),
-          gap(8),
-        ],
-        Rows([
-          Item(
-            lead: Glyph(
-              r.from.startsWith('p') ? Ph.stethoscope : Ph.usersThree,
-              size: 44,
-            ),
-            title: r.fromName,
-            sub: 'Wrote this ${When.ago(r.at, s.now)}',
-            go: true,
-            onTap: () => context.push(
-              r.from.startsWith('p') ? '/o/provider/$from' : '/o/family/$from',
-            ),
-          ),
-          if (kind == 'p' || kind == 'f')
-            Item(
-              lead: Glyph(_icon(r), size: 44),
-              title: r.aboutName,
-              sub: kind == 'p' ? 'Provider' : 'Family',
-              go: true,
-              onTap: () => context.push(
-                kind == 'p' ? '/o/provider/${r.ref}' : '/o/family/${r.ref}',
-              ),
-            ),
-          if (x != null)
-            Item(
-              lead: const Glyph(Ph.tag, size: 44),
-              title: x.name,
-              sub: '${money(x.price)}, ${s.provider(x.sellerId)?.name ?? ''}',
-              go: true,
-              onTap: () => context.push('/o/provider/${x.sellerId}'),
-            ),
-        ], indent: 74),
-        if (b != null)
-          Section(
-            'The appointment',
-            children: [
-              Rows([DeskBookingRow(b)], indent: 84),
-              if (refund && r.open && s.can(Area.money)) ...[
-                gap(12),
-                Pad(
-                  child: s.canRefund(b)
-                      ? Btn(
-                          'Agree a refund',
-                          () => refundSheet(
-                            context,
-                            b.id,
-                            after: (n) =>
-                                close('${money(n)} goes back to you.'),
-                          ),
-                          icon: Ph.arrowUUpLeft,
-                        )
-                      : Text(
-                          b.owed || b.refunded
-                              ? 'A refund was already agreed for this visit.'
-                              : 'The provider has not marked this visit as paid, so there is nothing to send back yet.',
-                          style: T.body.copyWith(color: c.soft),
-                        ),
+        Cols([
+          if (r.text.isNotEmpty)
+            Section(
+              'What they wrote',
+              top: 12,
+              children: [
+                Tile(
+                  pad: 16,
+                  child: CopyText(r.text, style: T.body.copyWith(color: c.ink)),
                 ),
               ],
-            ],
-          ),
-        if (v != null)
-          Section(
-            'The review',
-            children: [
-              ReviewRow(v),
-              if (s.can(Area.safety))
-                Pad(
-                  child: Btn(
-                    v.hidden ? 'Show it again' : 'Hide this review',
-                    () => context.act.hideReview(v, !v.hidden),
-                    second: true,
+            ),
+          Side(
+            Section(
+              'Who',
+              top: twoCols(context) || r.text.isEmpty ? 12 : 18,
+              children: [
+                Rows([
+                  Item(
+                    lead: Glyph(
+                      r.from.startsWith('p') ? Ph.stethoscope : Ph.usersThree,
+                      size: 44,
+                    ),
+                    title: r.fromName,
+                    sub: 'Wrote this ${When.ago(r.at, s.now)}',
+                    go: true,
+                    onTap: () => context.push(
+                      r.from.startsWith('p')
+                          ? '/o/provider/$from'
+                          : '/o/family/$from',
+                    ),
                   ),
-                ),
-            ],
-          ),
-        if (!r.open)
-          Pad(
-            top: 16,
-            child: Text(
-              'Closed. You answered: ${r.answer}',
-              style: T.body.copyWith(color: c.soft),
+                  if (kind == 'p' || kind == 'f')
+                    Item(
+                      lead: Glyph(_icon(r), size: 44),
+                      title: r.aboutName,
+                      sub: kind == 'p' ? 'Provider' : 'Family',
+                      go: true,
+                      onTap: () => context.push(
+                        kind == 'p'
+                            ? '/o/provider/${r.ref}'
+                            : '/o/family/${r.ref}',
+                      ),
+                    ),
+                  if (x != null)
+                    Item(
+                      lead: const Glyph(Ph.tag, size: 44),
+                      title: x.name,
+                      sub:
+                          '${money(x.price)}, ${s.provider(x.sellerId)?.name ?? ''}',
+                      go: true,
+                      onTap: () => context.push('/o/provider/${x.sellerId}'),
+                    ),
+                ], indent: 74),
+              ],
             ),
-          )
-        else if (mine)
-          Pad(
-            top: 16,
-            child: Btn(
-              refund ? 'Say no to the refund' : 'Answer and close',
-              () => writeSheet(
-                context,
-                title: refund ? 'Say no to the refund' : 'Answer and close',
-                label: 'Sent to ${r.fromName}',
-                yes: 'Send and close',
-                help: refund
-                    ? 'Explain why, in plain words.'
-                    : 'Say what you did, without naming the other person.',
-                ready: refund
-                    ? const [
-                        'The visit took place as booked, so there is no refund.',
-                        'It was cancelled too late for a refund.',
-                      ]
-                    : const [
-                        'Thank you. We have dealt with this.',
-                        'Thank you. We looked and found nothing against our rules.',
-                      ],
-                done: close,
+          ),
+          if (b != null)
+            Section(
+              'The appointment',
+              children: [
+                Rows([DeskBookingRow(b)], indent: 84),
+                if (refund && r.open && s.can(Area.money)) ...[
+                  gap(12),
+                  Pad(
+                    child: s.canRefund(b)
+                        ? Btn(
+                            'Agree a refund',
+                            () => refundSheet(
+                              context,
+                              b.id,
+                              after: (n) =>
+                                  close('${money(n)} goes back to you.'),
+                            ),
+                            icon: Ph.arrowUUpLeft,
+                          )
+                        : Text(
+                            b.owed || b.refunded
+                                ? 'A refund was already agreed for this visit.'
+                                : 'The provider has not marked this visit as paid, so there is nothing to send back yet.',
+                            style: T.body.copyWith(color: c.soft),
+                          ),
+                  ),
+                ],
+              ],
+            ),
+          if (v != null)
+            Section(
+              'The review',
+              children: [
+                ReviewRow(v),
+                if (s.can(Area.safety))
+                  Pad(
+                    child: Btn(
+                      v.hidden ? 'Show it again' : 'Hide this review',
+                      () => context.act.hideReview(v, !v.hidden),
+                      second: true,
+                    ),
+                  ),
+              ],
+            ),
+          if (!r.open)
+            Pad(
+              top: 16,
+              child: Text(
+                'Closed. You answered: ${r.answer}',
+                style: T.body.copyWith(color: c.soft),
               ),
-              second: true,
+            )
+          else if (mine)
+            Pad(
+              top: 16,
+              child: Btn(
+                refund ? 'Say no to the refund' : 'Answer and close',
+                () => writeSheet(
+                  context,
+                  title: refund ? 'Say no to the refund' : 'Answer and close',
+                  label: 'Sent to ${r.fromName}',
+                  yes: 'Send and close',
+                  help: refund
+                      ? 'Explain why, in plain words.'
+                      : 'Say what you did, without naming the other person.',
+                  ready: refund
+                      ? const [
+                          'The visit took place as booked, so there is no refund.',
+                          'It was cancelled too late for a refund.',
+                        ]
+                      : const [
+                          'Thank you. We have dealt with this.',
+                          'Thank you. We looked and found nothing against our rules.',
+                        ],
+                  done: close,
+                ),
+                second: true,
+              ),
+            ),
+          Side(
+            CaseCard(
+              r.area,
+              r.id,
+              title: '${refund ? 'Refund' : 'Report'}: ${r.aboutName}',
+              route: '/o/report/${r.id}',
             ),
           ),
-        CaseCard(
-          r.area,
-          r.id,
-          title: '${refund ? 'Refund' : 'Report'}: ${r.aboutName}',
-          route: '/o/report/${r.id}',
-        ),
+        ]),
       ],
     );
   }

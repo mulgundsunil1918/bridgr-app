@@ -67,33 +67,31 @@ class _OnboardPageState extends State<OnboardPage> {
     ];
     return Screen(
       back: false,
-      width: 860,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.star],
       title: 'Onboarding',
       lead: 'Doctors, labs, clinics and sellers, from first contact to live.',
       children: [
-        if (s.can(Area.onboard))
-          Pad(
-            bottom: 12,
-            child: Btn(
-              'Add someone to contact',
-              () => leadSheet(context),
-              icon: Ph.plus,
-            ),
+        ListHead(
+          picks: [
+            for (final (v, t, n) in [
+              (_Part.contact, 'To contact', leads.length),
+              (_Part.check, 'To check', by[_Part.check]!.length),
+              (_Part.waiting, 'Waiting for them', by[_Part.waiting]!.length),
+              (_Part.live, 'Live', by[_Part.live]!.length),
+              (_Part.paused, 'Paused', by[_Part.paused]!.length),
+            ])
+              Pick('$t $n', on == v, () => setState(() => part = v)),
+          ],
+          search: SearchBox(
+            find,
+            'Search by name, work or city',
+            (_) => setState(() {}),
           ),
-        PickRow([
-          for (final (v, t, n) in [
-            (_Part.contact, 'To contact', leads.length),
-            (_Part.check, 'To check', by[_Part.check]!.length),
-            (_Part.waiting, 'Waiting for them', by[_Part.waiting]!.length),
-            (_Part.live, 'Live', by[_Part.live]!.length),
-            (_Part.paused, 'Paused', by[_Part.paused]!.length),
-          ])
-            Pick('$t $n', on == v, () => setState(() => part = v)),
-        ]),
-        gap(8),
-        SearchBox(find, 'Search by name, work or city', (_) => setState(() {})),
+          add: s.can(Area.onboard)
+              ? ('Add someone to contact', () => leadSheet(context))
+              : null,
+        ),
         if (on == _Part.contact)
           cold.isEmpty
               ? const Blank(
@@ -109,15 +107,13 @@ class _OnboardPageState extends State<OnboardPage> {
                       note: x.next == null
                           ? null
                           : 'Next: ${When.near(x.next!, s.now)}',
-                      trail: Tag(
-                        x.stage.label,
-                        tone:
-                            x.next != null &&
-                                x.next!.isBefore(day(s.now)) &&
-                                x.stage != LeadStage.no
-                            ? ToneName.alert
-                            : ToneName.plain,
-                      ),
+                      flag:
+                          x.next != null &&
+                              x.next!.isBefore(day(s.now)) &&
+                              x.stage != LeadStage.no
+                          ? 'Late'
+                          : null,
+                      trail: Tag(x.stage.label),
                       go: true,
                       onTap: () => context.push('/o/lead/${x.id}'),
                     ),
@@ -279,8 +275,8 @@ class LeadPage extends StatelessWidget {
     final mine = s.can(Area.onboard), text = letter(s, x);
     return Screen(
       home: '/o/onboard',
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.plane, Dood.star],
       title: x.name,
       lead: '${needOf(x.specialty).label}, ${x.city}',
       children: [
@@ -292,101 +288,124 @@ class LeadPage extends StatelessWidget {
               mine ? () => context.act.moveLead(x, v) : null,
             ),
         ]),
-        gap(12),
-        Rows([
-          if (x.phone.isNotEmpty)
-            Item(lead: const Glyph(Ph.phone), title: '+91 ${x.phone}'),
-          if (x.email.isNotEmpty)
-            Item(lead: const Glyph(Ph.chatText), title: x.email),
-          if (x.from.isNotEmpty)
-            Item(lead: const Glyph(Ph.compass), title: x.from),
-          Item(
-            lead: const Glyph(Ph.clock),
-            title: x.next == null
-                ? 'No next step'
-                : 'Contact again ${When.nearIn(x.next!, s.now)}',
-            sub: 'Added ${When.ago(x.at, s.now)}',
-          ),
-        ], indent: 66),
-        if (mine) ...[
-          gap(12),
-          PickRow([
-            for (final (n, t) in const [
-              (1, 'Tomorrow'),
-              (3, 'In 3 days'),
-              (7, 'In a week'),
-              (30, 'In a month'),
-            ])
-              Pick(
-                t,
-                x.next != null && daysBetween(s.now, x.next!) == n,
-                () => context.act.change(() => x.next = addDays(day(s.now), n)),
-              ),
-          ]),
-        ],
-        Section(
-          'Invitation to send',
-          children: [
-            Tile(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SelectableText(text, style: T.body.copyWith(color: c.ink)),
-                  gap(16),
-                  Btn(
-                    'Copy the message',
-                    () async {
-                      await Clipboard.setData(ClipboardData(text: text));
-                      if (!context.mounted) return;
-                      if (mine &&
-                          (x.stage == LeadStage.found ||
-                              x.stage == LeadStage.talking)) {
-                        context.act.moveLead(x, LeadStage.invited);
-                      }
-                      say(context, 'Copied. Send it on WhatsApp or by email.');
-                    },
-                    icon: Ph.copy,
-                    second: true,
+        Cols([
+          Side(
+            Section(
+              'Details',
+              children: [
+                Rows([
+                  if (x.phone.isNotEmpty)
+                    Item(lead: const Glyph(Ph.phone), title: '+91 ${x.phone}'),
+                  if (x.email.isNotEmpty)
+                    Item(lead: const Glyph(Ph.chatText), title: x.email),
+                  if (x.from.isNotEmpty)
+                    Item(lead: const Glyph(Ph.compass), title: x.from),
+                  Item(
+                    lead: const Glyph(Ph.clock),
+                    title: x.next == null
+                        ? 'No next step'
+                        : 'Contact again ${When.nearIn(x.next!, s.now)}',
+                    sub: 'Added ${When.ago(x.at, s.now)}',
+                  ),
+                ], indent: 78),
+                if (mine) ...[
+                  gap(12),
+                  Pad(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final (n, t) in const [
+                          (1, 'Tomorrow'),
+                          (3, 'In 3 days'),
+                          (7, 'In a week'),
+                          (30, 'In a month'),
+                        ])
+                          Pick(
+                            t,
+                            x.next != null && daysBetween(s.now, x.next!) == n,
+                            () => context.act.change(
+                              () => x.next = addDays(day(s.now), n),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        ),
-        CaseCard(
-          Area.onboard,
-          x.id,
-          title: 'Bring in ${x.name}',
-          route: '/o/lead/${x.id}',
-        ),
-        if (mine)
-          Pad(
-            top: 16,
-            child: Row(
-              children: [
-                Quiet('Change details', () => leadSheet(context, x)),
-                const Spacer(),
-                Quiet('Remove', () async {
-                  final s = context.act;
-                  if (await confirm(
-                    context,
-                    title: 'Remove ${x.name}?',
-                    text: 'Their details and your notes are deleted.',
-                    yes: 'Remove',
-                    danger: true,
-                  )) {
-                    if (context.mounted) context.go('/o/onboard');
-                    s.change(() {
-                      s.leads.remove(x);
-                      s.cases.removeWhere(
-                        (k) => k.id == Desk.caseId(Area.onboard, x.id),
-                      );
-                    });
-                  }
-                }, danger: true),
               ],
             ),
           ),
+          Section(
+            'Invitation to send',
+            children: [
+              Tile(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CopyText(text, style: T.body.copyWith(color: c.ink)),
+                    gap(16),
+                    Btn(
+                      'Copy the message',
+                      () async {
+                        await Clipboard.setData(ClipboardData(text: text));
+                        if (!context.mounted) return;
+                        if (mine &&
+                            (x.stage == LeadStage.found ||
+                                x.stage == LeadStage.talking)) {
+                          context.act.moveLead(x, LeadStage.invited);
+                        }
+                        say(
+                          context,
+                          'Copied. Send it on WhatsApp or by email.',
+                        );
+                      },
+                      icon: Ph.copy,
+                      second: true,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Side(
+            CaseCard(
+              Area.onboard,
+              x.id,
+              title: 'Bring in ${x.name}',
+              route: '/o/lead/${x.id}',
+            ),
+          ),
+          if (mine)
+            Side(
+              Pad(
+                top: 16,
+                child: Row(
+                  children: [
+                    Quiet('Change details', () => leadSheet(context, x)),
+                    const Spacer(),
+                    Quiet('Remove', () async {
+                      final s = context.act;
+                      if (await confirm(
+                        context,
+                        title: 'Remove ${x.name}?',
+                        text: 'Their details and your notes are deleted.',
+                        yes: 'Remove',
+                        danger: true,
+                      )) {
+                        if (context.mounted) context.go('/o/onboard');
+                        s.change(() {
+                          s.leads.remove(x);
+                          s.cases.removeWhere(
+                            (k) => k.id == Desk.caseId(Area.onboard, x.id),
+                          );
+                        });
+                      }
+                    }, danger: true),
+                  ],
+                ),
+              ),
+            ),
+        ]),
       ],
     );
   }
@@ -476,10 +495,50 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
       route: '/o/provider/${p.id}',
       edit: f,
     );
+    final Widget? acts = !mine
+        ? null
+        : p.isLive
+        ? Btn(
+            'Pause this listing',
+            () => _note(context, p, Verification.paused, 'Why is it paused?'),
+            second: true,
+            danger: true,
+          )
+        : Row(
+            children: [
+              Expanded(
+                child: Btn(
+                  'Approve',
+                  all
+                      ? () {
+                          s.check(p, Verification.live);
+                          say(context, '${p.name} is live');
+                          context.canPop()
+                              ? context.pop()
+                              : context.go('/o/onboard');
+                        }
+                      : null,
+                ),
+              ),
+              gap(8),
+              Expanded(
+                child: Btn(
+                  'Ask for changes',
+                  () => _note(
+                    context,
+                    p,
+                    Verification.changes,
+                    'What is needed?',
+                  ),
+                  second: true,
+                ),
+              ),
+            ],
+          );
     return Screen(
       home: '/o/onboard',
-      tone: ToneName.care,
-      doodles: const [Dood.star, Dood.heart, Dood.spark],
+      width: deskWidth,
+      tone: needOf(p.specialty).tone,
       title: p.name,
       lead:
           '${needOf(p.specialty).label}. ${switch (p.status) {
@@ -489,261 +548,253 @@ class _ProviderDeskPageState extends State<ProviderDeskPage> {
             Verification.paused => 'Paused',
             Verification.draft => 'Not sent yet',
           }}',
-      bottom: !mine
+      art: ProviderFace.look(p) == null
           ? null
-          : p.isLive
-          ? Btn(
-              'Pause this listing',
-              () => _note(context, p, Verification.paused, 'Why is it paused?'),
-              second: true,
-              danger: true,
-            )
-          : Row(
-              children: [
-                Expanded(
-                  child: Btn(
-                    'Approve',
-                    all
-                        ? () {
-                            s.check(p, Verification.live);
-                            say(context, '${p.name} is live');
-                            context.canPop()
-                                ? context.pop()
-                                : context.go('/o/onboard');
-                          }
-                        : null,
-                  ),
-                ),
-                gap(8),
-                Expanded(
-                  child: Btn(
-                    'Ask for changes',
-                    () => _note(
-                      context,
-                      p,
-                      Verification.changes,
-                      'What is needed?',
-                    ),
-                    second: true,
-                  ),
-                ),
-              ],
-            ),
+          : Person(ProviderFace.look(p)!, width: 124),
+      bottom: twoCols(context) ? null : acts,
       children: [
         if (p.reviewNote.isNotEmpty && !p.isLive)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Note('You wrote: ${p.reviewNote}', icon: Ph.chatText),
           ),
-        Pad(
-          child: Column(
-            children: [
-              if (p.qualification.isNotEmpty)
-                FactRow(Ph.graduationCap, p.qualification),
-              FactRow(
-                Ph.identificationCard,
-                p.registration.isEmpty
-                    ? 'No registration number given'
-                    : 'Registration: ${p.registration}',
-              ),
-              FactRow(
-                Ph.mapPin,
-                [
-                  p.place,
-                  p.area,
-                  p.city,
-                  p.state,
-                ].where((x) => x.isNotEmpty).join(', '),
-              ),
-              if (p.years > 0) FactRow(Ph.clock, count(p.years, 'year')),
-              if (p.about.isNotEmpty) FactRow(Ph.textAlignLeft, p.about),
-              if (p.clinicId != null && s.provider(p.clinicId!) != null)
-                FactRow(
-                  Ph.hospital,
-                  'Works at ${s.provider(p.clinicId!)!.name}',
-                ),
-            ],
-          ),
-        ),
-        gap(8),
-        Rows([
-          PhoneRow(p.phone, p.name, '/o/provider/${p.id}'),
-          if (s.sees(Area.money))
-            Item(
-              lead: const Glyph(Ph.wallet),
-              title: p.upi.isEmpty ? 'No UPI address yet' : p.upi,
-              sub: 'Where families pay',
-            ),
-        ], indent: 66),
-        if (mine)
+        Cols([
           Section(
-            'Certificates',
+            'About',
+            top: 12,
             children: [
-              if (papers.isEmpty)
-                Pad(
-                  child: Text(
-                    'None added yet. Ask for a photo of the registration certificate.',
-                    style: T.body.copyWith(color: c.soft),
-                  ),
-                )
-              else
-                Rows([
-                  for (final x in papers)
-                    Item(
-                      lead: ClipRRect(
-                        borderRadius: BorderRadius.circular(R.md),
-                        child: Image.memory(
-                          base64Decode(x.image),
-                          width: 52,
-                          height: 52,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const Glyph(Ph.fileText, size: 52),
-                        ),
-                      ),
-                      title: x.kind,
-                      sub: 'Added ${When.ago(x.at, s.now)}',
-                      go: true,
-                      onTap: () => _look(context, x),
+              Tile(
+                pad: 16,
+                child: Column(
+                  children: [
+                    if (p.qualification.isNotEmpty)
+                      FactRow(Ph.graduationCap, p.qualification),
+                    FactRow(
+                      Ph.identificationCard,
+                      p.registration.isEmpty
+                          ? 'No registration number given'
+                          : 'Registration: ${p.registration}',
                     ),
-                ], indent: 80),
+                    FactRow(
+                      Ph.mapPin,
+                      [
+                        p.place,
+                        p.area,
+                        p.city,
+                        p.state,
+                      ].where((x) => x.isNotEmpty).join(', '),
+                    ),
+                    if (p.years > 0) FactRow(Ph.clock, count(p.years, 'year')),
+                    if (p.about.isNotEmpty) FactRow(Ph.textAlignLeft, p.about),
+                    if (p.clinicId != null && s.provider(p.clinicId!) != null)
+                      FactRow(
+                        Ph.hospital,
+                        'Works at ${s.provider(p.clinicId!)!.name}',
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
-        if (recheckDue(p, s.now))
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Panel(
-              tone: ToneName.alert,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Police check is due again',
-                    style: T.strong.copyWith(color: c.ink),
-                  ),
-                  gap(4),
-                  Text(
-                    '${p.checkedOn == null ? 'Never checked.' : 'Last checked ${When.full(p.checkedOn!)}.'} ${fresh ? 'A new certificate is in. Look at it, then confirm.' : 'Wait for a new certificate, or pause the listing.'}',
-                    style: T.small.copyWith(color: c.ink),
-                  ),
-                  if (mine) ...[
-                    gap(8),
-                    Btn(
-                      'Checked again today',
-                      fresh ? () => context.act.recheck(p) : null,
-                      small: true,
+          if (acts != null && twoCols(context))
+            Side(Section('Decide', top: 12, children: [Pad(child: acts)])),
+          Side(
+            Section(
+              'Contact',
+              top: acts != null && twoCols(context) ? 18 : 12,
+              children: [
+                Rows([
+                  PhoneRow(p.phone, p.name, '/o/provider/${p.id}'),
+                  if (s.sees(Area.money))
+                    Item(
+                      lead: const Glyph(Ph.wallet),
+                      title: p.upi.isEmpty ? 'No UPI address yet' : p.upi,
+                      sub: 'Where families pay',
                     ),
+                ], indent: 78),
+              ],
+            ),
+          ),
+          if (mine)
+            Section(
+              'Certificates',
+              children: [
+                if (papers.isEmpty)
+                  Pad(
+                    child: Text(
+                      'None added yet. Ask for a photo of the registration certificate.',
+                      style: T.body.copyWith(color: c.soft),
+                    ),
+                  )
+                else
+                  Rows([
+                    for (final x in papers)
+                      Item(
+                        lead: ClipRRect(
+                          borderRadius: BorderRadius.circular(R.md),
+                          child: Image.memory(
+                            base64Decode(x.image),
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const Glyph(Ph.fileText, size: 52),
+                          ),
+                        ),
+                        title: x.kind,
+                        sub: 'Added ${When.ago(x.at, s.now)}',
+                        go: true,
+                        onTap: () => _look(context, x),
+                      ),
+                  ], indent: 80),
+              ],
+            ),
+          if (recheckDue(p, s.now))
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Panel(
+                tone: ToneName.alert,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Police check is due again',
+                      style: T.strong.copyWith(color: c.ink),
+                    ),
+                    gap(4),
+                    Text(
+                      '${p.checkedOn == null ? 'Never checked.' : 'Last checked ${When.full(p.checkedOn!)}.'} ${fresh ? 'A new certificate is in. Look at it, then confirm.' : 'Wait for a new certificate, or pause the listing.'}',
+                      style: T.small.copyWith(color: c.ink),
+                    ),
+                    if (mine) ...[
+                      gap(8),
+                      Btn(
+                        'Checked again today',
+                        fresh ? () => context.act.recheck(p) : null,
+                        small: true,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          if (!p.isLive)
+            Section(
+              'Before you approve',
+              children: [
+                if (mine && missing.isNotEmpty)
+                  Note(
+                    'Not sent yet: ${missing.map((x) => x.toLowerCase()).join(', ')}. Ask for them before you approve.',
+                    tone: ToneName.alert,
+                    icon: Ph.warning,
+                  ),
+                Rows([
+                  for (final x in list)
+                    CheckboxListTile(
+                      value: ticks.contains(x),
+                      onChanged: mine
+                          ? (v) => work(
+                              (k) => k.ticks = v!
+                                  ? {...k.ticks, x}
+                                  : ({...k.ticks}..remove(x)),
+                            )
+                          : null,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      activeColor: c.action,
+                      checkColor: c.onAction,
+                      title: Text(x, style: T.body.copyWith(color: c.ink)),
+                    ),
+                ]),
+              ],
+            ),
+          if (p.services.isNotEmpty)
+            Section(
+              'Services and prices',
+              children: [
+                Rows([
+                  for (final x in p.services)
+                    Item(
+                      title: x.name,
+                      sub: '${x.mode.label}, ${lasts(x.minutes)}',
+                      trail: Text(
+                        money(x.price),
+                        style: T.strong.copyWith(color: c.ink),
+                      ),
+                    ),
+                ]),
+              ],
+            ),
+          if (b.isNotEmpty)
+            Side(
+              Section(
+                'Record',
+                children: [
+                  Figures([
+                    Figure('${s.earned(p.id).length}', 'completed'),
+                    Figure(
+                      '${b.where((x) => x.status == BookingStatus.cancelled || x.status == BookingStatus.declined).length}',
+                      'cancelled or refused',
+                    ),
+                    Figure(
+                      '${b.where((x) => x.status == BookingStatus.missed).length}',
+                      'missed',
+                    ),
+                    Figure(s.rating(p.id)?.toStringAsFixed(1) ?? '–', 'rating'),
+                  ]),
+                  if (s.sees(Area.bookings)) ...[
+                    gap(8),
+                    Rows([
+                      for (final x in b.take(4)) DeskBookingRow(x),
+                    ], indent: 84),
                   ],
                 ],
               ),
             ),
+          if (reports.isNotEmpty && s.sees(Area.safety))
+            Side(
+              Section(
+                'Reports about them',
+                children: [
+                  Rows([
+                    for (final r in reports)
+                      Item(
+                        title: r.why,
+                        sub: '${r.fromName}, ${When.ago(r.at, s.now)}',
+                        trail: Tag(r.open ? 'Open' : 'Closed'),
+                        onTap: () => context.push('/o/report/${r.id}'),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          if (bills.isNotEmpty && s.sees(Area.money))
+            Side(
+              Section(
+                'Bills',
+                children: [
+                  Rows([
+                    for (final x in bills)
+                      Item(
+                        title: monthName(x.month),
+                        sub: x.owes < 0
+                            ? 'Bridgr pays ${money(-x.owes)}'
+                            : money(x.owes),
+                        trail: Tag(x.state.label),
+                        onTap: () => context.push('/o/bill/${x.id}'),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          Side(
+            CaseCard(
+              Area.onboard,
+              p.id,
+              title: 'Check ${p.name}',
+              route: '/o/provider/${p.id}',
+            ),
           ),
-        if (!p.isLive)
-          Section(
-            'Before you approve',
-            children: [
-              if (mine && missing.isNotEmpty)
-                Note(
-                  'Not sent yet: ${missing.map((x) => x.toLowerCase()).join(', ')}. Ask for them before you approve.',
-                  tone: ToneName.alert,
-                  icon: Ph.warning,
-                ),
-              for (final x in list)
-                CheckboxListTile(
-                  value: ticks.contains(x),
-                  onChanged: mine
-                      ? (v) => work(
-                          (k) => k.ticks = v!
-                              ? {...k.ticks, x}
-                              : ({...k.ticks}..remove(x)),
-                        )
-                      : null,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: c.action,
-                  checkColor: c.onAction,
-                  title: Text(x, style: T.body.copyWith(color: c.ink)),
-                ),
-            ],
-          ),
-        if (p.services.isNotEmpty)
-          Section(
-            'Services and prices',
-            children: [
-              Rows([
-                for (final x in p.services)
-                  Item(
-                    title: x.name,
-                    sub: '${x.mode.label}, ${lasts(x.minutes)}',
-                    trail: Text(
-                      money(x.price),
-                      style: T.strong.copyWith(color: c.ink),
-                    ),
-                  ),
-              ]),
-            ],
-          ),
-        if (b.isNotEmpty)
-          Section(
-            'Record',
-            children: [
-              Figures([
-                Figure('${s.earned(p.id).length}', 'completed'),
-                Figure(
-                  '${b.where((x) => x.status == BookingStatus.cancelled || x.status == BookingStatus.declined).length}',
-                  'cancelled or refused',
-                ),
-                Figure(
-                  '${b.where((x) => x.status == BookingStatus.missed).length}',
-                  'missed',
-                ),
-                Figure(s.rating(p.id)?.toStringAsFixed(1) ?? '–', 'rating'),
-              ]),
-              if (s.sees(Area.bookings)) ...[
-                gap(8),
-                Rows([
-                  for (final x in b.take(4)) DeskBookingRow(x),
-                ], indent: 84),
-              ],
-            ],
-          ),
-        if (reports.isNotEmpty && s.sees(Area.safety))
-          Section(
-            'Reports about them',
-            children: [
-              Rows([
-                for (final r in reports)
-                  Item(
-                    title: r.why,
-                    sub: '${r.fromName}, ${When.ago(r.at, s.now)}',
-                    trail: Tag(r.open ? 'Open' : 'Closed'),
-                    onTap: () => context.push('/o/report/${r.id}'),
-                  ),
-              ]),
-            ],
-          ),
-        if (bills.isNotEmpty && s.sees(Area.money))
-          Section(
-            'Bills',
-            children: [
-              Rows([
-                for (final x in bills)
-                  Item(
-                    title: monthName(x.month),
-                    sub: x.owes < 0
-                        ? 'Bridgr pays ${money(-x.owes)}'
-                        : money(x.owes),
-                    trail: Tag(x.state.label),
-                    onTap: () => context.push('/o/bill/${x.id}'),
-                  ),
-              ]),
-            ],
-          ),
-        CaseCard(
-          Area.onboard,
-          p.id,
-          title: 'Check ${p.name}',
-          route: '/o/provider/${p.id}',
-        ),
+        ]),
       ],
     );
   }
@@ -864,9 +915,8 @@ class _SupplyPageState extends State<SupplyPage> {
     final homes = s.contacts.where((f) => f.city == on).length;
     return Screen(
       back: false,
-      width: 1040,
+      width: deskWidth,
       tone: ToneName.plain,
-      doodles: const [Dood.kite],
       title: 'Cities',
       lead: 'Who a family finds near them, and who is still missing.',
       children: [
@@ -880,8 +930,8 @@ class _SupplyPageState extends State<SupplyPage> {
           Figure('$homes', homes == 1 ? 'family' : 'families'),
           Figure('${here.length} of ${kinds.length}', 'kinds of care'),
         ]),
-        Columns(
-          left: [
+        Cols([
+          Side(
             Section(
               'Still to find',
               children: [
@@ -903,35 +953,34 @@ class _SupplyPageState extends State<SupplyPage> {
                             ? 'Someone is being contacted'
                             : n.plain,
                       ),
-                  ], indent: 66),
+                  ], indent: 78),
               ],
             ),
-          ],
-          right: [
-            Section(
-              'Already here',
-              children: [
-                if (here.isEmpty)
-                  Pad(
-                    child: Text(
-                      'Nobody yet.',
-                      style: T.body.copyWith(color: c.soft),
-                    ),
-                  )
-                else
-                  Tile(
-                    child: Bars([
-                      for (final n
-                          in here..sort(
-                            (a, b) => at(b.id, on).compareTo(at(a.id, on)),
-                          ))
-                        (n.label, at(n.id, on)),
-                    ]),
+          ),
+          Section(
+            'Already here',
+            children: [
+              if (here.isEmpty)
+                Pad(
+                  child: Text(
+                    'Nobody yet.',
+                    style: T.body.copyWith(color: c.soft),
                   ),
-              ],
-            ),
-          ],
-        ),
+                )
+              else
+                Tile(
+                  pad: 16,
+                  child: Bars([
+                    for (final n
+                        in here..sort(
+                          (a, b) => at(b.id, on).compareTo(at(a.id, on)),
+                        ))
+                      (n.label, at(n.id, on)),
+                  ]),
+                ),
+            ],
+          ),
+        ]),
       ],
     );
   }
