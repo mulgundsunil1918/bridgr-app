@@ -1054,7 +1054,8 @@ final extraVaccines = <ExtraVaccine>[
   ),
 ];
 
-DateTime _months(DateTime dob, num m) {
+/// The day a child turns [m] months. The last of the month when it is shorter.
+DateTime monthsAfter(DateTime dob, num m) {
   if (m == m.roundToDouble()) {
     final y = dob.year + (dob.month - 1 + m.toInt()) ~/ 12;
     final mo = (dob.month - 1 + m.toInt()) % 12 + 1;
@@ -1141,8 +1142,8 @@ abstract final class CarePlan {
         out.add(
           make(
             t,
-            _months(b, t.from),
-            _months(b, t.to),
+            monthsAfter(b, t.from),
+            monthsAfter(b, t.to),
             t.from < .9
                 ? Stage.newborn
                 : (t.from < 60 ? Stage.childhood : Stage.development),

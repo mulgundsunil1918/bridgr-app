@@ -8,6 +8,7 @@ import '../domain/content.dart';
 import '../domain/cycle.dart';
 import '../domain/growth.dart';
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/pregnancy.dart';
 import '../domain/vaccines.dart';
 import 'cycle.dart';
@@ -17,7 +18,6 @@ import 'keeps.dart';
 import 'memory.dart';
 import 'shared.dart';
 import 'tracking.dart';
-import 'visits.dart';
 
 /// Everything a family follows for one person: a big button for what is used
 /// often, and the rest in named groups that open.

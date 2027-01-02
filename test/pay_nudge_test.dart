@@ -1,6 +1,5 @@
-// Paying a provider directly, and what the phone rings for.
+// Paying a provider directly.
 import 'package:bridgr/domain/models.dart';
-import 'package:bridgr/domain/nudge.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,92 +76,6 @@ void main() {
         ..accept(b)
         ..cancel(b, byFamily: false);
       expect([b.owed, b.refunded], [false, false]);
-    });
-  });
-
-  group('phone reminders', () {
-    test('nothing rings until it is switched on', () {
-      expect(nudgesFor(fresh()..enterFamily('f1')), isEmpty);
-    });
-
-    test('a daily reminder ticked today rings tomorrow', () {
-      final s = fresh()..enterFamily('f1');
-      s.nudging = {Nudging.daily};
-      final r = s.reminders.firstWhere((r) => r.familyId == 'f1');
-      final n = nudgesFor(s).firstWhere((n) => n.title == r.title);
-      expect(n.daily, isTrue);
-      expect(n.at.isAfter(s.now), isTrue);
-      r.taken.add(dayKey(s.now));
-      final later = nudgesFor(s).firstWhere((n) => n.title == r.title);
-      expect(dayKey(later.at), dayKey(addDays(s.now, 1)));
-      expect(later.at.hour * 60 + later.at.minute, r.minutes);
-    });
-
-    test('a visit rings the evening before and an hour before', () async {
-      final s = fresh()..enterFamily('f1');
-      s.nudging = {Nudging.visits};
-      List<Nudge> mine(Booking b) =>
-          nudgesFor(s).where((n) => n.route == '/f/booking/${b.id}').toList();
-      final b = await bookFirst(s, 'd1', from: 2);
-      expect(mine(b), isEmpty, reason: 'not confirmed yet');
-      s.accept(b);
-      expect(mine(b).map((n) => n.at), [
-        DateTime(b.start.year, b.start.month, b.start.day - 1, 18),
-        b.start.subtract(const Duration(hours: 1)),
-      ]);
-      s.cancel(b, byFamily: true);
-      expect(mine(b), isEmpty);
-    });
-
-    test('vaccines and checks stop once they are done', () {
-      final s = fresh()..enterFamily('f1');
-      s.nudging = {Nudging.plan};
-      final kid = s.family.children.first;
-      final i = s
-          .planFor(kid)
-          .firstWhere((i) => i.doneOn == null && i.from.isAfter(s.now));
-      bool any() => nudgesFor(s).any((n) => n.title.contains(i.title));
-      expect(any(), isTrue);
-      s.setDone(kid, i.id, s.now);
-      expect(any(), isFalse);
-    });
-
-    test('a locked phone gives nothing away', () async {
-      final s = fresh()..enterFamily('f3');
-      s.nudging = {Nudging.period};
-      final n = nudgesFor(s).single;
-      expect(
-        '${n.title} ${n.body}'.toLowerCase(),
-        isNot(matches('period|cycle|fertile|nisha')),
-      );
-
-      s.enterFamily('f1');
-      final b = await bookFirst(s, 'd1', from: 2);
-      s
-        ..accept(b)
-        ..enterProvider('d1')
-        ..nudging = {Nudging.visits};
-      final p = nudgesFor(s);
-      expect(p, isNotEmpty);
-      expect('$p', isNot(contains('Kavya')));
-    });
-
-    test('never more than a phone will hold, daily ones first', () {
-      final s = fresh()..enterFamily('f1');
-      s.nudging = {...Nudging.values};
-      for (var i = 0; i < 70; i++) {
-        s.reminders.add(Reminder('z$i', 'f1', 'm1', 'Thing $i', 600 + i));
-      }
-      final all = nudgesFor(s);
-      expect(all.length, mostNudges);
-      expect(all.every((n) => n.daily), isTrue);
-      expect(all.every((n) => n.at.isAfter(s.now)), isTrue);
-    });
-
-    test('the choice survives closing the app', () {
-      final s = fresh()..nudging = {Nudging.daily, Nudging.period};
-      final t = fresh()..fromJson(s.toJson());
-      expect(t.nudging, s.nudging);
     });
   });
 }

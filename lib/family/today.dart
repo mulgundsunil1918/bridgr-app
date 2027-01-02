@@ -10,6 +10,7 @@ import '../domain/growth.dart';
 import '../domain/lessons.dart';
 import '../domain/desk.dart';
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'babies.dart';
@@ -19,6 +20,7 @@ import 'memory.dart';
 import 'feeding.dart';
 import 'learn.dart';
 import 'prices.dart';
+import 'remind.dart';
 import 'guard.dart';
 import 'shared.dart';
 import 'tracking.dart';
@@ -365,12 +367,7 @@ class _TopBar extends StatelessWidget {
             () => context.push('/f/messages'),
             s.unread,
           ),
-          go(
-            Ph.bell,
-            'Alerts',
-            () => context.push('/f/alerts'),
-            s.myAlerts.where((a) => !a.read).length,
-          ),
+          go(Ph.bell, 'Alerts', () => context.push('/f/alerts'), onTheBell(s)),
         ],
       ),
     );
@@ -604,6 +601,7 @@ class _ToDo extends StatelessWidget {
             go: true,
             onTap: () => to('/f/provider/${p.id}'),
           ),
+      for (final n in _asks(s, m)) NudgeRow(n, size: 42),
       for (final r in daily) ReminderRow(r, name: false),
       if (review case final b?)
         Item(
@@ -679,6 +677,17 @@ class _ToDo extends StatelessWidget {
   }
 }
 
+/// Small things the plan does not hold: measuring, milestones, a memory.
+List<Nudge> _asks(Store s, Member m) => [
+  for (final n in dueNow(s, m))
+    if (const {
+      Nudging.growth,
+      Nudging.milestones,
+      Nudging.memories,
+    }.contains(n.kind))
+      n,
+];
+
 /// How much someone else in the family has to do now.
 int _waiting(Store s, Member m) {
   final booked = {
@@ -691,6 +700,7 @@ int _waiting(Store s, Member m) {
         s.now,
       ).where((i) => !booked.contains(i.id)).length +
       followUps(s, m).where((r) => daysBetween(s.now, r.again!) <= 14).length +
+      _asks(s, m).length +
       s.bookings
           .where(
             (b) =>

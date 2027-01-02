@@ -1,11 +1,11 @@
 import 'package:bridgr/domain/fertility.dart';
 import 'package:bridgr/domain/lessons.dart';
 import 'package:bridgr/domain/models.dart';
+import 'package:bridgr/domain/nudge.dart';
 import 'package:bridgr/domain/store.dart';
 import 'package:bridgr/design/kit.dart';
 import 'package:bridgr/family/also.dart';
 import 'package:bridgr/family/babies.dart';
-import 'package:bridgr/family/visits.dart';
 import 'package:bridgr/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

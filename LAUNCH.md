@@ -151,7 +151,7 @@ firebase deploy --only firestore:rules,functions --config server/firebase.json -
 ## What Bridgr does not do yet
 
 - **No iPhone app yet.** It needs an Apple account and the steps in [store/README.md](store/README.md). Until then, iPhone users can add the website to their Home Screen, and news reaches them there.
-- **No reminders from the website.** Vaccine and period reminders ring from the phone app only.
+- **Nothing rings from the website.** Reminders show in the app on both, under Alerts and on the Overview. Only the phone app can ring when it is closed.
 - **No money through Bridgr.** Families pay the provider directly. Your team settles refunds and monthly bills, but the provider sends the money.
 - **No video calls inside the app.** The provider adds a link from their own video app, and the family opens it from the booking.
 - **One time zone.** Times assume everyone is in India.

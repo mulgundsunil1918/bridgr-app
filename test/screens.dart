@@ -78,6 +78,8 @@ List<Stop> tour() {
       '/f/mood',
       '/f/contractions',
       '/f/reminders',
+      '/f/reminders/m1',
+      '/f/reminders/m2',
       '/f/cart',
       '/f/orders',
       '/f/help',

@@ -44,10 +44,9 @@ void main() {
 
   // First, because the phone is asked only once per run.
   testWidgets('a phone that blocks reminders says so', (t) async {
-    await open(t, '/f/reminders');
-    final n = s.nudging.length;
+    await open(t, '/f/settings/alerts');
     await flip(t);
-    expect(s.nudging.length, n);
+    expect(s.rings, isFalse);
     expect(find.textContaining('Your phone is blocking'), findsOneWidget);
     await close(t);
   });
@@ -115,12 +114,11 @@ void main() {
   testWidgets('a reminder switch is kept', (t) async {
     // Where nothing can ring, the choice is still kept.
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-    await open(t, '/f/reminders');
-    final n = s.nudging.length;
+    await open(t, '/f/settings/alerts');
     await flip(t);
-    expect(s.nudging.length, n + 1);
+    expect(s.rings, isTrue);
     await flip(t);
-    expect(s.nudging.length, n);
+    expect(s.rings, isFalse);
     await close(t);
     debugDefaultTargetPlatformOverride = null;
   });

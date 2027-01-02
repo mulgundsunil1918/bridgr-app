@@ -9,6 +9,7 @@ import '../domain/care_plan.dart';
 import '../domain/cycle.dart';
 import '../domain/lessons.dart';
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/pregnancy.dart';
 import 'cycle.dart';
 import 'learn.dart';

@@ -14,7 +14,9 @@ class Nudges {
   static final it = Nudges._();
 
   final _phone = FlutterLocalNotificationsPlugin();
-  void Function(String route)? onOpen;
+
+  /// The page, and the person it is about.
+  void Function(String route, String? who)? onOpen;
   Store? _store;
   Timer? _wait;
   Future<void> _busy = Future.value();
@@ -47,8 +49,9 @@ class Nudges {
     }
   }();
 
-  void _open(String? route) {
-    if (route != null && route.startsWith('/')) onOpen?.call(route);
+  void _open(String? payload) {
+    final [route, ...who] = (payload ?? '').split('|');
+    if (route.startsWith('/')) onOpen?.call(route, who.firstOrNull);
   }
 
   /// Follows whichever store is on screen: the sample or an account.
@@ -122,7 +125,7 @@ class Nudges {
         id: i,
         title: n.title,
         body: n.body,
-        payload: n.route,
+        payload: [n.route, ?n.memberId].join('|'),
         scheduledDate: tz.TZDateTime.from(n.at, tz.UTC),
         matchDateTimeComponents: n.daily ? DateTimeComponents.time : null,
         // Rings within a few minutes, and needs no special alarm permission.
@@ -131,7 +134,7 @@ class Nudges {
           android: AndroidNotificationDetails(
             'reminders',
             'Reminders',
-            channelDescription: 'Tablets, visits, vaccines and checks',
+            channelDescription: 'Vaccines, visits, memories and tablets',
             importance: Importance.high,
             priority: Priority.high,
             // A phone set to hide private notices hides these.

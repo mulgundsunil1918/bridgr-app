@@ -22,6 +22,7 @@ import '../family/more.dart';
 import '../family/people.dart';
 import '../family/prices.dart';
 import '../family/records.dart';
+import '../family/remind.dart';
 import '../family/search.dart';
 import '../family/shared.dart';
 import '../family/shop.dart';
@@ -183,6 +184,7 @@ GoRouter buildRouter(Store store, String? at) {
           page('/f/mood', (_) => const MoodPage()),
           page('/f/contractions', (_) => const ContractionsPage()),
           page('/f/reminders', (_) => const RemindersPage()),
+          page('/f/reminders/:id', (s) => PersonNudges(id(s))),
           page('/f/product/:id', (s) => ProductPage(id(s))),
           page('/f/cart', (_) => const CartPage()),
           page('/f/orders', (_) => const OrdersPage()),

@@ -11,6 +11,7 @@ import '../domain/care_plan.dart';
 import '../domain/content.dart';
 import '../domain/growth.dart';
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'also.dart';

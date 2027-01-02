@@ -77,7 +77,13 @@ class _BridgrAppState extends State<BridgrApp> {
     _use(widget.at);
     _session.addListener(_swap);
     widget.account?.addListener(_tell);
-    Nudges.it.onOpen = (route) => _router.push(route);
+    Nudges.it.onOpen = (route, who) {
+      if (_store.families.isNotEmpty &&
+          _store.family.member(who ?? '') != null) {
+        _store.change(() => _store.memberId = who!);
+      }
+      _router.push(route);
+    };
     _push.onOpen = _news;
   }
 

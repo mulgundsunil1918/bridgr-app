@@ -167,6 +167,12 @@ const appPages = <(IconData, String, String, String)>[
   ),
   (Ph.question, 'Questions for the doctor', 'ask write', '/f/ask'),
   (Ph.bellRinging, 'Reminders', 'tablet alarm drops', '/f/reminders'),
+  (
+    Ph.gear,
+    'Choose your reminders',
+    'notification notifications alert ring vaccine visit memory settings',
+    '/f/settings/alerts',
+  ),
   (Ph.usersThree, 'Helping hands', 'father grandparent jobs', '/f/helpers'),
   (
     Ph.usersThree,

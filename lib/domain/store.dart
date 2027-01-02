@@ -11,7 +11,6 @@ import 'content.dart';
 import 'find.dart' show fits;
 import 'places.dart';
 import 'models.dart';
-import 'nudge.dart';
 import 'seed.dart';
 import 'team.dart';
 
@@ -63,8 +62,8 @@ class Store extends ChangeNotifier {
   /// Which of [textSizes] the words are shown at.
   int textSize = normalText;
 
-  /// Which phone reminders are on, on this device only.
-  Set<Nudging> nudging = {};
+  /// Whether this phone may ring for reminders, on this device only.
+  bool rings = false;
 
   /// False while we do not know yet who is using this device.
   bool get settledIn => true;
@@ -1335,7 +1334,7 @@ class Store extends ChangeNotifier {
     'lang': lang,
     'shade': shade,
     'textSize': textSize,
-    'nudging': [for (final x in nudging) x.name],
+    'rings': rings,
     'families': [for (final x in families) x.toJson()],
     'providers': [for (final x in providers) x.toJson()],
     'bookings': [for (final x in bookings) x.toJson()],
@@ -1388,7 +1387,7 @@ class Store extends ChangeNotifier {
     providerId = j['providerId'] ?? '';
     lang = j['lang'] ?? 'en';
     readLook(j);
-    nudging = nudgingOf(j['nudging']);
+    rings = j['rings'] == true;
     families = l('families', Family.of);
     providers = l('providers', Provider.of);
     bookings = l('bookings', Booking.of);

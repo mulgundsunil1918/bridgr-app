@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import '../domain/models.dart';
-import '../domain/nudge.dart';
 import '../domain/store.dart';
 import '../domain/team.dart';
 import 'cloud.dart';
@@ -22,7 +21,7 @@ class LiveStore extends Store {
     final l = jsonDecode(prefs?.getString(_lookKey) ?? '{}') as Map;
     lang = l['lang'] ?? 'en';
     readLook(l);
-    nudging = nudgingOf(l['nudging']);
+    rings = l['rings'] == true;
     closed = {...((l['closed'] as List?) ?? []).cast<String>()};
     brands = {...((l['brands'] as Map?) ?? {}).cast<String, String>()};
     picks = {...((l['picks'] as Map?) ?? {}).cast<String, String>()};
@@ -1101,7 +1100,7 @@ class LiveStore extends Store {
         'lang': lang,
         'shade': shade,
         'textSize': textSize,
-        'nudging': [for (final x in nudging) x.name],
+        'rings': rings,
         'closed': closed.toList(),
         'brands': brands,
         'picks': picks,

@@ -72,7 +72,7 @@ void main() {
       final s = Store(clock: () => noon)
         ..start()
         ..enterFamily('f1')
-        ..nudging = {...Nudging.values};
+        ..rings = true;
       final open = nudgesFor(s);
       expect(open, isNotEmpty);
       s.pickFor('quiet', '1');

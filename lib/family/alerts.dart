@@ -6,7 +6,9 @@ import '../app/scope.dart';
 import '../app/settings.dart';
 import '../design/kit.dart';
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/store.dart';
+import 'remind.dart';
 
 /// What an alert is about, told from the page it opens and what it says.
 enum _About {
@@ -82,6 +84,15 @@ class _AlertsPageState extends State<AlertsPage> {
     });
   }
 
+  /// The bell stops counting a reminder once it has been on screen.
+  void _seeNudges(Store s) {
+    if (newNudges(s) == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      sawNudges(s, dueNow(s));
+    });
+  }
+
   void _clear(Store s, List<Alert> old) {
     s.clearAlerts(old);
     say(context, 'Cleared', undo: 'Undo', onUndo: () => s.bringBack(old));
@@ -93,6 +104,7 @@ class _AlertsPageState extends State<AlertsPage> {
     final fam = s.role == Role.family, team = s.role == Role.ops;
     final base = fam ? '/f' : '/p';
     _see(s);
+    _seeNudges(s);
     final all = s.myAlerts.toList()..sort((a, b) => b.at.compareTo(a.at));
     final kinds = {for (final a in all) _About.of(a)};
     if (!kinds.contains(only)) only = null;
@@ -160,15 +172,18 @@ class _AlertsPageState extends State<AlertsPage> {
                 ),
               Choice(
                 Ph.bellRinging,
-                'What rings',
+                fam ? 'Choose reminders' : 'What rings',
                 () => to('${settingsOf(s)}/alerts'),
-                sub: s.nudging.isEmpty
-                    ? 'Nothing rings yet'
-                    : '${count(s.nudging.length, 'kind')} switched on',
+                sub: fam
+                    ? 'For each person'
+                    : s.rings
+                    ? 'Switched on'
+                    : 'Nothing rings yet',
               ),
             ]),
       children: [
         const NewsOffer(),
+        if (fam && only == null) const DueNudges(),
         if (only != null || (kinds.length > 1 && all.length > 4))
           Pad(
             top: 12,

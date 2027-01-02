@@ -8,6 +8,7 @@ import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/care_plan.dart';
 import '../domain/models.dart';
+import '../domain/nudge.dart';
 import '../domain/store.dart';
 import 'also.dart';
 import 'shared.dart';
@@ -23,12 +24,6 @@ const visitKinds = [
 
 /// A stay has a day of going home.
 bool isStay(String kind) => kind == 'Admitted' || kind == 'Surgery';
-
-List<HealthRecord> visitsOf(Store s, Member m) =>
-    s.records
-        .where((r) => r.memberId == m.id && r.type == RecordType.hospital)
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
 
 String stayText(HealthRecord r) => r.until == null
     ? When.full(r.date)
@@ -352,17 +347,5 @@ List<RoadVisit> roadVisits(Store s, Member m) {
   }
   return out;
 }
-
-/// A follow-up that nobody has gone to yet. After a month it is let go.
-List<HealthRecord> followUps(Store s, Member m) => [
-  for (final r in visitsOf(s, m))
-    if (r.again case final d?)
-      if (daysBetween(d, s.now) <= 30 &&
-          !visitsOf(
-            s,
-            m,
-          ).any((x) => x.id != r.id && !x.date.isBefore(addDays(d, -7))))
-        r,
-];
 
 Stage stageOn(Member m, DateTime d) => CarePlan.stageOf(m, d);

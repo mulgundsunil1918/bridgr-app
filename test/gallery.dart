@@ -423,6 +423,8 @@ void main() {
     ('mood', '/f/mood', kavya),
     ('timer', '/f/contractions', kavya),
     ('reminders', '/f/reminders', kavya),
+    ('remindperson', '/f/reminders/m2', kavya),
+    ('remindnisha', '/f/reminders/m5', nisha),
     ('week', '/f/week/25', kavya),
     ('booking', '/f/booking/{visit}', kavya),
     ('arrived', '/f/arrived', kavya),

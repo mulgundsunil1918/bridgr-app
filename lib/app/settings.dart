@@ -8,11 +8,10 @@ import '../cloud/live.dart';
 import '../design/kit.dart';
 import '../domain/desk.dart';
 import '../domain/models.dart';
-import '../domain/nudge.dart';
 import '../domain/store.dart';
 import '../domain/team.dart';
-import '../family/more.dart';
 import '../family/profiles.dart';
+import '../family/remind.dart';
 import '../family/shared.dart';
 import '../ops/support.dart' show TalkLine;
 import 'account.dart';
@@ -202,9 +201,11 @@ class SettingsPage extends StatelessWidget {
           () => to('$here/alerts'),
           sub: team
               ? 'What this device tells you'
-              : s.nudging.isEmpty
-              ? 'Nothing rings yet'
-              : '${count(s.nudging.length, 'kind')} switched on',
+              : fam
+              ? 'Choose what and when'
+              : s.rings
+              ? 'Rings before each visit'
+              : 'Nothing rings yet',
         ),
         Choice(
           Ph.lock,
@@ -600,17 +601,15 @@ class SettingsPart extends StatelessWidget {
     final pro = s.role == Role.provider ? s.me : null;
     final daily = s.reminders.where((r) => r.familyId == s.familyId).length;
     return [
-      if (fam) NudgeSwitches(familyNudges(s), top: 0),
+      if (fam)
+        const RingSwitch(
+          sub: 'For everything switched on here, even without internet',
+        ),
       if (pro != null && pro.kind != ProviderKind.shop)
-        NudgeSwitches([
-          (
-            Nudging.visits,
-            pro.kind == ProviderKind.lab
-                ? 'Before each collection'
-                : 'Before each visit',
-            '30 minutes before. It never names the patient',
-          ),
-        ], top: 0),
+        RingSwitch(
+          sub:
+              '30 minutes before each ${pro.kind == ProviderKind.lab ? 'collection' : 'visit'}. It never names the patient',
+        ),
       const NewsSwitch(),
       if (Nudges.possible)
         Padding(
@@ -624,10 +623,14 @@ class SettingsPart extends StatelessWidget {
             ),
           ]),
         ),
+      if (fam) ...[
+        const NudgePeople(),
+        Side(NudgeWhen(top: context.isWide ? 0 : 18)),
+      ],
       Side(
         Section(
           'See also',
-          top: context.isWide ? 0 : 18,
+          top: context.isWide && !fam ? 0 : 18,
           children: [
             Rows([
               if (fam)

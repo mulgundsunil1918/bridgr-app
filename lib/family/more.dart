@@ -2,16 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app/nudges.dart';
 import '../app/scope.dart';
 import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/cycle.dart';
 import '../domain/models.dart';
-import '../domain/nudge.dart';
 import '../domain/pregnancy.dart';
 import '../domain/store.dart';
 import 'today.dart';
+import 'remind.dart';
 
 /// Opens the phone's dialler, or says the number where there is none.
 Future<void> dial(BuildContext context, String n) async {
@@ -202,27 +201,6 @@ class _Dial extends StatelessWidget {
   }
 }
 
-/// What a family's phone can ring for.
-List<(Nudging, String, String)> familyNudges(Store s) => [
-  (
-    Nudging.daily,
-    'My daily list',
-    'At the time you set, even without internet',
-  ),
-  (Nudging.visits, 'Visits', 'The evening before, and one hour before'),
-  (
-    Nudging.plan,
-    'Vaccines, scans and checks',
-    'When one is due, and once more before it is late',
-  ),
-  if (s.family.members.any((m) => !m.isChild))
-    (
-      Nudging.period,
-      'Period',
-      'Two days before. It never says why on the lock screen',
-    ),
-];
-
 class RemindersPage extends StatelessWidget {
   const RemindersPage({super.key});
   @override
@@ -237,7 +215,7 @@ class RemindersPage extends StatelessWidget {
       tone: ToneName.plain,
       doodles: const [Dood.star, Dood.spark, Dood.heart],
       title: tr('Reminders'),
-      lead: 'A daily list to tick off, and what your phone should ring for.',
+      lead: 'A daily list to tick off, and what is coming up for everyone.',
       width: deskWidth,
       bottom: context.isWide ? null : add,
       children: [
@@ -274,7 +252,17 @@ class RemindersPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (context.isWide) Pad(child: add),
-                NudgeSwitches(familyNudges(s), top: context.isWide ? 16 : 22),
+                NextNudges(top: context.isWide ? 16 : 22),
+                gap(12),
+                Rows([
+                  Item(
+                    lead: const Glyph(Ph.gear),
+                    title: 'Choose your reminders',
+                    sub: 'For each person: vaccines, visits, memories and more',
+                    go: true,
+                    onTap: () => context.push('/f/settings/alerts'),
+                  ),
+                ]),
               ],
             ),
           ),
@@ -374,56 +362,6 @@ class RemindersPage extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-/// What the phone rings for. Off until someone switches it on.
-class NudgeSwitches extends StatelessWidget {
-  const NudgeSwitches(this.list, {super.key, this.top = 22});
-  final List<(Nudging, String, String)> list;
-  final double top;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.store, c = context.c;
-    return Section(
-      'Ring on this phone',
-      top: top,
-      children: [
-        Rows([
-          for (final (n, title, sub) in list)
-            SwitchListTile(
-              contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              value: s.nudging.contains(n),
-              onChanged: (v) async {
-                if (!v) {
-                  s.change(() => s.nudging.remove(n));
-                  return;
-                }
-                if (Nudges.possible && !await Nudges.it.ask()) {
-                  if (context.mounted) {
-                    say(
-                      context,
-                      'Your phone is blocking Bridgr. Allow notifications in its settings.',
-                    );
-                  }
-                  return;
-                }
-                s.change(() => s.nudging.add(n));
-              },
-              title: Text(title, style: T.strong.copyWith(color: c.ink)),
-              subtitle: Text(sub, style: T.small.copyWith(color: c.soft)),
-            ),
-        ], indent: 18),
-        if (!Nudges.possible)
-          Pad(
-            top: 8,
-            child: Text(
-              'A web page cannot ring once it is closed. Your choice is kept, and works in the phone app.',
-              style: T.small.copyWith(color: c.faint),
-            ),
-          ),
-      ],
     );
   }
 }

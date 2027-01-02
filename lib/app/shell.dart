@@ -5,6 +5,7 @@ import '../design/kit.dart';
 import '../domain/content.dart';
 import '../domain/models.dart';
 import '../domain/desk.dart';
+import '../domain/nudge.dart';
 import '../domain/store.dart';
 import '../domain/team.dart';
 import '../family/faces.dart';
@@ -406,12 +407,7 @@ class _TopLine extends StatelessWidget {
                 ),
                 for (final (icon, name, to, n) in [
                   (Ph.chatCircle, 'Messages', '/f/messages', s.unread),
-                  (
-                    Ph.bell,
-                    'Alerts',
-                    '/f/alerts',
-                    s.myAlerts.where((a) => !a.read).length,
-                  ),
+                  (Ph.bell, 'Alerts', '/f/alerts', onTheBell(s)),
                   (Ph.gear, 'Settings', '/f/settings', 0),
                 ]) ...[
                   gap(8),

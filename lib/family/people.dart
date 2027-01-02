@@ -256,6 +256,13 @@ class _Someone extends StatelessWidget {
             },
           ),
           Item(
+            lead: const Glyph(Ph.bellRinging),
+            title: tr('Reminders'),
+            sub: 'Choose what ${m.name} is reminded about',
+            go: true,
+            onTap: () => to(ctx, '/f/reminders/${m.id}'),
+          ),
+          Item(
             lead: const Glyph(Ph.folderOpen),
             title: tr('Records'),
             sub: 'Reports, prescriptions and visits',

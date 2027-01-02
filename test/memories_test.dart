@@ -45,7 +45,8 @@ void main() {
     Finder who(String n) => find.descendant(of: people, matching: find.text(n));
     final search = y(find.text('What do you need?'));
     for (final p in ['Family', 'Messages', 'Alerts']) {
-      expect(y(find.byTooltip(p)), lessThan(search), reason: p);
+      // Waiting reminders add a number to the name: "Alerts, 3 new".
+      expect(y(find.byTooltip(RegExp('^$p'))), lessThan(search), reason: p);
       expect(who(p), findsNothing);
     }
     expect(y(people), greaterThan(search));
