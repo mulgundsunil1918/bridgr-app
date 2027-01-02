@@ -349,7 +349,7 @@ class PersonNudges extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                NextNudges(only: m, top: context.isWide ? 12 : 18),
+                NextNudges(only: m, top: twoCols(context) ? 12 : 18),
                 gap(12),
                 Rows([
                   Item(

@@ -625,7 +625,7 @@ class SettingsPart extends StatelessWidget {
         ),
       if (fam) ...[
         const NudgePeople(),
-        Side(NudgeWhen(top: context.isWide ? 0 : 18)),
+        Side(NudgeWhen(top: twoCols(context) ? 0 : 18)),
       ],
       Side(
         Section(
